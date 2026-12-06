@@ -3,6 +3,40 @@
   "site": "https://looty.untypequicode.fr",
   "releases": [
     {
+      "platform": "desktop",
+      "version": "0.8.5",
+      "date": "2026-12-07",
+      "title": {
+        "en": "New Looty logo",
+        "fr": "Nouveau logo de Looty"
+      },
+      "notes": {
+        "en": [
+          "New Looty icon: a five-stroke asterisk on an indigo tile, in the menus, the taskbar and the installer."
+        ],
+        "fr": [
+          "Nouvelle icône de Looty : un astérisque à cinq branches sur un pavé indigo, dans les menus, la barre des tâches et l’installateur."
+        ]
+      }
+    },
+    {
+      "platform": "web",
+      "version": "0.70.2",
+      "date": "2026-12-07",
+      "title": {
+        "en": "New Looty logo",
+        "fr": "Nouveau logo de Looty"
+      },
+      "notes": {
+        "en": [
+          "New Looty logo: a five-stroke asterisk on an indigo tile, in the browser tab, the installable app and notifications. It stays the same in every theme."
+        ],
+        "fr": [
+          "Nouveau logo de Looty : un astérisque à cinq branches sur un pavé indigo, dans l’onglet du navigateur, l’app installable et les notifications. Il reste le même dans tous les thèmes."
+        ]
+      }
+    },
+    {
       "platform": "web",
       "version": "0.70.1",
       "date": "2026-12-07",
