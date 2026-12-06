@@ -25,7 +25,7 @@ export default defineNuxtConfig({
   // Nouvelle version déployée : détectée toutes les 10 minutes (bandeau « Recharger »).
   experimental: { checkOutdatedBuildInterval: 10 * 60 * 1000 },
 
-  css: ['~/assets/css/tokens.css', '~/assets/css/themes.css', '~/assets/css/base.css', '~/assets/css/prose.css'],
+  css: ['~/assets/css/tokens.css', '~/assets/css/themes.css', ...['sumi', 'grille', 'metro', 'cocon', 'riso', 'surligneur', 'departs', 'tampon'].map((t) => `~/assets/css/themes/${t}.css`), '~/assets/css/loading.css', '~/assets/css/base.css', '~/assets/css/prose.css'],
 
   app: {
     head: {

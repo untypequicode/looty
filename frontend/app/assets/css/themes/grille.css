@@ -1,0 +1,232 @@
+/*
+ * Thème Grille : manuel d'identité suisse des années 1960. Noir, blanc, gris neutres,
+ * angles presque droits, Geist. La bande du haut prend l'accent (la couleur de l'espace),
+ * les colonnes affichent leur compteur en grand sous un filet noir de 2 px.
+ * Identifiant : data-look='grille'.
+ */
+
+/* Sombre */
+:root:not(.light)[data-look='grille'] {
+  --bg: #0c0c0c;
+  --bg-sidebar: #111111;
+  --bg-elevated: #1a1a1a;
+  --bg-panel: #121212;
+  --bg-input: #161616;
+  --bg-hover: rgba(255, 255, 255, 0.06);
+  --bg-active: rgba(255, 255, 255, 0.1);
+  --bg-selected: rgba(255, 90, 31, 0.16);
+  --bg-overlay: rgba(0, 0, 0, 0.66);
+  --bg-card: #141414;
+  --bg-card-hover: #1a1a1a;
+  --bg-column: transparent;
+  --bg-code: #1a1a1a;
+
+  --border: #262626;
+  --border-strong: #3a3a3a;
+  --border-focus: rgba(255, 90, 31, 0.7);
+
+  --text: #ededed;
+  --text-2: #a3a3a3;
+  --text-3: #8a8a8a;
+  --text-4: #5c5c5c;
+  --text-on-accent: #111111;
+
+  --accent: #ff5a1f;
+  --accent-hover: #ff7340;
+  --accent-soft: rgba(255, 90, 31, 0.16);
+  --accent-text: #ff7a4a;
+
+  --selection-bg: #7a2f12;
+  --selection-bg-inactive: #3a2a24;
+  --selection-text: #ffffff;
+
+  --green: #5fbf8a;
+  --green-soft: rgba(95, 191, 138, 0.14);
+  --yellow: #e6c14a;
+  --orange: #ff9a4d;
+  --red: #ff5b4f;
+  --red-soft: rgba(255, 91, 79, 0.14);
+  --blue: #6aaaf0;
+  --purple: #d779ac;
+
+  --prio-urgent: #ff5a1f;
+  --prio-high: #ededed;
+  --prio-medium: #a3a3a3;
+  --prio-low: #666666;
+
+  --shadow-sm: none;
+  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.4), 0 0 0 1px var(--border-strong);
+  --shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.55), 0 0 0 1px var(--border-strong);
+  --shadow-card: 0 0 0 1px var(--border);
+  --shadow-drag: 0 10px 24px rgba(0, 0, 0, 0.55), 0 0 0 1px var(--text-3);
+}
+
+/* Clair */
+:root.light[data-look='grille'] {
+  --bg: #ffffff;
+  --bg-sidebar: #fafafa;
+  --bg-elevated: #ffffff;
+  --bg-panel: #ffffff;
+  --bg-input: #ffffff;
+  --bg-hover: rgba(17, 17, 17, 0.05);
+  --bg-active: rgba(17, 17, 17, 0.09);
+  --bg-selected: rgba(255, 90, 31, 0.1);
+  --bg-overlay: rgba(17, 17, 17, 0.4);
+  --bg-card: #ffffff;
+  --bg-card-hover: #f7f7f7;
+  --bg-column: transparent;
+  --bg-code: #f2f2f2;
+
+  --border: #e2e2e2;
+  --border-strong: #c8c8c8;
+  --border-focus: rgba(17, 17, 17, 0.7);
+
+  --text: #111111;
+  --text-2: #4d4d4d;
+  --text-3: #6b6b6b;
+  --text-4: #a6a6a6;
+  --text-on-accent: #111111;
+
+  --accent: #ff5a1f;
+  --accent-hover: #ff7340;
+  --accent-soft: rgba(255, 90, 31, 0.14);
+  --accent-text: #bf3d0c;
+
+  --selection-bg: #ffd2bf;
+  --selection-bg-inactive: #ececec;
+  --selection-text: #111111;
+
+  --green: #1f8f58;
+  --green-soft: rgba(31, 143, 88, 0.1);
+  --yellow: #b88a00;
+  --orange: #c4560a;
+  --red: #d92d20;
+  --red-soft: rgba(217, 45, 32, 0.08);
+  --blue: #2563c4;
+  --purple: #b0407f;
+
+  --prio-urgent: #d9400a;
+  --prio-high: #111111;
+  --prio-medium: #6b6b6b;
+  --prio-low: #a6a6a6;
+
+  --shadow-sm: none;
+  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.08), 0 0 0 1px var(--border-strong);
+  --shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.14), 0 0 0 1px var(--border-strong);
+  --shadow-card: 0 0 0 1px var(--border);
+  --shadow-drag: 0 10px 24px rgba(0, 0, 0, 0.16), 0 0 0 1px var(--text);
+}
+
+/* Rayons, typographie, mouvement (communs au clair et au sombre) */
+:root[data-look='grille'] {
+  --r-xs: 0px;
+  --r-sm: 2px;
+  --r-md: 2px;
+  --r-lg: 3px;
+  --r-xl: 3px;
+
+  --font: 'Geist Variable', 'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-display: 'Geist Variable', 'Geist', -apple-system, sans-serif;
+  --font-mono: 'Geist Mono Variable', 'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+
+  --ease: cubic-bezier(0.3, 0, 0.4, 1);
+  --ease-out: cubic-bezier(0.25, 0.6, 0.35, 1);
+  --dur-fast: 80ms;
+  --dur: 130ms;
+  --dur-slow: 200ms;
+}
+
+/* Signature 1 : la bande du haut est pleine, à la couleur de l'accent */
+:root[data-look='grille'] .ph {
+  background: var(--accent);
+  color: var(--text-on-accent);
+  border-bottom: 0;
+}
+:root[data-look='grille'] .ph .ph-crumb,
+:root[data-look='grille'] .ph .ph-personal,
+:root[data-look='grille'] .ph .ph-icon,
+:root[data-look='grille'] .ph .ph-sep,
+:root[data-look='grille'] .ph .btn-ghost {
+  color: var(--text-on-accent);
+}
+:root[data-look='grille'] .ph .ph-crumb.last { font-weight: 700; }
+:root[data-look='grille'] .ph a.ph-crumb:hover,
+:root[data-look='grille'] .ph .btn-ghost:hover:not(:disabled),
+:root[data-look='grille'] .ph .btn-subtle:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--text-on-accent) 14%, transparent);
+  color: var(--text-on-accent);
+}
+:root[data-look='grille'] .ph .btn-subtle { background: color-mix(in srgb, var(--text-on-accent) 10%, transparent); color: var(--text-on-accent); }
+:root[data-look='grille'] .ph .btn-primary,
+:root[data-look='grille'] .ph .btn-primary:hover:not(:disabled) {
+  background: var(--text-on-accent);
+  color: var(--accent);
+  box-shadow: none;
+}
+:root[data-look='grille'] .ph .btn-secondary {
+  background: transparent;
+  border-color: color-mix(in srgb, var(--text-on-accent) 45%, transparent);
+  color: var(--text-on-accent);
+  box-shadow: none;
+}
+
+/* Signature 2 : en-tête de colonne, compteur en grand sous un filet de 2 px */
+:root[data-look='grille'] .col { background: transparent; border-radius: 0; }
+:root[data-look='grille'] .col-head {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  column-gap: 6px;
+  row-gap: 2px;
+  height: auto;
+  padding: 8px 2px 8px;
+  border-top: 2px solid var(--text);
+}
+:root[data-look='grille'] .col-head .col-count {
+  grid-row: 1;
+  grid-column: 1 / 3;
+  font: 600 30px/1 var(--font-display);
+  letter-spacing: -0.04em;
+  color: var(--text);
+}
+:root[data-look='grille'] .col-head .col-handle { grid-row: 2; grid-column: 1; }
+:root[data-look='grille'] .col-head .col-name,
+:root[data-look='grille'] .col-head .col-rename {
+  grid-row: 2;
+  grid-column: 2;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-size: var(--fs-xs);
+}
+:root[data-look='grille'] .col-head .spacer { display: none; }
+:root[data-look='grille'] .col-head .col-act { grid-row: 1; align-self: start; }
+:root[data-look='grille'] .lv-head { background: transparent; border-top: 2px solid var(--text); backdrop-filter: none; }
+:root[data-look='grille'] .lv-head .lv-count { color: var(--text); font-weight: 600; font-size: var(--fs-lg); }
+
+/* Carte choisie : filet noir plein, sans couleur */
+:root[data-look='grille'] .card.focused { box-shadow: inset 0 0 0 1px var(--text), 0 0 0 1px var(--text); }
+:root[data-look='grille'] .lv-row.focused { box-shadow: inset 0 0 0 1px var(--text); }
+
+/* Mouvement : le compteur change, le chiffre glisse et apparaît. Nécessite un :key sur le compteur. */
+@keyframes grille-tick {
+  from { transform: translateY(-7px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+:root[data-look='grille'] .col-count,
+:root[data-look='grille'] .lv-count,
+:root[data-look='grille'] .sb-badge {
+  animation: grille-tick 180ms var(--ease) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root[data-look='grille'] {
+    --dur-fast: 0ms;
+    --dur: 0ms;
+    --dur-slow: 0ms;
+  }
+  :root[data-look='grille'] .col-count,
+  :root[data-look='grille'] .lv-count,
+  :root[data-look='grille'] .sb-badge {
+    animation: none;
+  }
+}

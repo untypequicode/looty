@@ -1,0 +1,93 @@
+/*
+ * Chargement propre à chaque thème : l'indicateur (composant UiSpinner, élément .spinner)
+ * et les blocs d'attente (.skeleton, base.css). Sans règle ici, c'est l'anneau qui tourne.
+ * Sous « moins d'animations », tout reste immobile mais visible.
+ */
+
+:root[data-look] .spinner { position: relative; flex: none; }
+:root[data-look]:not([data-look='graphite']) .spinner::before,
+:root[data-look]:not([data-look='graphite']) .spinner::after { content: ''; position: absolute; box-sizing: border-box; }
+
+/* Nocturne : l'anneau de statut se remplit puis se vide. */
+:root[data-look='nocturne'] .spinner { animation: none; border-color: var(--border-strong); }
+:root[data-look='nocturne'] .spinner::after { inset: 2px; border-radius: 50%; background: var(--accent); animation: ld-fill 1.1s var(--ease-out) infinite; }
+@keyframes ld-fill { 0% { transform: scale(0); } 55% { transform: scale(1); } 100% { transform: scale(1); opacity: 0; } }
+
+/* Sumi : un sceau vermillon qui pulse doucement. */
+:root[data-look='sumi'] .spinner { animation: none; border-color: var(--sumi-seal, var(--accent)); }
+:root[data-look='sumi'] .spinner::after { inset: 28%; border-radius: 50%; background: var(--sumi-seal, var(--accent)); animation: ld-breathe 1.4s ease-in-out infinite; }
+
+/* Grille : trois carrés qui s'allument tour à tour. */
+:root[data-look='grille'] .spinner {
+  animation: none; border: 0; border-radius: 0;
+  background:
+    linear-gradient(var(--border-strong), var(--border-strong)) 0 50% / 26% 26% no-repeat,
+    linear-gradient(var(--border-strong), var(--border-strong)) 50% 50% / 26% 26% no-repeat,
+    linear-gradient(var(--border-strong), var(--border-strong)) 100% 50% / 26% 26% no-repeat;
+}
+:root[data-look='grille'] .spinner::before { left: 0; top: 37%; width: 26%; height: 26%; background: var(--text); animation: ld-step 0.9s steps(3, jump-none) infinite; }
+@keyframes ld-step { from { transform: translateX(0); } to { transform: translateX(285%); } }
+
+/* Métro : un point avance le long d'une ligne. */
+:root[data-look='metro'] .spinner { animation: none; border: 0; border-radius: 0; background: linear-gradient(var(--metro-l2, var(--accent)), var(--metro-l2, var(--accent))) 50% 50% / 100% 18% no-repeat; }
+:root[data-look='metro'] .spinner::before { top: 22%; left: 0; width: 56%; height: 56%; border-radius: 50%; background: var(--bg); border: 2px solid var(--metro-l2, var(--accent)); animation: ld-travel 1.2s ease-in-out infinite alternate; }
+@keyframes ld-travel { from { transform: translateX(-10%); } to { transform: translateX(90%); } }
+
+/* Cocon : une pastille douce qui respire. */
+:root[data-look='cocon'] .spinner { animation: none; border: 0; }
+:root[data-look='cocon'] .spinner::after { inset: 12%; border-radius: 50%; background: var(--accent); animation: ld-breathe 1.2s ease-in-out infinite; }
+@keyframes ld-breathe { 0%, 100% { transform: scale(0.6); opacity: 0.55; } 50% { transform: scale(1); opacity: 1; } }
+
+/* Riso : deux disques d'encre se décalent puis se recalent. */
+:root[data-look='riso'] .spinner { animation: none; border: 0; isolation: isolate; }
+:root[data-look='riso'] .spinner::before,
+:root[data-look='riso'] .spinner::after { top: 15%; width: 70%; height: 70%; border-radius: 50%; }
+:root[data-look='riso'] .spinner::before { left: 0; background: var(--riso-pink, var(--accent)); animation: ld-register-a 1.3s ease-in-out infinite; }
+:root[data-look='riso'] .spinner::after { right: 0; background: var(--riso-plate, #ffe24a); mix-blend-mode: var(--riso-blend, multiply); animation: ld-register-b 1.3s ease-in-out infinite; }
+@keyframes ld-register-a { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(22%); } }
+@keyframes ld-register-b { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(-22%); } }
+
+/* Surligneur : un trait se dessine puis s'efface. */
+:root[data-look='surligneur'] .spinner { animation: none; border: 0; border-radius: 0; }
+:root[data-look='surligneur'] .spinner::before {
+  inset: 30% 0; border-radius: 0.3em 0.1em 0.35em 0.15em;
+  background: linear-gradient(var(--hl-yellow, rgba(255, 224, 0, 0.6)), var(--hl-yellow, rgba(255, 224, 0, 0.6))) 0 0 / 0% 100% no-repeat;
+  animation: ld-stroke 1.2s var(--ease-out) infinite;
+}
+@keyframes ld-stroke { 0% { background-size: 0% 100%; opacity: 1; } 60% { background-size: 100% 100%; opacity: 1; } 100% { background-size: 100% 100%; opacity: 0; } }
+
+/* Départs : une case à palette fait défiler ses caractères. */
+:root[data-look='departs'] .spinner { animation: none; border: 0; border-radius: 2px; background: var(--dep-cell, #1f2024); display: inline-grid; place-items: center; overflow: hidden; }
+:root[data-look='departs'] .spinner::before { left: 0; right: 0; top: 50%; height: 1px; background: rgba(0, 0, 0, 0.6); z-index: 1; }
+:root[data-look='departs'] .spinner::after {
+  position: static; content: 'A'; color: var(--dep-amber, #ffb21e); font: 700 0.7em/1 var(--font-display); text-transform: uppercase;
+  animation: ld-flap 1.2s steps(1, end) infinite;
+}
+@keyframes ld-flap { 0% { content: 'L'; } 20% { content: 'O'; } 40% { content: 'O'; } 60% { content: 'T'; } 80% { content: 'Y'; } }
+
+/* Tampon : le tampon se pose, se soulève, se repose. */
+:root[data-look='tampon'] .spinner { border: 2px solid var(--tampon-red, var(--red)); border-radius: 4px; animation: ld-stamp 1.1s var(--ease-out) infinite; }
+@keyframes ld-stamp { 0% { transform: scale(1.35) rotate(-14deg); opacity: 0; } 35% { transform: scale(1) rotate(-7deg); opacity: 1; } 80% { transform: scale(1) rotate(-7deg); opacity: 1; } 100% { transform: scale(1.1) rotate(-7deg); opacity: 0; } }
+
+/* ------------------------------------------------------------------ Blocs d'attente */
+:root[data-look='sumi'] .skeleton { animation-duration: 2s; }
+:root[data-look='grille'] .skeleton { background: var(--bg-hover); border-radius: 0; animation: ld-blink 1.2s steps(2, jump-none) infinite; }
+@keyframes ld-blink { 0% { opacity: 1; } 100% { opacity: 0.55; } }
+:root[data-look='metro'] .skeleton { background-image: linear-gradient(90deg, var(--bg-hover) 0%, color-mix(in srgb, var(--metro-l2, var(--accent)) 22%, var(--bg-hover)) 50%, var(--bg-hover) 100%); }
+:root[data-look='cocon'] .skeleton { background: var(--bg-hover); border-radius: var(--r-md); animation: ld-soft 1.6s ease-in-out infinite; }
+@keyframes ld-soft { 0%, 100% { opacity: 0.6; } 50% { opacity: 1; } }
+:root[data-look='riso'] .skeleton { background-image: linear-gradient(90deg, var(--bg-hover) 0%, color-mix(in srgb, var(--riso-plate, #ffe24a) 40%, var(--bg-hover)) 50%, var(--bg-hover) 100%); }
+:root[data-look='surligneur'] .skeleton { background-image: linear-gradient(90deg, var(--bg-hover) 0%, var(--hl-yellow, rgba(255, 224, 0, 0.45)) 50%, var(--bg-hover) 100%); }
+:root[data-look='departs'] .skeleton { background: var(--dep-cell, var(--bg-hover)); border-radius: 2px; animation: ld-blink 1s steps(2, jump-none) infinite; }
+:root[data-look='tampon'] .skeleton { background-image: linear-gradient(90deg, var(--bg-hover) 0%, color-mix(in srgb, var(--tampon-carbon, var(--accent)) 16%, var(--bg-hover)) 50%, var(--bg-hover) 100%); }
+
+@media (prefers-reduced-motion: reduce) {
+  :root[data-look] .spinner,
+  :root[data-look] .spinner::before,
+  :root[data-look] .spinner::after,
+  :root[data-look] .skeleton { animation: none !important; }
+  :root[data-look='nocturne'] .spinner::after,
+  :root[data-look='cocon'] .spinner::after,
+  :root[data-look='sumi'] .spinner::after { transform: scale(0.7); opacity: 1; }
+  :root[data-look='surligneur'] .spinner::before { background-size: 100% 100%; }
+}

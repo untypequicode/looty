@@ -1,0 +1,224 @@
+/*
+ * Thème Riso : affiche imprimée en risographie.
+ * Barre latérale bleu fédéral à plat, papier, rose fluo pour l'action et le retard, plaque jaune
+ * imprimée légèrement hors repérage (--riso-plate). Les couleurs d'identité sont propres au thème
+ * (--riso-*) pour rester intactes si l'accent d'instance remplace --accent.
+ */
+
+/* ---------------------------------------------------------------- Sombre */
+:root:not(.light)[data-look='riso'] {
+  --riso-blue: #93b0ff;
+  --riso-pink: #ff4fa3;
+  --riso-pink-ink: #1a0b14;
+  --riso-plate: rgba(255, 226, 74, 0.2);
+  --riso-blend: normal;
+
+  --bg: #10131b;
+  --bg-sidebar: #1e3577;
+  --bg-elevated: #1a1f2c;
+  --bg-panel: #151a25;
+  --bg-input: #1a1f2c;
+  --bg-hover: rgba(255, 255, 255, 0.06);
+  --bg-active: rgba(255, 255, 255, 0.1);
+  --bg-selected: rgba(255, 79, 163, 0.16);
+  --bg-overlay: rgba(6, 8, 14, 0.66);
+  --bg-card: #171b26;
+  --bg-card-hover: #1d2230;
+  --bg-column: rgba(255, 255, 255, 0.03);
+  --bg-code: #1a1f2c;
+
+  --border: rgba(120, 150, 255, 0.18);
+  --border-strong: rgba(120, 150, 255, 0.3);
+  --border-focus: rgba(255, 79, 163, 0.65);
+
+  --text: #eef0ea;
+  --text-2: #a9afc2;
+  --text-3: #8189a3;
+  --text-4: #5b627a;
+  --text-on-accent: #1a0b14;
+
+  --accent: #ff4fa3;
+  --accent-hover: #ff6bb2;
+  --accent-soft: rgba(255, 79, 163, 0.16);
+  --accent-text: #ff8cc4;
+
+  --selection-bg: #8a2a5c;
+  --selection-bg-inactive: #3a2f4a;
+  --selection-text: #ffffff;
+
+  --green: #3fd2c0;
+  --green-soft: rgba(63, 210, 192, 0.14);
+  --yellow: #ffe24a;
+  --orange: #ffa176;
+  --red: #ff6fb5;
+  --red-soft: rgba(255, 79, 163, 0.16);
+  --blue: #93b0ff;
+  --purple: #93b0ff;
+
+  --prio-urgent: #ff6fb5;
+  --prio-high: #d9dcea;
+  --prio-medium: #a9afc2;
+  --prio-low: #6c7389;
+
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.4), 0 0 0 1px var(--border);
+  --shadow-lg: 0 16px 40px rgba(0, 0, 0, 0.55), 0 0 0 1px var(--border-strong);
+  --shadow-card: 0 0 0 1px var(--border);
+  --shadow-drag: 0 18px 40px rgba(0, 0, 0, 0.6), 0 0 0 1px var(--border-strong);
+}
+
+/* ---------------------------------------------------------------- Clair */
+:root.light[data-look='riso'] {
+  --riso-blue: #2b4c9b;
+  --riso-pink: #ff3f98;
+  --riso-pink-ink: #1a0b14;
+  --riso-plate: #ffe24a;
+  --riso-blend: multiply;
+
+  --bg: #f4f5f0;
+  --bg-sidebar: #2b4c9b;
+  --bg-elevated: #ffffff;
+  --bg-panel: #ffffff;
+  --bg-input: #ffffff;
+  --bg-hover: rgba(43, 76, 155, 0.07);
+  --bg-active: rgba(43, 76, 155, 0.12);
+  --bg-selected: rgba(255, 63, 152, 0.12);
+  --bg-overlay: rgba(24, 33, 62, 0.4);
+  --bg-card: #ffffff;
+  --bg-card-hover: #fbfbf8;
+  --bg-column: rgba(43, 76, 155, 0.06);
+  --bg-code: #eaedf5;
+
+  --border: rgba(43, 76, 155, 0.2);
+  --border-strong: rgba(43, 76, 155, 0.34);
+  --border-focus: rgba(255, 63, 152, 0.65);
+
+  --text: #18213e;
+  --text-2: #4a5272;
+  --text-3: #596080;
+  --text-4: #868ca4;
+  --text-on-accent: #1a0b14;
+
+  --accent: #ff3f98;
+  --accent-hover: #f0278a;
+  --accent-soft: rgba(255, 63, 152, 0.14);
+  --accent-text: #b8125f;
+
+  --selection-bg: #ffc2de;
+  --selection-bg-inactive: #e6e4ee;
+  --selection-text: #18213e;
+
+  --green: #0e8a7e;
+  --green-soft: rgba(14, 138, 126, 0.13);
+  --yellow: #8f6b00;
+  --orange: #a8440c;
+  --red: #d81b72;
+  --red-soft: rgba(255, 63, 152, 0.14);
+  --blue: #2b4c9b;
+  --purple: #2b4c9b;
+
+  --prio-urgent: #d81b72;
+  --prio-high: #18213e;
+  --prio-medium: #596080;
+  --prio-low: #868ca4;
+
+  --shadow-sm: none;
+  --shadow-md: 0 4px 12px rgba(24, 33, 62, 0.1), 0 0 0 1px var(--border);
+  --shadow-lg: 0 16px 40px rgba(24, 33, 62, 0.18), 0 0 0 1px var(--border-strong);
+  --shadow-card: 0 0 0 1px var(--border);
+  --shadow-drag: 0 18px 40px rgba(24, 33, 62, 0.22), 0 0 0 1px var(--border-strong);
+}
+
+/* ---------------------------------------------------- Typographie, rayons, rythme */
+:root[data-look='riso'] {
+  --font: 'Schibsted Grotesk Variable', 'Schibsted Grotesk', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-display: 'Bricolage Grotesque Variable', 'Bricolage Grotesque', 'Schibsted Grotesk Variable', -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono Variable', 'JetBrains Mono', 'SF Mono', ui-monospace, Menlo, monospace;
+  --fs-xs: 11px;
+  --fs-sm: 12px;
+  --fs-md: 13px;
+  --fs-lg: 14px;
+  --fs-xl: 16px;
+
+  --r-xs: 3px;
+  --r-sm: 5px;
+  --r-md: 7px;
+  --r-lg: 10px;
+  --r-xl: 14px;
+
+  /* Rythme d'impression : net, avec un léger rebond quand la plaque se cale */
+  --ease: cubic-bezier(0.3, 0, 0.2, 1);
+  --ease-out: cubic-bezier(0.2, 0.9, 0.25, 1.1);
+  --dur-fast: 90ms;
+  --dur: 150ms;
+  --dur-slow: 260ms;
+}
+
+/* ---------------------------------------------------------------- Signature */
+/* Barre latérale : aplat d'encre bleue, texte papier (clair comme sombre) */
+:root[data-look='riso'] .sidebar {
+  --text: #f4f5f0;
+  --text-2: rgba(244, 245, 240, 0.8);
+  --text-3: rgba(244, 245, 240, 0.72);
+  --text-4: rgba(244, 245, 240, 0.5);
+  --accent-text: #ffc2de;
+  --bg-hover: rgba(255, 255, 255, 0.1);
+  --bg-active: rgba(255, 255, 255, 0.18);
+  --border: rgba(255, 255, 255, 0.18);
+  --border-strong: rgba(255, 255, 255, 0.3);
+  background: var(--bg-sidebar);
+}
+
+/* Titres de colonnes et de documents en bleu, compteurs en rose */
+:root[data-look='riso'] .col-name,
+:root[data-look='riso'] .prose h1,
+:root[data-look='riso'] .prose h2,
+:root[data-look='riso'] .prose h3 {
+  color: var(--riso-blue);
+  font-family: var(--font-display);
+  font-weight: 700;
+}
+:root[data-look='riso'] .col-count { color: var(--accent-text); font-weight: 700; }
+
+/* Carte sélectionnée : la plaque jaune, imprimée hors repérage */
+:root[data-look='riso'] .card.focused::after {
+  content: '';
+  position: absolute;
+  inset: 4px -4px -4px 4px;
+  background: var(--riso-plate);
+  mix-blend-mode: var(--riso-blend);
+  border-radius: var(--r-md);
+  pointer-events: none;
+  animation: riso-register 300ms var(--ease-out) both;
+}
+
+/* Échéance proche : plaque décalée de 3 px sous la date ; retard : aplat rose */
+:root[data-look='riso'] .chip.soon {
+  color: var(--text);
+  font-weight: 600;
+  border-color: transparent;
+  background: linear-gradient(var(--riso-plate), var(--riso-plate)) 3px 2px / calc(100% - 3px) calc(100% - 2px) no-repeat;
+  mix-blend-mode: var(--riso-blend);
+}
+:root[data-look='riso'] .chip.overdue {
+  background: var(--riso-pink);
+  border-color: transparent;
+  color: var(--riso-pink-ink);
+  font-weight: 600;
+}
+
+/* Encadré de document : une plaque jaune surimprimée */
+:root[data-look='riso'] .prose .callout {
+  background: var(--riso-plate);
+  mix-blend-mode: var(--riso-blend);
+}
+
+/* ---------------------------------------------------------------- Mouvement */
+/* La plaque glisse jusqu'au repérage quand une carte est sélectionnée */
+@keyframes riso-register {
+  from { opacity: 0; transform: translate(4px, 4px); }
+  to { opacity: 1; transform: translate(0, 0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root[data-look='riso'] .card.focused::after { animation: none; }
+}
