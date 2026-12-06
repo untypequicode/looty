@@ -1,0 +1,89 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-07T00:00:00Z",
+  "title": "Design System: Looty",
+  "extensions": {
+    "colorMeta": {
+      "looty-indigo": { "role": "primary", "displayName": "Looty Indigo", "canonical": "#4b4fe3", "tonalRamp": ["#14154a", "#22247a", "#3337b0", "#4b4fe3", "#6f72ec", "#a3a7ff", "#c7c9f7", "#e6e7fd"] },
+      "nocturne-bg": { "role": "neutral", "displayName": "Nocturne Ink", "canonical": "#0c0d10", "tonalRamp": ["#0c0d10", "#121318", "#15161b", "#565967", "#7e818e", "#a3a6b3", "#e3e4ea", "#fbfbfc"] },
+      "nocturne-text": { "role": "neutral", "displayName": "Nocturne Paper Text", "canonical": "#edeef2" },
+      "state-red": { "role": "tertiary", "displayName": "Overdue Red", "canonical": "#eb5757" }
+    },
+    "typographyMeta": {
+      "display": { "displayName": "Display", "purpose": "Page titles; family comes from each theme's --font-display." },
+      "body": { "displayName": "Body", "purpose": "All UI text at 13px; family from --font." },
+      "mono": { "displayName": "Mono", "purpose": "Code, dates and counts in themes that use it; family from --font-mono." }
+    },
+    "shadows": [
+      { "name": "shadow-sm", "value": "0 1px 2px rgba(0,0,0,0.4)", "purpose": "Secondary buttons." },
+      { "name": "shadow-card", "value": "0 1px 1px rgba(0,0,0,0.25), 0 0 0 1px var(--border)", "purpose": "Cards at rest." },
+      { "name": "shadow-md", "value": "0 4px 12px rgba(0,0,0,0.35), 0 0 0 1px var(--border)", "purpose": "Menus, popovers." },
+      { "name": "shadow-lg", "value": "0 16px 40px rgba(0,0,0,0.5), 0 0 0 1px var(--border-strong)", "purpose": "Dialogs." },
+      { "name": "shadow-drag", "value": "0 18px 40px rgba(0,0,0,0.55), 0 0 0 1px var(--border-strong)", "purpose": "Dragged card." }
+    ],
+    "motion": [
+      { "name": "ease", "value": "cubic-bezier(0.2, 0, 0, 1)", "purpose": "Default state transitions (Nocturne; themes may override)." },
+      { "name": "ease-out", "value": "cubic-bezier(0.16, 1, 0.3, 1)", "purpose": "Entrances and signature motions." },
+      { "name": "dur-fast", "value": "100ms", "purpose": "Hover, press, border colour." },
+      { "name": "dur", "value": "160ms", "purpose": "Fades." },
+      { "name": "dur-slow", "value": "260ms", "purpose": "Larger transitions." },
+      { "name": "nocturne-fill", "value": "260ms var(--ease-out)", "purpose": "Nocturne: checkbox fills on completion." },
+      { "name": "sumi-seal-press", "value": "240ms var(--ease-out)", "purpose": "Sumi: seal presses in on check." },
+      { "name": "grille-tick", "value": "180ms var(--ease)", "purpose": "Grille: count ticks in." },
+      { "name": "metro-station", "value": "260ms var(--ease-out)", "purpose": "Metro: station fills on completion." },
+      { "name": "cocon-press", "value": "scale(0.94) with rebound", "purpose": "Cocon: soft press on buttons and checkboxes." },
+      { "name": "riso-register", "value": "300ms var(--ease-out)", "purpose": "Riso: plate slides into register on card focus." },
+      { "name": "hl-draw", "value": "350ms var(--ease-out)", "purpose": "Surligneur: highlighter stroke draws." },
+      { "name": "dep-flap", "value": "420ms cubic-bezier(0.2, 0.7, 0.2, 1)", "purpose": "Departs: date flap flips (exceeds the ~400ms ceiling; see drift)." },
+      { "name": "tampon-land", "value": "220ms var(--ease-out)", "purpose": "Tampon: stamp lands on check." }
+    ],
+    "breakpoints": []
+  },
+  "components": [
+    { "name": "Primary Button", "kind": "button", "refersTo": "button-primary", "description": "Main action; accent fill.", "html": "<button class=\"ds-btn ds-btn-primary\">New task</button>", "css": ".ds-btn{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 12px;font:500 13px var(--font);border-radius:var(--r-sm);border:1px solid transparent;cursor:pointer;transition:background var(--dur-fast) var(--ease),transform var(--dur-fast) var(--ease)}.ds-btn:active{transform:scale(.98)}.ds-btn:focus-visible{outline:2px solid var(--border-focus);outline-offset:1px}.ds-btn-primary{background:var(--accent);color:var(--text-on-accent);box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 1px 2px rgba(0,0,0,.2)}.ds-btn-primary:hover{background:var(--accent-hover)}" },
+    { "name": "Secondary Button", "kind": "button", "refersTo": "button-secondary", "description": "Secondary action on an elevated surface.", "html": "<button class=\"ds-btn2\">Cancel</button>", "css": ".ds-btn2{height:30px;padding:0 12px;font:500 13px var(--font);border-radius:var(--r-sm);background:var(--bg-elevated);border:1px solid var(--border-strong);color:var(--text);box-shadow:var(--shadow-sm);cursor:pointer}.ds-btn2:hover{background:var(--bg-card-hover);border-color:var(--text-4)}.ds-btn2:focus-visible{outline:2px solid var(--border-focus);outline-offset:1px}" },
+    { "name": "Ghost Button", "kind": "button", "refersTo": "button-ghost", "description": "Toolbar and header actions.", "html": "<button class=\"ds-ghost\">Filter</button>", "css": ".ds-ghost{height:30px;padding:0 12px;font:500 13px var(--font);border-radius:var(--r-sm);background:none;border:1px solid transparent;color:var(--text-2);cursor:pointer}.ds-ghost:hover{background:var(--bg-hover);color:var(--text)}.ds-ghost:focus-visible{outline:2px solid var(--border-focus);outline-offset:1px}" },
+    { "name": "Input", "kind": "input", "refersTo": "input", "description": "Text field with accent halo on focus.", "html": "<label class=\"ds-input\"><input placeholder=\"Search\"></label>", "css": ".ds-input{display:flex;align-items:center;height:32px;padding:0 10px;background:var(--bg-input);border:1px solid var(--border-strong);border-radius:var(--r-sm);transition:border-color var(--dur-fast) var(--ease),box-shadow var(--dur-fast) var(--ease)}.ds-input:focus-within{border-color:var(--border-focus);box-shadow:0 0 0 3px var(--accent-soft)}.ds-input input{flex:1;border:0;outline:0;background:transparent;color:var(--text);font:13px var(--font)}" },
+    { "name": "Chip", "kind": "chip", "refersTo": "chip", "description": "Card metadata; overdue/soon/complete tones.", "html": "<span class=\"ds-chip\">Fri 12</span> <span class=\"ds-chip ds-overdue\">Yesterday</span> <span class=\"ds-chip ds-label\"><i></i>Design</span>", "css": ".ds-chip{display:inline-flex;align-items:center;gap:4px;height:20px;padding:0 6px;border-radius:var(--r-xs);border:1px solid var(--border);color:var(--text-2);font:500 11.5px var(--font)}.ds-overdue{color:var(--red);border-color:color-mix(in srgb,var(--red) 30%,transparent)}.ds-label{border-radius:var(--r-full)}.ds-label i{width:7px;height:7px;border-radius:50%;background:var(--green)}" },
+    { "name": "Task Card", "kind": "card", "refersTo": "card", "description": "Board card; themes restyle the focused state.", "html": "<div class=\"ds-card\" tabindex=\"0\">Write release notes</div>", "css": ".ds-card{padding:10px 11px 9px;border-radius:var(--r-md);background:var(--bg-card);box-shadow:var(--shadow-card);color:var(--text);font:13px/1.5 var(--font);outline:none}.ds-card:hover{background:var(--bg-card-hover)}.ds-card:focus-visible{box-shadow:0 0 0 2px var(--accent)}" },
+    { "name": "Sidebar Item", "kind": "nav", "refersTo": "nav", "description": "Sidebar navigation entry.", "html": "<a class=\"ds-sb\" href=\"#\">My tasks</a><a class=\"ds-sb ds-on\" href=\"#\">Docs</a>", "css": ".ds-sb{display:flex;align-items:center;height:28px;padding:0 8px;border-radius:var(--r-sm);color:var(--text-2);font:500 13px var(--font);text-decoration:none}.ds-sb:hover{background:var(--bg-hover);color:var(--text)}.ds-sb.ds-on{background:var(--bg-active);color:var(--text)}.ds-sb:focus-visible{outline:2px solid var(--border-focus)}" }
+  ],
+  "narrative": {
+    "northStar": "One Workbench, Many Cloths",
+    "overview": "Looty is one product with one layout, one navigation and one set of controls, dressed by interchangeable themes. Nocturne is the built-in theme; every other theme overrides the same token contract. A theme changes type, palette, radii and density, one signature, one short motion and its loading indicator. The base is a dense, quiet professional tool with one accent reserved for action, selection and focus.",
+    "keyCharacteristics": [
+      "Ten themes, each shipped in light and dark.",
+      "An accent override sits on top of any theme; theme keeps the theme's own accent.",
+      "Resolution: person in workspace > workspace > instance env defaults > built-in (nocturne, indigo, system).",
+      "Fonts self-hosted via @fontsource, loaded only when their theme is shown.",
+      "Motion only answers a real action, at most ~400 ms, off under prefers-reduced-motion.",
+      "The logo is fixed and never follows the theme."
+    ],
+    "rules": [
+      { "name": "The Identity Token Rule", "body": "A colour that is the theme lives in a theme-own token (--sumi-seal, --riso-plate, --metro-l1..4, --dep-amber, --tampon-carbon) and never in --accent, so it survives an accent override.", "section": "colors" },
+      { "name": "The Tokens-Only Rule", "body": "Components use tokens, never literal UI colours. Literal colours only for user content and for previews of other themes or modes.", "section": "colors" },
+      { "name": "The 4.5 Rule", "body": "--text, --text-2 and --text-on-accent reach at least 4.5:1 on their background in every theme and mode.", "section": "colors" },
+      { "name": "The No-Lavender Rule", "body": "No violet or lavender in a theme's surfaces, accent or identity colours; semantic --purple, --viz-violet and --pal-* content colours are exempt.", "section": "colors" },
+      { "name": "The Display-Hook Rule", "body": "Theme typography reaches the UI through --font-display and the shared hooks, never by restyling individual pages.", "section": "typography" },
+      { "name": "The Flat Identity Rule", "body": "No decorative gradients; only functional fills (skeleton shimmer, Riso plate, Surligneur stroke).", "section": "elevation" },
+      { "name": "The No-Stripe Rule", "body": "No coloured side stripe on a rounded box; emphasis uses a full ring, a fill or the theme's signature.", "section": "elevation" }
+    ],
+    "dos": [
+      "Do ship every theme in light AND dark, redefining the full token contract in both.",
+      "Do keep layout, navigation and controls identical across themes; a theme changes type, palette, radii/density, one signature and one short motion.",
+      "Do put theme-identity colours in --<id>-* tokens and reference them from signatures and loaders (with a fallback, e.g. var(--sumi-seal, var(--accent))).",
+      "Do animate only on a real action (click, completion, focus, value change), ≤ ~400 ms, and disable it under prefers-reduced-motion; trigger completion motion on :focus after the click, never on render of already-done items.",
+      "Do keep text, secondary text and text-on-accent at ≥ 4.5:1 in every theme and mode.",
+      "Do self-host theme fonts through @fontsource and themeFonts.ts.",
+      "Do keep appearance.ts and theme.rs id lists identical."
+    ],
+    "donts": [
+      "Don't hardcode UI colours in components; --pal-* and user content are the only exceptions.",
+      "Don't use violet or lavender for a theme's surfaces, accent or identity.",
+      "Don't add decorative gradients or side-stripe accents on rounded boxes.",
+      "Don't animate on scroll or on the render of existing items.",
+      "Don't let the logo follow the theme; only the wordmark may take --font-display.",
+      "Don't add, move or hide controls or navigation inside a theme file."
+    ]
+  }
+}
