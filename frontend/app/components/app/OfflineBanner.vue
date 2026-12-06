@@ -19,7 +19,7 @@ const show = computed(() => isDesktop && (!net.value.online || net.value.syncing
 </template>
 
 <style scoped>
-.ob { display: flex; align-items: center; justify-content: center; gap: 8px; height: 28px; padding: 0 12px; font-size: var(--fs-sm); font-weight: 500; background: color-mix(in srgb, var(--orange, #e2a03f) 18%, var(--bg)); color: var(--text); border-bottom: 1px solid var(--border); }
+.ob { display: flex; align-items: center; justify-content: center; gap: 8px; height: 28px; padding: 0 12px; font-size: var(--fs-sm); font-weight: 500; background: color-mix(in srgb, var(--orange) 18%, var(--bg)); color: var(--text); border-bottom: 1px solid var(--border); }
 .ob.sync { background: var(--accent-soft); }
 .spin { animation: ob-spin 1s linear infinite; }
 @keyframes ob-spin { to { transform: rotate(360deg); } }

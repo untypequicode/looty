@@ -62,8 +62,7 @@ const tipLeft = computed(() => (hover.value === null ? 0 : (x(hover.value) / W) 
 </template>
 
 <style scoped>
-.ac { --series: #2a78d6; position: relative; height: 220px; padding: 0 0 22px 0; touch-action: pan-y; }
-:global(html.dark) .ac { --series: #3987e5; }
+.ac { --series: var(--viz-blue); position: relative; height: 220px; padding: 0 0 22px 0; touch-action: pan-y; }
 .ac svg { width: 100%; height: 200px; display: block; overflow: visible; }
 .ac-grid line { stroke: var(--border); stroke-width: 1; vector-effect: non-scaling-stroke; }
 .ac-area { fill: color-mix(in srgb, var(--series) 14%, transparent); }

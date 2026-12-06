@@ -425,7 +425,7 @@ a.crumb:hover { color: var(--text); }
 .title-row { display: flex; align-items: flex-start; gap: 12px; }
 .big-check {
   flex: none; margin-top: 7px; width: 20px; height: 20px; border-radius: 50%; border: 1.8px solid var(--text-3);
-  display: grid; place-items: center; color: #fff; transition: background var(--dur-fast), border-color var(--dur-fast);
+  display: grid; place-items: center; color: var(--text-on-accent); transition: background var(--dur-fast), border-color var(--dur-fast);
 }
 .big-check:hover:not(:disabled) { border-color: var(--accent); }
 .big-check.on { background: var(--accent); border-color: var(--accent); }

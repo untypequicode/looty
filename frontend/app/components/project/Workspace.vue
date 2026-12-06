@@ -523,7 +523,7 @@ if (!props.embedded) useHead({ title: () => project.value?.name ?? t('projects.t
 .pj-tab-x { width: 16px; height: 16px; display: grid; place-items: center; border-radius: 3px; font-size: 14px; line-height: 1; color: var(--text-3); }
 .pj-tab-x:hover { background: var(--bg-active); color: var(--text); }
 .pj-status { font-size: var(--fs-xs); color: var(--text-3); white-space: nowrap; }
-.status-expired { color: var(--red, #c0392b); background: none; border: 0; padding: 0; cursor: pointer; font: inherit; text-decoration: underline; }
+.status-expired { color: var(--red); background: none; border: 0; padding: 0; cursor: pointer; font: inherit; text-decoration: underline; }
 .pj-editor { flex: 1; min-height: 0; }
 .pj-binary { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; color: var(--text-3); padding: 20px; text-align: center; }
 .pj-binary img { max-width: 100%; max-height: 100%; object-fit: contain; background: repeating-conic-gradient(#0000000d 0 25%, transparent 0 50%) 0 0 / 16px 16px; }
@@ -536,7 +536,7 @@ if (!props.embedded) useHead({ title: () => project.value?.name ?? t('projects.t
 .pv-spacer { flex: 1; }
 .pv-sel { height: 26px; padding: 0 8px; border-radius: var(--r-sm); border: 1px solid var(--border-strong); background: var(--bg-input); font-size: var(--fs-sm); }
 .pv-auto { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-sm); color: var(--text-2); white-space: nowrap; cursor: pointer; }
-.pv-result { display: inline-flex; align-items: center; gap: 4px; font-size: var(--fs-xs); color: #b87a1d; white-space: nowrap; }
+.pv-result { display: inline-flex; align-items: center; gap: 4px; font-size: var(--fs-xs); color: var(--pal-orange); white-space: nowrap; }
 .pv-result.ok { color: var(--green); }
 .pv-result.bad { color: var(--red); }
 .pv-bar :deep(.on) { background: var(--bg-active); }
@@ -548,7 +548,7 @@ if (!props.embedded) useHead({ title: () => project.value?.name ?? t('projects.t
 .pv-issue { width: 100%; display: flex; align-items: center; gap: 6px; padding: 4px 6px; border-radius: var(--r-sm); font-size: var(--fs-xs); text-align: left; }
 .pv-issue:hover { background: var(--bg-hover); }
 .pv-issue.error { color: var(--red); }
-.pv-issue.warning { color: #b87a1d; }
+.pv-issue.warning { color: var(--pal-orange); }
 .pv-loc { font-family: var(--font-mono); flex: none; color: var(--text-2); }
 .pv-log { flex: 1; min-height: 0; overflow: auto; margin: 0; padding: 10px 12px; font: 11.5px/1.45 var(--font-mono); color: var(--text-2); white-space: pre-wrap; }
 .pv-pdf { flex: 1; min-height: 0; display: flex; flex-direction: column; }

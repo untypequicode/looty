@@ -450,7 +450,7 @@ async function onRootDrop(e: DragEvent) {
 .sb-avatar.followed { box-shadow: 0 0 0 2px var(--accent); }
 .sb-avatar { position: relative; }
 /* Cette personne me suit */
-.sb-follower { position: absolute; right: -3px; top: -3px; width: 13px; height: 13px; display: grid; place-items: center; border-radius: 50%; background: var(--accent); color: #fff; box-shadow: 0 0 0 1.5px var(--bg-sidebar, var(--bg)); }
+.sb-follower { position: absolute; right: -3px; top: -3px; width: 13px; height: 13px; display: grid; place-items: center; border-radius: 50%; background: var(--accent); color: var(--text-on-accent); box-shadow: 0 0 0 1.5px var(--bg-sidebar, var(--bg)); }
 .sb-online { padding: 6px; max-height: 360px; overflow-y: auto; }
 .sb-presence > * + * { margin-left: -4px; }
 .sb-more { font-size: var(--fs-sm); margin-left: 6px; }

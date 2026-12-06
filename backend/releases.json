@@ -4,6 +4,27 @@
   "releases": [
     {
       "platform": "web",
+      "version": "0.69.0",
+      "date": "2026-12-06",
+      "title": {
+        "en": "Themes: choose a theme and a colour per workspace, refreshed default look",
+        "fr": "Thèmes : un thème et une couleur par espace, apparence par défaut rafraîchie"
+      },
+      "notes": {
+        "en": [
+          "Each workspace can have its own theme and accent colour (workspace settings, Appearance), and each person can pick their own in each workspace (Preferences). Two themes for now, Nocturne and Graphite; more are coming.",
+          "The default look, Nocturne, is refined: a bluer indigo, easier-to-read secondary text and clearer borders, in light and dark.",
+          "Servers can set the default theme, colour and light or dark mode with LOOTY_DEFAULT_THEME, LOOTY_DEFAULT_ACCENT and LOOTY_DEFAULT_THEME_MODE."
+        ],
+        "fr": [
+          "Chaque espace peut avoir son thème et sa couleur d’accent (réglages de l’espace, Apparence), et chaque personne peut choisir les siens dans chaque espace (Préférences). Deux thèmes pour commencer, Nocturne et Graphite ; d’autres arrivent.",
+          "L’apparence par défaut, Nocturne, est revue : un indigo plus bleu, un texte secondaire plus lisible et des bordures plus nettes, en clair comme en sombre.",
+          "Les serveurs peuvent fixer le thème, la couleur et le mode clair ou sombre par défaut avec LOOTY_DEFAULT_THEME, LOOTY_DEFAULT_ACCENT et LOOTY_DEFAULT_THEME_MODE."
+        ]
+      }
+    },
+    {
+      "platform": "web",
       "version": "0.68.1",
       "date": "2026-11-26",
       "title": {

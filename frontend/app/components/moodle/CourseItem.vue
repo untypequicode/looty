@@ -69,7 +69,7 @@ function onDrop() { over.value = false; emit('drop') }
 @media (pointer: coarse) { .ci-tools { opacity: 1; } }
 .ci-star { display: grid; place-items: center; width: 24px; height: 24px; border-radius: var(--r-sm); color: var(--text-3); }
 .ci-star:hover { background: var(--bg-hover); }
-.ci-star.on { color: #e0a100; }
+.ci-star.on { color: var(--yellow); }
 .ci-star.on :deep(svg) { fill: currentColor; }
 
 .ci.list .ci-main, .ci.compact .ci-main { padding: 6px 60px 6px 6px; border-radius: var(--r-md); }

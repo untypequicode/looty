@@ -51,10 +51,10 @@ const list = computed(() => related.data.value?.items ?? [])
 .rp-graph:hover { color: var(--accent); }
 .rp-item { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 3px 0; }
 .rp-dot { width: 8px; height: 8px; border-radius: 50%; flex: none; }
-.rp-dot.page { background: #2a78d6; }
-.rp-dot.task { background: #eb6834; }
-.rp-dot.event { background: #8a5cd8; }
-.rp-dot.task.done { background: transparent; box-shadow: inset 0 0 0 1.5px #eb6834; }
+.rp-dot.page { background: var(--viz-blue); }
+.rp-dot.task { background: var(--viz-orange); }
+.rp-dot.event { background: var(--viz-violet); }
+.rp-dot.task.done { background: transparent; box-shadow: inset 0 0 0 1.5px var(--viz-orange); }
 .rp-name { flex: 1; min-width: 0; font-size: var(--fs-md); color: var(--text); }
 .rp-name:hover { color: var(--accent); }
 .rp-kind { font-size: 11px; color: var(--text-3); flex: none; }

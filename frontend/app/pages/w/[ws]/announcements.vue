@@ -197,7 +197,7 @@ useHead({ title: () => t('announcements.title') })
 .an-for { display: flex; align-items: center; gap: 4px; font-size: var(--fs-xs); color: var(--text-3); margin-top: 2px; }
 .an-filter-on { color: var(--accent); }
 .an-badge { display: inline-flex; align-items: center; gap: 4px; font-size: var(--fs-xs, 11px); padding: 2px 7px; border-radius: 99px; background: var(--bg-hover); color: var(--text-2); white-space: nowrap; }
-.an-badge.new { background: var(--accent); color: #fff; }
+.an-badge.new { background: var(--accent); color: var(--text-on-accent); }
 .an-body { margin-top: 10px; }
 .af { display: flex; flex-direction: column; gap: 12px; }
 .af-body { min-height: 120px; border: 1px solid var(--border-strong); border-radius: var(--r-sm); padding: 8px 10px; background: var(--bg-input); }

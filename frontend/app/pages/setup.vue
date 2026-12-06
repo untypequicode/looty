@@ -129,12 +129,12 @@ definePageMeta({ layout: false })
 <style scoped>
 .setup { min-height: 100dvh; display: grid; place-items: start center; padding: 48px 20px; }
 .card { width: 100%; max-width: 720px; }
-.logo { width: 48px; height: 48px; margin: 0 auto 16px; border-radius: 14px; display: grid; place-items: center; color: #fff; background: linear-gradient(135deg, var(--accent), #b18cff); }
+.logo { width: 48px; height: 48px; margin: 0 auto 16px; border-radius: 14px; display: grid; place-items: center; color: var(--text-on-accent); background: linear-gradient(135deg, var(--accent), var(--purple)); }
 h1 { margin: 0; text-align: center; font-size: 22px; font-weight: 600; font-family: var(--font-display); }
 .muted { margin: 8px 0 20px; text-align: center; }
 .dots { display: flex; justify-content: center; gap: 8px; list-style: none; padding: 0; margin: 0 0 24px; }
 .dots li { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; background: var(--bg-hover); }
-.dots li.on { background: var(--accent); color: #fff; }
+.dots li.on { background: var(--accent); color: var(--text-on-accent); }
 .dots li.done { background: var(--accent-soft); color: var(--accent); }
 .step { display: flex; flex-direction: column; gap: 10px; }
 .step h2 { margin: 0; font-size: var(--fs-lg); }

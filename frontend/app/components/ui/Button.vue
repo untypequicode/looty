@@ -84,7 +84,7 @@ const iconSize = computed(() => ({ xs: 12, sm: 14, md: 15, lg: 16 })[props.size]
 .btn-subtle:hover:not(:disabled) { background: var(--bg-active); }
 
 .btn-danger { background: var(--red-soft); color: var(--red); border-color: color-mix(in srgb, var(--red) 25%, transparent); }
-.btn-danger:hover:not(:disabled) { background: var(--red); color: #fff; }
+.btn-danger:hover:not(:disabled) { background: var(--red); color: var(--text-on-accent); }
 
 .btn-icon { flex: none; }
 .btn-label { overflow: hidden; text-overflow: ellipsis; }

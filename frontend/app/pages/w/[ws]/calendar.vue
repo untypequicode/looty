@@ -500,7 +500,7 @@ useHead({ title: () => t('calendar.title') })
 .cs-toggle { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; height: 28px; padding: 0 6px; border-radius: var(--r-sm); text-align: left; color: var(--text-2); }
 .cs-toggle:hover { background: var(--bg-hover); color: var(--text); }
 .cs-box { width: 12px; height: 12px; border-radius: 3px; border: 2px solid; flex-shrink: 0; }
-.cs-err { color: var(--orange, #e2a03f); flex-shrink: 0; }
+.cs-err { color: var(--orange); flex-shrink: 0; }
 .cs-empty { margin: 0 6px; font-size: var(--fs-sm); color: var(--text-3); }
 .cs-new { display: flex; align-items: center; gap: 6px; height: 26px; padding: 0 6px; margin-top: 2px; font-size: var(--fs-sm); color: var(--text-3); border-radius: var(--r-sm); }
 .cs-new:hover { background: var(--bg-hover); color: var(--text); }
@@ -521,7 +521,7 @@ useHead({ title: () => t('calendar.title') })
 .wk-head, .wk-allday { display: grid; grid-template-columns: 52px repeat(7, minmax(0, 1fr)); border-bottom: 1px solid var(--border); }
 .wk-day { display: flex; align-items: baseline; justify-content: center; gap: 6px; padding: 8px 0; color: var(--text-3); font-size: var(--fs-sm); text-transform: capitalize; }
 .wk-day b { font-size: 18px; color: var(--text); font-weight: 600; }
-.wk-day.today b { color: #fff; background: var(--accent); border-radius: 999px; padding: 0 7px; }
+.wk-day.today b { color: var(--text-on-accent); background: var(--accent); border-radius: 999px; padding: 0 7px; }
 .wk-gutter { font-size: 10px; display: flex; align-items: center; justify-content: flex-end; padding-right: 6px; }
 .wk-cell { border-left: 1px solid var(--border); padding: 3px; display: flex; flex-direction: column; gap: 2px; min-height: 26px; }
 .wk-grid { flex: 1; overflow-y: auto; display: grid; grid-template-columns: 52px repeat(7, minmax(0, 1fr)); position: relative; }
@@ -529,7 +529,7 @@ useHead({ title: () => t('calendar.title') })
 .wk-hour span { position: relative; top: -7px; }
 .wk-col { position: relative; border-left: 1px solid var(--border); }
 .wk-line { position: absolute; left: 0; right: 0; border-top: 1px solid var(--border); opacity: .6; }
-.wk-now { position: absolute; left: 0; right: 0; border-top: 2px solid var(--red, #eb5757); z-index: 2; }
+.wk-now { position: absolute; left: 0; right: 0; border-top: 2px solid var(--red); z-index: 2; }
 .wk-ev { position: absolute; display: flex; flex-direction: column; gap: 1px; padding: 2px 5px; border-radius: 5px; text-align: left; font-size: 11.5px; line-height: 1.25; overflow: hidden; background: color-mix(in srgb, var(--c) 22%, var(--bg)); border-left: 3px solid var(--c); color: var(--text); }
 .wk-ev:hover { background: color-mix(in srgb, var(--c) 32%, var(--bg)); z-index: 3; }
 .wk-ev b { font-weight: 600; }
@@ -545,7 +545,7 @@ useHead({ title: () => t('calendar.title') })
 .mo-cell.out .mo-num { color: var(--text-3); }
 .mo-num { align-self: flex-start; font-size: var(--fs-sm); font-weight: 500; padding: 0 6px; border-radius: 999px; line-height: 20px; }
 .mo-num:hover { background: var(--bg-hover); }
-.mo-cell.today .mo-num { background: var(--accent); color: #fff; }
+.mo-cell.today .mo-num { background: var(--accent); color: var(--text-on-accent); }
 .mo-more { font-size: 11px; color: var(--text-3); text-align: left; padding: 0 6px; }
 
 /* Agenda */

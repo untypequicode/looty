@@ -81,8 +81,8 @@ function itemLink(i: { source: string; target_id: string; board_id?: string | nu
 .mc-follows { display: inline-flex; align-items: center; gap: 3px; margin-left: 4px; padding: 0 6px; border-radius: var(--r-full); background: var(--accent-soft); color: var(--accent-text); font-size: var(--fs-xs); }
 .mc-status { display: flex; align-items: center; gap: 6px; font-size: var(--fs-sm); color: var(--text-3); }
 .mc-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--text-3); }
-.mc-status.active .mc-dot { background: var(--green, #4cb782); }
-.mc-status.idle .mc-dot { background: var(--orange, #e2a03f); }
+.mc-status.active .mc-dot { background: var(--green); }
+.mc-status.idle .mc-dot { background: var(--orange); }
 .mc-where { display: flex; flex-direction: column; gap: 4px; }
 .mc-where-lab { font-size: var(--fs-xs, 11px); color: var(--text-3); text-transform: uppercase; letter-spacing: .03em; font-weight: 600; }
 .mc-loc { display: flex; align-items: center; gap: 8px; padding: 7px 9px; border-radius: var(--r-md); background: var(--bg-hover); text-align: left; min-width: 0; color: var(--text); }

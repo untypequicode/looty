@@ -18,5 +18,5 @@ const n = computed(() => Math.round(props.value))
 .pb { display: flex; align-items: center; gap: 6px; flex: none; }
 .pb small { font-size: var(--fs-xs); color: var(--text-3); min-width: 34px; text-align: right; }
 .pb-track { height: 5px; border-radius: 3px; background: var(--bg-active); overflow: hidden; }
-.pb-fill { display: block; height: 100%; background: #2a78d6; border-radius: 3px; }
+.pb-fill { display: block; height: 100%; background: var(--viz-blue); border-radius: 3px; }
 </style>

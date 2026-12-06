@@ -102,4 +102,12 @@ export default {
       analytics: 'Analytics (Umami)', analyticsHint: 'Optional privacy-friendly audience tracking.', scriptUrl: 'Script URL',
     },
   },
+  appearance: {
+    themeTitle: 'Theme', accentTitle: 'Colour', wsSection: 'Workspace appearance',
+    memberHint: 'For you, in this workspace. Other members keep their own.',
+    wsHint: 'Theme and colour offered to every member. Each person can pick their own in their preferences.',
+    fromWorkspace: 'Same as the workspace ({name})', fromInstance: 'Default ({name})', noWorkspace: 'Open a workspace to choose its theme.',
+    themes: { nocturne: 'Nocturne', sumi: 'Sumi', grille: 'Grid', metro: 'Metro', cocon: 'Cocoon', riso: 'Riso', surligneur: 'Highlighter', departs: 'Departures', tampon: 'Stamp', graphite: 'Graphite' },
+    accents: { theme: 'Theme colour', indigo: 'Looty indigo', orange: 'Orange', bleu: 'Blue', vert: 'Green', jaune: 'Yellow', noir: 'Black' },
+  },
 }

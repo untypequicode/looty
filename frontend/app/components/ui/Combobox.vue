@@ -155,7 +155,7 @@ function onKey(e: KeyboardEvent) {
 .combo-check {
   width: 14px; height: 14px; border-radius: 4px; flex: none;
   border: 1.5px solid var(--text-3);
-  display: grid; place-items: center; color: #fff;
+  display: grid; place-items: center; color: var(--text-on-accent);
 }
 .combo-check.on { background: var(--accent); border-color: var(--accent); }
 .combo-selected { color: var(--accent); }

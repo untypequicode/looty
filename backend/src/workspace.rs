@@ -34,6 +34,12 @@ pub struct WorkspaceResponse {
     /// Espace perso du compte courant.
     #[sqlx(default)]
     pub personal: bool,
+    /// Thème choisi par les administrateurs de l'espace (`None` : défaut de l'instance).
+    #[sqlx(default)]
+    pub theme: Option<String>,
+    /// Couleur d'accent choisie par les administrateurs (`None` : défaut de l'instance).
+    #[sqlx(default)]
+    pub accent: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -67,6 +73,7 @@ pub fn routes() -> Router<AppState> {
         .route("/{workspace_id}/latex", get(get_latex).put(put_latex))
         .route("/{workspace_id}/diagram-styles", get(crate::diagram_styles::get_styles).put(crate::diagram_styles::put_styles))
         .route("/{workspace_id}/calendar-color", put(put_calendar_color))
+        .route("/{workspace_id}/appearance", put(crate::theme::put_workspace_appearance))
         .route("/{workspace_id}/members", get(list_members))
         .route("/{workspace_id}/guests", get(list_guests))
         .route("/{workspace_id}/members/{member_id}", put(update_member_role).delete(remove_member))
@@ -94,12 +101,12 @@ fn validate_name(name: &str) -> ApiResult<String> {
 
 async fn list_workspaces(State(pool): State<PgPool>, user: AuthUser) -> ApiResult<Json<serde_json::Value>> {
     let ws: Vec<WorkspaceResponse> = sqlx::query_as(
-        "SELECT w.id, w.name, wm.role, w.created_at, w.updated_at, w.calendar_color, w.personal_of IS NOT NULL AS personal
+        "SELECT w.id, w.name, wm.role, w.created_at, w.updated_at, w.calendar_color, w.personal_of IS NOT NULL AS personal, w.theme, w.accent
          FROM workspaces w JOIN workspace_members wm ON w.id = wm.workspace_id
          WHERE wm.user_id = $1
          UNION ALL
          -- Espaces où l'on est seulement invité (pages partagées avec soi).
-         SELECT w.id, w.name, 'guest'::varchar, w.created_at, w.updated_at, w.calendar_color, false
+         SELECT w.id, w.name, 'guest'::varchar, w.created_at, w.updated_at, w.calendar_color, false, w.theme, w.accent
          FROM workspaces w
          WHERE NOT EXISTS (SELECT 1 FROM workspace_members m WHERE m.workspace_id = w.id AND m.user_id = $1)
            AND EXISTS (SELECT 1 FROM page_permissions pp JOIN pages p ON p.id = pp.page_id
@@ -123,8 +130,8 @@ async fn get_workspace(
         .bind(workspace_id)
         .fetch_one(&pool)
         .await?;
-    let (calendar_color, personal): (Option<String>, bool) =
-        sqlx::query_as("SELECT calendar_color, personal_of IS NOT NULL FROM workspaces WHERE id = $1").bind(workspace_id).fetch_one(&pool).await?;
+    let (calendar_color, personal, theme, accent): (Option<String>, bool, Option<String>, Option<String>) =
+        sqlx::query_as("SELECT calendar_color, personal_of IS NOT NULL, theme, accent FROM workspaces WHERE id = $1").bind(workspace_id).fetch_one(&pool).await?;
     Ok(Json(WorkspaceResponse {
         id: w.id,
         name: w.name,
@@ -133,6 +140,8 @@ async fn get_workspace(
         updated_at: w.updated_at,
         calendar_color,
         personal,
+        theme,
+        accent,
     }))
 }
 

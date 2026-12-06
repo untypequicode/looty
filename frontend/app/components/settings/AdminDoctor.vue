@@ -101,12 +101,12 @@ async function sendTest() {
 <style scoped>
 .d-summary { margin: 14px 14px 6px; padding: 10px 12px; border-radius: var(--r-md); font-weight: 500; }
 .d-summary.good { background: var(--green-soft, var(--bg-hover)); color: var(--green, inherit); }
-.d-summary.meh { background: var(--amber-soft, var(--bg-hover)); color: var(--amber, inherit); }
+.d-summary.meh { background: var(--yellow-soft, var(--bg-hover)); color: var(--yellow, inherit); }
 .d-summary.bad { background: var(--red-soft); color: var(--red); }
 .d-row { display: flex; align-items: flex-start; gap: 10px; padding: 12px 14px; border-top: 1px solid var(--border); }
 .d-ic { margin-top: 2px; flex: none; }
 .d-row.ok .d-ic { color: var(--green, currentColor); }
-.d-row.warn .d-ic { color: var(--amber, currentColor); }
+.d-row.warn .d-ic { color: var(--yellow, currentColor); }
 .d-row.error .d-ic { color: var(--red); }
 .d-row.skip .d-ic { opacity: .5; }
 .d-body { flex: 1; min-width: 0; }

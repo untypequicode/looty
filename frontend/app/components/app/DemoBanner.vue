@@ -41,9 +41,9 @@ async function switchTo(e: Event) {
 .demo-banner {
   --demo-banner-h: 32px;
   display: flex; gap: 12px; justify-content: center; align-items: center; height: var(--demo-banner-h); overflow: hidden; white-space: nowrap;
-  padding: 0 12px; background: var(--accent); color: #fff; font-size: var(--fs-sm); text-align: center;
+  padding: 0 12px; background: var(--accent); color: var(--text-on-accent); font-size: var(--fs-sm); text-align: center;
 }
-.demo-banner a { color: #fff; font-weight: 600; text-decoration: underline; }
-.demo-banner select { background: rgba(255, 255, 255, .18); color: #fff; border: 0; border-radius: var(--r-md); padding: 2px 6px; font: inherit; }
+.demo-banner a { color: var(--text-on-accent); font-weight: 600; text-decoration: underline; }
+.demo-banner select { background: rgba(255, 255, 255, .18); color: var(--text-on-accent); border: 0; border-radius: var(--r-md); padding: 2px 6px; font: inherit; }
 .demo-banner option { color: #000; }
 </style>

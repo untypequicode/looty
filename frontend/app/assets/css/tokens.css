@@ -1,47 +1,47 @@
 /*
- * Design tokens — inspirés de Linear : gris neutres très sombres, bordures
- * à peine visibles, accent indigo, typographie Inter dense (13px).
- * Le thème sombre est la référence ; le thème clair en est la transposition.
+ * Jetons de design du thème Nocturne, thème intégré de Looty (le sombre est la référence,
+ * la classe « light » de <html> en donne la version claire). Les autres thèmes et les couleurs d'accent les
+ * remplacent dans themes.css, selon data-look et data-accent sur <html>.
  */
 :root {
   color-scheme: dark;
 
   /* Surfaces */
-  --bg: #0b0b0d;
-  --bg-sidebar: #0e0e11;
-  --bg-elevated: #141417;
-  --bg-panel: #111114;
-  --bg-input: #17171b;
-  --bg-hover: rgba(255, 255, 255, 0.045);
-  --bg-active: rgba(255, 255, 255, 0.075);
-  --bg-selected: rgba(113, 112, 255, 0.14);
-  --bg-overlay: rgba(4, 4, 6, 0.62);
-  --bg-card: #151519;
-  --bg-card-hover: #1a1a1f;
-  --bg-column: rgba(255, 255, 255, 0.018);
-  --bg-code: #16161a;
+  --bg: #0c0d10;
+  --bg-sidebar: #0f1014;
+  --bg-elevated: #15161b;
+  --bg-panel: #121318;
+  --bg-input: #17181d;
+  --bg-hover: rgba(200, 210, 255, 0.05);
+  --bg-active: rgba(200, 210, 255, 0.08);
+  --bg-selected: rgba(75, 79, 227, 0.18);
+  --bg-overlay: rgba(4, 5, 8, 0.62);
+  --bg-card: #14151a;
+  --bg-card-hover: #191a20;
+  --bg-column: rgba(200, 210, 255, 0.025);
+  --bg-code: #15161b;
 
   /* Bordures */
-  --border: rgba(255, 255, 255, 0.065);
-  --border-strong: rgba(255, 255, 255, 0.11);
-  --border-focus: rgba(113, 112, 255, 0.55);
+  --border: rgba(200, 210, 255, 0.085);
+  --border-strong: rgba(200, 210, 255, 0.14);
+  --border-focus: rgba(75, 79, 227, 0.6);
 
   /* Texte */
-  --text: #ededef;
-  --text-2: #a0a0ab;
-  --text-3: #6e6e78;
-  --text-4: #4c4c54;
+  --text: #edeef2;
+  --text-2: #a3a6b3;
+  --text-3: #7e818e;
+  --text-4: #565967;
   --text-on-accent: #ffffff;
 
   /* Accent (indigo Linear) */
-  --accent: #7170ff;
-  --accent-hover: #8584ff;
-  --accent-soft: rgba(113, 112, 255, 0.16);
-  --accent-text: #a5a4ff;
+  --accent: #4b4fe3;
+  --accent-hover: #5a5eea;
+  --accent-soft: rgba(75, 79, 227, 0.18);
+  --accent-text: #a3a7ff;
 
   /* Sélection de texte (contraste texte/fond >= 4.5:1) */
-  --selection-bg: #4543b0;
-  --selection-bg-inactive: #3a3a58;
+  --selection-bg: #3b3fb0;
+  --selection-bg-inactive: #34365a;
   --selection-text: #ffffff;
 
   /* États */
@@ -76,6 +76,12 @@
   --pal-purple-bg: rgba(177,140,255, 0.32);
   --pal-pink: #f27ab5;
   --pal-pink-bg: rgba(242,122,181, 0.32);
+
+  /* Visualisations : types d'objets (graphe, légendes, barres, séries) */
+  --viz-blue: #3987e5;
+  --viz-orange: #d95926;
+  --viz-teal: #199e70;
+  --viz-violet: #9d74e6;
 
   /* Priorités */
   --prio-urgent: #f2994a;
@@ -125,36 +131,36 @@
 html.light {
   color-scheme: light;
 
-  --bg: #fcfcfd;
-  --bg-sidebar: #f5f5f7;
+  --bg: #fbfbfc;
+  --bg-sidebar: #f4f5f7;
   --bg-elevated: #ffffff;
   --bg-panel: #ffffff;
   --bg-input: #ffffff;
-  --bg-hover: rgba(15, 15, 30, 0.045);
-  --bg-active: rgba(15, 15, 30, 0.075);
-  --bg-selected: rgba(94, 106, 210, 0.11);
-  --bg-overlay: rgba(20, 20, 30, 0.28);
+  --bg-hover: rgba(20, 22, 40, 0.045);
+  --bg-active: rgba(20, 22, 40, 0.075);
+  --bg-selected: rgba(75, 79, 227, 0.1);
+  --bg-overlay: rgba(20, 22, 40, 0.28);
   --bg-card: #ffffff;
   --bg-card-hover: #fafafb;
-  --bg-column: rgba(15, 15, 30, 0.025);
-  --bg-code: #f4f4f6;
+  --bg-column: #f5f6f8;
+  --bg-code: #f3f4f6;
 
-  --border: rgba(15, 15, 30, 0.085);
-  --border-strong: rgba(15, 15, 30, 0.14);
-  --border-focus: rgba(94, 106, 210, 0.55);
+  --border: #e3e4ea;
+  --border-strong: #d3d5dd;
+  --border-focus: rgba(75, 79, 227, 0.5);
 
-  --text: #1b1b1f;
-  --text-2: #5c5c66;
-  --text-3: #8a8a94;
-  --text-4: #b4b4bc;
+  --text: #16171c;
+  --text-2: #555865;
+  --text-3: #737683;
+  --text-4: #a6a8b2;
 
-  --accent: #5e6ad2;
-  --accent-hover: #4f5bc4;
-  --accent-soft: rgba(94, 106, 210, 0.12);
-  --accent-text: #4f5bc4;
+  --accent: #4b4fe3;
+  --accent-hover: #3f43d6;
+  --accent-soft: rgba(75, 79, 227, 0.12);
+  --accent-text: #3d41d0;
 
-  --selection-bg: #b9c1f5;
-  --selection-bg-inactive: #d9dcef;
+  --selection-bg: #c7c9f7;
+  --selection-bg-inactive: #dfe0f3;
   --selection-text: #121218;
 
   --green: #26a46b;
@@ -188,6 +194,11 @@ html.light {
   --pal-purple-bg: rgba(142,91,240, 0.26);
   --pal-pink: #c2307f;
   --pal-pink-bg: rgba(194,48,127, 0.26);
+
+  --viz-blue: #2a78d6;
+  --viz-orange: #eb6834;
+  --viz-teal: #1baf7a;
+  --viz-violet: #8a5cd8;
 
   --prio-urgent: #e5782a;
   --prio-high: #3f3f46;

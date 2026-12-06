@@ -73,6 +73,14 @@ This page is generated from `docs/env-vars.json` and checked in CI against the c
 | `SMTP_USERNAME` | backend | Mail server user. | – | no | `looty` | 0.1.0 | yes |
 | `SMTP_PASSWORD` | backend | Mail server password. | – | no | – | 0.1.0 | yes |
 
+## Appearance
+
+| Variable | Service | Role | Default | Required | Example | Since | Compose |
+|---|---|---|---|---|---|---|---|
+| `LOOTY_DEFAULT_THEME` | backend | Theme shown when neither the workspace nor the person chose one: nocturne, sumi, grille, metro, cocon, riso, surligneur, departs, tampon, graphite. Every theme stays available; workspace admins and each person can change it in the interface. An unknown value falls back to nocturne (logged at startup). | `nocturne` | no | `sumi` | 0.69.0 | yes |
+| `LOOTY_DEFAULT_ACCENT` | backend | Default accent colour: indigo (the colour of the icon), theme (each theme keeps its own), orange, bleu, vert, jaune or noir. Changeable per workspace and per person. | `indigo` | no | `theme` | 0.69.0 | yes |
+| `LOOTY_DEFAULT_THEME_MODE` | backend | Light or dark mode before a person chooses: system (follows the device), light or dark. | `system` | no | `dark` | 0.69.0 | yes |
+
 ## Integrations and features
 
 | Variable | Service | Role | Default | Required | Example | Since | Compose |

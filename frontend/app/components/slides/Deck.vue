@@ -761,9 +761,9 @@ defineExpose({ undo: doUndo, redo: doRedo })
 .tb.on { background: var(--bg-selected); color: var(--accent-text); }
 .tb.zoom { min-width: 44px; font-variant-numeric: tabular-nums; }
 .grid-ov { position: absolute; inset: 0; pointer-events: none; z-index: 9990; background-image: linear-gradient(to right, color-mix(in srgb, var(--text) 18%, transparent) var(--lw), transparent var(--lw)), linear-gradient(to bottom, color-mix(in srgb, var(--text) 18%, transparent) var(--lw), transparent var(--lw)); }
-.cbubble { position: absolute; z-index: 9997; display: inline-flex; align-items: center; gap: 3px; padding: 2px 7px; border-radius: 999px; background: var(--yellow, #e2a03f); color: #1b1b1b; font-size: 12px; font-weight: 700; transform: translate(-100%, -50%) scale(var(--k)); transform-origin: 100% 50%; box-shadow: 0 1px 4px rgb(0 0 0 / 0.3); cursor: pointer; }
+.cbubble { position: absolute; z-index: 9997; display: inline-flex; align-items: center; gap: 3px; padding: 2px 7px; border-radius: 999px; background: var(--yellow); color: #1b1b1b; font-size: 12px; font-weight: 700; transform: translate(-100%, -50%) scale(var(--k)); transform-origin: 100% 50%; box-shadow: 0 1px 4px rgb(0 0 0 / 0.3); cursor: pointer; }
 .cbubble.slide { transform: translate(0, 0) scale(var(--k)); transform-origin: 0 0; margin: 12px; }
-.cbadge { position: absolute; right: 4px; top: 3px; z-index: 2; display: inline-flex; align-items: center; gap: 2px; padding: 0 5px; border-radius: 999px; background: var(--yellow, #e2a03f); color: #1b1b1b; font-size: 10px; font-weight: 700; }
+.cbadge { position: absolute; right: 4px; top: 3px; z-index: 2; display: inline-flex; align-items: center; gap: 2px; padding: 0 5px; border-radius: 999px; background: var(--yellow); color: #1b1b1b; font-size: 10px; font-weight: 700; }
 .rail-sec { display: flex; align-items: center; gap: 2px; margin-top: 4px; }
 .sec-toggle { flex: 1; min-width: 0; display: flex; align-items: center; gap: 4px; height: 24px; padding: 0 4px; border-radius: var(--r-sm); color: var(--text-2); font-size: var(--fs-xs); font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; text-align: left; }
 .sec-toggle:hover, .sec-edit:hover { background: var(--bg-hover); color: var(--text); }
@@ -782,7 +782,7 @@ defineExpose({ undo: doUndo, redo: doRedo })
 .sel.multi { outline-style: dashed; }
 .handle { position: absolute; pointer-events: auto; background: var(--bg-elevated); border: 2px solid var(--accent); border-radius: 3px; box-sizing: border-box; touch-action: none; }
 .handle.rot { border-radius: 50%; cursor: grab; background: var(--accent); }
-.guide { position: absolute; background: var(--pal-pink, #f27ab5); pointer-events: none; z-index: 9999; }
+.guide { position: absolute; background: var(--pal-pink); pointer-events: none; z-index: 9999; }
 .marquee { position: absolute; outline: solid var(--accent); background: var(--accent-soft); pointer-events: none; }
 .peer-box { position: absolute; outline-style: solid; pointer-events: none; }
 .peer-tag { position: absolute; left: 0; top: 0; transform: translateY(-100%); padding: 1px 6px; border-radius: 3px; color: #fff; white-space: nowrap; }

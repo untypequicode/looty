@@ -21,15 +21,15 @@ let hover: SimNode | null = null
 let raf = 0
 let colors: Record<string, string> = {}
 
-/** Palette catégorielle validée (3 types, toutes paires), une déclinaison par thème. */
-const PALETTE = {
-  light: { page: '#2a78d6', task: '#eb6834', board: '#1baf7a', event: '#8a5cd8', edge: '#a5a7ad', text: '#0b0b0b', muted: '#52514e' },
-  dark: { page: '#3987e5', task: '#d95926', board: '#199e70', event: '#9d74e6', edge: '#55575e', text: '#ffffff', muted: '#c3c2b7' },
-}
+/** Les couleurs viennent des jetons CSS (--viz-*, --text…), relues à chaque changement de thème. */
+const tok = (s: CSSStyleDeclaration, name: string, fallback: string) => s.getPropertyValue(name).trim() || fallback
 function readColors() {
-  const dark = document.documentElement.classList.contains('dark')
   const s = getComputedStyle(wrap.value!)
-  colors = { ...PALETTE[dark ? 'dark' : 'light'], relation: s.getPropertyValue('--accent').trim() || '#5e6ad2', surface: s.getPropertyValue('--bg').trim() || (dark ? '#0b0b0d' : '#fcfcfd') }
+  colors = {
+    page: tok(s, '--viz-blue', '#3987e5'), task: tok(s, '--viz-orange', '#d95926'), board: tok(s, '--viz-teal', '#199e70'), event: tok(s, '--viz-violet', '#9d74e6'),
+    edge: tok(s, '--text-4', '#55575e'), text: tok(s, '--text', '#ffffff'), muted: tok(s, '--text-2', '#c3c2b7'),
+    relation: tok(s, '--accent', '#5e6ad2'), surface: tok(s, '--bg', '#0b0b0d'),
+  }
 }
 
 /** Reconstruit la simulation en gardant les positions des nœuds déjà placés. */
@@ -304,7 +304,7 @@ onMounted(() => {
   ro = new ResizeObserver(resize)
   ro.observe(wrap.value!)
   themeObs = new MutationObserver(() => { readColors(); schedule() })
-  themeObs.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] })
+  themeObs.observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'style', 'data-theme'] })
   rebuild()
   // Premier cadrage une fois la disposition stabilisée.
   setTimeout(fit, 900)

@@ -184,12 +184,12 @@ const previewSrc = computed(() => (page.data.value?.canvas_preview ? `data:image
   font: 13px/1.4 var(--font-sans, Inter, system-ui, sans-serif); text-align: left;
 }
 .lc::before { content: ''; position: absolute; left: 0; top: 10px; bottom: 10px; width: 3px; border-radius: 0 3px 3px 0; background: var(--c); }
-.lc.task { --c: #5e6ad2; }
-.lc.page { --c: #8a8f98; }
-.lc.canvas { --c: #b18cff; }
-.lc.board { --c: #26b5ce; }
-.lc.event { --c: #e2803f; }
-.lc.project { --c: #3f8f5a; }
+.lc.task { --c: var(--accent); }
+.lc.page { --c: var(--text-3); }
+.lc.canvas { --c: var(--purple); }
+.lc.board { --c: var(--pal-teal); }
+.lc.event { --c: var(--orange); }
+.lc.project { --c: var(--green); }
 .lc-head { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .lc-title { font-weight: 600; font-size: 14px; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .lc-title.done { text-decoration: line-through; color: var(--text-3); }

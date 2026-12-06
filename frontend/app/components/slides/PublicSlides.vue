@@ -74,7 +74,7 @@ h1 { font-size: var(--fs-xl, 24px); margin: 0 0 16px; }
 .b { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 10px; border: 1px solid var(--border); border-radius: var(--r-sm); color: var(--text); }
 .b:hover:not(:disabled) { background: var(--bg-hover); }
 .b:disabled { opacity: 0.4; }
-.b.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-contrast, #fff); }
+.b.primary { background: var(--accent); border-color: var(--accent); color: var(--text-on-accent); }
 .b:focus-visible, input:focus-visible { outline: 2px solid var(--border-focus); outline-offset: 1px; }
 .sp { flex: 1; }
 .n { font-variant-numeric: tabular-nums; color: var(--text-2); }

@@ -70,11 +70,11 @@ const placeholder = '\\usepackage{physics}\n\\newcommand{\\R}{\\mathbb{R}}\n\\ne
 .lp-text { width: 100%; min-height: 150px; resize: vertical; padding: 10px 12px; border-radius: var(--r-md); border: 1px solid var(--border-strong); background: var(--bg-input); font-family: var(--font-mono); font-size: 12.5px; line-height: 1.55; color: var(--text); outline: none; }
 .lp-text:focus { border-color: var(--border-focus); }
 .lp-note { display: flex; align-items: center; gap: 6px; font-size: var(--fs-sm); color: var(--text-3); }
-.lp-note.warn { color: var(--orange, #e2a03f); }
+.lp-note.warn { color: var(--orange); }
 .lp-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .lp-chips code { font-family: var(--font-mono); font-size: 12px; padding: 1px 5px; border-radius: 3px; background: var(--bg-code); color: var(--text-2); }
 .lp-pkg { display: inline-flex; align-items: center; gap: 3px; font-size: 12px; color: var(--text-3); }
-.lp-pkg.unknown { color: var(--orange, #e2a03f); }
+.lp-pkg.unknown { color: var(--orange); }
 .lp-try { display: flex; flex-direction: column; gap: 6px; }
 .lp-try input { height: 32px; padding: 0 10px; border-radius: var(--r-sm); border: 1px solid var(--border-strong); background: var(--bg-input); font-family: var(--font-mono); font-size: 12.5px; outline: none; color: var(--text); }
 .lp-preview { padding: 8px; border-radius: var(--r-md); background: var(--bg-code); overflow-x: auto; }

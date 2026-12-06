@@ -8,9 +8,23 @@ import { confirmDialog } from '~/composables/useConfirm'
 import { toast } from '~/composables/useToast'
 import { useTrash } from '~/composables/useTrash'
 import { useMoodle, moodleKeys } from '~/composables/useMoodle'
+import { usePublicSettings } from '~/composables/useAppearance'
+import { resolveAppearance } from '~/utils/appearance'
 
 const { wsId, workspace, role, isAdmin, canWriteRole: canWrite } = useWorkspace()
 const personal = computed(() => !!workspace.data.value?.personal)
+// Apparence de l'espace (administrateurs) : null = défaut de l'instance.
+const { data: publicSettings } = usePublicSettings()
+const instanceLook = computed(() => resolveAppearance(null, null, publicSettings.value?.appearance))
+async function saveLook(patch: { theme?: string | null; accent?: string | null }) {
+  const cur = workspace.data.value
+  const body = { theme: cur?.theme ?? null, accent: cur?.accent ?? null, ...patch }
+  await api(`/api/workspaces/${wsId.value}/appearance`, { method: 'PUT', body })
+  qcLook.setQueryData(wsKeys.one(wsId.value), (w: any) => (w ? { ...w, ...body } : w))
+  qcLook.invalidateQueries({ queryKey: wsKeys.list })
+  toast.success(t('common.saved'))
+}
+const qcLook = useQueryClient()
 const importOpen = ref(false)
 const exportOpen = ref(false)
 const { t } = useI18n()
@@ -113,6 +127,13 @@ async function remove() {
         <UiButton size="sm" :loading="savingMoodle" :disabled="(moodle.data.value?.url ?? '') === moodleUrl.trim()" @click="saveMoodle">{{ t('common.save') }}</UiButton>
       </div>
     </SettingsRow>
+  </SettingsSection>
+  <SettingsSection :title="t('appearance.wsSection')" :description="t('appearance.wsHint')">
+    <SettingsAppearancePicker
+      :theme="workspace.data.value?.theme ?? null" :accent="workspace.data.value?.accent ?? null"
+      :inherited-theme="instanceLook.theme" :inherited-accent="instanceLook.accent" :inherit-label="t('appearance.fromInstance')" :disabled="!isAdmin"
+      @update:theme="(v) => saveLook({ theme: v })" @update:accent="(v) => saveLook({ accent: v })"
+    />
   </SettingsSection>
   <SettingsSection v-if="isAdmin" :title="t('drive.title')" :description="t('drive.settingsHint')">
     <SettingsRow :label="t('drive.maxDuration')" :hint="t('drive.maxDurationHint')">

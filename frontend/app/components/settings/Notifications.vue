@@ -125,7 +125,7 @@ async function setAppNotif(v: boolean) {
 </template>
 
 <style scoped>
-.ok { color: var(--success, #4cb782); font-weight: 500; font-size: var(--fs-sm); }
+.ok { color: var(--green); font-weight: 500; font-size: var(--fs-sm); }
 .matrix { display: flex; flex-direction: column; }
 .mx-head, .mx-row { display: grid; grid-template-columns: minmax(0, 1fr) 88px 88px; align-items: center; gap: 8px; padding: 10px 16px; }
 .mx-head { color: var(--text-3); font-size: var(--fs-sm); font-weight: 500; border-bottom: 1px solid var(--border); }

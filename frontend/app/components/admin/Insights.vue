@@ -141,8 +141,7 @@ const showTable = ref(false)
 .bar-label { font-size: var(--fs-sm); color: var(--text); display: flex; align-items: center; gap: 6px; }
 .bar-icon { color: var(--text-3); display: inline-grid; place-items: center; width: 16px; }
 .bar-track { height: 8px; }
-.bar-fill { display: block; height: 100%; border-radius: 0 4px 4px 0; background: #2a78d6; min-width: 2px; }
-:global(html.dark) .bar-fill { background: #3987e5; }
+.bar-fill { display: block; height: 100%; border-radius: 0 4px 4px 0; background: var(--viz-blue); min-width: 2px; }
 .bar-val { text-align: right; font-size: var(--fs-sm); color: var(--text-2); }
 .tbl-wrap { max-height: 260px; overflow-y: auto; }
 .tbl { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); }

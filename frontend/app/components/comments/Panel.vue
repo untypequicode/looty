@@ -174,7 +174,7 @@ watch(() => props.focusId, (id) => {
 .cm-act { width: 22px; height: 22px; display: grid; place-items: center; border-radius: var(--r-xs); color: var(--text-3); opacity: 0; }
 .cm-thread:hover .cm-act, .cm-act:focus-visible { opacity: 1; }
 .cm-act:hover { background: var(--bg-hover); color: var(--text); }
-.cm-quote { margin: 4px 0 6px; padding: 2px 8px; border-left: 3px solid var(--yellow, #e2a03f); color: var(--text-2); font-size: var(--fs-sm); white-space: pre-wrap; max-height: 5.5em; overflow: hidden; }
+.cm-quote { margin: 4px 0 6px; padding: 2px 8px; border-left: 3px solid var(--yellow); color: var(--text-2); font-size: var(--fs-sm); white-space: pre-wrap; max-height: 5.5em; overflow: hidden; }
 .cm-body :deep(p) { margin: 0; }
 .cm-anchor { display: inline-flex; align-items: center; gap: 4px; margin: 2px 0 4px; padding: 1px 8px; border-radius: var(--r-full); background: var(--accent-soft); color: var(--accent-text); font-size: var(--fs-xs); font-weight: 600; max-width: 100%; }
 .cm-anchor.gone { background: var(--bg-hover); color: var(--text-3); font-weight: 500; }
@@ -188,7 +188,7 @@ watch(() => props.focusId, (id) => {
 .cm-toggle { align-self: center; font-size: var(--fs-sm); color: var(--text-3); padding: 4px 8px; border-radius: var(--r-sm); }
 .cm-toggle:hover { background: var(--bg-hover); color: var(--text); }
 .cm-composer { border-top: 1px solid var(--border); padding-top: 10px; }
-.cm-pending { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; padding: 4px 8px; border-left: 3px solid var(--yellow, #e2a03f); background: var(--bg-code); border-radius: 0 var(--r-sm) var(--r-sm) 0; font-size: var(--fs-sm); color: var(--text-2); }
+.cm-pending { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; padding: 4px 8px; border-left: 3px solid var(--yellow); background: var(--bg-code); border-radius: 0 var(--r-sm) var(--r-sm) 0; font-size: var(--fs-sm); color: var(--text-2); }
 .cm-pending span { flex: 1; min-width: 0; }
 .cm-pending button { color: var(--text-3); }
 .cm-box { padding: 8px 10px; border-radius: var(--r-md); background: var(--bg-input); box-shadow: 0 0 0 1px var(--border-strong); }

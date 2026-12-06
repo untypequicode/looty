@@ -59,8 +59,8 @@ async function join() {
 .card { width: 100%; max-width: 380px; text-align: center; }
 .logo {
   width: 56px; height: 56px; margin: 0 auto 18px; border-radius: 14px;
-  display: grid; place-items: center; color: #fff; font-size: 22px; font-weight: 700;
-  background: linear-gradient(135deg, var(--accent), #b18cff);
+  display: grid; place-items: center; color: var(--text-on-accent); font-size: 22px; font-weight: 700;
+  background: linear-gradient(135deg, var(--accent), var(--purple));
 }
 h1 { margin: 4px 0 6px; font-size: 22px; letter-spacing: -0.02em; }
 .muted { margin: 0 0 24px; }

@@ -1,0 +1,89 @@
+/*
+ * Thèmes et couleurs d'accent (voir composables/useTheme.ts).
+ *
+ * <html data-look="…"> choisit le thème ; sans bloc ici, c'est Nocturne (tokens.css).
+ * <html data-accent="…"> remplace la couleur d'accent du thème ; absent = couleur du thème.
+ * Chaque thème définit ses jetons en sombre (:root:not(.light)) et en clair (:root.light),
+ * avec la même spécificité que les accents, écrits plus bas pour l'emporter.
+ */
+
+/* ---------------------------------------------------------------- Graphite */
+:root:not(.light)[data-look='graphite'] {
+  --bg: #0e0e10;
+  --bg-sidebar: #131316;
+  --bg-elevated: #18181b;
+  --bg-panel: #141417;
+  --bg-input: #1b1b1f;
+  --bg-hover: rgba(255, 255, 255, 0.05);
+  --bg-active: rgba(255, 255, 255, 0.08);
+  --bg-selected: rgba(37, 99, 235, 0.18);
+  --bg-overlay: rgba(0, 0, 0, 0.6);
+  --bg-card: #16161a;
+  --bg-card-hover: #1b1b20;
+  --bg-column: rgba(255, 255, 255, 0.02);
+  --bg-code: #18181c;
+  --border: #232328;
+  --border-strong: #2e2e35;
+  --border-focus: rgba(37, 99, 235, 0.6);
+  --text: #ededef;
+  --text-2: #a1a1aa;
+  --text-3: #7c7c86;
+  --text-4: #55555e;
+  --accent: #2563eb;
+  --accent-hover: #3b74f0;
+  --accent-soft: rgba(37, 99, 235, 0.18);
+  --accent-text: #8db2ff;
+  --text-on-accent: #ffffff;
+  --selection-bg: #1e4fb8;
+  --selection-bg-inactive: #2b3448;
+}
+:root.light[data-look='graphite'] {
+  --bg: #ffffff;
+  --bg-sidebar: #f7f7f8;
+  --bg-elevated: #ffffff;
+  --bg-panel: #ffffff;
+  --bg-input: #ffffff;
+  --bg-hover: rgba(24, 24, 27, 0.04);
+  --bg-active: rgba(24, 24, 27, 0.07);
+  --bg-selected: rgba(37, 99, 235, 0.1);
+  --bg-overlay: rgba(24, 24, 27, 0.3);
+  --bg-card: #ffffff;
+  --bg-card-hover: #fafafa;
+  --bg-column: #f7f7f8;
+  --bg-code: #f4f4f5;
+  --border: #e7e7ea;
+  --border-strong: #d4d4d8;
+  --border-focus: rgba(37, 99, 235, 0.5);
+  --text: #18181b;
+  --text-2: #52525b;
+  --text-3: #71717a;
+  --text-4: #a1a1aa;
+  --accent: #2563eb;
+  --accent-hover: #1d4ed8;
+  --accent-soft: rgba(37, 99, 235, 0.1);
+  --accent-text: #1d4ed8;
+  --text-on-accent: #ffffff;
+  --selection-bg: #bfd3fb;
+  --selection-bg-inactive: #e1e8f5;
+}
+
+/* ------------------------------------------------------- Couleurs d'accent */
+/* Le texte posé sur l'accent (--text-on-accent) garde un contraste d'au moins 4,5:1. */
+:root:not(.light)[data-accent='indigo'] { --accent: #4b4fe3; --accent-hover: #5a5eea; --accent-soft: rgba(75, 79, 227, 0.18); --accent-text: #a3a7ff; --text-on-accent: #ffffff; --border-focus: rgba(75, 79, 227, 0.6); --bg-selected: rgba(75, 79, 227, 0.18); --selection-bg: #3b3fb0; }
+:root.light[data-accent='indigo'] { --accent: #4b4fe3; --accent-hover: #3f43d6; --accent-soft: rgba(75, 79, 227, 0.12); --accent-text: #3d41d0; --text-on-accent: #ffffff; --border-focus: rgba(75, 79, 227, 0.5); --bg-selected: rgba(75, 79, 227, 0.1); --selection-bg: #c7c9f7; }
+
+:root:not(.light)[data-accent='orange'] { --accent: #ff5a1f; --accent-hover: #ff6e3a; --accent-soft: rgba(255, 90, 31, 0.16); --accent-text: #ff8a5c; --text-on-accent: #15171d; --border-focus: rgba(255, 90, 31, 0.6); --bg-selected: rgba(255, 90, 31, 0.16); --selection-bg: #8a3a1a; }
+:root.light[data-accent='orange'] { --accent: #ff5a1f; --accent-hover: #e84e14; --accent-soft: rgba(255, 90, 31, 0.12); --accent-text: #c2410c; --text-on-accent: #15171d; --border-focus: rgba(255, 90, 31, 0.5); --bg-selected: rgba(255, 90, 31, 0.1); --selection-bg: #ffd3c2; }
+
+:root:not(.light)[data-accent='bleu'] { --accent: #1f5bff; --accent-hover: #3a6eff; --accent-soft: rgba(31, 91, 255, 0.18); --accent-text: #7ea2ff; --text-on-accent: #ffffff; --border-focus: rgba(31, 91, 255, 0.6); --bg-selected: rgba(31, 91, 255, 0.18); --selection-bg: #1e3f9e; }
+:root.light[data-accent='bleu'] { --accent: #1f5bff; --accent-hover: #1a4fe0; --accent-soft: rgba(31, 91, 255, 0.1); --accent-text: #1a4fe0; --text-on-accent: #ffffff; --border-focus: rgba(31, 91, 255, 0.5); --bg-selected: rgba(31, 91, 255, 0.1); --selection-bg: #c6d6ff; }
+
+:root:not(.light)[data-accent='vert'] { --accent: #12a36a; --accent-hover: #18b577; --accent-soft: rgba(18, 163, 106, 0.18); --accent-text: #4fd49a; --text-on-accent: #06170f; --border-focus: rgba(18, 163, 106, 0.6); --bg-selected: rgba(18, 163, 106, 0.18); --selection-bg: #145c40; }
+:root.light[data-accent='vert'] { --accent: #12a36a; --accent-hover: #0e8f5c; --accent-soft: rgba(18, 163, 106, 0.12); --accent-text: #0b7a4e; --text-on-accent: #06170f; --border-focus: rgba(18, 163, 106, 0.5); --bg-selected: rgba(18, 163, 106, 0.1); --selection-bg: #bdebd7; }
+
+:root:not(.light)[data-accent='jaune'] { --accent: #ffd60a; --accent-hover: #ffdf3d; --accent-soft: rgba(255, 214, 10, 0.16); --accent-text: #ffe15c; --text-on-accent: #111111; --border-focus: rgba(255, 214, 10, 0.6); --bg-selected: rgba(255, 214, 10, 0.14); --selection-bg: #6e5c00; }
+:root.light[data-accent='jaune'] { --accent: #ffd60a; --accent-hover: #f0c800; --accent-soft: rgba(255, 214, 10, 0.2); --accent-text: #8a6a00; --text-on-accent: #111111; --border-focus: rgba(230, 190, 0, 0.6); --bg-selected: rgba(255, 214, 10, 0.18); --selection-bg: #fff0a3; }
+
+/* « Noir » : quasi blanc en sombre (un accent noir disparaîtrait sur le fond). */
+:root:not(.light)[data-accent='noir'] { --accent: #edeef2; --accent-hover: #ffffff; --accent-soft: rgba(237, 238, 242, 0.12); --accent-text: #ffffff; --text-on-accent: #0c0d10; --border-focus: rgba(237, 238, 242, 0.5); --bg-selected: rgba(237, 238, 242, 0.1); --selection-bg: #3a3b44; }
+:root.light[data-accent='noir'] { --accent: #111111; --accent-hover: #333333; --accent-soft: rgba(17, 17, 17, 0.08); --accent-text: #111111; --text-on-accent: #ffffff; --border-focus: rgba(17, 17, 17, 0.45); --bg-selected: rgba(17, 17, 17, 0.07); --selection-bg: #d4d4d8; }

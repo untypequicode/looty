@@ -152,7 +152,7 @@ const backupStale = computed(() => {
 .st-sub { font-size: var(--fs-sm); color: var(--text-3); display: flex; gap: 6px; align-items: center; overflow-wrap: anywhere; }
 .st-sub.warn, .warn { color: var(--orange); }
 .st-sub.ok, .ok { color: var(--green, var(--accent)); }
-.st-sub.bad, .bad { color: var(--red, #d33); }
+.st-sub.bad, .bad { color: var(--red); }
 .st-sub a { color: inherit; display: inline-flex; }
 .st-meter { height: 6px; border-radius: 3px; background: var(--bg-hover); overflow: hidden; margin: 6px 0 2px; }
 .st-meter span { display: block; height: 100%; background: var(--accent); }

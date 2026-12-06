@@ -52,6 +52,7 @@ mod webhooks;
 mod file_access;
 mod storage;
 mod text;
+mod theme;
 mod bg;
 mod status;
 mod account;
