@@ -83,9 +83,9 @@ function onDrop(e: DragEvent, n: TreeNode) {
 .ft-caret, .ft-caret-space { width: 12px; flex: none; color: var(--text-3); transition: transform .12s; }
 .ft-caret.open { transform: rotate(90deg); }
 .ft-icon { flex: none; color: var(--text-3); }
-.ft-icon.dir { color: #c58b2a; }
+.ft-icon.dir { color: var(--yellow); }
 .ft-name { flex: 1; min-width: 0; }
-.ft-main { color: #e0a100; fill: currentColor; flex: none; }
+.ft-main { color: var(--yellow); fill: currentColor; flex: none; }
 .ft-more-wrap { display: contents; }
 .ft-more { width: 20px; height: 20px; display: grid; place-items: center; border-radius: var(--r-sm); color: var(--text-3); opacity: 0; flex: none; }
 .ft-row:hover .ft-more, .ft-more.open, .ft-more:focus-visible { opacity: 1; }

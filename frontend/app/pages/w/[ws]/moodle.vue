@@ -462,7 +462,7 @@ useHead({ title: () => t('moodle.title') })
 .md-body { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 12px 20px 20px; gap: 12px; overflow-y: auto; }
 .md-banner { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: var(--r-md); background: color-mix(in srgb, var(--red) 12%, transparent); color: var(--red); font-size: var(--fs-sm); }
 .md-banner span { flex: 1; }
-.md-banner.warn { background: color-mix(in srgb, var(--orange, #e2a03f) 14%, transparent); color: var(--text); }
+.md-banner.warn { background: color-mix(in srgb, var(--orange) 14%, transparent); color: var(--text); }
 .md-banner.info { background: color-mix(in srgb, var(--accent) 10%, transparent); color: var(--text-2); }
 .md-cancel { align-self: flex-start; }
 .md-tabs { display: flex; align-items: center; gap: 12px; }
@@ -479,7 +479,7 @@ useHead({ title: () => t('moodle.title') })
 .cv.unread .cv-top b { font-weight: 700; }
 .cv-top time { font-size: var(--fs-xs); color: var(--text-3); flex: none; }
 .cv-last { font-size: var(--fs-sm); color: var(--text-3); }
-.cv-badge { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--accent); color: #fff; font-size: 11px; font-weight: 600; display: grid; place-items: center; }
+.cv-badge { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--accent); color: var(--text-on-accent); font-size: 11px; font-weight: 600; display: grid; place-items: center; }
 .cv-thread { min-width: 0; display: flex; flex-direction: column; min-height: 0; }
 .th-head { display: flex; align-items: center; gap: 6px; padding: 10px 14px; border-bottom: 1px solid var(--border); }
 .th-msgs { flex: 1; min-height: 0; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 8px; }

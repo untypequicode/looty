@@ -39,7 +39,7 @@ const uid = useId()
 a.sg-page:hover { color: var(--text); text-decoration: underline; }
 .sg-diff { margin: 0; max-height: 240px; overflow: auto; padding: 6px 8px; border-radius: var(--r-sm); background: var(--bg); font-size: var(--fs-xs); font-family: var(--font-mono, monospace); white-space: pre-wrap; }
 .sg-diff:focus-visible { outline: 2px solid var(--border-focus); outline-offset: 1px; }
-.sg-diff .add { background: color-mix(in srgb, var(--green, #3a3) 22%, transparent); display: block; }
-.sg-diff .del { background: color-mix(in srgb, var(--red, #d33) 22%, transparent); display: block; }
+.sg-diff .add { background: color-mix(in srgb, var(--green) 22%, transparent); display: block; }
+.sg-diff .del { background: color-mix(in srgb, var(--red) 22%, transparent); display: block; }
 .sg-actions { display: flex; align-items: center; gap: 6px; }
 </style>

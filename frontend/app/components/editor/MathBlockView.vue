@@ -97,7 +97,7 @@ function autosize() {
 .math-preamble code { font-family: var(--font-mono); font-size: 12px; color: var(--text-2); padding: 0 4px; border-radius: 3px; background: var(--bg-hover); }
 .mp-label { font-weight: 500; }
 .mp-pkg { display: inline-flex; align-items: center; gap: 3px; font-size: 12px; }
-.mp-pkg.unknown { color: var(--orange, #e2a03f); }
+.mp-pkg.unknown { color: var(--orange); }
 .math-field { position: relative; }
 .math-edit { border-top: 1px solid var(--border); padding: 8px 12px; }
 .math-edit textarea {
@@ -105,6 +105,6 @@ function autosize() {
   font-family: var(--font-mono); font-size: 13px; line-height: 1.5; color: var(--text);
 }
 .math-note { display: flex; align-items: center; gap: 6px; font-size: var(--fs-xs); color: var(--text-3); margin-bottom: 4px; }
-.math-note.warn { color: var(--orange, #e2a03f); }
+.math-note.warn { color: var(--orange); }
 .math-hint { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; font-size: var(--fs-xs); color: var(--text-3); }
 </style>

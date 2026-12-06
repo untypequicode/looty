@@ -45,6 +45,10 @@ services:
       LOOTY_LOCAL_ACCOUNTS: ${LOOTY_LOCAL_ACCOUNTS:-false}
       LOOTY_TUNNELS: ${LOOTY_TUNNELS:-off}
       LOOTY_LOCAL_SIGNUP: ${LOOTY_LOCAL_SIGNUP:-closed}
+      # Apparence par défaut (thème, couleur, mode clair ou sombre) : changeable ensuite par espace et par personne.
+      LOOTY_DEFAULT_THEME: ${LOOTY_DEFAULT_THEME:-}
+      LOOTY_DEFAULT_ACCENT: ${LOOTY_DEFAULT_ACCENT:-}
+      LOOTY_DEFAULT_THEME_MODE: ${LOOTY_DEFAULT_THEME_MODE:-}
       # E-mails : à configurer dans Administration > E-mail, ou ici (repli).
       SMTP_HOST: ${SMTP_HOST:-}
       SMTP_PORT: ${SMTP_PORT:-}

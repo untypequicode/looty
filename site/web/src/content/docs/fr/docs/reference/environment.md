@@ -73,6 +73,14 @@ Cette page est générée à partir de `docs/env-vars.json` et vérifiée en CI 
 | `SMTP_USERNAME` | backend | Utilisateur du serveur d'e-mails. | – | non | `looty` | 0.1.0 | oui |
 | `SMTP_PASSWORD` | backend | Mot de passe du serveur d'e-mails. | – | non | – | 0.1.0 | oui |
 
+## Apparence
+
+| Variable | Service | Rôle | Défaut | Obligatoire | Exemple | Depuis | Compose |
+|---|---|---|---|---|---|---|---|
+| `LOOTY_DEFAULT_THEME` | backend | Thème affiché quand ni l’espace ni la personne n’en ont choisi : nocturne, sumi, grille, metro, cocon, riso, surligneur, departs, tampon, graphite. Tous les thèmes restent disponibles ; les administrateurs d’un espace et chaque personne peuvent le changer dans l’interface. Une valeur inconnue revient à nocturne (signalé au démarrage). | `nocturne` | non | `sumi` | 0.69.0 | oui |
+| `LOOTY_DEFAULT_ACCENT` | backend | Couleur d’accent par défaut : indigo (la couleur de l’icône), theme (chaque thème garde la sienne), orange, bleu, vert, jaune ou noir. Changeable par espace et par personne. | `indigo` | non | `theme` | 0.69.0 | oui |
+| `LOOTY_DEFAULT_THEME_MODE` | backend | Mode clair ou sombre avant que la personne ne choisisse : system (suit l’appareil), light ou dark. | `system` | non | `dark` | 0.69.0 | oui |
+
 ## Intégrations et fonctions
 
 | Variable | Service | Rôle | Défaut | Obligatoire | Exemple | Depuis | Compose |

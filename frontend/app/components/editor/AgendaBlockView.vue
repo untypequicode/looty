@@ -120,7 +120,7 @@ function set(attrs: Record<string, unknown>) {
 .ag-row { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 5px 6px; border-radius: var(--r-md); color: var(--text); text-decoration: none; }
 .ag-row:hover { background: var(--bg-hover); }
 .ag-row.done .ag-title { text-decoration: line-through; color: var(--text-3); }
-.ag-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--orange, #e2803f); justify-self: center; }
+.ag-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--orange); justify-self: center; }
 .ag-check { display: grid; place-items: center; color: var(--text-3); }
 .ag-row.done .ag-check { color: var(--green); }
 .ag-title { font-weight: 500; }

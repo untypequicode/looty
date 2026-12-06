@@ -132,7 +132,7 @@ const validationText = computed(() => {
   border: 1.5px solid var(--text-3);
   display: grid;
   place-items: center;
-  color: #fff;
+  color: var(--text-on-accent);
   transition: background var(--dur-fast), border-color var(--dur-fast), transform var(--dur-fast);
 }
 .card-check:hover { border-color: var(--accent); transform: scale(1.1); }

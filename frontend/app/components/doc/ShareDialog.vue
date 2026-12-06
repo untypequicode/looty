@@ -298,7 +298,7 @@ const permOpen = ref<Record<string, boolean>>({})
 .hit { display: flex; align-items: center; gap: 10px; padding: 6px 8px; border-radius: var(--r-sm); text-align: left; }
 .hit:hover, .hit.on { background: var(--bg-active); }
 .g-ico { width: 24px; height: 24px; border-radius: var(--r-full); display: grid; place-items: center; background: var(--bg-active); color: var(--text-2); flex: none; }
-.guest { font-size: 10.5px; font-weight: 600; padding: 1px 6px; border-radius: var(--r-full); background: color-mix(in srgb, var(--orange, #e2a03f) 20%, transparent); color: var(--orange, #e2a03f); white-space: nowrap; }
+.guest { font-size: 10.5px; font-weight: 600; padding: 1px 6px; border-radius: var(--r-full); background: color-mix(in srgb, var(--orange) 20%, transparent); color: var(--orange); white-space: nowrap; }
 .guest.grp { background: var(--accent-soft); color: var(--accent-text); }
 .link { color: var(--accent); font-size: inherit; }
 .sub-label { font-size: var(--fs-xs); font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--text-3); margin-top: 6px; }

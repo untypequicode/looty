@@ -51,7 +51,7 @@ async function save() {
 .wo-card.on { box-shadow: inset 0 0 0 1.5px var(--accent); background: var(--accent-soft); color: var(--text); }
 .wo-text { flex: 1; display: flex; flex-direction: column; gap: 2px; }
 .wo-text small { color: var(--text-3); font-size: var(--fs-sm); }
-.wo-check { width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; box-shadow: inset 0 0 0 1.5px var(--border-strong); color: #fff; }
+.wo-check { width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; box-shadow: inset 0 0 0 1.5px var(--border-strong); color: var(--text-on-accent); }
 .wo-card.on .wo-check { background: var(--accent); box-shadow: none; }
 .wo-note { margin: 6px 0 0; font-size: var(--fs-sm); color: var(--text-3); }
 </style>

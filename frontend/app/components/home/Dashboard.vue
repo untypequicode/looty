@@ -460,7 +460,7 @@ const evTime = (e: { all_day: boolean; starts_at: string }) => {
 .mini-day { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 4px 0; border-radius: var(--r-sm); font-size: var(--fs-sm); font-variant-numeric: tabular-nums; }
 .mini-day:hover { background: var(--bg-hover); }
 .mini-day.out { color: var(--text-4); }
-.mini-day.today span:first-child { background: var(--accent); color: #fff; border-radius: 999px; padding: 0 6px; }
+.mini-day.today span:first-child { background: var(--accent); color: var(--text-on-accent); border-radius: 999px; padding: 0 6px; }
 .mini-dots { display: flex; gap: 2px; height: 5px; }
 .mini-dots i { width: 5px; height: 5px; border-radius: 50%; }
 .stat {
@@ -476,7 +476,7 @@ const evTime = (e: { all_day: boolean; starts_at: string }) => {
 .stat-icon { width: 26px; height: 26px; border-radius: 7px; display: grid; place-items: center; margin-bottom: 12px; }
 .tone-accent .stat-icon { background: var(--accent-soft); color: var(--accent-text); }
 .tone-red .stat-icon { background: var(--red-soft); color: var(--red); }
-.tone-yellow .stat-icon { background: rgba(242, 201, 76, 0.14); color: var(--yellow); }
+.tone-yellow .stat-icon { background: color-mix(in srgb, var(--yellow) 14%, transparent); color: var(--yellow); }
 .tone-green .stat-icon { background: var(--green-soft); color: var(--green); }
 .stat-value { font-size: 26px; font-weight: 600; letter-spacing: -0.02em; line-height: 1; }
 .stat-label { margin-top: 6px; color: var(--text-2); font-size: var(--fs-sm); }
@@ -512,7 +512,7 @@ const evTime = (e: { all_day: boolean; starts_at: string }) => {
 .board-name { font-weight: 600; }
 .board-pct { color: var(--text-3); font-size: var(--fs-sm); }
 .bar { height: 4px; border-radius: 4px; background: var(--bg-active); margin: 10px 0 8px; overflow: hidden; }
-.bar-fill { height: 100%; border-radius: 4px; background: linear-gradient(90deg, var(--accent), #b18cff); transition: width 0.8s var(--ease-out); }
+.bar-fill { height: 100%; border-radius: 4px; background: linear-gradient(90deg, var(--accent), var(--purple)); transition: width 0.8s var(--ease-out); }
 .board-meta { font-size: var(--fs-sm); color: var(--text-3); }
 
 .feed { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }

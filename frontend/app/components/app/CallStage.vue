@@ -36,7 +36,7 @@ const any = computed(() => shares.value.length > 0 || cams.value.length > 0 || !
 <style scoped>
 .stage { display: flex; flex-direction: column; gap: 6px; }
 .stage-share { display: flex; flex-direction: column; gap: 4px; align-items: stretch; }
-.stage-stop { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: var(--r-sm); background: var(--red); color: #fff; font-size: var(--fs-sm, 12px); }
+.stage-stop { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: var(--r-sm); background: var(--red); color: var(--text-on-accent); font-size: var(--fs-sm, 12px); }
 .stage-stop:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .stage-grid { display: grid; gap: 6px; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
 .stage-grid[data-count='1'] { grid-template-columns: minmax(0, 360px); justify-content: center; }

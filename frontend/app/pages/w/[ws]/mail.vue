@@ -634,7 +634,7 @@ useHead({ title: () => (folder.value ? `${folderLabel(folder.value)} · ${t('mai
 .m-snippet { color: var(--text-3); font-size: var(--fs-sm); }
 .m-star, .m-toggle { width: 22px; height: 22px; display: grid; place-items: center; border-radius: var(--r-sm); color: var(--text-3); opacity: 0; flex: none; }
 .m-row:hover .m-star, .m-row:hover .m-toggle, .m-star:focus-visible, .m-toggle:focus-visible, .m-star.on { opacity: 1; }
-.m-star.on { color: #e0a100; }
+.m-star.on { color: var(--yellow); }
 .m-star.on svg { fill: currentColor; }
 .m-star:hover, .m-toggle:hover { color: var(--text); background: var(--bg-active, var(--bg-hover)); }
 @media (hover: none) { .m-toggle { display: none; } .m-star { opacity: 1; } }
@@ -648,7 +648,7 @@ useHead({ title: () => (folder.value ? `${folderLabel(folder.value)} · ${t('mai
 .m-placeholder { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; color: var(--text-3); }
 .r-bar { display: flex; align-items: center; gap: 2px; padding: 6px 10px; border-bottom: 1px solid var(--border); }
 .r-sep { width: 1px; height: 18px; background: var(--border); margin: 0 4px; }
-.r-bar :deep(.starred) { color: #e0a100; }
+.r-bar :deep(.starred) { color: var(--yellow); }
 .r-bar :deep(.starred svg) { fill: currentColor; }
 .r-head { padding: 14px 20px 12px; border-bottom: 1px solid var(--border); display: flex; flex-direction: column; gap: 10px; }
 .r-subject { margin: 0; font-size: 18px; font-weight: 600; line-height: 1.3; }
@@ -672,7 +672,7 @@ useHead({ title: () => (folder.value ? `${folderLabel(folder.value)} · ${t('mai
   .mail { grid-template-columns: 1fr; }
   .m-nav { position: absolute; inset: 0 auto 0 0; width: 260px; z-index: 20; transform: translateX(-100%); transition: transform .18s; box-shadow: var(--shadow-lg); }
   .mail.folders-open .m-nav { transform: none; }
-  .m-nav-backdrop { position: absolute; inset: 0; z-index: 19; background: rgba(0, 0, 0, .25); }
+  .m-nav-backdrop { position: absolute; inset: 0; z-index: 19; background: var(--bg-overlay); }
   .m-list { border-right: 0; }
   .mail.reading .m-list, .mail:not(.reading) .m-read { display: none; }
 }

@@ -40,7 +40,7 @@ const soon = (d: string) => new Date(d).getTime() - Date.now() < 2 * 86400_000
 .dl:hover { background: var(--bg-hover); }
 .dl-date { display: flex; flex-direction: column; align-items: center; min-width: 64px; font-size: var(--fs-sm); color: var(--text-2); line-height: 1.25; }
 .dl-date span { color: var(--text-3); font-size: var(--fs-xs); }
-.dl.soon .dl-date b { color: #c26a00; }
+.dl.soon .dl-date b { color: var(--pal-orange); }
 .dl.overdue .dl-date b, .dl-late { color: var(--red); }
 .dl-body { flex: 1; min-width: 0; }
 .dl-name { color: var(--text); font-weight: 500; text-decoration: none; }

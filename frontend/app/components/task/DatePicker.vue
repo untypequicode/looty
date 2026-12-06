@@ -113,7 +113,7 @@ function shift(m: number) { view.value = new Date(view.value.getFullYear(), view
 .dp-day:hover { background: var(--bg-hover); }
 .dp-day.out { color: var(--text-4); }
 .dp-day.today { color: var(--accent-text); font-weight: 600; }
-.dp-day.sel { background: var(--accent); color: #fff; }
+.dp-day.sel { background: var(--accent); color: var(--text-on-accent); }
 .dp-time { display: flex; align-items: center; gap: 8px; margin-top: 8px; padding: 0 4px; font-size: var(--fs-sm); }
 .dp-time input { flex: 1; height: 28px; padding: 0 8px; border-radius: var(--r-sm); border: 1px solid var(--border-strong); background: var(--bg-input); color: var(--text); font: inherit; }
 .dp-time-clear { font-size: var(--fs-xs); color: var(--text-3); }

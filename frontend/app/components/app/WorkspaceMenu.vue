@@ -158,13 +158,13 @@ async function createWorkspace() {
   place-items: center;
   font-size: 11px;
   font-weight: 700;
-  color: #fff;
-  background: linear-gradient(135deg, var(--accent), #b18cff);
+  color: var(--text-on-accent);
+  background: linear-gradient(135deg, var(--accent), var(--purple));
 }
 .ws-logo.sm { width: 18px; height: 18px; font-size: 10px; }
 .ws-name { font-size: var(--fs-md); }
 .ws-menu { padding: 4px; }
-.ws-badge { margin-left: auto; font-size: 10px; font-weight: 600; padding: 1px 6px; border-radius: var(--r-full); background: var(--accent); color: #fff; }
+.ws-badge { margin-left: auto; font-size: 10px; font-weight: 600; padding: 1px 6px; border-radius: var(--r-full); background: var(--accent); color: var(--text-on-accent); }
 .ws-user { display: flex; align-items: center; gap: 10px; padding: 8px; }
 .ws-user-name { font-weight: 500; }
 .ws-user-mail { font-size: var(--fs-sm); color: var(--text-3); }

@@ -439,6 +439,8 @@ pub async fn get_public_settings(State(state): State<crate::state::AppState>) ->
     let mut v = serde_json::to_value(load_settings(&state.pool).await?).map_err(|e| ApiError::Internal(e.to_string()))?;
     // La page de connexion et le bandeau de la démo (GLOSSARY : *Démo*).
     v["demo"] = serde_json::json!(state.demo);
+    // Apparence par défaut de l'instance (variables LOOTY_DEFAULT_*) et thèmes proposés.
+    v["appearance"] = crate::theme::public_json();
     Ok(Json(v))
 }
 

@@ -191,8 +191,8 @@ function onCommentSelect(c: ItemComment) {
 const commentCss = computed(() => commentThreads.value
   .filter((th) => !th.root.resolved_at)
   .map((th) => `.doc-prose .comment-mark[data-comment-id="${th.root.id}"]`)
-  .join(',') + '{background:color-mix(in srgb,var(--yellow,#e2a03f) 22%,transparent);border-bottom:2px solid color-mix(in srgb,var(--yellow,#e2a03f) 70%,transparent);cursor:pointer}'
-  + (focusThread.value ? `.doc-prose .comment-mark[data-comment-id="${focusThread.value}"]{background:color-mix(in srgb,var(--yellow,#e2a03f) 45%,transparent)}` : ''))
+  .join(',') + '{background:color-mix(in srgb,var(--yellow) 22%,transparent);border-bottom:2px solid color-mix(in srgb,var(--yellow) 70%,transparent);cursor:pointer}'
+  + (focusThread.value ? `.doc-prose .comment-mark[data-comment-id="${focusThread.value}"]{background:color-mix(in srgb,var(--yellow) 45%,transparent)}` : ''))
 
 // --- Historique ---
 const historyOpen = ref(false)
@@ -465,7 +465,7 @@ useHead({ title: () => live.value ? `${live.value.icon ? `${live.value.icon} ` :
 <style scoped>
 .doc-related { margin-top: 32px; padding-top: 16px; border-top: 1px solid var(--border); }
 .status { display: inline-flex; align-items: center; gap: 5px; font-size: var(--fs-sm); color: var(--text-3); margin-right: 6px; white-space: nowrap; }
-.status-expired { display: inline-flex; align-items: center; gap: 5px; color: var(--red, #c0392b); background: none; border: 0; padding: 0; cursor: pointer; font: inherit; text-decoration: underline; }
+.status-expired { display: inline-flex; align-items: center; gap: 5px; color: var(--red); background: none; border: 0; padding: 0; cursor: pointer; font: inherit; text-decoration: underline; }
 .spin { animation: spin 1s linear infinite; }
 .collabs { display: flex; margin-right: 4px; }
 .collab { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-size: 10px; font-weight: 700; box-shadow: 0 0 0 2px var(--bg); margin-left: -4px; }

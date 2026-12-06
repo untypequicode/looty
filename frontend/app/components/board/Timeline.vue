@@ -189,7 +189,7 @@ watch(zoom, () => nextTick(scrollToToday))
 .tl-days { display: flex; height: 26px; }
 .tl-day { flex: none; display: grid; place-items: center; font-size: 11px; color: var(--text-3); font-variant-numeric: tabular-nums; }
 .tl-day.weekend { background: var(--bg-column); }
-.tl-day.today span { background: var(--accent); color: #fff; border-radius: var(--r-xs); padding: 1px 4px; font-weight: 600; }
+.tl-day.today span { background: var(--accent); color: var(--text-on-accent); border-radius: var(--r-xs); padding: 1px 4px; font-weight: 600; }
 .tl-body { position: relative; }
 .tl-today { position: absolute; top: 0; bottom: 0; width: 1.5px; background: var(--accent); z-index: 1; opacity: 0.7; pointer-events: none; }
 .tl-row { display: flex; height: 38px; border-bottom: 1px solid var(--border); }

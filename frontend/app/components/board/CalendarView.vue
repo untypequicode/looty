@@ -88,7 +88,7 @@ async function createCalendar() {
 .bc-cell.out { background: var(--bg-panel); }
 .bc-cell.out .bc-num { color: var(--text-4); }
 .bc-num { font-size: var(--fs-sm); color: var(--text-2); padding: 0 4px; align-self: flex-start; border-radius: 999px; }
-.bc-cell.today .bc-num { background: var(--accent); color: #fff; }
+.bc-cell.today .bc-num { background: var(--accent); color: var(--text-on-accent); }
 .bc-ev { display: block; padding: 1px 6px; border-radius: 4px; font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; background: color-mix(in srgb, var(--c) 20%, var(--bg)); border-left: 3px solid var(--c); color: var(--text); }
 .bc-task { display: flex; align-items: center; gap: 4px; padding: 1px 6px; border-radius: 4px; font-size: 11.5px; text-align: left; background: var(--bg-card); box-shadow: var(--shadow-card); color: var(--text); min-width: 0; }
 .bc-task.done { opacity: .55; text-decoration: line-through; }

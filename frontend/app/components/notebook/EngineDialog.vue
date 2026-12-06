@@ -229,7 +229,7 @@ function apply() {
 .ed { display: flex; flex-direction: column; gap: 12px; }
 .ed-hint, .ed-small, .ed-meta { margin: 0; color: var(--text-2); font-size: var(--fs-sm, 13px); line-height: 1.5; }
 .ed-small { font-size: var(--fs-xs, 12px); color: var(--text-3); }
-.ed-warn { margin: 0; font-size: var(--fs-sm, 13px); color: var(--orange, #e2a03f); }
+.ed-warn { margin: 0; font-size: var(--fs-sm, 13px); color: var(--orange); }
 .ed-loading { display: grid; place-items: center; padding: 20px; }
 .ed-box { display: flex; flex-direction: column; gap: 10px; padding: 12px; border: 1px solid var(--border); border-radius: var(--r-md); }
 .ed-head { display: flex; align-items: center; gap: 8px; min-width: 0; }

@@ -83,8 +83,7 @@ const tip = computed(() => (hover.value == null ? null : { ...props.data[hover.v
 </template>
 
 <style scoped>
-.viz { --series-1: #5e6ad2; --series-2: #26a46b; padding: 14px 16px; }
-:global(html:not(.light)) .viz { --series-1: #7170ff; --series-2: #2f9e6a; }
+.viz { --series-1: var(--accent); --series-2: var(--green); padding: 14px 16px; }
 .viz-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
 .legend { display: flex; gap: 16px; flex-wrap: wrap; }
 .lg { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-sm); color: var(--text-2); }

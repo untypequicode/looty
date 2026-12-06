@@ -29,6 +29,9 @@ export interface Workspace {
   calendar_color?: string | null
   /** Espace perso du compte courant (seule membre : la personne). */
   personal?: boolean
+  /** Thème et couleur choisis par les administrateurs de l'espace (null : défaut de l'instance). */
+  theme?: string | null
+  accent?: string | null
 }
 
 export interface WorkspaceMember {

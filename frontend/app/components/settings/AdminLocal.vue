@@ -78,7 +78,7 @@ function copy() { navigator.clipboard.writeText(link.value!.url); toast.success(
 </template>
 
 <style scoped>
-.warn { display: flex; gap: 8px; align-items: center; margin-bottom: 20px; padding: 10px 12px; border-radius: var(--r-md); background: var(--amber-soft, var(--bg-hover)); color: var(--amber, inherit); font-size: var(--fs-md); }
+.warn { display: flex; gap: 8px; align-items: center; margin-bottom: 20px; padding: 10px 12px; border-radius: var(--r-md); background: var(--yellow-soft, var(--bg-hover)); color: var(--yellow, inherit); font-size: var(--fs-md); }
 .link-box { padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
 .link-box p { margin: 0; }
 .link-row { display: flex; gap: 8px; align-items: center; }

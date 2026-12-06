@@ -63,7 +63,7 @@ useHead({ title: () => workspace.data.value?.name ?? '' })
 .gh-body { flex: 1; overflow-y: auto; padding: 28px 32px 60px; max-width: 980px; width: 100%; margin: 0 auto; display: flex; flex-direction: column; gap: 24px; }
 .gh-head h1 { margin: 0; font-family: var(--font-display); font-size: 28px; letter-spacing: -.02em; }
 .gh-sub { margin: 6px 0 0; color: var(--text-3); display: flex; align-items: center; gap: 8px; }
-.gh-badge { font-size: 10.5px; font-weight: 600; padding: 1px 7px; border-radius: var(--r-full); background: color-mix(in srgb, #e2a03f 20%, transparent); color: #b87a1d; }
+.gh-badge { font-size: 10.5px; font-weight: 600; padding: 1px 7px; border-radius: var(--r-full); background: color-mix(in srgb, var(--orange) 20%, transparent); color: var(--pal-orange); }
 .gh-skel { display: grid; gap: 10px; }
 .gh-sec h2 { margin: 0 0 10px; font-size: var(--fs-sm); text-transform: uppercase; letter-spacing: .04em; color: var(--text-3); font-weight: 600; }
 .gh-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; }

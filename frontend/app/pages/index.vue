@@ -84,8 +84,8 @@ async function create() {
 .card { width: 100%; max-width: 400px; text-align: center; }
 .logo {
   width: 48px; height: 48px; margin: 0 auto 20px; border-radius: 14px;
-  display: grid; place-items: center; color: #fff;
-  background: linear-gradient(135deg, var(--accent), #b18cff);
+  display: grid; place-items: center; color: var(--text-on-accent);
+  background: linear-gradient(135deg, var(--accent), var(--purple));
   box-shadow: 0 10px 30px var(--accent-soft);
 }
 h1 { margin: 0; font-size: 24px; font-weight: 600; letter-spacing: -0.02em; font-family: var(--font-display); }

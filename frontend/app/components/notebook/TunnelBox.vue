@@ -235,10 +235,10 @@ async function stop() {
 .spin { animation: tb-spin 1s linear infinite; }
 @media (prefers-reduced-motion: reduce) { .spin { animation: none; } }
 @keyframes tb-spin { to { transform: rotate(360deg); } }
-.tb-drop, .tb-warn, .tb-once { display: flex; gap: 8px; align-items: flex-start; padding: 8px 10px; border-radius: var(--r-sm); font-size: var(--fs-sm, 13px); color: var(--orange, #e2a03f); background: color-mix(in srgb, var(--orange, #e2a03f) 10%, transparent); }
+.tb-drop, .tb-warn, .tb-once { display: flex; gap: 8px; align-items: flex-start; padding: 8px 10px; border-radius: var(--r-sm); font-size: var(--fs-sm, 13px); color: var(--orange); background: color-mix(in srgb, var(--orange) 10%, transparent); }
 .tb-drop p, .tb-warn p { margin: 0 0 4px; color: var(--text); line-height: 1.5; }
 .tb-once { margin: 0; color: var(--text); }
-.tb-drop :deep(svg), .tb-warn :deep(svg), .tb-once :deep(svg) { flex: none; margin-top: 2px; color: var(--orange, #e2a03f); }
+.tb-drop :deep(svg), .tb-warn :deep(svg), .tb-once :deep(svg) { flex: none; margin-top: 2px; color: var(--orange); }
 .tb-err { display: flex; gap: 6px; margin: 0; padding: 8px 10px; border-radius: var(--r-sm); font-size: var(--fs-sm, 13px); color: var(--red); background: color-mix(in srgb, var(--red) 8%, transparent); }
 .tb-form { display: flex; flex-direction: column; gap: 10px; }
 .tb-fs { border: 0; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 6px; }

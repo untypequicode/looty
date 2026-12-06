@@ -160,7 +160,7 @@ defineExpose({ openSearch, openFilters: () => (filterOpen.value = true) })
 .tb-row { display: flex; align-items: center; gap: 4px; min-height: 30px; flex-wrap: wrap; }
 .tb-badge {
   margin-left: 4px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px;
-  background: var(--accent); color: #fff; font-size: 10px; display: inline-grid; place-items: center;
+  background: var(--accent); color: var(--text-on-accent); font-size: 10px; display: inline-grid; place-items: center;
 }
 .tb-search {
   display: flex; align-items: center; gap: 6px; height: 26px; padding: 0 8px; width: 220px;
@@ -189,7 +189,7 @@ defineExpose({ openSearch, openFilters: () => (filterOpen.value = true) })
 .fm-opt { display: flex; align-items: center; gap: 9px; width: 100%; height: 30px; padding: 0 8px; border-radius: var(--r-sm); text-align: left; }
 .fm-opt:hover { background: var(--bg-hover); }
 .fm-check { width: 14px; height: 14px; border-radius: 4px; border: 1.5px solid var(--text-3); display: grid; place-items: center; color: transparent; flex: none; }
-.fm-check.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+.fm-check.on { background: var(--accent); border-color: var(--accent); color: var(--text-on-accent); }
 .fm-empty { padding: 12px; font-size: var(--fs-sm); }
 .sort-opts { padding: 4px; display: flex; flex-direction: column; gap: 1px; }
 .sort-foot { border-top: 1px solid var(--border); padding: 8px; display: flex; flex-direction: column; gap: 6px; font-size: var(--fs-sm); color: var(--text-2); }

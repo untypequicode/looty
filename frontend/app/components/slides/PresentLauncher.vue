@@ -78,7 +78,7 @@ onBeforeUnmount(() => { window.removeEventListener('beforeprint', beforePrint); 
 .pb { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 10px; border-radius: var(--r-sm); border: 1px solid var(--border); color: var(--text); font-size: var(--fs-sm); }
 .pb:hover:not(:disabled) { background: var(--bg-hover); }
 .pb:disabled { opacity: 0.5; }
-.pb.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-contrast, #fff); }
+.pb.primary { background: var(--accent); border-color: var(--accent); color: var(--text-on-accent); }
 .pb:focus-visible { outline: 2px solid var(--border-focus); outline-offset: 1px; }
 .pf { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-sm); color: var(--text-2); }
 @media (max-width: 700px) { .pb span { display: none; } }

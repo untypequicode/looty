@@ -95,7 +95,7 @@ async function submit() {
 .mv-space.on { background: var(--accent-soft); border-color: color-mix(in srgb, var(--accent) 35%, transparent); }
 .mv-name { flex: 1; }
 .mv-check { color: var(--accent); }
-.mv-logo { width: 20px; height: 20px; border-radius: 5px; flex: none; display: grid; place-items: center; font-size: 11px; font-weight: 700; color: #fff; background: linear-gradient(135deg, var(--accent), #b18cff); }
+.mv-logo { width: 20px; height: 20px; border-radius: 5px; flex: none; display: grid; place-items: center; font-size: 11px; font-weight: 700; color: var(--text-on-accent); background: linear-gradient(135deg, var(--accent), var(--purple)); }
 .mv-select { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; height: 34px; padding: 0 10px; border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--bg-input); }
 .mv-note { font-size: var(--fs-sm); margin: 6px 0 0; }
 </style>

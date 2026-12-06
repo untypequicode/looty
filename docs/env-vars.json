@@ -21,6 +21,10 @@
       "en": "Email",
       "fr": "E-mails"
     },
+    "appearance": {
+      "en": "Appearance",
+      "fr": "Apparence"
+    },
     "integrations": {
       "en": "Integrations and features",
       "fr": "Intégrations et fonctions"
@@ -73,6 +77,9 @@
     { "name": "SMTP_SECURITY", "scope": "backend", "group": "mail", "required": "no", "default": "starttls", "example": "tls", "since": "0.1.0", "compose": true, "env_example": "commented", "en": "Connection security: starttls, tls or none.", "fr": "Sécurité de la connexion : starttls, tls ou none." },
     { "name": "SMTP_USERNAME", "scope": "backend", "group": "mail", "required": "no", "default": "", "example": "looty", "since": "0.1.0", "compose": true, "env_example": "commented", "en": "Mail server user.", "fr": "Utilisateur du serveur d'e-mails." },
     { "name": "SMTP_PASSWORD", "scope": "backend", "group": "mail", "required": "no", "default": "", "example": "", "since": "0.1.0", "compose": true, "env_example": "commented", "en": "Mail server password.", "fr": "Mot de passe du serveur d'e-mails." },
+    { "name": "LOOTY_DEFAULT_THEME", "scope": "backend", "group": "appearance", "required": "no", "default": "nocturne", "example": "sumi", "since": "0.69.0", "compose": true, "env_example": "commented", "en": "Theme shown when neither the workspace nor the person chose one: nocturne, sumi, grille, metro, cocon, riso, surligneur, departs, tampon, graphite. Every theme stays available; workspace admins and each person can change it in the interface. An unknown value falls back to nocturne (logged at startup).", "fr": "Thème affiché quand ni l’espace ni la personne n’en ont choisi : nocturne, sumi, grille, metro, cocon, riso, surligneur, departs, tampon, graphite. Tous les thèmes restent disponibles ; les administrateurs d’un espace et chaque personne peuvent le changer dans l’interface. Une valeur inconnue revient à nocturne (signalé au démarrage)." },
+    { "name": "LOOTY_DEFAULT_ACCENT", "scope": "backend", "group": "appearance", "required": "no", "default": "indigo", "example": "theme", "since": "0.69.0", "compose": true, "env_example": "commented", "en": "Default accent colour: indigo (the colour of the icon), theme (each theme keeps its own), orange, bleu, vert, jaune or noir. Changeable per workspace and per person.", "fr": "Couleur d’accent par défaut : indigo (la couleur de l’icône), theme (chaque thème garde la sienne), orange, bleu, vert, jaune ou noir. Changeable par espace et par personne." },
+    { "name": "LOOTY_DEFAULT_THEME_MODE", "scope": "backend", "group": "appearance", "required": "no", "default": "system", "example": "dark", "since": "0.69.0", "compose": true, "env_example": "commented", "en": "Light or dark mode before a person chooses: system (follows the device), light or dark.", "fr": "Mode clair ou sombre avant que la personne ne choisisse : system (suit l’appareil), light ou dark." },
     { "name": "CALENDAR_DEFAULT_TZ", "scope": "backend", "group": "integrations", "required": "no", "default": "UTC", "example": "Europe/Paris", "since": "0.1.0", "compose": false, "env_example": "commented", "en": "Default time zone of calendars, statistics and backups (IANA name).", "fr": "Fuseau horaire par défaut des agendas, des statistiques et des sauvegardes (nom IANA)." },
     { "name": "MOODLE_POLL_SECONDS", "scope": "backend", "group": "integrations", "required": "no", "default": "300", "example": "600", "since": "0.8.0", "compose": false, "env_example": "none", "en": "Delay between two Moodle refreshes for notifications (minimum 10).", "fr": "Délai entre deux interrogations de Moodle pour les notifications (minimum 10)." },
     { "name": "MOODLE_CACHE_MB", "scope": "backend", "group": "integrations", "required": "no", "default": "500", "example": "500", "since": "0.22.2", "compose": false, "env_example": "none", "en": "Total size of the Moodle offline cache per instance, in MB.", "fr": "Taille totale du cache hors ligne de Moodle, en Mo." },

@@ -1,13 +1,10 @@
 <script setup lang="ts">
-import { useQuery } from '@tanstack/vue-query'
 import { motion } from '~/composables/useMotion'
-import { api } from '~/composables/api'
+import { useAppearance, usePublicSettings } from '~/composables/useAppearance'
 
-const { data: settings } = useQuery({
-  queryKey: ['public-settings'],
-  queryFn: () => api<{ app_name: string; favicon_url?: string | null; umami_website_id?: string | null; umami_script_url?: string | null }>('/api/settings', { silent: true }),
-  staleTime: 10 * 60_000,
-})
+const { data: settings } = usePublicSettings()
+// Thème et couleur d'accent de l'espace ouvert (personne › espace › instance).
+useAppearance()
 
 useHead(() => ({
   titleTemplate: (chunk?: string) => {

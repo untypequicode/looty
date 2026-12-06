@@ -102,4 +102,12 @@ export default {
       analytics: 'Statistiques (Umami)', analyticsHint: 'Suivi d’audience respectueux de la vie privée, optionnel.', scriptUrl: 'URL du script',
     },
   },
+  appearance: {
+    themeTitle: 'Thème', accentTitle: 'Couleur', wsSection: 'Apparence de l’espace',
+    memberHint: 'Pour vous, dans cet espace. Les autres membres gardent le leur.',
+    wsHint: 'Thème et couleur proposés à tous les membres. Chacun peut choisir les siens dans ses préférences.',
+    fromWorkspace: 'Comme l’espace ({name})', fromInstance: 'Par défaut ({name})', noWorkspace: 'Ouvrez un espace pour choisir son thème.',
+    themes: { nocturne: 'Nocturne', sumi: 'Sumi', grille: 'Grille', metro: 'Métro', cocon: 'Cocon', riso: 'Riso', surligneur: 'Surligneur', departs: 'Départs', tampon: 'Tampon', graphite: 'Graphite' },
+    accents: { theme: 'Couleur du thème', indigo: 'Indigo Looty', orange: 'Orange', bleu: 'Bleu', vert: 'Vert', jaune: 'Jaune', noir: 'Noir' },
+  },
 }

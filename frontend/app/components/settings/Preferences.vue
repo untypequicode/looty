@@ -11,6 +11,10 @@ import { useUserPrefs } from '~/composables/usePrefs'
 import { useAuth } from '~/composables/useAuth'
 import { reminderLabel, REMINDER_PRESETS } from '~/utils/reminders'
 import { isAndroidBrowser, androidBannerHidden } from '~/composables/useAppHandoff'
+import { useMemberPrefs as useWsPrefs } from '~/composables/usePrefs'
+import { usePublicSettings } from '~/composables/useAppearance'
+import { useWorkspace } from '~/composables/useWorkspace'
+import { resolveAppearance } from '~/utils/appearance'
 
 const { prefs, update: updatePrefs } = useUserPrefs()
 const toolbarOpen = ref(false)
@@ -51,6 +55,15 @@ async function onReminder(v: number) {
   await persist({ default_reminder_minutes: v < 0 ? null : v })
   refresh()
 }
+// Thème et couleur pour soi dans l'espace ouvert (workspace_members.prefs) ; null : comme l'espace.
+const { wsId, workspace: wsQuery } = useWorkspace()
+const { data: publicSettings } = usePublicSettings()
+const { prefs: wsPrefs, update: updateWsPrefs } = useWsPrefs<{ theme?: string; accent?: string }>(wsId)
+const inherited = computed(() => resolveAppearance(null, wsQuery.data.value, publicSettings.value?.appearance))
+async function onLook(patch: { theme?: string | null; accent?: string | null }) {
+  await updateWsPrefs(patch)
+  toast.success(t('common.saved'))
+}
 const themes = computed(() => [
   { value: 'system' as ThemeMode, label: t('settings.themeSystem'), icon: Monitor },
   { value: 'light' as ThemeMode, label: t('settings.themeLight'), icon: Sun },
@@ -67,6 +80,14 @@ const themes = computed(() => [
           <span class="theme-label"><component :is="th.icon" :size="14" /> {{ th.label }}</span>
         </button>
       </div>
+    </SettingsRow>
+    <SettingsRow :label="t('appearance.themeTitle')" :hint="wsId ? t('appearance.memberHint') : t('appearance.noWorkspace')" stacked>
+      <SettingsAppearancePicker
+        v-if="wsId"
+        :theme="wsPrefs?.theme ?? null" :accent="wsPrefs?.accent ?? null"
+        :inherited-theme="inherited.theme" :inherited-accent="inherited.accent" :inherit-label="t('appearance.fromWorkspace')"
+        @update:theme="(v) => onLook({ theme: v })" @update:accent="(v) => onLook({ accent: v })"
+      />
     </SettingsRow>
     <SettingsRow :label="t('settings.prefs.language')" :hint="t('settings.prefs.languageHint')">
       <UiSegmented :model-value="locale" size="md" :options="LOCALES.map((l) => ({ value: l.code, label: l.label }))" @update:model-value="onLocale" />

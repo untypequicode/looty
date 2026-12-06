@@ -136,7 +136,7 @@ function copySecret() { navigator.clipboard.writeText(secret.value!); toast.succ
 .dl:first-child { border-top: 0; }
 .dl-status { font-size: var(--fs-sm); font-weight: 500; min-width: 80px; }
 .dl-status.delivered { color: var(--green); }
-.dl-status.failed { color: var(--red, #eb5757); }
+.dl-status.failed { color: var(--red); }
 .dl-event { min-width: 150px; }
 .dl-meta { flex: 1; font-size: var(--fs-sm); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 </style>

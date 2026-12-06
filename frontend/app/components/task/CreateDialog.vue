@@ -379,7 +379,7 @@ async function onCreateLabel(name: string, color: string) {
 .prop-hint { margin: 0 8px 6px; font-size: var(--fs-xs); color: var(--text-3); line-height: 1.45; }
 .ct-more { display: flex; align-items: center; gap: 8px; color: var(--text-2); font-size: var(--fs-sm); cursor: pointer; }
 .ct-kbd { margin-left: 4px; opacity: 0.8; }
-.ct-kbd :deep(.kbd) { background: rgba(255, 255, 255, 0.16); border-color: transparent; color: #fff; }
+.ct-kbd :deep(.kbd) { background: rgba(255, 255, 255, 0.16); border-color: transparent; color: var(--text-on-accent); }
 @media (max-width: 760px) {
   .ct.full .ct-body { grid-template-columns: 1fr; }
   .ct.full .ct-desc { min-height: 120px; }

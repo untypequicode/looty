@@ -66,7 +66,7 @@ const isActive = computed(() => {
   padding: 0 5px;
   border-radius: var(--r-full);
   background: var(--accent);
-  color: #fff;
+  color: var(--text-on-accent);
   font-size: 10.5px;
   font-weight: 600;
   display: grid;

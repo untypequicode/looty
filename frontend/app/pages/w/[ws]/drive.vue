@@ -310,7 +310,7 @@ useHead({ title: () => t('drive.title') })
 .dv-crumbs button.on { color: var(--text); }
 .dv-quota { display: flex; align-items: center; gap: 8px; font-size: var(--fs-xs); color: var(--text-3); }
 .dv-bar { width: 120px; height: 6px; border-radius: 3px; background: var(--bg-active); overflow: hidden; display: inline-block; flex: none; }
-.dv-bar span { display: block; height: 100%; background: #2a78d6; border-radius: 3px; transition: width .2s; }
+.dv-bar span { display: block; height: 100%; background: var(--viz-blue); border-radius: 3px; transition: width .2s; }
 .dv-bar span.high { background: var(--red); }
 .dv-note { display: flex; align-items: center; gap: 6px; margin: 8px 0 12px; font-size: var(--fs-sm); color: var(--text-3); }
 .dv-upload { display: flex; align-items: center; gap: 10px; padding: 8px 12px; margin-bottom: 6px; border-radius: var(--r-md); background: var(--bg-panel); box-shadow: var(--shadow-card); font-size: var(--fs-sm); }
@@ -322,7 +322,7 @@ useHead({ title: () => t('drive.title') })
 .dv-row:hover { background: var(--bg-hover); }
 .dv-name { display: flex; align-items: center; gap: 10px; min-width: 0; max-width: 100%; padding: 6px 0; color: var(--text); text-align: left; }
 .dv-ic { flex: none; color: var(--text-3); }
-.dv-ic.dir { color: #c58b2a; }
+.dv-ic.dir { color: var(--yellow); }
 .dv-in { font-size: var(--fs-xs); margin: -4px 0 4px 26px; }
 .dv-exp { display: inline-flex; align-items: center; gap: 4px; color: var(--text-2); white-space: nowrap; }
 .dv-exp.soon { color: var(--red); }

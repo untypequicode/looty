@@ -123,8 +123,8 @@ useHead({ title: () => t('auth.login') })
 .card { position: relative; width: 100%; max-width: 360px; text-align: center; }
 .logo {
   width: 48px; height: 48px; margin: 0 auto 22px; border-radius: 14px;
-  display: grid; place-items: center; color: #fff;
-  background: linear-gradient(135deg, var(--accent), #b18cff);
+  display: grid; place-items: center; color: var(--text-on-accent);
+  background: linear-gradient(135deg, var(--accent), var(--purple));
   box-shadow: 0 10px 30px var(--accent-soft);
 }
 h1 { margin: 0; font-size: 22px; font-weight: 600; letter-spacing: -0.02em; font-family: var(--font-display); }
@@ -141,7 +141,7 @@ h1 { margin: 0; font-size: 22px; font-weight: 600; letter-spacing: -0.02em; font
 }
 .character:hover:not(:disabled) { border-color: var(--accent); }
 .character:disabled { opacity: .6; cursor: default; }
-.character .avatar { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-weight: 600; font-size: 13px; }
+.character .avatar { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; color: var(--text-on-accent); font-weight: 600; font-size: 13px; }
 .character .who { display: flex; flex-direction: column; }
 .character small { color: var(--text-muted, inherit); opacity: .7; }
 </style>

@@ -60,7 +60,7 @@ useHead({ title: () => t('releases.whatsNew') })
 .wv { display: flex; align-items: center; gap: 8px; font-size: var(--fs-md); color: var(--text-2); }
 .wv b { color: var(--text); font-variant-numeric: tabular-nums; }
 .wv small { color: var(--text-3); }
-.wv small.old { color: var(--orange, #e2a03f); }
+.wv small.old { color: var(--orange); }
 .wv-dl { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; font-size: var(--fs-sm); color: var(--accent); }
 .wr { padding: 16px 0; border-top: 1px solid var(--border); }
 .wr-head { display: flex; align-items: center; gap: 10px; }
@@ -69,7 +69,7 @@ useHead({ title: () => t('releases.whatsNew') })
 .wr-titles h2 { margin: 0; font-size: 16px; font-weight: 600; }
 .wr-meta { font-size: var(--fs-sm); color: var(--text-3); }
 .wr-badge { font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: var(--r-full); background: var(--bg-hover); color: var(--text-2); }
-.wr-badge.new { background: var(--accent); color: #fff; }
+.wr-badge.new { background: var(--accent); color: var(--text-on-accent); }
 ul { margin: 10px 0 0; padding-left: 22px; display: flex; flex-direction: column; gap: 6px; color: var(--text-2); line-height: 1.55; }
 :deep(code) { font-size: 12px; padding: 1px 5px; border-radius: 4px; background: var(--bg-hover); }
 .wr-link { display: inline-flex; align-items: center; gap: 4px; margin-top: 8px; font-size: var(--fs-sm); color: var(--text-3); }

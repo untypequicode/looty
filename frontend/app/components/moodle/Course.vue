@@ -205,7 +205,7 @@ function onContentClick(e: MouseEvent) {
 .mc-name { flex: 1; min-width: 0; font-weight: 500; }
 .mc-date { font-size: var(--fs-sm); color: var(--text-2); white-space: nowrap; }
 .mc-done { color: var(--text-3); display: grid; }
-.mc-done :deep(.lucide-circle-check) { color: var(--success, #4cb782); }
+.mc-done :deep(.lucide-circle-check) { color: var(--green); }
 .mc-kind { font-size: var(--fs-sm); color: var(--text-3); white-space: nowrap; }
 .mc-chev { color: var(--text-3); flex: none; transition: transform var(--dur-fast); }
 .mc-mod.open .mc-chev { transform: rotate(90deg); }
@@ -224,7 +224,7 @@ function onContentClick(e: MouseEvent) {
 .mc-assign dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; margin: 0; font-size: var(--fs-sm); }
 .mc-assign dt { color: var(--text-3); }
 .mc-assign dd { margin: 0; }
-.st-submitted { color: var(--success, #4cb782); font-weight: 600; }
-.st-draft, .st-new { color: var(--warning, #f2994a); font-weight: 600; }
+.st-submitted { color: var(--green); font-weight: 600; }
+.st-draft, .st-new { color: var(--orange); font-weight: 600; }
 @media (max-width: 639px) { .mc-kind, .mc-date { display: none; } .mc-body { padding-left: 8px; } }
 </style>

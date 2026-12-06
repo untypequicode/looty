@@ -39,7 +39,7 @@ const items = computed(() => props.outputs.map((o, i) => {
 <style scoped>
 .nbo { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .nbo-text { margin: 0; padding: 4px 0; font-family: var(--font-mono, ui-monospace, monospace); font-size: 12.5px; line-height: 1.5; white-space: pre-wrap; word-break: break-word; color: var(--text); }
-.nbo-text.stderr { color: var(--orange, #e2a03f); }
+.nbo-text.stderr { color: var(--orange); }
 .nbo-text.error { color: var(--red); background: color-mix(in srgb, var(--red) 8%, transparent); padding: 8px 10px; border-radius: var(--r-sm); }
 .nbo-text.result { color: var(--text); }
 .nbo-wasm { padding: 8px 10px; border-radius: var(--r-sm); background: color-mix(in srgb, var(--red) 8%, transparent); }

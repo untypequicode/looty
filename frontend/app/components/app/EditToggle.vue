@@ -31,6 +31,6 @@ const icon = computed(() => (m.value === 'restricted' ? (on.value ? LockOpen : L
 </template>
 
 <style scoped>
-.et.restricted:not(.on) { color: var(--orange, #e2a03f); }
+.et.restricted:not(.on) { color: var(--orange); }
 .et.on.restricted { color: var(--green); }
 </style>

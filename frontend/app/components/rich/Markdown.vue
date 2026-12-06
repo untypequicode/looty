@@ -78,13 +78,13 @@ async function copySource() {
 .rich :deep(.katex-display) { overflow-x: auto; overflow-y: hidden; margin: 6px 0; }
 .rich :deep(.callout) { margin: 0 0 8px; padding: 8px 12px; border-radius: var(--r-md); border-left: 3px solid var(--c-line, var(--border-strong)); background: var(--c-bg); }
 .rich :deep(.callout > :last-child) { margin-bottom: 0; }
-.rich :deep(.callout-info) { --c-bg: rgba(78, 167, 252, 0.1); --c-line: var(--blue, #4ea7fc); }
-.rich :deep(.callout-success) { --c-bg: rgba(76, 183, 130, 0.12); --c-line: var(--green, #4cb782); }
-.rich :deep(.callout-warning) { --c-bg: rgba(242, 153, 74, 0.13); --c-line: var(--orange, #f2994a); }
-.rich :deep(.callout-tip) { --c-bg: rgba(177, 140, 255, 0.12); --c-line: var(--purple, #b18cff); }
+.rich :deep(.callout-info) { --c-bg: color-mix(in srgb, var(--blue) 10%, transparent); --c-line: var(--blue); }
+.rich :deep(.callout-success) { --c-bg: color-mix(in srgb, var(--green) 12%, transparent); --c-line: var(--green); }
+.rich :deep(.callout-warning) { --c-bg: color-mix(in srgb, var(--orange) 13%, transparent); --c-line: var(--orange); }
+.rich :deep(.callout-tip) { --c-bg: color-mix(in srgb, var(--purple) 12%, transparent); --c-line: var(--purple); }
 .rich :deep(.rich-check) { display: inline-block; vertical-align: -2px; width: 14px; height: 14px; margin-right: 4px; border: 1.5px solid var(--border-strong, var(--text-3)); border-radius: 3px; position: relative; }
 .rich :deep(.rich-check[aria-checked='true']) { background: var(--accent); border-color: var(--accent); }
-.rich :deep(.rich-check[aria-checked='true'])::after { content: ''; position: absolute; left: 3.5px; top: 0.5px; width: 4px; height: 8px; border: solid var(--accent-text, #fff); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.rich :deep(.rich-check[aria-checked='true'])::after { content: ''; position: absolute; left: 3.5px; top: 0.5px; width: 4px; height: 8px; border: solid var(--accent-text); border-width: 0 2px 2px 0; transform: rotate(45deg); }
 .rich :deep(li:has(> .rich-check)) { list-style: none; margin-left: -22px; }
 .rich :deep(.rich-diagram) { margin: 0 0 8px; }
 .rich :deep(.rich-render) { display: flex; justify-content: center; overflow-x: auto; padding: 10px; border-radius: var(--r-md); }

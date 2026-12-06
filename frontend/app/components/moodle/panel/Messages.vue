@@ -35,5 +35,5 @@ const convs = useMoodleData<MoodleConversation[]>(toRef(props, 'ws'), 'conversat
 .cv.unread .cv-top b { font-weight: 700; }
 .cv-top time { font-size: var(--fs-xs); color: var(--text-3); flex: none; }
 .cv-last { font-size: var(--fs-sm); color: var(--text-3); }
-.cv-badge { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--accent); color: #fff; font-size: 11px; font-weight: 600; display: grid; place-items: center; }
+.cv-badge { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--accent); color: var(--text-on-accent); font-size: 11px; font-weight: 600; display: grid; place-items: center; }
 </style>

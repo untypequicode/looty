@@ -368,7 +368,7 @@ function onEdgeStart(e: TouchEvent) {
 .follow-badge {
   position: fixed; left: 50%; top: 10px; transform: translateX(-50%); z-index: 61;
   display: inline-flex; align-items: center; gap: 7px; padding: 4px 6px 4px 6px; border-radius: var(--r-full);
-  background: var(--accent); color: #fff; font-size: var(--fs-sm); font-weight: 500; box-shadow: var(--shadow-lg, 0 6px 24px rgba(0,0,0,.18));
+  background: var(--accent); color: var(--text-on-accent); font-size: var(--fs-sm); font-weight: 500; box-shadow: var(--shadow-lg, 0 6px 24px rgba(0,0,0,.18));
 }
 .followers-badge {
   position: fixed; left: 50%; top: 10px; transform: translateX(-50%); z-index: 61;
@@ -379,7 +379,7 @@ function onEdgeStart(e: TouchEvent) {
 .followers-badge.below { top: 44px; }
 .fb-avatars { display: inline-flex; }
 .fb-avatars > * + * { margin-left: -6px; }
-.follow-stop { width: 20px; height: 20px; display: grid; place-items: center; border-radius: 50%; color: #fff; }
+.follow-stop { width: 20px; height: 20px; display: grid; place-items: center; border-radius: 50%; color: var(--text-on-accent); }
 .follow-stop:hover { background: rgba(255,255,255,.2); }
 .rm-enter-active, .rm-leave-active { transition: opacity var(--dur-fast), transform var(--dur-fast); }
 .rm-enter-from, .rm-leave-to { opacity: 0; transform: translate(-50%, 6px); }
@@ -471,12 +471,12 @@ function onEdgeStart(e: TouchEvent) {
     padding: 0 4px;
     border-radius: 8px;
     background: var(--accent);
-    color: #fff;
+    color: var(--text-on-accent);
     font-size: 9.5px;
     font-weight: 700;
     display: grid;
     place-items: center;
   }
-  .tab-primary { flex: none; width: 44px; height: 44px; margin: auto 6px; border-radius: 14px; background: var(--accent); color: #fff; }
+  .tab-primary { flex: none; width: 44px; height: 44px; margin: auto 6px; border-radius: 14px; background: var(--accent); color: var(--text-on-accent); }
 }
 </style>

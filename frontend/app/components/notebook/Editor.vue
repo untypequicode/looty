@@ -822,7 +822,7 @@ defineExpose({ getText: () => '', goToLine: (_n: number) => {}, focus: () => {} 
 .nb-kernel.idle { color: var(--green); background: color-mix(in srgb, var(--green) 12%, transparent); }
 .nb-kernel.error { color: var(--red); background: color-mix(in srgb, var(--red) 10%, transparent); }
 .nb-engine { margin-right: 4px; }
-.nb-kernel.busy, .nb-kernel.starting, .nb-kernel.reconnecting { color: var(--orange, #e2a03f); background: color-mix(in srgb, var(--orange, #e2a03f) 14%, transparent); }
+.nb-kernel.busy, .nb-kernel.starting, .nb-kernel.reconnecting { color: var(--orange); background: color-mix(in srgb, var(--orange) 14%, transparent); }
 .nb-body { flex: 1; min-height: 0; display: flex; }
 .nb-scroll { flex: 1; min-width: 0; min-height: 0; overflow-y: auto; padding: 18px 12px 80px 0; display: flex; flex-direction: column; gap: 6px; outline: none; }
 .nb-toc { flex: none; width: 230px; overflow-y: auto; padding: 8px 6px; border-right: 1px solid var(--border); background: var(--bg-panel); }
