@@ -23,14 +23,14 @@ const { t } = useI18n()
 /** Aperçu de chaque thème : fond, surface, texte et accent (valeurs du mode sombre et clair). */
 const PREVIEW: Record<string, { dark: string[]; light: string[] }> = {
   nocturne: { dark: ['#0c0d10', '#15161b', '#edeef2', '#4b4fe3'], light: ['#fbfbfc', '#ffffff', '#16171c', '#4b4fe3'] },
-  sumi: { dark: ['#161614', '#1d1c1a', '#eceae4', '#f06a4f'], light: ['#f8f8f5', '#ffffff', '#23221f', '#c8402a'] },
+  sumi: { dark: ['#161614', '#1d1c1a', '#eceae4', '#f06a4f'], light: ['#f8f8f5', '#ffffff', '#23221f', '#c0391f'] },
   grille: { dark: ['#0c0c0c', '#141414', '#ededed', '#ff5a1f'], light: ['#ffffff', '#f2f2f2', '#111111', '#ff5a1f'] },
   metro: { dark: ['#0e1729', '#15213a', '#eef1f5', '#f5a524'], light: ['#f3f5f8', '#ffffff', '#0e1729', '#2f6ae8'] },
   cocon: { dark: ['#191817', '#232220', '#eeece8', '#3dd47a'], light: ['#eeedea', '#ffffff', '#1f1e1c', '#0f7f45'] },
   riso: { dark: ['#10131b', '#1e3577', '#eef0ea', '#ff4fa3'], light: ['#f4f5f0', '#2b4c9b', '#18213e', '#ff3f98'] },
-  surligneur: { dark: ['#151514', '#1c1c1a', '#e8e6e0', '#f1e35c'], light: ['#fbfbf8', '#ffffff', '#1d1d1b', '#ffe000'] },
+  surligneur: { dark: ['#151618', '#1c1d20', '#e8e8e4', '#f1e35c'], light: ['#fbfbfd', '#ffffff', '#1b1d21', '#ffe000'] },
   departs: { dark: ['#0e0f11', '#1f2024', '#edede8', '#ffb21e'], light: ['#ecece8', '#1a1b1e', '#141518', '#ffb21e'] },
-  tampon: { dark: ['#0a1020', '#141d33', '#e6eaf4', '#ff5c63'], light: ['#e8ebf1', '#ffffff', '#0f1a33', '#d2252c'] },
+  tampon: { dark: ['#0a1020', '#141d33', '#e6eaf4', '#ff5c63'], light: ['#f5f6fa', '#ffffff', '#0f1a33', '#d2252c'] },
   graphite: { dark: ['#0e0e10', '#18181b', '#ededef', '#2563eb'], light: ['#ffffff', '#f7f7f8', '#18181b', '#2563eb'] },
 }
 const themeName = (id: string) => t(`appearance.themes.${id}`)
