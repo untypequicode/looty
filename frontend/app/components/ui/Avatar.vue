@@ -7,7 +7,7 @@ const props = withDefaults(defineProps<{
   ring?: boolean
 }>(), { size: 20 })
 
-const PALETTE = ['#7170ff', '#4cb782', '#f2994a', '#eb5757', '#4ea7fc', '#b18cff', '#f2c94c', '#26b5ce', '#e06ba8']
+const PALETTE = ['#4b4fe3', '#4cb782', '#f2994a', '#eb5757', '#4ea7fc', '#2f9e8f', '#f2c94c', '#26b5ce', '#e06ba8']
 const color = computed(() => {
   const n = props.name || '?'
   let h = 0

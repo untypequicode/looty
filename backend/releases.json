@@ -4,6 +4,29 @@
   "releases": [
     {
       "platform": "web",
+      "version": "0.70.1",
+      "date": "2026-12-07",
+      "title": {
+        "en": "Theme fixes: accent colours apply to every theme, calmer motion settings",
+        "fr": "Correctifs des thèmes : la couleur d’accent s’applique à tous les thèmes, mouvement réduit respecté"
+      },
+      "notes": {
+        "en": [
+          "The accent colour chosen for a workspace or by a person now applies to every theme, not only Nocturne and Graphite.",
+          "When your system asks for reduced motion, every theme now turns off its transitions.",
+          "Links and accent text stay readable on every light theme; the Inter font no longer loads from an outside server.",
+          "DESIGN.md describes the theme system for contributors."
+        ],
+        "fr": [
+          "La couleur d’accent choisie pour un espace ou par une personne s’applique maintenant à tous les thèmes, pas seulement à Nocturne et Graphite.",
+          "Quand votre système demande moins d’animations, tous les thèmes coupent maintenant leurs transitions.",
+          "Les liens et le texte d’accent restent lisibles sur tous les thèmes clairs ; la police Inter n’est plus chargée depuis un serveur extérieur.",
+          "DESIGN.md décrit le système de thèmes pour les contributeurs."
+        ]
+      }
+    },
+    {
+      "platform": "web",
       "version": "0.70.0",
       "date": "2026-12-06",
       "title": {
