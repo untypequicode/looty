@@ -3,6 +3,27 @@
   "site": "https://looty.untypequicode.fr",
   "releases": [
     {
+      "platform": "android",
+      "version": "0.33.0",
+      "date": "2026-12-07",
+      "title": {
+        "en": "Themes on Android: the ten Looty themes and accent colours",
+        "fr": "Thèmes sur Android : les dix thèmes de Looty et les couleurs d’accent"
+      },
+      "notes": {
+        "en": [
+          "The app now uses the same theme as the web: your choice in the workspace, otherwise the workspace’s, otherwise the server default. It opens in the right colours even offline.",
+          "Settings, Appearance: choose a theme and an accent colour for the current workspace, in light or dark.",
+          "Phone colours (Material You) remain available as an option on Android 12 and later."
+        ],
+        "fr": [
+          "L’app utilise maintenant le même thème que le web : votre choix dans l’espace, sinon celui de l’espace, sinon celui du serveur. Elle s’ouvre dans les bonnes couleurs même hors ligne.",
+          "Réglages, Apparence : choisissez un thème et une couleur d’accent pour l’espace ouvert, en clair ou en sombre.",
+          "Les couleurs du téléphone (Material You) restent disponibles en option sur Android 12 et plus."
+        ]
+      }
+    },
+    {
       "platform": "desktop",
       "version": "0.8.5",
       "date": "2026-12-07",

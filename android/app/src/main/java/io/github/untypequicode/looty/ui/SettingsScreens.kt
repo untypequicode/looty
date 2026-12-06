@@ -167,12 +167,13 @@ fun ProfileSettingsScreen(state: AppState, onBack: () -> Unit) {
 @Composable
 fun PreferencesScreen(state: AppState, onBack: () -> Unit) {
     val ctx = LocalContext.current
-    val theme = AppTheme.load(ctx)
+    AppTheme.load(ctx)
+    val theme = AppTheme.effectiveMode()
     val locales = if (Build.VERSION.SDK_INT >= 33) ctx.getSystemService(LocaleManager::class.java) else null
     var lang by remember { mutableStateOf(locales?.applicationLocales?.takeIf { !it.isEmpty }?.get(0)?.language ?: "") }
     SettingsScaffold(stringResource(R.string.settings_preferences), onBack) { padding ->
         Column(Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(stringResource(R.string.theme), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+            Text(stringResource(R.string.appearance_mode), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
             val themes = listOf("system" to R.string.theme_system, "light" to R.string.theme_light, "dark" to R.string.theme_dark)
             SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
                 themes.forEachIndexed { i, (m, label) ->
@@ -181,6 +182,8 @@ fun PreferencesScreen(state: AppState, onBack: () -> Unit) {
                 }
             }
             Text(stringResource(R.string.theme_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            HorizontalDivider(Modifier.padding(vertical = 8.dp))
+            LookSettings(state)
             HorizontalDivider(Modifier.padding(vertical = 8.dp))
             Text(stringResource(R.string.language), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
             if (locales != null) {
@@ -196,6 +199,55 @@ fun PreferencesScreen(state: AppState, onBack: () -> Unit) {
                 }
             } else Text(stringResource(R.string.language_follows_phone), style = MaterialTheme.typography.bodyMedium)
             Text(stringResource(R.string.language_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+private val LOOK_LABELS = mapOf(
+    "nocturne" to R.string.look_nocturne, "sumi" to R.string.look_sumi, "grille" to R.string.look_grille, "metro" to R.string.look_metro,
+    "cocon" to R.string.look_cocon, "riso" to R.string.look_riso, "surligneur" to R.string.look_surligneur, "departs" to R.string.look_departs,
+    "tampon" to R.string.look_tampon, "graphite" to R.string.look_graphite,
+)
+private val ACCENT_LABELS = mapOf(
+    "theme" to R.string.accent_theme, "indigo" to R.string.accent_indigo, "orange" to R.string.accent_orange, "bleu" to R.string.accent_bleu,
+    "vert" to R.string.accent_vert, "jaune" to R.string.accent_jaune, "noir" to R.string.accent_noir,
+)
+/** Pastille de chaque accent (sur fond clair), comme sur le site. */
+private val ACCENT_SWATCH = mapOf("indigo" to 0xFF4B4FE3, "orange" to 0xFFFF5A1F, "bleu" to 0xFF1F5BFF, "vert" to 0xFF12A36A, "jaune" to 0xFFFFD60A, "noir" to 0xFF111111)
+
+/** Thème et accent de cet espace pour la personne (écrits dans les préférences de l'espace, comme sur le site) et couleurs du téléphone. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun LookSettings(state: AppState) {
+    val ctx = LocalContext.current
+    val member = AppTheme.member
+    val phoneAvailable = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+    val chosenTheme = member.theme?.takeIf { Appearance.isTheme(it) }
+    val chosenAccent = member.accent?.takeIf { Appearance.isAccent(it) }
+    fun save(theme: String?, accent: String?) { state.launch { state.saveAppearance(theme, accent) } }
+    Text(stringResource(R.string.look_title), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FilterChip(selected = chosenTheme == null, onClick = { save(null, chosenAccent) }, label = { Text(stringResource(R.string.like_workspace)) })
+        Appearance.THEMES.forEach { id ->
+            FilterChip(selected = chosenTheme == id, onClick = { save(id, chosenAccent) }, label = { Text(stringResource(LOOK_LABELS.getValue(id))) })
+        }
+    }
+    Text(stringResource(R.string.accent_title), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FilterChip(selected = chosenAccent == null, onClick = { save(chosenTheme, null) }, label = { Text(stringResource(R.string.like_workspace)) })
+        Appearance.ACCENTS.forEach { id ->
+            FilterChip(selected = chosenAccent == id, onClick = { save(chosenTheme, id) }, label = { Text(stringResource(ACCENT_LABELS.getValue(id))) },
+                leadingIcon = ACCENT_SWATCH[id]?.let { c -> { Box(Modifier.size(14.dp).clip(CircleShape).background(Color(c))) } })
+        }
+    }
+    Text(stringResource(R.string.look_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    if (phoneAvailable) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(R.string.phone_colors), style = MaterialTheme.typography.bodyLarge)
+                Text(stringResource(R.string.phone_colors_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Switch(checked = AppTheme.phoneColors, onCheckedChange = { AppTheme.setPhoneColors(ctx, it) })
         }
     }
 }

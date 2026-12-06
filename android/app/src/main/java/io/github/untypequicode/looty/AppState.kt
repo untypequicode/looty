@@ -20,6 +20,9 @@ import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
+import io.github.untypequicode.looty.ui.AppTheme
 import io.github.untypequicode.looty.offline.*
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -232,7 +235,32 @@ class AppState(app: Application) : AndroidViewModel(app) {
         refreshAll()
     }
 
+    /**
+     * Thème et accent de l'espace ouvert : l'espace (déjà dans la session gardée) tout de suite, puis les défauts de
+     * l'instance et le choix de la personne dans l'espace. Hors ligne, les dernières valeurs gardées restent.
+     */
+    fun loadAppearance() {
+        val w = ws ?: return
+        val app = getApplication<Application>()
+        (session as? Session.Ready)?.workspaces?.firstOrNull { it.id == w }?.let { AppTheme.setWorkspace(app, w, it.theme, it.accent) }
+        viewModelScope.launch {
+            runCatching { api.get<PublicSettings>("/api/settings") }.getOrNull()?.appearance?.let { AppTheme.setInstance(app, it.theme, it.accent, it.mode) }
+            runCatching { api.get<JsonObject>("/api/workspaces/$w/prefs") }.getOrNull()?.let { o ->
+                AppTheme.setMember(app, w, (o["theme"] as? JsonPrimitive)?.contentOrNull, (o["accent"] as? JsonPrimitive)?.contentOrNull)
+            }
+        }
+    }
+
+    /** Écrit le thème et l'accent de la personne dans l'espace ouvert (null : comme l'espace). */
+    suspend fun saveAppearance(theme: String?, accent: String?): Boolean {
+        val w = ws ?: return false
+        val ok = runCatching { api.send("PATCH", "/api/workspaces/$w/prefs", buildJsonObject { put("theme", theme); put("accent", accent) }) }.onFailure(::fail).isSuccess
+        if (ok) AppTheme.setMember(getApplication<Application>(), w, theme, accent)
+        return ok
+    }
+
     fun refreshAll() {
+        loadAppearance()
         prefetchDocs()
         loadAccess(); loadMembers(); loadOverview(); loadTasks(); loadPages(); loadDocCommentCounts(); loadInbox(); loadUpcoming(); loadBoards(); loadMailAccounts(); loadAnnouncements()
     }

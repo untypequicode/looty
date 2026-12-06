@@ -1,0 +1,3 @@
+• The app now uses the same theme as the web: your choice in the workspace, otherwise the workspace’s, otherwise the server default. It opens in the right colours even offline.
+• Settings, Appearance: choose a theme and an accent colour for the current workspace, in light or dark.
+• Phone colours (Material You) remain available as an option on Android 12 and later.
