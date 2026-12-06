@@ -1,5 +1,6 @@
 import { ref } from 'vue'
 import { BUILT_IN, isAccent, isTheme, type AccentId, type ThemeId } from '~/utils/appearance'
+import { loadThemeFonts } from '~/utils/themeFonts'
 
 export type ThemeMode = 'system' | 'light' | 'dark'
 
@@ -22,6 +23,7 @@ function apply() {
   root.classList.toggle('light', !dark)
   root.classList.toggle('dark', dark)
   root.dataset.look = look.value
+  loadThemeFonts(look.value)
   if (accent.value === 'theme') delete root.dataset.accent
   else root.dataset.accent = accent.value
 }

@@ -105,9 +105,9 @@
   --r-full: 9999px;
 
   /* Typographie */
-  --font: 'Inter', 'InterVariable', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  --font-display: 'Inter Display', 'Inter', -apple-system, sans-serif;
-  --font-mono: 'JetBrains Mono', 'SF Mono', ui-monospace, Menlo, monospace;
+  --font: 'Inter Variable', 'Inter', 'InterVariable', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-display: 'Inter Variable', 'Inter Display', 'Inter', -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono Variable', 'JetBrains Mono', 'SF Mono', ui-monospace, Menlo, monospace;
   --fs-xs: 11px;
   --fs-sm: 12px;
   --fs-md: 13px;
@@ -151,7 +151,7 @@ html.light {
 
   --text: #16171c;
   --text-2: #555865;
-  --text-3: #737683;
+  --text-3: #6a6d7a;
   --text-4: #a6a8b2;
 
   --accent: #4b4fe3;

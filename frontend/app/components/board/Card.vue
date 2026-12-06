@@ -24,7 +24,7 @@ const route = useRoute()
 // Tâche personnelle dans un tableau partagé (dans un tableau personnel, toutes le sont).
 const personalMark = computed(() => !!props.task.private_to && !boards.data.value?.find((b) => b.id === route.params.board)?.private_to)
 const { user } = useAuth()
-const { formatDate } = useI18n()
+const { formatDate, locale } = useI18n()
 
 const due = computed(() => {
   if (!props.task.due_date) return null
@@ -33,7 +33,9 @@ const due = computed(() => {
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime()
   const day = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()
   const tone = props.task.is_completed ? '' : day < today ? 'overdue' : day - today <= 2 * 86400000 ? 'soon' : ''
-  return { label: formatDate(d), tone }
+  // Jour de la semaine et numéro : repris par certains thèmes (bloc date de Sumi).
+  const weekday = d.toLocaleDateString(locale.value, { weekday: 'short' }).replace('.', '')
+  return { label: formatDate(d), tone, weekday, day: String(d.getDate()) }
 })
 const subDone = computed(() => props.subtasks.filter((s) => s.is_completed).length)
 const myWontDo = computed(() => props.task.is_per_person && !!user.value && !!props.task.wont_do?.includes(user.value.id))
@@ -86,7 +88,7 @@ const validationText = computed(() => {
       <span v-if="task.priority" class="chip icon-only" :title="$t(`priority.${task.priority}`)"><TaskPriorityIcon :priority="task.priority" :size="13" /></span>
       <span v-for="l in task.labels.slice(0, 3)" :key="l.id" class="chip label"><span class="dot" :style="{ background: l.color }" />{{ l.name }}</span>
       <span v-if="task.labels.length > 3" class="chip">+{{ task.labels.length - 3 }}</span>
-      <span v-if="due" class="chip" :class="due.tone"><CalendarDays :size="12" />{{ due.label }}<Repeat v-if="task.repeat" :size="11" :aria-label="$t('taskRepeat.label')" /></span>
+      <span v-if="due" :key="due.label" class="chip due" :class="due.tone" :title="due.label" :data-weekday="due.weekday" :data-day="due.day"><CalendarDays :size="12" />{{ due.label }}<Repeat v-if="task.repeat" :size="11" :aria-label="$t('taskRepeat.label')" /></span>
       <span v-if="subtasks.length" class="chip" :class="{ complete: subDone === subtasks.length }"><ListTree :size="12" />{{ subDone }}/{{ subtasks.length }}</span>
       <span v-if="validationText" class="chip" :title="$t('task.perPerson')"><Users :size="12" />{{ validationText }}</span>
     </div>

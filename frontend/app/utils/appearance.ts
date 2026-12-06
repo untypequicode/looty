@@ -9,8 +9,8 @@ export type ThemeId = (typeof THEMES)[number]
 export const ACCENTS = ['theme', 'indigo', 'orange', 'bleu', 'vert', 'jaune', 'noir'] as const
 export type AccentId = (typeof ACCENTS)[number]
 
-/** Thèmes dont la feuille de style est livrée ; un autre identifiant revient à Nocturne. */
-export const AVAILABLE_THEMES: readonly ThemeId[] = ['nocturne', 'graphite']
+/** Thèmes livrés (tous) ; un identifiant inconnu revient à Nocturne. */
+export const AVAILABLE_THEMES: readonly ThemeId[] = THEMES
 
 /** Pastille de chaque couleur d'accent (sur fond clair), pour les sélecteurs. */
 export const ACCENT_SWATCH: Record<Exclude<AccentId, 'theme'>, string> = {

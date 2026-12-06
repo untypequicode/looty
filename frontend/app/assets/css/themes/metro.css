@@ -1,0 +1,285 @@
+/*
+ * Thème Métro : plan de métro en émail bleu nuit. Sombre d'abord ; le clair est un émail
+ * porcelaine avec une barre latérale bleu marine. Les couleurs de ligne (--metro-l1 à
+ * --metro-l4) sont propres au thème et ne suivent pas l'accent.
+ * Identifiant : data-look='metro'.
+ */
+
+/* Sombre */
+:root:not(.light)[data-look='metro'] {
+  --metro-l1: #d93a40;
+  --metro-l2: #2f6ae8;
+  --metro-l3: #f5a524;
+  --metro-l4: #25a866;
+
+  --bg: #0e1729;
+  --bg-sidebar: #0a1222;
+  --bg-elevated: #1a2744;
+  --bg-panel: #111c33;
+  --bg-input: #131f38;
+  --bg-hover: rgba(255, 255, 255, 0.055);
+  --bg-active: rgba(255, 255, 255, 0.09);
+  --bg-selected: rgba(245, 165, 36, 0.16);
+  --bg-overlay: rgba(4, 8, 18, 0.68);
+  --bg-card: #15213a;
+  --bg-card-hover: #1a2846;
+  --bg-column: rgba(255, 255, 255, 0.03);
+  --bg-code: #15213a;
+
+  --border: rgba(255, 255, 255, 0.09);
+  --border-strong: rgba(255, 255, 255, 0.17);
+  --border-focus: rgba(245, 165, 36, 0.7);
+
+  --text: #eef1f5;
+  --text-2: #a9b4c9;
+  --text-3: #8895ae;
+  --text-4: #5b6882;
+  --text-on-accent: #1a1203;
+
+  --accent: #f5a524;
+  --accent-hover: #ffb73d;
+  --accent-soft: rgba(245, 165, 36, 0.16);
+  --accent-text: #f5a524;
+
+  --selection-bg: #8a5a08;
+  --selection-bg-inactive: #2a3550;
+  --selection-text: #ffffff;
+
+  --green: #2eb872;
+  --green-soft: rgba(46, 184, 114, 0.15);
+  --yellow: #f5c542;
+  --orange: #f5a524;
+  --red: #ff6369;
+  --red-soft: rgba(255, 99, 105, 0.15);
+  --blue: #5b8cf0;
+  --purple: #e279a8;
+
+  --prio-urgent: #ff6369;
+  --prio-high: #f5a524;
+  --prio-medium: #8895ae;
+  --prio-low: #5b6882;
+
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-md: 0 4px 14px rgba(0, 0, 0, 0.4), 0 0 0 1px var(--border);
+  --shadow-lg: 0 16px 40px rgba(0, 0, 0, 0.55), 0 0 0 1px var(--border-strong);
+  --shadow-card: 0 1px 1px rgba(0, 0, 0, 0.25), 0 0 0 1px var(--border);
+  --shadow-drag: 0 18px 40px rgba(0, 0, 0, 0.55), 0 0 0 1px var(--border-strong);
+}
+
+/* Clair : émail porcelaine, barre latérale bleu marine */
+:root.light[data-look='metro'] {
+  --metro-l1: #d93a40;
+  --metro-l2: #2f6ae8;
+  --metro-l3: #f5a524;
+  --metro-l4: #25a866;
+
+  --bg: #f3f5f8;
+  --bg-sidebar: #0e1729;
+  --bg-elevated: #ffffff;
+  --bg-panel: #ffffff;
+  --bg-input: #ffffff;
+  --bg-hover: rgba(14, 23, 41, 0.05);
+  --bg-active: rgba(14, 23, 41, 0.08);
+  --bg-selected: rgba(47, 106, 232, 0.11);
+  --bg-overlay: rgba(14, 23, 41, 0.4);
+  --bg-card: #ffffff;
+  --bg-card-hover: #f8f9fb;
+  --bg-column: #e9edf3;
+  --bg-code: #e6eaf0;
+
+  --border: #dce1e9;
+  --border-strong: #c3cbd8;
+  --border-focus: rgba(47, 106, 232, 0.6);
+
+  --text: #0e1729;
+  --text-2: #475069;
+  --text-3: #58637c;
+  --text-4: #9aa4b8;
+  --text-on-accent: #ffffff;
+
+  --accent: #0e1729;
+  --accent-hover: #1d2c4a;
+  --accent-soft: rgba(47, 106, 232, 0.12);
+  --accent-text: #1d4fc4;
+
+  --selection-bg: #c5d6fa;
+  --selection-bg-inactive: #dde3ee;
+  --selection-text: #0e1729;
+
+  --green: #1c8a52;
+  --green-soft: rgba(28, 138, 82, 0.11);
+  --yellow: #a87400;
+  --orange: #b25c00;
+  --red: #d93a40;
+  --red-soft: rgba(217, 58, 64, 0.09);
+  --blue: #2563d6;
+  --purple: #b0407f;
+
+  --prio-urgent: #d93a40;
+  --prio-high: #b25c00;
+  --prio-medium: #58637c;
+  --prio-low: #9aa4b8;
+
+  --shadow-sm: 0 1px 2px rgba(14, 23, 41, 0.06);
+  --shadow-md: 0 4px 14px rgba(14, 23, 41, 0.1), 0 0 0 1px var(--border);
+  --shadow-lg: 0 16px 40px rgba(14, 23, 41, 0.18), 0 0 0 1px var(--border);
+  --shadow-card: 0 1px 2px rgba(14, 23, 41, 0.05), 0 0 0 1px var(--border);
+  --shadow-drag: 0 18px 40px rgba(14, 23, 41, 0.22), 0 0 0 1px var(--border-strong);
+}
+
+/* Rayons, typographie, mouvement (communs au clair et au sombre) */
+:root[data-look='metro'] {
+  --r-xs: 4px;
+  --r-sm: 6px;
+  --r-md: 8px;
+  --r-lg: 10px;
+  --r-xl: 14px;
+
+  --font: 'Overpass Variable', 'Overpass', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-display: 'Overpass Variable', 'Overpass', -apple-system, sans-serif;
+  --font-mono: 'Overpass Mono Variable', 'Overpass Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+
+  --ease: cubic-bezier(0.3, 0, 0.2, 1);
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --dur-fast: 110ms;
+  --dur: 180ms;
+  --dur-slow: 300ms;
+}
+
+/* Clair : la barre latérale reste marine, ses jetons de texte et d'accent sont refaits pour le sombre */
+:root.light[data-look='metro'] .app-sidebar,
+:root.light[data-look='metro'] .sidebar {
+  color-scheme: dark;
+  --text: #eef1f5;
+  --text-2: #a9b4c9;
+  --text-3: #8895ae;
+  --text-4: #5b6882;
+  --bg-hover: rgba(255, 255, 255, 0.07);
+  --bg-active: rgba(255, 255, 255, 0.11);
+  --bg-selected: rgba(245, 165, 36, 0.16);
+  --border: rgba(255, 255, 255, 0.09);
+  --border-strong: rgba(255, 255, 255, 0.17);
+  --accent: #f5a524;
+  --accent-hover: #ffb73d;
+  --accent-soft: rgba(245, 165, 36, 0.16);
+  --accent-text: #f5a524;
+  --text-on-accent: #1a1203;
+  color: var(--text);
+}
+
+/* Signature 1 : pastille de ligne (roundel) sur l'élément actif de la barre latérale et sur les étiquettes */
+:root[data-look='metro'] .sb-item.active .sb-icon {
+  box-sizing: content-box;
+  padding: 3px;
+  margin: -3px;
+  border-radius: 50%;
+  background: var(--metro-l2);
+  color: #ffffff;
+}
+:root[data-look='metro'] .sb-item.active { font-weight: 700; }
+:root[data-look='metro'] .sb-badge { background: var(--metro-l1); color: #ffffff; }
+:root[data-look='metro'] .chip .dot,
+:root[data-look='metro'] .lv-label .dot {
+  width: 10px;
+  height: 10px;
+  box-shadow: 0 0 0 2px var(--bg-card), 0 0 0 3.5px var(--text-3);
+  margin: 0 3px 0 2px;
+}
+:root[data-look='metro'] .chip.label,
+:root[data-look='metro'] .lv-label { font-weight: 700; border-radius: var(--r-xs); }
+
+/* Nombre de tâches d'une colonne : badge plein de la ligne */
+:root[data-look='metro'] .col-count,
+:root[data-look='metro'] .lv-count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 10px;
+  background: var(--metro-l2);
+  color: #ffffff;
+  font-size: var(--fs-xs);
+  font-weight: 800;
+}
+:root[data-look='metro'] .col-name,
+:root[data-look='metro'] .lv-name { font-weight: 800; }
+
+/* Carte choisie : liseré de ligne */
+:root[data-look='metro'] .card.focused { box-shadow: 0 0 0 1.5px var(--metro-l2), var(--shadow-card); }
+:root[data-look='metro'] .lv-row.focused { box-shadow: inset 0 0 0 1.5px var(--metro-l2); }
+
+/* Signature 2 : les lignes de la vue liste se lisent comme des stations sur une ligne verticale */
+:root[data-look='metro'] .lv-row { position: relative; padding-left: 34px; }
+:root[data-look='metro'] .lv-row::before {
+  content: '';
+  position: absolute;
+  left: 13px;
+  top: 0;
+  bottom: 0;
+  width: 5px;
+  background: var(--metro-l2);
+}
+:root[data-look='metro'] .lv-row:last-child::before { bottom: 50%; }
+:root[data-look='metro'] .lv-row::after {
+  content: '';
+  position: absolute;
+  left: 7px;
+  top: 50%;
+  width: 17px;
+  height: 17px;
+  margin-top: -8.5px;
+  box-sizing: border-box;
+  border-radius: 50%;
+  background: var(--bg);
+  border: 4px solid var(--metro-l2);
+}
+:root[data-look='metro'] .lv-row:has(.lv-due.overdue)::after { border-color: var(--red); }
+:root[data-look='metro'] .lv-row.done::after {
+  background: var(--metro-l2);
+}
+/* Animation au clic seulement (la ligne garde le focus), pas à l'affichage des tâches faites. */
+:root[data-look='metro'] .lv-row.done:focus-within::after {
+  animation: metro-station 260ms var(--ease-out) both;
+}
+
+/* Mouvement : une station se remplit (échelle et couleur) quand la tâche passe à faite */
+@keyframes metro-station {
+  0% { transform: scale(0.65); background-color: var(--bg); }
+  55% { transform: scale(1.22); }
+  100% { transform: scale(1); background-color: var(--metro-l2); }
+}
+:root[data-look='metro'] .card-check.on {
+  background: var(--metro-l2);
+  border-color: var(--metro-l2);
+  color: #ffffff;
+}
+:root[data-look='metro'] .card-check.on:focus {
+  animation: metro-station 260ms var(--ease-out) both;
+}
+:root[data-look='metro'] .status.done circle:first-child {
+  fill: var(--metro-l2);
+  transform-box: fill-box;
+  transform-origin: center;
+}
+:root[data-look='metro'] :focus > .status.done circle:first-child {
+  animation: metro-station-svg 260ms var(--ease-out) both;
+}
+@keyframes metro-station-svg {
+  0% { transform: scale(0.65); fill: var(--bg); }
+  55% { transform: scale(1.22); }
+  100% { transform: scale(1); fill: var(--metro-l2); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root[data-look='metro'] {
+    --dur-fast: 0ms;
+    --dur: 0ms;
+    --dur-slow: 0ms;
+  }
+  :root[data-look='metro'] .lv-row.done::after,
+  :root[data-look='metro'] .card-check.on,
+  :root[data-look='metro'] .status.done circle:first-child {
+    animation: none;
+  }
+}

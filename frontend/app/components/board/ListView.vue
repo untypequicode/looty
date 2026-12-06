@@ -43,7 +43,8 @@ function dueTone(tk: Task) {
         <ChevronRight :size="13" class="lv-chev" :class="{ open: !collapsed[col.id] }" />
         <TaskStatusIcon v-bind="columnProgress(fullBoard, col.id)" :size="14" />
         <span class="lv-name">{{ col.name }}</span>
-        <span class="lv-count tabular">{{ col.tasks.length }}</span>
+        <!-- La clé rejoue l'animation du compteur de certains thèmes quand il change. -->
+          <span :key="col.tasks.length" class="lv-count tabular">{{ col.tasks.length }}</span>
         <span class="spacer" />
         <button v-if="canWrite" class="lv-add" @click.stop="adding = col.id; collapsed[col.id] = false"><Plus :size="14" /></button>
       </header>

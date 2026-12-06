@@ -1,0 +1,221 @@
+/*
+ * Thème Départs : tableau d'affichage de gare à palettes (split-flap).
+ * Noir mat en sombre ; en clair, émail blanc avec la barre latérale qui reste noire.
+ * L'ambre (bientôt) et le rouge (en retard) sont l'identité du thème : jetons --dep-*, pas --accent.
+ */
+:root:not(.light)[data-look='departs'] {
+  --dep-amber: #ffb21e;
+  --dep-red: #ff5545;
+  --dep-cell: #1f2024;
+  --dep-cell-ink: #f5f5f0;
+
+  --bg: #0e0f11;
+  --bg-sidebar: #08090a;
+  --bg-elevated: #17181b;
+  --bg-panel: #121315;
+  --bg-input: #17181b;
+  --bg-hover: rgba(255, 255, 255, 0.05);
+  --bg-active: #1d1e22;
+  --bg-selected: rgba(255, 178, 30, 0.14);
+  --bg-overlay: rgba(0, 0, 0, 0.66);
+  --bg-card: #16171a;
+  --bg-card-hover: #1b1c20;
+  --bg-column: transparent;
+  --bg-code: #17181b;
+  --border: #222327;
+  --border-strong: #34353b;
+  --border-focus: rgba(255, 178, 30, 0.7);
+  --text: #edede8;
+  --text-2: #a3a49e;
+  --text-3: #8a8b85;
+  --text-4: #5a5b57;
+  --text-on-accent: #121212;
+  --accent: #ffb21e;
+  --accent-hover: #ffc246;
+  --accent-soft: rgba(255, 178, 30, 0.16);
+  --accent-text: #ffb21e;
+  --selection-bg: #7a5200;
+  --selection-bg-inactive: #3a3322;
+  --selection-text: #ffffff;
+  --green: #43d17f;
+  --green-soft: rgba(67, 209, 127, 0.14);
+  --red: #ff5545;
+  --red-soft: rgba(255, 85, 69, 0.14);
+  --orange: #ffb21e;
+  --prio-urgent: #ffb21e;
+  --prio-high: #edede8;
+  --prio-medium: #a3a49e;
+  --prio-low: #6c6d68;
+  --shadow-sm: none;
+  --shadow-md: 0 0 0 1px var(--border-strong);
+  --shadow-lg: 0 16px 40px rgba(0, 0, 0, 0.6), 0 0 0 1px var(--border-strong);
+  --shadow-card: 0 0 0 1px #25262b;
+  --shadow-drag: 0 18px 40px rgba(0, 0, 0, 0.65), 0 0 0 1px var(--border-strong);
+  --r-xs: 2px;
+  --r-sm: 3px;
+  --r-md: 4px;
+  --r-lg: 6px;
+  --r-xl: 8px;
+  --font: 'Archivo Variable', 'Archivo', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-display: 'Big Shoulders Display Variable', 'Big Shoulders Display', 'Archivo Narrow', 'Arial Narrow', sans-serif;
+  --font-mono: 'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, Menlo, monospace;
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --dur-fast: 80ms;
+  --dur: 130ms;
+  --dur-slow: 220ms;
+}
+:root.light[data-look='departs'] {
+  --dep-amber: #ffb21e;
+  --dep-red: #c42a1c;
+  --dep-cell: #1a1b1e;
+  --dep-cell-ink: #f5f5f0;
+
+  --bg: #ecece8;
+  --bg-sidebar: #141518;
+  --bg-elevated: #ffffff;
+  --bg-panel: #f6f6f3;
+  --bg-input: #ffffff;
+  --bg-hover: rgba(20, 21, 24, 0.05);
+  --bg-active: rgba(20, 21, 24, 0.09);
+  --bg-selected: rgba(255, 178, 30, 0.22);
+  --bg-overlay: rgba(20, 21, 24, 0.4);
+  --bg-card: #ffffff;
+  --bg-card-hover: #fafaf8;
+  --bg-column: transparent;
+  --bg-code: #e0e0db;
+  --border: #d5d5d0;
+  --border-strong: #b9b9b3;
+  --border-focus: rgba(20, 21, 24, 0.7);
+  --text: #141518;
+  --text-2: #53545a;
+  --text-3: #5f6066;
+  --text-4: #9a9b9f;
+  --text-on-accent: #ffb21e;
+  --accent: #141518;
+  --accent-hover: #2a2b30;
+  --accent-soft: rgba(20, 21, 24, 0.09);
+  --accent-text: #141518;
+  --selection-bg: #ffd77a;
+  --selection-bg-inactive: #e6e0cc;
+  --selection-text: #141518;
+  --green: #16824a;
+  --green-soft: rgba(22, 130, 74, 0.12);
+  --red: #c42a1c;
+  --red-soft: rgba(196, 42, 28, 0.1);
+  --orange: #a35610;
+  --prio-urgent: #a35610;
+  --prio-high: #141518;
+  --prio-medium: #53545a;
+  --prio-low: #9a9b9f;
+  --shadow-sm: none;
+  --shadow-md: 0 0 0 1px var(--border-strong);
+  --shadow-lg: 0 16px 40px rgba(20, 21, 24, 0.18), 0 0 0 1px var(--border-strong);
+  --shadow-card: 0 0 0 1px #d7d7d2;
+  --shadow-drag: 0 18px 40px rgba(20, 21, 24, 0.22), 0 0 0 1px var(--border-strong);
+  --r-xs: 2px;
+  --r-sm: 3px;
+  --r-md: 4px;
+  --r-lg: 6px;
+  --r-xl: 8px;
+  --font: 'Archivo Variable', 'Archivo', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-display: 'Big Shoulders Display Variable', 'Big Shoulders Display', 'Archivo Narrow', 'Arial Narrow', sans-serif;
+  --font-mono: 'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, Menlo, monospace;
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --dur-fast: 80ms;
+  --dur: 130ms;
+  --dur-slow: 220ms;
+}
+
+/* En clair, la barre latérale reste noire : on y remet les jetons de texte du sombre. */
+:root.light[data-look='departs'] .sidebar {
+  --text: #edede8;
+  --text-2: #a3a49e;
+  --text-3: #8a8b85;
+  --text-4: #5a5b57;
+  --bg-hover: rgba(255, 255, 255, 0.06);
+  --bg-active: #26272b;
+  --border: #222327;
+  --border-strong: #34353b;
+  --accent-text: #ffb21e;
+  color: var(--text);
+}
+
+/* Signature 1 : titres, en-têtes de colonne et dates en capitales condensées ; le compte est une palette. */
+:root[data-look='departs'] .col-name,
+:root[data-look='departs'] .prose h1,
+:root[data-look='departs'] .prose h2 {
+  font-family: var(--font-display);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  font-weight: 700;
+}
+:root[data-look='departs'] .col-name { font-size: 16px; }
+:root[data-look='departs'] .col-count {
+  background: var(--dep-cell);
+  color: var(--dep-cell-ink);
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 13px;
+  line-height: 18px;
+  padding: 0 6px;
+  border-radius: 2px;
+}
+
+/* Signature 2 : étiquettes à bord fin, en capitales ; dates et échéances en palettes à ligne médiane. */
+:root[data-look='departs'] .chip {
+  font-size: 10.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+:root[data-look='departs'] .chip.label { border-radius: var(--r-xs); }
+:root[data-look='departs'] .chip.soon,
+:root[data-look='departs'] .chip.overdue,
+:root[data-look='departs'] .chip:has(> .lucide-calendar-days) {
+  position: relative;
+  justify-content: center;
+  border: 0;
+  background: var(--dep-cell);
+  color: var(--dep-cell-ink);
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 13px;
+  line-height: 20px;
+  letter-spacing: 0.06em;
+  padding: 0 6px;
+  border-radius: 2px;
+  transform-origin: 50% 50%;
+  animation: dep-flap 420ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+:root[data-look='departs'] .chip.soon::after,
+:root[data-look='departs'] .chip.overdue::after,
+:root[data-look='departs'] .chip:has(> .lucide-calendar-days)::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 1px;
+  background: rgba(0, 0, 0, 0.55);
+  pointer-events: none;
+}
+:root[data-look='departs'] .chip:has(> .lucide-calendar-days) > .lucide-calendar-days { display: none; }
+:root[data-look='departs'] .chip.soon { background: var(--dep-amber); color: #141414; }
+:root[data-look='departs'] .chip.overdue { background: var(--dep-red); color: #ffffff; }
+:root[data-look='departs'] .card.done .chip:has(> .lucide-calendar-days) { background: transparent; color: var(--green); padding: 0; }
+:root[data-look='departs'] .card.done .chip:has(> .lucide-calendar-days)::after { display: none; }
+:root[data-look='departs'] .card.focused { box-shadow: 0 0 0 2px var(--dep-amber); }
+:root[data-look='departs'] .card-check.on { background: var(--green); border-color: var(--green); }
+
+/* Mouvement : la date bascule (palette qui se retourne) à son apparition ou à son changement. */
+@keyframes dep-flap {
+  from { transform: perspective(240px) rotateX(-90deg); opacity: 0; }
+  60% { opacity: 1; }
+  to { transform: perspective(240px) rotateX(0deg); opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root[data-look='departs'] .chip.soon,
+  :root[data-look='departs'] .chip.overdue,
+  :root[data-look='departs'] .chip:has(> .lucide-calendar-days) { animation: none; }
+}

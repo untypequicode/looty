@@ -167,7 +167,8 @@ const sortableOpts = computed(() => ({
             @blur="commitRename"
           />
           <span v-else class="col-name truncate" @dblclick="canManage && startRename(col)">{{ col.name }}</span>
-          <span class="col-count tabular">{{ col.tasks.length }}</span>
+          <!-- La clé rejoue l'animation du compteur de certains thèmes quand il change. -->
+          <span :key="col.tasks.length" class="col-count tabular">{{ col.tasks.length }}</span>
           <span class="spacer" />
           <UiMenu v-if="canManage" v-model:open="menuOpen[col.id]" :items="columnMenu(col)">
             <button class="col-act" :aria-label="$t('common.more')"><MoreHorizontal :size="14" /></button>

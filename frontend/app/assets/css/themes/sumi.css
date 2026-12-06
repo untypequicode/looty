@@ -1,0 +1,229 @@
+/*
+ * Thème Sumi : l'agenda papier japonais. Papier clair, encre sumi, un seul vermillon (--sumi-seal)
+ * pour l'action, le retard et les sceaux de validation. Modules : bleu d'encre, mousse, ocre.
+ * Polices : Zen Old Mincho (titres), Zen Kaku Gothic New (interface), DM Mono (dates, compteurs).
+ * Le sceau et ses teintes sont propres au thème : ils ne suivent pas data-accent.
+ */
+
+/* ---------------------------------------------------------------- Sombre */
+:root:not(.light)[data-look='sumi'] {
+  --sumi-seal: #ff7f66;
+  --sumi-seal-ink: #1a0d09;
+  --sumi-ochre: #e3b04b;
+  --sumi-moss: #8cc487;
+  --sumi-ink-blue: #a9bce4;
+
+  --bg: #161614;
+  --bg-sidebar: #1c1b19;
+  --bg-elevated: #222120;
+  --bg-panel: #1b1a18;
+  --bg-input: #1f1e1c;
+  --bg-hover: rgba(236, 234, 228, 0.05);
+  --bg-active: rgba(236, 234, 228, 0.09);
+  --bg-selected: rgba(240, 106, 79, 0.16);
+  --bg-overlay: rgba(8, 8, 6, 0.62);
+  --bg-card: #1d1c1a;
+  --bg-card-hover: #232220;
+  --bg-column: rgba(236, 234, 228, 0.02);
+  --bg-code: #211f1d;
+
+  --border: #2b2a27;
+  --border-strong: #3a3935;
+  --border-focus: rgba(240, 106, 79, 0.6);
+
+  --text: #ece9e4;
+  --text-2: #adaaa2;
+  --text-3: #8a877f;
+  --text-4: #5f5d57;
+  --text-on-accent: #1a0d09;
+
+  --accent: #f06a4f;
+  --accent-hover: #f58068;
+  --accent-soft: rgba(240, 106, 79, 0.16);
+  --accent-text: #ff8b72;
+
+  --selection-bg: #7a3a2c;
+  --selection-bg-inactive: #3a302c;
+  --selection-text: #ffffff;
+
+  --green: #8cc487;
+  --green-soft: rgba(140, 196, 135, 0.14);
+  --yellow: #e3b04b;
+  --orange: #e9b66a;
+  --red: #ff7f66;
+  --red-soft: rgba(255, 127, 102, 0.14);
+  --blue: #a9bce4;
+  --purple: #e79ab0;
+
+  --viz-blue: #7f9bd6;
+  --viz-orange: #e08a4a;
+  --viz-teal: #5fb3a0;
+  --viz-violet: #d9849f;
+
+  --prio-urgent: #ff7f66;
+  --prio-high: #ece9e4;
+  --prio-medium: #adaaa2;
+  --prio-low: #78756e;
+
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.3), 0 0 0 1px var(--border);
+  --shadow-lg: 0 14px 36px rgba(0, 0, 0, 0.45), 0 0 0 1px var(--border-strong);
+  --shadow-card: 0 0 0 1px var(--border);
+  --shadow-drag: 0 16px 36px rgba(0, 0, 0, 0.5), 0 0 0 1px var(--border-strong);
+}
+
+/* ---------------------------------------------------------------- Clair */
+:root.light[data-look='sumi'] {
+  --sumi-seal: #c0391f;
+  --sumi-seal-ink: #ffffff;
+  --sumi-ochre: #8a5f0b;
+  --sumi-moss: #4a7446;
+  --sumi-ink-blue: #2c3e63;
+
+  --bg: #f8f8f5;
+  --bg-sidebar: #efeee9;
+  --bg-elevated: #ffffff;
+  --bg-panel: #ffffff;
+  --bg-input: #ffffff;
+  --bg-hover: rgba(35, 34, 31, 0.045);
+  --bg-active: rgba(35, 34, 31, 0.08);
+  --bg-selected: rgba(192, 57, 31, 0.09);
+  --bg-overlay: rgba(35, 34, 31, 0.3);
+  --bg-card: #ffffff;
+  --bg-card-hover: #fcfcfa;
+  --bg-column: #f1f0eb;
+  --bg-code: #efeee9;
+
+  --border: #e2e0d9;
+  --border-strong: #d0cdc4;
+  --border-focus: rgba(192, 57, 31, 0.5);
+
+  --text: #23221f;
+  --text-2: #5d5b55;
+  --text-3: #6f6d66;
+  --text-4: #a3a098;
+  --text-on-accent: #ffffff;
+
+  --accent: #c0391f;
+  --accent-hover: #a93019;
+  --accent-soft: rgba(192, 57, 31, 0.1);
+  --accent-text: #b03621;
+
+  --selection-bg: #f0cbc3;
+  --selection-bg-inactive: #e6e2da;
+  --selection-text: #1d1c19;
+
+  --green: #4a7446;
+  --green-soft: rgba(74, 116, 70, 0.12);
+  --yellow: #8a5f0b;
+  --orange: #a8570f;
+  --red: #c0391f;
+  --red-soft: rgba(192, 57, 31, 0.09);
+  --blue: #2c3e63;
+  --purple: #9b2f4e;
+
+  --viz-blue: #3e5a94;
+  --viz-orange: #c0651a;
+  --viz-teal: #2f6b5e;
+  --viz-violet: #9b2f4e;
+
+  --prio-urgent: #c0391f;
+  --prio-high: #23221f;
+  --prio-medium: #5d5b55;
+  --prio-low: #97958e;
+
+  --shadow-sm: 0 1px 2px rgba(35, 34, 31, 0.06);
+  --shadow-md: 0 4px 12px rgba(35, 34, 31, 0.08), 0 0 0 1px var(--border);
+  --shadow-lg: 0 14px 36px rgba(35, 34, 31, 0.13), 0 0 0 1px var(--border);
+  --shadow-card: 0 0 0 1px var(--border);
+  --shadow-drag: 0 16px 36px rgba(35, 34, 31, 0.16), 0 0 0 1px var(--border-strong);
+}
+
+/* ---------------------------------------------------------------- Communs aux deux modes */
+:root[data-look='sumi'] {
+  --r-xs: 2px;
+  --r-sm: 3px;
+  --r-md: 4px;
+  --r-lg: 6px;
+  --r-xl: 10px;
+
+  --font: 'Zen Kaku Gothic New', 'Hiragino Kaku Gothic ProN', 'Yu Gothic', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: 'Zen Old Mincho', 'Hiragino Mincho ProN', 'Yu Mincho', Georgia, serif;
+  --font-mono: 'DM Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+  --fs-xs: 11px;
+  --fs-sm: 12px;
+  --fs-md: 13px;
+  --fs-lg: 14px;
+  --fs-xl: 16px;
+
+  /* Rythme calme et précis */
+  --ease: cubic-bezier(0.25, 0.1, 0.25, 1);
+  --ease-out: cubic-bezier(0.22, 0.61, 0.36, 1);
+  --dur-fast: 120ms;
+  --dur: 200ms;
+  --dur-slow: 300ms;
+}
+
+/* ---------------------------------------------------------------- Signature : bloc date et sceaux */
+/* Dates et compteurs en DM Mono ; l'échéance dépassée est un bloc plein vermillon. */
+:root[data-look='sumi'] .card .chip {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.02em;
+  border-radius: var(--r-xs);
+}
+:root[data-look='sumi'] .card .chip.label { font-family: var(--font); letter-spacing: 0; border-radius: var(--r-full); }
+:root[data-look='sumi'] .card .chip.overdue {
+  background: var(--sumi-seal);
+  border-color: var(--sumi-seal);
+  color: var(--sumi-seal-ink);
+}
+:root[data-look='sumi'] .card .chip.soon { color: var(--sumi-ochre); border-color: color-mix(in srgb, var(--sumi-ochre) 40%, transparent); }
+:root[data-look='sumi'] .card .chip.complete { color: var(--sumi-moss); }
+
+/* Validation : cercle vide = à faire, sceau plein = validé, par personne comme pour la tâche. */
+:root[data-look='sumi'] .card-check { border-color: var(--text-3); }
+:root[data-look='sumi'] .card-check:hover { border-color: var(--sumi-seal); }
+:root[data-look='sumi'] .card-check.on { background: var(--sumi-seal); border-color: var(--sumi-seal); color: var(--sumi-seal-ink); }
+:root[data-look='sumi'] .card-check.partial { border-color: var(--sumi-seal); color: var(--sumi-seal); }
+:root[data-look='sumi'] .card-avatars .validated { box-shadow: 0 0 0 1.5px var(--bg-card), 0 0 0 3px var(--sumi-seal); }
+:root[data-look='sumi'] .status.done circle { fill: var(--sumi-seal); }
+:root[data-look='sumi'] .status.partial circle { stroke: var(--sumi-seal); }
+
+/* Titres de colonnes en mincho, compteurs en mono. */
+:root[data-look='sumi'] .col-name { font-family: var(--font-display); font-weight: 600; font-size: 15px; letter-spacing: -0.005em; }
+:root[data-look='sumi'] .col-count { font-family: var(--font-mono); }
+
+/* Action : vermillon plat, sans reflet. */
+:root[data-look='sumi'] .btn-primary { background: var(--sumi-seal); color: var(--sumi-seal-ink); box-shadow: none; }
+:root[data-look='sumi'] .btn-primary:hover:not(:disabled) { background: color-mix(in srgb, var(--sumi-seal) 86%, var(--text)); }
+
+/* Navigation : une teinte par module (bleu d'encre, mousse, ocre), repérés par leur lien. */
+:root[data-look='sumi'] .sb-item[href$='/my-tasks'] .sb-icon { color: var(--sumi-seal); }
+:root[data-look='sumi'] .sb-item[href$='/docs'] .sb-icon { color: var(--sumi-ink-blue); }
+:root[data-look='sumi'] .sb-item[href$='/calendar'] .sb-icon { color: var(--sumi-moss); }
+:root[data-look='sumi'] .sb-item[href*='/mail'] .sb-icon { color: var(--sumi-ochre); }
+:root[data-look='sumi'] .sb-item.active { background: var(--bg-active); box-shadow: inset 0 0 0 1px var(--border); }
+
+/* ---------------------------------------------------------------- Mouvement : le sceau s'appose */
+@keyframes sumi-seal-press {
+  from { transform: scale(1.3); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-look='sumi'] .card-check.on:focus svg,
+  :root[data-look='sumi'] .card-check.partial:focus svg,
+  :root[data-look='sumi'] :focus > .status.done circle {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: sumi-seal-press 240ms var(--ease-out) both;
+  }
+}
+
+/* ------------------------------------------------- Bloc date de l'agenda (cartes) */
+/* Jour de la semaine en petit, numéro en grand ; la date complète reste dans le texte
+ * (lu par les lecteurs d'écran) et dans l'infobulle. */
+:root[data-look='sumi'] .chip.due { font-size: 0; gap: 4px; padding: 1px 6px; align-items: baseline; }
+:root[data-look='sumi'] .chip.due > svg:first-child { display: none; }
+:root[data-look='sumi'] .chip.due::before { content: attr(data-weekday); font: 500 9.5px/1 var(--font-mono); letter-spacing: 0.1em; text-transform: uppercase; }
+:root[data-look='sumi'] .chip.due::after { content: attr(data-day); font: 600 14px/1 var(--font-display); }

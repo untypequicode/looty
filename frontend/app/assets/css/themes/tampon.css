@@ -1,0 +1,234 @@
+/*
+ * Thème Tampon : le carnet de billets d'avion des années 1960. Barre latérale marine, coupons blancs,
+ * rouge pour l'action et l'annulé, bleu carbone (--tampon-carbon) pour tous les chiffres.
+ * Polices : Familjen Grotesk (interface, petites capitales espacées), Courier Prime (dates, compteurs).
+ * Le carbone et le rouge sont propres au thème : ils ne suivent pas data-accent.
+ */
+
+/* ---------------------------------------------------------------- Sombre */
+:root:not(.light)[data-look='tampon'] {
+  --tampon-carbon: #9db6ff;
+  --tampon-red: #ff6e74;
+  --tampon-red-ink: #1a0508;
+  --tampon-ochre: #e3b04b;
+
+  --bg: #0a1020;
+  --bg-sidebar: #0f1b36;
+  --bg-elevated: #18223a;
+  --bg-panel: #111a30;
+  --bg-input: #101930;
+  --bg-hover: rgba(230, 234, 244, 0.05);
+  --bg-active: rgba(230, 234, 244, 0.09);
+  --bg-selected: rgba(157, 182, 255, 0.14);
+  --bg-overlay: rgba(3, 6, 14, 0.66);
+  --bg-card: #141d33;
+  --bg-card-hover: #19233c;
+  --bg-column: rgba(230, 234, 244, 0.025);
+  --bg-code: #111a30;
+
+  --border: #232d47;
+  --border-strong: #31405f;
+  --border-focus: rgba(157, 182, 255, 0.6);
+
+  --text: #e6eaf4;
+  --text-2: #a2acc3;
+  --text-3: #8791ab;
+  --text-4: #5b6683;
+  --text-on-accent: #1a0508;
+
+  --accent: #ff5c63;
+  --accent-hover: #ff7479;
+  --accent-soft: rgba(255, 92, 99, 0.16);
+  --accent-text: #ff8a90;
+
+  --selection-bg: #2f4a94;
+  --selection-bg-inactive: #26304a;
+  --selection-text: #ffffff;
+
+  --green: #9db6ff;
+  --green-soft: rgba(157, 182, 255, 0.14);
+  --yellow: #e3b04b;
+  --orange: #ffa673;
+  --red: #ff6e74;
+  --red-soft: rgba(255, 110, 116, 0.14);
+  --blue: #9db6ff;
+  --purple: #ff8db0;
+
+  --viz-blue: #6f94f2;
+  --viz-orange: #ee9157;
+  --viz-teal: #3fc4b0;
+  --viz-violet: #ff8db0;
+
+  --prio-urgent: #ff6e74;
+  --prio-high: #e6eaf4;
+  --prio-medium: #a2acc3;
+  --prio-low: #6d7893;
+
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.35), 0 0 0 1px var(--border);
+  --shadow-lg: 0 14px 36px rgba(0, 0, 0, 0.5), 0 0 0 1px var(--border-strong);
+  --shadow-card: 0 0 0 1px #253150;
+  --shadow-drag: 0 16px 36px rgba(0, 0, 0, 0.55), 0 0 0 1px var(--border-strong);
+}
+
+/* ---------------------------------------------------------------- Clair */
+:root.light[data-look='tampon'] {
+  --tampon-carbon: #1f3e9c;
+  --tampon-red: #d2252c;
+  --tampon-red-ink: #ffffff;
+  --tampon-ochre: #8a5f0b;
+
+  --bg: #f5f6fa;
+  --bg-sidebar: #13244a;
+  --bg-elevated: #ffffff;
+  --bg-panel: #ffffff;
+  --bg-input: #ffffff;
+  --bg-hover: rgba(15, 26, 51, 0.045);
+  --bg-active: rgba(15, 26, 51, 0.08);
+  --bg-selected: rgba(31, 62, 156, 0.09);
+  --bg-overlay: rgba(15, 26, 51, 0.38);
+  --bg-card: #ffffff;
+  --bg-card-hover: #fafbfd;
+  --bg-column: #e9ecf3;
+  --bg-code: #eceff5;
+
+  --border: #d1d6e1;
+  --border-strong: #b9c0d0;
+  --border-focus: rgba(31, 62, 156, 0.55);
+
+  --text: #0f1a33;
+  --text-2: #48526e;
+  --text-3: #5f6882;
+  --text-4: #9aa2b6;
+  --text-on-accent: #ffffff;
+
+  --accent: #d2252c;
+  --accent-hover: #b81d24;
+  --accent-soft: rgba(210, 37, 44, 0.1);
+  --accent-text: #c01f26;
+
+  --selection-bg: #c3cff0;
+  --selection-bg-inactive: #dde1ec;
+  --selection-text: #0b1226;
+
+  --green: #1f3e9c;
+  --green-soft: rgba(31, 62, 156, 0.1);
+  --yellow: #8a5f0b;
+  --orange: #b4480d;
+  --red: #d2252c;
+  --red-soft: rgba(210, 37, 44, 0.09);
+  --blue: #1f3e9c;
+  --purple: #c01f55;
+
+  --viz-blue: #2f55c4;
+  --viz-orange: #c9581a;
+  --viz-teal: #0f7a6e;
+  --viz-violet: #c01f55;
+
+  --prio-urgent: #d2252c;
+  --prio-high: #0f1a33;
+  --prio-medium: #48526e;
+  --prio-low: #868ea4;
+
+  --shadow-sm: 0 1px 2px rgba(15, 26, 51, 0.07);
+  --shadow-md: 0 4px 12px rgba(15, 26, 51, 0.1), 0 0 0 1px var(--border);
+  --shadow-lg: 0 14px 36px rgba(15, 26, 51, 0.18), 0 0 0 1px var(--border);
+  --shadow-card: 0 1px 2px rgba(15, 26, 51, 0.06), 0 0 0 1px var(--border);
+  --shadow-drag: 0 16px 36px rgba(15, 26, 51, 0.22), 0 0 0 1px var(--border-strong);
+}
+
+/* ---------------------------------------------------------------- Communs aux deux modes */
+:root[data-look='tampon'] {
+  --r-xs: 2px;
+  --r-sm: 3px;
+  --r-md: 4px;
+  --r-lg: 6px;
+  --r-xl: 8px;
+
+  --font: 'Familjen Grotesk Variable', 'Familjen Grotesk', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: 'Familjen Grotesk Variable', 'Familjen Grotesk', system-ui, sans-serif;
+  --font-mono: 'Courier Prime', 'Courier New', ui-monospace, monospace;
+  --fs-xs: 11px;
+  --fs-sm: 12px;
+  --fs-md: 13px;
+  --fs-lg: 14px;
+  --fs-xl: 16px;
+
+  /* Rythme sec de composteur : courbes nettes, courtes */
+  --ease: cubic-bezier(0.3, 0, 0.2, 1);
+  --ease-out: cubic-bezier(0.2, 0.9, 0.3, 1);
+  --dur-fast: 90ms;
+  --dur: 140ms;
+  --dur-slow: 220ms;
+}
+
+/* ---------------------------------------------------------------- Barre latérale marine en clair */
+/* En clair le texte est foncé : la barre latérale, restée marine, redéfinit ses propres teintes. */
+:root.light[data-look='tampon'] .sidebar {
+  --text: #eef1f7;
+  --text-2: #bcc4d8;
+  --text-3: #9ba5c1;
+  --text-4: #76829f;
+  --bg-hover: rgba(255, 255, 255, 0.09);
+  --bg-active: rgba(255, 255, 255, 0.16);
+  --border: rgba(255, 255, 255, 0.16);
+  --border-strong: rgba(255, 255, 255, 0.26);
+  --accent-text: #ff9a9f;
+}
+
+/* ---------------------------------------------------------------- Signature : têtes en capitales, chiffres au carbone, tampons */
+:root[data-look='tampon'] .col-name {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+:root[data-look='tampon'] .col-count { font-family: var(--font-mono); font-weight: 700; font-size: 13px; color: var(--tampon-carbon); }
+:root[data-look='tampon'] .sb-section-title { letter-spacing: 0.12em; text-transform: uppercase; }
+
+/* Dates et compteurs : Courier carbone ; le retard passe au rouge. */
+:root[data-look='tampon'] .card .chip { font-family: var(--font-mono); font-weight: 700; font-size: 11px; color: var(--tampon-carbon); border-radius: var(--r-xs); }
+:root[data-look='tampon'] .card .chip.label { font-family: var(--font); font-weight: 500; color: var(--text-2); border-radius: var(--r-full); }
+:root[data-look='tampon'] .card .chip.overdue { color: var(--tampon-red); border-color: var(--tampon-red); }
+:root[data-look='tampon'] .card .chip.soon { color: var(--tampon-carbon); border-color: var(--tampon-carbon); }
+:root[data-look='tampon'] .card .chip.complete { color: var(--tampon-carbon); }
+:root[data-look='tampon'] .card.focused { box-shadow: 0 0 0 1.5px var(--tampon-carbon), var(--shadow-card); }
+
+/* États terminé / annulé : un tampon (cadre, légère inclinaison) plutôt qu'une pastille pleine. */
+:root[data-look='tampon'] .card-check { border-radius: var(--r-xs); border-color: var(--text-3); }
+:root[data-look='tampon'] .card-check:hover { border-color: var(--tampon-carbon); }
+:root[data-look='tampon'] .card-check.on,
+:root[data-look='tampon'] .card-check.wont {
+  width: 18px;
+  height: 18px;
+  margin-top: 0;
+  background: transparent;
+  border: 2px solid currentColor;
+  transform: rotate(-8deg);
+}
+:root[data-look='tampon'] .card-check.on { color: var(--tampon-carbon); }
+:root[data-look='tampon'] .card-check.wont { color: var(--tampon-red); border-style: solid; }
+:root[data-look='tampon'] .card-check.partial { color: var(--tampon-carbon); border-color: var(--tampon-carbon); }
+:root[data-look='tampon'] .card-check.on:hover,
+:root[data-look='tampon'] .card-check.wont:hover { transform: rotate(-8deg) scale(1.1); }
+:root[data-look='tampon'] .card-avatars .validated { box-shadow: 0 0 0 2px var(--tampon-carbon); }
+:root[data-look='tampon'] .status.done circle { fill: var(--tampon-carbon); }
+:root[data-look='tampon'] .status.partial circle { stroke: var(--tampon-carbon); }
+:root[data-look='tampon'] .card.done .card-title { text-decoration: none; }
+
+/* Action : rouge compagnie. */
+:root[data-look='tampon'] .btn-primary { background: var(--tampon-red); color: var(--tampon-red-ink); box-shadow: none; text-transform: none; }
+:root[data-look='tampon'] .btn-primary:hover:not(:disabled) { background: color-mix(in srgb, var(--tampon-red) 86%, var(--text)); }
+
+/* ---------------------------------------------------------------- Mouvement : le tampon tombe */
+@keyframes tampon-land {
+  0% { transform: scale(1.4) rotate(-22deg); opacity: 0; }
+  60% { transform: scale(0.95) rotate(-6deg); opacity: 1; }
+  100% { transform: scale(1) rotate(-8deg); opacity: 1; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-look='tampon'] .card-check.on:focus,
+  :root[data-look='tampon'] .card-check.wont:focus {
+    animation: tampon-land 220ms var(--ease-out) both;
+  }
+}

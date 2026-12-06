@@ -4,6 +4,27 @@
   "releases": [
     {
       "platform": "web",
+      "version": "0.70.0",
+      "date": "2026-12-06",
+      "title": {
+        "en": "Eight new themes, each with its own fonts, motion and loading animation",
+        "fr": "Huit nouveaux thèmes, chacun avec ses polices, ses animations et son chargement"
+      },
+      "notes": {
+        "en": [
+          "New themes: Sumi, Grid, Metro, Cocoon, Riso, Highlighter, Departures and Stamp, in light and dark. Pick one in Preferences (for you, in a workspace) or in the workspace settings (for everyone).",
+          "Each theme has its own fonts, shipped with Looty and loaded only when the theme is shown, and a short animation on real actions, such as a task being completed. Animations stop when your system asks for reduced motion.",
+          "Loading indicators and placeholders follow the theme."
+        ],
+        "fr": [
+          "Nouveaux thèmes : Sumi, Grille, Métro, Cocon, Riso, Surligneur, Départs et Tampon, en clair et en sombre. Choisissez-en un dans les Préférences (pour vous, dans un espace) ou dans les réglages de l’espace (pour tout le monde).",
+          "Chaque thème a ses polices, livrées avec Looty et chargées seulement quand le thème est affiché, et une courte animation sur les vraies actions, comme une tâche terminée. Les animations s’arrêtent si votre système demande moins d’animations.",
+          "Les indicateurs de chargement et les blocs d’attente suivent le thème."
+        ]
+      }
+    },
+    {
+      "platform": "web",
       "version": "0.69.0",
       "date": "2026-12-06",
       "title": {

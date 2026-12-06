@@ -14,8 +14,8 @@ test('the closest level wins: person, then workspace, then instance', () => {
   assert.deepEqual(resolveAppearance({ accent: 'theme' }, { theme: 'nocturne', accent: 'orange' }, instance), { theme: 'nocturne', accent: 'theme' })
 })
 
-test('unknown values and themes not shipped yet are skipped', () => {
-  assert.deepEqual(resolveAppearance({ theme: 'linear', accent: '#ff0000' }, { theme: 'riso' }, { theme: 'graphite' }), { theme: 'graphite', accent: 'indigo' })
+test('unknown values are skipped', () => {
+  assert.deepEqual(resolveAppearance({ theme: 'linear', accent: '#ff0000' }, { theme: 'riso' }, { theme: 'graphite' }), { theme: 'riso', accent: 'indigo' })
 })
 
 test('the lists match the server identifiers', () => {
