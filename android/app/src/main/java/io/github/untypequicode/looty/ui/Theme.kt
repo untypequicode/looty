@@ -173,6 +173,33 @@ fun lootyTypography(theme: String): Typography {
     )
 }
 
+/**
+ * Couleurs d'état du thème (`--green`, `--yellow`, `--orange`, `--blue` du web ; le rouge est `colorScheme.error`) :
+ * priorités, favoris, encadrés, liens du graphe. Lues par [stateColors] ; jamais de couleur littérale dans un écran.
+ */
+data class StateColors(val green: Color, val yellow: Color, val orange: Color, val blue: Color)
+
+private fun sc(green: Long, yellow: Long, orange: Long, blue: Long) = StateColors(Color(green), Color(yellow), Color(orange), Color(blue))
+
+/** Couleurs d'état d'un thème, relevées dans les fichiers de thème du web (`frontend/app/assets/css/themes/, un fichier par thème`, `tokens.css`). */
+fun lootyStates(theme: String, dark: Boolean): StateColors = when (theme) {
+    "sumi" -> if (dark) sc(0xFF8CC487, 0xFFE3B04B, 0xFFE9B66A, 0xFFA9BCE4) else sc(0xFF4A7446, 0xFF8A5F0B, 0xFFA8570F, 0xFF2C3E63)
+    "grille" -> if (dark) sc(0xFF5FBF8A, 0xFFE6C14A, 0xFFFF9A4D, 0xFF6AAAF0) else sc(0xFF1F8F58, 0xFFB88A00, 0xFFC4560A, 0xFF2563C4)
+    "metro" -> if (dark) sc(0xFF2EB872, 0xFFF5C542, 0xFFF5A524, 0xFF5B8CF0) else sc(0xFF1C8A52, 0xFFA87400, 0xFFB25C00, 0xFF2563D6)
+    "cocon" -> if (dark) sc(0xFF3DD47A, 0xFFF2C94C, 0xFFF2994A, 0xFF4EA7FC) else sc(0xFF0F7F45, 0xFFD9A400, 0xFFE5782A, 0xFF2F84E4)
+    "riso" -> if (dark) sc(0xFF3FD2C0, 0xFFFFE24A, 0xFFFFA176, 0xFF93B0FF) else sc(0xFF0E8A7E, 0xFF8F6B00, 0xFFA8440C, 0xFF2B4C9B)
+    "surligneur" -> if (dark) sc(0xFF7FE2A3, 0xFFF1E35C, 0xFFFFB066, 0xFF7CC4FF) else sc(0xFF1C7A43, 0xFF8F6B00, 0xFFA8520C, 0xFF1F5FA8)
+    "departs" -> if (dark) sc(0xFF43D17F, 0xFFF2C94C, 0xFFFFB21E, 0xFF4EA7FC) else sc(0xFF16824A, 0xFFD9A400, 0xFFA35610, 0xFF2F84E4)
+    "tampon" -> if (dark) sc(0xFF9DB6FF, 0xFFE3B04B, 0xFFFFA673, 0xFF9DB6FF) else sc(0xFF1F3E9C, 0xFF8A5F0B, 0xFFB4480D, 0xFF1F3E9C)
+    // Nocturne, Graphite et couleurs du téléphone : les valeurs de base du web.
+    else -> if (dark) sc(0xFF4CB782, 0xFFF2C94C, 0xFFF2994A, 0xFF4EA7FC) else sc(0xFF26A46B, 0xFFD9A400, 0xFFE5782A, 0xFF2F84E4)
+}
+
+val LocalStateColors = staticCompositionLocalOf { lootyStates("nocturne", true) }
+
+/** Couleurs d'état du thème courant. */
+val stateColors: StateColors @Composable get() = LocalStateColors.current
+
 /** Style des heures, compteurs et identifiants : police mono du thème, chiffres de largeur fixe. Prend la taille de [base]. */
 @Composable
 fun monoStyle(base: TextStyle = MaterialTheme.typography.labelMedium): TextStyle =
@@ -200,7 +227,8 @@ fun LootyTheme(content: @Composable () -> Unit) {
     }
     val typography = if (phone) Typography() else remember(look) { lootyTypography(look) }
     val mono = if (phone) FontFamily.Monospace else lootyMono(look)
-    CompositionLocalProvider(LocalMonoFamily provides mono) {
+    val states = remember(look, dark, phone) { lootyStates(if (phone) "nocturne" else look, dark) }
+    CompositionLocalProvider(LocalMonoFamily provides mono, LocalStateColors provides states) {
         MaterialExpressiveTheme(colorScheme = scheme, motionScheme = MotionScheme.expressive(), shapes = shapes, typography = typography, content = content)
     }
 }

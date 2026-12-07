@@ -40,8 +40,8 @@
     <string name="stat_done">Terminées (7 j)</string>
     <string name="upcoming">À venir</string>
     <string name="no_events">Rien de prévu aujourd’hui ni demain</string>
-    <string name="my_tasks">Mes prochaines tâches</string>
-    <string name="no_tasks">Rien à faire pour le moment 🎉</string>
+    <string name="my_tasks">Mes tâches</string>
+    <string name="no_tasks">Rien à faire pour le moment.</string>
     <string name="view_all">Tout voir</string>
     <string name="all_day">Journée</string>
     <string name="today">Aujourd’hui</string>
@@ -1120,4 +1120,11 @@
     <string name="study_links">Liens</string>
     <string name="study_no_items">Cet entraînement ne contient encore aucun élément.</string>
     <string name="err_study_nothing_to_score">Cet entraînement ne contient rien à noter.</string>
+    <!-- Refonte Android : accueil, tâches, tableau -->
+    <string name="home_recent_docs">Documents récents</string>
+    <string name="home_no_docs">Aucun document ouvert récemment.</string>
+    <string name="home_no_activity">Pas encore d’activité.</string>
+    <string name="home_nothing_today">Rien de prévu aujourd’hui.</string>
+    <string name="home_late_since">En retard depuis %1$s</string>
+    <string name="tasks_new_hint">Ajoutez une tâche avec le bouton en bas.</string>
 </resources>

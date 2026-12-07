@@ -97,7 +97,7 @@ fun LootyApp(state: AppState, onSignedOut: () -> Unit) {
     Scaffold(
         topBar = {
             if (isTab) LootyTopBar(
-                title = if (route == "home") workspace else stringResource(TABS.firstOrNull { it.route == route }?.label ?: R.string.nav_home),
+                title = when (route) { "home" -> workspace; "tasks" -> stringResource(R.string.my_tasks); else -> stringResource(TABS.firstOrNull { it.route == route }?.label ?: R.string.nav_home) },
                 actions = {
                     when (route) {
                         "inbox" -> if (state.unread > 0) TextButton(onClick = { state.markAllRead() }) { Text(stringResource(R.string.mark_all_read)) }
@@ -126,7 +126,7 @@ fun LootyApp(state: AppState, onSignedOut: () -> Unit) {
         },
         floatingActionButton = {
             if ((route == "home" || route == "tasks") && state.canEditBoards) {
-                ExtendedFloatingActionButton(onClick = { quickAdd = true }, icon = { Icon(Icons.Filled.Add, null) }, text = { Text(stringResource(R.string.new_task)) })
+                FloatingActionButton(onClick = { quickAdd = true }, containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary) { Icon(Icons.Filled.Add, stringResource(R.string.new_task)) }
             }
         },
         snackbarHost = { SnackbarHost(snackbar) },
