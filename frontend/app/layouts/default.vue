@@ -3,5 +3,5 @@
 </template>
 
 <style scoped>
-.default-layout { min-height: 100dvh; }
+.default-layout { min-height: calc(100dvh - var(--demo-banner-h, 0px)); background: var(--bg); color: var(--text); }
 </style>

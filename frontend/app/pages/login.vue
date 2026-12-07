@@ -1,6 +1,5 @@
 <script setup lang="ts">
-import { LogIn } from 'lucide-vue-next'
-import gsap from 'gsap'
+import { AlertCircle, LogIn } from 'lucide-vue-next'
 import { api, errorMessage } from '~/composables/api'
 import { useI18n, currentLocale } from '~/composables/useI18n'
 import { useDemo } from '~/composables/useDemo'
@@ -22,7 +21,6 @@ const loading = ref(true)
 const localOn = ref(false)
 const redirectTarget = computed(() => (typeof route.query.redirect === 'string' ? route.query.redirect : '/'))
 const redirecting = ref<string | null>(null)
-const card = ref<HTMLElement | null>(null)
 // Échec avant de quitter Looty (fournisseur injoignable, par exemple) : affiché dans la carte, pas en notification.
 const loginError = ref('')
 
@@ -41,8 +39,6 @@ onMounted(async () => {
   } finally {
     loading.value = false
   }
-  await nextTick()
-  if (card.value) gsap.fromTo(card.value.children, { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.5, stagger: 0.07, ease: 'power3.out' })
 })
 
 async function login(id: string) {
@@ -72,56 +68,51 @@ useHead({ title: () => t('auth.login') })
 </script>
 
 <template>
-  <div class="login">
-    <div ref="card" class="card">
-      <AuthBrand class="brand" />
-      <h1>{{ t('auth.title') }}</h1>
-      <p class="muted">{{ t('auth.subtitle') }}</p>
-      <div v-if="error" class="error">{{ error }}</div>
-      <div v-if="isDemo" class="providers">
-        <h2 class="demo-title">{{ t('demo.enter') }}</h2>
-        <p class="faint">{{ t('demo.pick') }}</p>
-        <button v-for="c in cast ?? []" :key="c.key" class="character" :disabled="!!redirecting" @click="enterDemo(c.key)">
-          <span class="avatar" :style="{ background: c.color[0] }">{{ initials(c.name) }}</span>
-          <span class="who"><strong>{{ c.name }}</strong><small>{{ t(`demo.roles.${c.role}`) }}</small></span>
-        </button>
-      </div>
-      <div v-else class="providers">
-        <template v-if="loading">
-          <div class="skeleton" style="height: 38px" />
-        </template>
-        <template v-else-if="providers.length">
-          <UiButton
-            v-for="p in providers"
-            :key="p.id"
-            size="lg"
-            block
-            :icon="LogIn"
-            :loading="redirecting === p.id"
-            :disabled="!!redirecting"
-            @click="login(p.id)"
-          >
-            {{ t('auth.continueWith', { provider: p.name }) }}
-          </UiButton>
-        </template>
-        <p v-else-if="!localOn" class="faint">{{ t('auth.noProvider') }}</p>
-        <AuthLocalLogin v-if="!loading" :redirect="redirectTarget" :has-providers="providers.length > 0" @ready="localOn = $event" />
-      </div>
+  <AuthShell :width="380" class="login">
+    <h1 class="entry-title">{{ t('auth.title') }}</h1>
+    <p class="entry-sub">{{ t('auth.subtitle') }}</p>
+    <div v-if="error" class="login-error" role="alert"><AlertCircle :size="16" />{{ error }}</div>
+    <div v-if="isDemo" class="providers login-demo">
+      <h2 class="demo-title">{{ t('demo.enter') }}</h2>
+      <p class="faint">{{ t('demo.pick') }}</p>
+      <button v-for="c in cast ?? []" :key="c.key" class="character" :disabled="!!redirecting" @click="enterDemo(c.key)">
+        <span class="avatar" :style="{ background: c.color[0] }">{{ initials(c.name) }}</span>
+        <span class="who"><strong>{{ c.name }}</strong><small>{{ t(`demo.roles.${c.role}`) }}</small></span>
+      </button>
     </div>
-  </div>
+    <div v-else class="providers">
+      <template v-if="loading">
+        <div class="skeleton" style="height: 40px" />
+      </template>
+      <template v-else-if="providers.length">
+        <UiButton
+          v-for="(p, i) in providers"
+          :key="p.id"
+          :variant="i === 0 ? 'primary' : 'secondary'"
+          size="lg"
+          block
+          :icon="LogIn"
+          :loading="redirecting === p.id"
+          :disabled="!!redirecting"
+          @click="login(p.id)"
+        >
+          {{ t('auth.continueWith', { provider: p.name }) }}
+        </UiButton>
+      </template>
+      <p v-else-if="!localOn" class="faint login-none">{{ t('auth.noProvider') }}</p>
+      <AuthLocalLogin v-if="!loading" :redirect="redirectTarget" :has-providers="providers.length > 0" @ready="localOn = $event" />
+    </div>
+  </AuthShell>
 </template>
 
 <style scoped>
-.login { min-height: 100dvh; display: grid; place-items: center; padding: 24px; background: var(--bg); }
-.card { width: 100%; max-width: 380px; text-align: left; background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--r-lg); box-shadow: var(--shadow-card); padding: 28px; }
-.brand { margin-bottom: 24px; }
-h1 { margin: 0; font-size: var(--fs-xl); font-weight: 600; letter-spacing: -0.02em; font-family: var(--font-display); }
-.muted { margin: 6px 0 22px; color: var(--text-2); }
 .providers { display: flex; flex-direction: column; gap: 8px; }
-.error {
-  margin-bottom: 16px; padding: 10px 12px; border-radius: var(--r-md);
-  background: var(--red-soft); color: var(--red); font-size: var(--fs-md);
+.login-none { text-align: center; }
+.login-error {
+  display: flex; align-items: flex-start; gap: 8px; margin-bottom: 16px; padding: 10px 12px; border-radius: var(--r-md);
+  background: var(--red-soft); border: 1px solid var(--red); color: var(--text); font-size: var(--fs-md); line-height: 1.4;
 }
+.login-error svg { flex: none; margin-top: 1px; color: var(--red); }
 .demo-title { margin: 0; font-size: 16px; font-weight: 600; font-family: var(--font-display); }
 .character {
   display: flex; align-items: center; gap: 12px; padding: 10px 12px; text-align: left; cursor: pointer;
@@ -134,4 +125,5 @@ h1 { margin: 0; font-size: var(--fs-xl); font-weight: 600; letter-spacing: -0.02
 .character .avatar { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; color: var(--text-on-accent); font-weight: 600; font-size: 13px; font-family: var(--font-mono); }
 .character .who { display: flex; flex-direction: column; }
 .character small { color: var(--text-2); }
+@media (prefers-reduced-motion: reduce) { .character { transition: none; } }
 </style>
