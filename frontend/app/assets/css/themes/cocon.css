@@ -246,18 +246,18 @@
  * l'onglet de droite (écran partagé) est cerclé d'accent comme une carte choisie. */
 :root[data-look='cocon'] .tabbar-top { height: 44px; padding: 0 12px; gap: 6px; border-bottom: 0; background: var(--bg); }
 :root[data-look='cocon'] .tabbar-top .tabs-scroll { gap: 6px; padding: 4px 2px; }
-:root[data-look='cocon'] .tab.tab {
+:root[data-look='cocon'] .tabbar-top .tab {
   height: 32px; padding: 0 8px 0 14px; gap: 8px; border-radius: var(--r-full); border: 0;
   font-weight: 600; font-size: 13px; color: var(--text-2); background: transparent; box-shadow: none;
 }
-:root[data-look='cocon'] .tab.tab:hover { background: var(--bg-hover); color: var(--text); }
-:root[data-look='cocon'] .tab.tab.active {
+:root[data-look='cocon'] .tabbar-top .tab:hover { background: var(--bg-hover); color: var(--text); }
+:root[data-look='cocon'] .tabbar-top .tab.active {
   background: var(--bg-card); color: var(--text);
   box-shadow: 0 1px 2px rgba(31, 30, 28, 0.08), 0 3px 10px rgba(31, 30, 28, 0.05);
 }
-:root:not(.light)[data-look='cocon'] .tab.tab.active { box-shadow: 0 0 0 1px var(--border-strong); }
-:root[data-look='cocon'] .tab.tab.side { background: var(--bg-card); color: var(--text); box-shadow: 0 0 0 2px var(--accent); }
-:root[data-look='cocon'] .tab.tab .tab-close { width: 20px; height: 20px; border-radius: var(--r-full); }
-:root[data-look='cocon'] .tab.tab .tab-close:hover { background: var(--bg-active); }
+:root:not(.light)[data-look='cocon'] .tabbar-top .tab.active { box-shadow: 0 0 0 1px var(--border-strong); }
+:root[data-look='cocon'] .tabbar-top .tab.side { background: var(--bg-card); color: var(--text); box-shadow: 0 0 0 2px var(--accent); }
+:root[data-look='cocon'] .tabbar-top .tab .tab-close { width: 20px; height: 20px; border-radius: var(--r-full); }
+:root[data-look='cocon'] .tabbar-top .tab .tab-close:hover { background: var(--bg-active); }
 :root[data-look='cocon'] .tabbar-top > button,
 :root[data-look='cocon'] .tabbar-top > span button { border-radius: var(--r-full); color: var(--accent-text); }
