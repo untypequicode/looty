@@ -20,10 +20,15 @@ svg() { # $1 viewBox, $2 fond (ligne SVG ou vide), $3 couleur haut, $4 couleur a
 }
 
 icons="$root/desktop/src-tauri/icons"
-# Sources : tuile arrondie (favicons, bureau) et tuile pleine (iOS, icône adaptative PWA).
-svg "0 0 512 512" '<rect width="512" height="512" rx="116" fill="#4B4FE3"/>' '#C9CCFF' '#FFFFFF' > "$icons/icon.svg"
-cp "$icons/icon.svg" "$root/frontend/public/favicon.svg"
-cp "$icons/icon.svg" "$root/site/web/public/favicon.svg"
+# Sources : tuile arrondie bord à bord (favicons), la même avec une marge (icônes d'application de bureau et PWA)
+# et tuile pleine (iOS, icône adaptative PWA).
+svg "0 0 512 512" '<rect width="512" height="512" rx="116" fill="#4B4FE3"/>' '#C9CCFF' '#FFFFFF' > "$tmp/tile.svg"
+cp "$tmp/tile.svg" "$root/frontend/public/favicon.svg"
+cp "$tmp/tile.svg" "$root/site/web/public/favicon.svg"
+# Icône d'application : tuile de 416 px sur 512 (environ 81 %), comme les grilles d'icônes de GNOME (carré de 96
+# sur 128) et de macOS (824 sur 1024) ; bord à bord, elle paraît plus grande que les autres applications.
+{ echo '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">'
+  echo '<g transform="translate(48 48) scale(0.8125)">'; sed '1d;$d' "$tmp/tile.svg"; echo '</g>'; echo '</svg>'; } > "$icons/icon.svg"
 svg "0 0 512 512" '<rect width="512" height="512" fill="#4B4FE3"/>' '#C9CCFF' '#FFFFFF' > "$tmp/square.svg"
 # Badge de notification : traits blancs seuls sur fond transparent, cadrés serré.
 svg "76 82 360 360" '' '#FFFFFF' '#FFFFFF' > "$tmp/badge.svg"

@@ -1,0 +1,2 @@
+• L’icône de l’app a un astérisque plus petit et s’aligne sur les autres apps du lanceur.
+• Les icônes thématiques (monochromes) prennent la même taille.

@@ -1,8 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<g transform="translate(48 48) scale(0.8125)">
   <rect width="512" height="512" rx="116" fill="#4B4FE3"/>
   <path d="M256 262V126" stroke="#C9CCFF" stroke-width="58" stroke-linecap="round" fill="none" transform="rotate(0 256 262)"/>
   <path d="M256 262V126" stroke="#FFFFFF" stroke-width="58" stroke-linecap="round" fill="none" transform="rotate(72 256 262)"/>
   <path d="M256 262V126" stroke="#FFFFFF" stroke-width="58" stroke-linecap="round" fill="none" transform="rotate(144 256 262)"/>
   <path d="M256 262V126" stroke="#FFFFFF" stroke-width="58" stroke-linecap="round" fill="none" transform="rotate(216 256 262)"/>
   <path d="M256 262V126" stroke="#FFFFFF" stroke-width="58" stroke-linecap="round" fill="none" transform="rotate(288 256 262)"/>
+</g>
 </svg>

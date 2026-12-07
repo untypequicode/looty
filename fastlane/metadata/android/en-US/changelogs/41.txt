@@ -1,0 +1,2 @@
+• The app icon now has a smaller asterisk, so it sits like other apps in the launcher.
+• Themed (monochrome) icons use the same size.

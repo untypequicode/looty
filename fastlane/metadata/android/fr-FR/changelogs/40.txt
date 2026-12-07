@@ -1,3 +1,0 @@
-• La boîte de réception, les notifications, les annonces et la corbeille suivent le nouveau design.
-• Le drive, les projets, le graphe et l’assistant sont redessinés dans tous les thèmes.
-• Les révisions, Moodle, les réglages, Plus, les instances et les widgets adoptent le nouveau style.

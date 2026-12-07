@@ -3,6 +3,42 @@
   "site": "https://looty.untypequicode.fr",
   "releases": [
     {
+      "platform": "android",
+      "version": "0.35.1",
+      "date": "2026-12-07",
+      "title": {
+        "en": "A better-sized app icon",
+        "fr": "Une icône d’app à la bonne taille"
+      },
+      "notes": {
+        "en": [
+          "The asterisk in the app icon is smaller and sits well inside the launcher mask, like other apps.",
+          "Themed (monochrome) icons use the same size."
+        ],
+        "fr": [
+          "L’astérisque de l’icône est plus petit et tient bien dans le masque du lanceur, comme les autres apps.",
+          "Les icônes thématiques (monochromes) prennent la même taille."
+        ]
+      }
+    },
+    {
+      "platform": "desktop",
+      "version": "0.8.6",
+      "date": "2026-12-07",
+      "title": {
+        "en": "App icon with standard margins",
+        "fr": "Icône d’app avec les marges habituelles"
+      },
+      "notes": {
+        "en": [
+          "The app icon now leaves a margin around its tile, following the GNOME and macOS icon grids, so it matches the size of your other apps."
+        ],
+        "fr": [
+          "L’icône de l’app laisse désormais une marge autour de sa tuile, selon les grilles d’icônes de GNOME et de macOS, et prend la même taille que vos autres apps."
+        ]
+      }
+    },
+    {
       "platform": "web",
       "version": "0.75.0",
       "date": "2026-12-07",
