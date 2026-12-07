@@ -3,6 +3,7 @@
 import type { APIRoute } from 'astro'
 import { getCollection } from 'astro:content'
 import { execFileSync } from 'node:child_process'
+import { THEME_IDS } from '../themeCss'
 
 const today = new Date().toISOString().slice(0, 10)
 const lastmod = (file: string | undefined) => {
@@ -21,6 +22,12 @@ export const GET: APIRoute = async ({ site }) => {
   const home = lastmod('src/i18n.ts')
   const install = lastmod('src/i18n-install.ts')
   const entries = [entry('/', '/', '/fr/', home), entry('/fr/', '/', '/fr/', home), entry('/install/', '/install/', '/fr/install/', install), entry('/fr/install/', '/install/', '/fr/install/', install)]
+  // Fonctionnalités, galerie des thèmes et une page par thème, dans les deux langues.
+  const features = lastmod('src/i18n-pages.ts')
+  const themes = lastmod('src/themes.ts')
+  entries.push(entry('/features/', '/features/', '/fr/features/', features), entry('/fr/features/', '/features/', '/fr/features/', features))
+  entries.push(entry('/themes/', '/themes/', '/fr/themes/', themes), entry('/fr/themes/', '/themes/', '/fr/themes/', themes))
+  for (const id of THEME_IDS) entries.push(entry(`/themes/${id}/`, `/themes/${id}/`, `/fr/themes/${id}/`, themes), entry(`/fr/themes/${id}/`, `/themes/${id}/`, `/fr/themes/${id}/`, themes))
   // Une page de documentation par langue ; l'identifiant anglais est « docs/… », le français « fr/docs/… ».
   const docs = await getCollection('docs')
   const byId = new Map(docs.map((d) => [d.id, d]))

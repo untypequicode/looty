@@ -1,0 +1,86 @@
+---
+// Page « Fonctionnalités » : une section par domaine de l'application.
+import Base from '../layouts/Base.astro'
+import Icon from './Icon.astro'
+import Shot from './Shot.astro'
+import Phone from './Phone.astro'
+import { t, REPO, DEMO, type Lang } from '../i18n'
+import { pg } from '../i18n-pages'
+interface Props { lang: Lang }
+const { lang } = Astro.props
+const l = t[lang]
+const f = pg[lang].features
+const base = l.homeHref
+// Hauteur affichée des captures (part de la largeur) : le vide sous le contenu est coupé.
+const crops: Record<string, number> = { board: 0.4, calendar: 0.5 }
+// [identifiant d'ancre, contenu, capture]
+const shots = [
+  ['boards', f.boards, 'board'], ['my-tasks', f.mine, 'home'], ['documents', f.docs, 'doc'], ['calendar', f.calendar, 'calendar'],
+] as const
+const texts = [['mail', f.mail, 'mail'], ['projects', f.projects, 'code']] as const
+---
+<Base lang={lang} title={f.title} description={f.description} alternates={{ en: '/features/', fr: '/fr/features/' }} crumbs={[[l.nav.features, `${base}features/`]]}>
+  <main id="main">
+    <section class="page-hero">
+      <div class="wrap">
+        <p class="kicker">{f.kicker}</p>
+        <h1>{f.h}</h1>
+        <p class="lead">{f.sub}</p>
+        <ul class="chap" aria-label={f.jump}>{f.chapters.map((c, i) => <li><a href={`#${f.ids[i]}`}>{c}</a></li>)}</ul>
+        <p class="acts" style="margin-top:28px"><a class="btn primary" href={DEMO}><Icon name="play" size={17} />{f.demo}</a><a class="btn" href={`${base}#download`}><Icon name="download" size={17} />{f.download}</a></p>
+      </div>
+    </section>
+
+    {shots.map(([id, s, shot], i) => (
+      <section id={id} class={i % 2 === 0 ? 'fsec alt' : 'fsec'}>
+        <div class="wrap">
+          <div class={i % 2 === 1 ? 'row flip' : 'row'}>
+            <div class="copy">
+              <h2>{s.h}</h2>
+              <p>{s.p}</p>
+              <ul class="ticks">{s.ticks.map((x) => <li>{x}</li>)}</ul>
+            </div>
+            <div class="media"><Shot name={shot} lang={lang} alt={s.alt} url={s.url} crop={crops[shot]} /></div>
+          </div>
+        </div>
+      </section>
+    ))}
+
+    {texts.map(([id, s, icon], i) => (
+      <section id={id} class={i % 2 === 0 ? 'fsec' : 'fsec alt'}>
+        <div class="wrap only-text">
+          <span class="ico"><Icon name={icon} /></span>
+          <h2>{s.h}</h2>
+          <p class="sub">{s.p}</p>
+          <ul class="ticks" style="margin-top:18px">{s.ticks.map((x) => <li>{x}</li>)}</ul>
+        </div>
+      </section>
+    ))}
+
+    <section id="teams" class="fsec alt">
+      <div class="wrap">
+        <span class="ico"><Icon name="shield" /></span>
+        <h2>{f.teams.h}</h2>
+        <p class="sub">{f.teams.p}</p>
+        <div class="facts">{f.teams.cards.map(([name, text]) => <div class="card"><h3>{name}</h3><p>{text}</p></div>)}</div>
+      </div>
+    </section>
+
+    <section id="offline" class="fsec">
+      <div class="wrap">
+        <div class="dev">
+          <div class="pwrap"><Phone name="tasks" lang={lang} alt={f.offline.alt} /></div>
+          <div>
+            <span class="ico"><Icon name="wifioff" /></span>
+            <h2>{f.offline.h}</h2>
+            <p class="sub">{f.offline.p}</p>
+          </div>
+        </div>
+        <div class="offline-grid" style="margin-top:40px">
+          {f.offline.cards.map(([icon, name, text]) => <div class="card"><span class="ico"><Icon name={icon} /></span><h3>{name}</h3><p>{text}</p></div>)}
+        </div>
+        <p class="acts" style="margin-top:28px"><a class="btn primary" href={`${base}#download`}><Icon name="download" size={17} />{f.download}</a><a class="btn" href={`${base}install/`}><Icon name="server" size={17} />{f.host}</a><a class="btn" href={`${base}docs/use/apps/`}>{l.dl.guide}</a></p>
+      </div>
+    </section>
+  </main>
+</Base>

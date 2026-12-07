@@ -37,6 +37,47 @@ pub struct Config {
     pub token: Option<String>,
     /// Adresse publique du site (https://…), pour les liens absolus ; sinon déduite de la requête.
     pub site_url: Option<String>,
+    /// Thème et accent proposés aux visiteurs qui n'ont encore rien choisi (SITE_DEFAULT_THEME, SITE_DEFAULT_ACCENT).
+    pub appearance: Appearance,
+}
+
+/// Thèmes et accents connus (mêmes identifiants que l'application : frontend/app/utils/appearance.ts).
+pub const THEMES: [&str; 10] = ["nocturne", "sumi", "grille", "metro", "cocon", "riso", "surligneur", "departs", "tampon", "graphite"];
+pub const ACCENTS: [&str; 7] = ["theme", "indigo", "orange", "bleu", "vert", "jaune", "noir"];
+
+/// Apparence par défaut du site, lue au démarrage ; appliquée sans reconstruire les pages (voir `/site-theme.js`).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Appearance {
+    pub theme: String,
+    pub accent: String,
+}
+
+impl Default for Appearance {
+    fn default() -> Self {
+        Appearance { theme: "nocturne".into(), accent: "indigo".into() }
+    }
+}
+
+impl Appearance {
+    /// Valeurs brutes de l'environnement : une valeur inconnue est signalée dans le journal et remplacée par la valeur
+    /// intégrée, jamais une erreur.
+    pub fn from_values(theme: Option<&str>, accent: Option<&str>) -> Self {
+        let d = Appearance::default();
+        let pick = |name: &str, value: Option<&str>, known: &[&str], fallback: &str| match value.map(|v| v.trim().to_lowercase()) {
+            None => fallback.to_string(),
+            Some(v) if known.contains(&v.as_str()) => v,
+            Some(v) => {
+                tracing::warn!("{name}={v:?} inconnu : repli sur {fallback:?}");
+                fallback.to_string()
+            }
+        };
+        Appearance { theme: pick("SITE_DEFAULT_THEME", theme, &THEMES, &d.theme), accent: pick("SITE_DEFAULT_ACCENT", accent, &ACCENTS, &d.accent) }
+    }
+
+    /// Petit script lu avant le premier affichage (balise <script src> dans l'en-tête des pages).
+    pub fn script(&self) -> String {
+        format!("window.LOOTY_SITE={{theme:{:?},accent:{:?}}};\n", self.theme, self.accent)
+    }
 }
 
 type Shared = Arc<Config>;
@@ -58,6 +99,7 @@ pub fn app(cfg: Config) -> Router {
         .route("/download/{platform}", get(download))
         .route("/_upload/{*path}", put(upload).delete(remove))
         .route("/_ls/{*dir}", get(list))
+        .route("/site-theme.js", get(site_theme))
         .route("/healthz", get(|| async { "ok" }))
         .nest_service("/releases", ServeDir::new(cfg.data.join("releases")).precompressed_gzip().layer_files_cache(files_cache.clone()))
         .nest_service("/apt", ServeDir::new(cfg.data.join("apt")).layer_files_cache(files_cache))
@@ -197,6 +239,11 @@ async fn list(State(cfg): State<Shared>, Path(dir): Path<String>, headers: Heade
 // ---------------------------------------------------------------------------------------------
 // Dernières versions
 // ---------------------------------------------------------------------------------------------
+
+/// Apparence par défaut du site : script minuscule, sans mise en cache longue (le réglage peut changer au redémarrage).
+async fn site_theme(State(cfg): State<Shared>) -> Response {
+    ([(header::CONTENT_TYPE, "text/javascript; charset=utf-8"), (header::CACHE_CONTROL, "public, max-age=300")], cfg.appearance.script()).into_response()
+}
 
 /// Adresse publique : `SITE_URL`, sinon déduite de l'hôte de la requête (derrière un proxy : X-Forwarded-*).
 fn base_url(cfg: &Config, headers: &HeaderMap) -> String {

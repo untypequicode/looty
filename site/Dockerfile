@@ -8,6 +8,8 @@ COPY site/web/package.json site/web/package-lock.json ./
 RUN npm ci --no-audit --no-fund
 COPY deploy/generate.mjs /w/deploy/generate.mjs
 COPY deploy/templates/ /w/deploy/templates/
+# Les thèmes du site sont ceux de l'application : site/web/src/themeCss.ts lit ces feuilles à la construction (une seule source).
+COPY frontend/app/assets/css/ /w/frontend/app/assets/css/
 COPY site/web/ ./
 RUN npm run build
 

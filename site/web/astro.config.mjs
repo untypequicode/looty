@@ -55,7 +55,7 @@ export default defineConfig({
       // Plan du site : src/pages/sitemap.xml.ts (accueil et documentation).
       lastUpdated: false,
       pagination: true,
-      plugins: [starlightLinksValidator({ errorOnInvalidHashes: true, exclude: ['/', '/fdroid/**', '/fr/', '/#download', '/fr/#download', '/install/', '/fr/install/'] })],
+      plugins: [starlightLinksValidator({ errorOnInvalidHashes: true, exclude: ['/', '/fdroid/**', '/fr/', '/#download', '/fr/#download', '/install/', '/fr/install/', '/features/**', '/fr/features/**', '/themes/**', '/fr/themes/**'] })],
       sidebar: [
         { label: 'Use an existing instance', translations: { fr: 'J’utilise une instance existante' }, items: [
           { slug: 'docs/use' }, { slug: 'docs/use/apps' }, { slug: 'docs/use/android-fdroid' }, { slug: 'docs/use/flathub-winget' },

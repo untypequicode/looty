@@ -1,0 +1,42 @@
+---
+// Galerie des dix thèmes : chaque carte est un aperçu vivant de l'application, stylé par les jetons du thème.
+import Base from '../layouts/Base.astro'
+import Icon from './Icon.astro'
+import ThemePreview from './ThemePreview.astro'
+import { t, type Lang } from '../i18n'
+import { pg } from '../i18n-pages'
+import { THEME_IDS } from '../themeCss'
+import { THEME_INFO, themeName } from '../themes'
+interface Props { lang: Lang }
+const { lang } = Astro.props
+const l = t[lang]
+const m = pg[lang].themes
+const base = l.homeHref
+---
+<Base lang={lang} title={m.title} description={m.description} alternates={{ en: '/themes/', fr: '/fr/themes/' }} crumbs={[[l.nav.themes, `${base}themes/`]]} previews allFonts>
+  <main id="main">
+    <section class="page-hero">
+      <div class="wrap">
+        <p class="kicker">{m.kicker}</p>
+        <h1>{m.h}</h1>
+        <p class="lead">{m.sub}</p>
+      </div>
+    </section>
+    <section style="padding-top:24px">
+      <div class="wrap">
+        <ul class="tgrid">
+          {THEME_IDS.map((id) => (
+            <li class="tcard">
+              <div class="cover"><ThemePreview id={id} lang={lang} /></div>
+              <div class="meta">
+                <h2><a href={`${base}themes/${id}/`}>{themeName(id, lang)}</a></h2>
+                <p>{THEME_INFO[id][lang].line}</p>
+                <span class="go">{m.view}<Icon name="arrow-right" size={16} /></span>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  </main>
+</Base>
