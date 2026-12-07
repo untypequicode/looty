@@ -36,4 +36,5 @@ const items = computed<MenuItem[]>(() => {
 <style scoped>
 .dsp { display: inline-flex; align-items: center; gap: 5px; max-width: 160px; height: 26px; padding: 0 8px; border-radius: var(--r-sm); color: var(--text-2); font-size: var(--fs-xs); }
 .dsp:hover { background: var(--bg-hover); color: var(--text); }
+.dsp:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--border-focus); color: var(--text); }
 </style>

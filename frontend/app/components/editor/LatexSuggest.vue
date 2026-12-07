@@ -16,5 +16,5 @@ const emit = defineEmits<{ pick: [c: Completion] }>()
 .ls { position: absolute; z-index: 40; top: calc(100% + 4px); left: 0; min-width: 180px; max-width: 320px; margin: 0; padding: 4px; list-style: none; background: var(--bg-elevated); border: 1px solid var(--border); border-radius: var(--r-md); box-shadow: var(--shadow-lg); font-family: var(--font-mono); font-size: 12.5px; text-align: left; }
 .ls li { padding: 4px 8px; border-radius: var(--r-sm); cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--text); }
 .ls li.on { background: var(--accent-soft); color: var(--accent-text, var(--text)); }
-.ls .ls-hint { cursor: default; color: var(--text-4); font-size: 11px; padding-top: 2px; }
+.ls .ls-hint { cursor: default; color: var(--text-2); font-size: var(--fs-xs); padding-top: 2px; }
 </style>

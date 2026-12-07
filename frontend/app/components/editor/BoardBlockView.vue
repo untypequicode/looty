@@ -120,7 +120,7 @@ async function newBoard() {
 .bb-grip { color: var(--text-3); cursor: grab; display: grid; place-items: center; }
 .bb-name { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; color: var(--text); text-decoration: none; }
 .bb-name:hover { color: var(--accent-text); }
-.bb-count { color: var(--text-3); font-size: var(--fs-sm); }
+.bb-count { color: var(--text-2); font-family: var(--font-mono); font-size: var(--fs-sm); }
 .bb-space { flex: 1; }
 .bb-body { max-height: 560px; overflow: auto; }
 .bb-body.kanban { padding: 10px 6px; }
@@ -131,5 +131,6 @@ async function newBoard() {
 .bb-pick-item { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 10px; border-radius: var(--r-md); background: var(--bg-panel); box-shadow: inset 0 0 0 1px var(--border); color: var(--text); }
 .bb-pick-item:hover:not(:disabled) { background: var(--bg-hover); }
 .bb-pick-item.new { color: var(--accent-text); box-shadow: inset 0 0 0 1px dashed var(--border-strong); }
-.bb-empty, .bb-loading { padding: 20px; color: var(--text-3); display: grid; place-items: center; }
+.bb-empty, .bb-loading { padding: 20px; color: var(--text-2); display: grid; place-items: center; }
+.bb-pick-item:focus-visible, .bb-name:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--border-focus); }
 </style>

@@ -110,4 +110,5 @@ onBeforeUnmount(() => reactRoot?.unmount())
 .exc-full-bar { display: flex; align-items: center; gap: 8px; height: 48px; padding: 0 12px 0 16px; border-bottom: 1px solid var(--border); font-weight: 600; padding-top: var(--safe-top); }
 .exc-host { flex: 1; min-height: 0; }
 @media (pointer: coarse) { .exc-open { opacity: 1; } }
+.exc-open:focus-visible { opacity: 1; outline: none; box-shadow: 0 0 0 2px var(--border-focus); }
 </style>
