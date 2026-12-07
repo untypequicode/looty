@@ -140,17 +140,19 @@ async function ackNotice() {
 </template>
 
 <style scoped>
-.cp { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--r-md); background: var(--bg-card); box-shadow: var(--shadow-card); transition: border-color var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease); }
+.cp { display: flex; flex-direction: column; gap: 8px; padding: 12px 16px; border: 1px solid var(--border); border-radius: var(--r-md); background: var(--bg-card); box-shadow: var(--shadow-card); transition: border-color var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease); }
+.cp:focus-within { border-color: var(--border-strong); }
 .cp-drop { border-color: var(--border-focus); box-shadow: 0 0 0 3px var(--accent-soft); }
 .cp :deep(.input) { border: 0; background: transparent; padding: 0; box-shadow: none; }
 .cp :deep(textarea) { resize: none; }
-.cp-ws { display: flex; margin: -4px 0 0 -6px; }
+.cp-ws { display: flex; margin: -4px 0 0 -8px; }
 .cp-chips { display: flex; flex-wrap: wrap; gap: 6px; }
-.cp-notice { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: var(--r-sm); background: var(--accent-soft); font-size: var(--fs-xs); color: var(--text-2); }
+.cp-notice { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--bg-elevated); font-size: var(--fs-xs); color: var(--text-2); }
 .cp-notice span { flex: 1; line-height: 1.4; }
 .cp-notice-icon { flex: none; color: var(--accent); }
 .cp-file { display: none; }
 .cp-bar { display: flex; align-items: center; gap: 4px; }
-.cp-hint { color: var(--text-4); font-size: var(--fs-xs); }
+.cp-bar { padding-top: 8px; border-top: 1px solid var(--border); }
+.cp-hint { color: var(--text-3); font-size: var(--fs-xs); }
 .cp-spacer { flex: 1; }
 </style>
