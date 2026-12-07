@@ -332,3 +332,36 @@
 :root[data-look='departs'] .mt-label,
 :root[data-look='departs'] .lv-label,
 :root[data-look='departs'] .mt-col { border-radius: var(--r-xs); text-transform: uppercase; letter-spacing: 0.05em; font-size: 10.5px; }
+
+/* La ligne médiane ne doit jamais barrer les caractères : elle passe derrière le texte (sur le fond de la cellule),
+   et reste discrète sur les cellules pleines ambre / rouge. */
+:root[data-look='departs'] .chip.soon,
+:root[data-look='departs'] .chip.overdue,
+:root[data-look='departs'] .chip.due,
+:root[data-look='departs'] .chip:has(> .lucide-calendar-days),
+:root[data-look='departs'] .stime,
+:root[data-look='departs'] .sdue,
+:root[data-look='departs'] .lv-due:not(:empty),
+:root[data-look='departs'] .mt-due,
+:root[data-look='departs'] .ag-time,
+:root[data-look='departs'] .lv-count,
+:root[data-look='departs'] .mo-cell.today .mo-num,
+:root[data-look='departs'] .wk-day.today b { isolation: isolate; }
+:root[data-look='departs'] .chip.soon::after,
+:root[data-look='departs'] .chip.overdue::after,
+:root[data-look='departs'] .chip:has(> .lucide-calendar-days)::after,
+:root[data-look='departs'] .stime::after,
+:root[data-look='departs'] .sdue::after,
+:root[data-look='departs'] .lv-due:not(:empty)::after,
+:root[data-look='departs'] .mt-due::after,
+:root[data-look='departs'] .ag-time::after,
+:root[data-look='departs'] .lv-count::after,
+:root[data-look='departs'] .mo-cell.today .mo-num::after,
+:root[data-look='departs'] .wk-day.today b::after { z-index: -1; }
+:root[data-look='departs'] .chip.soon::after,
+:root[data-look='departs'] .chip.overdue::after,
+:root[data-look='departs'] .srow.soon .sdue::after,
+:root[data-look='departs'] .srow.overdue .sdue::after,
+:root[data-look='departs'] .srow.late .stime::after,
+:root[data-look='departs'] .lv-due.soon::after,
+:root[data-look='departs'] .lv-due.overdue::after { background: rgba(0, 0, 0, 0.22); }
