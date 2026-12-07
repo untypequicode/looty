@@ -44,12 +44,13 @@ const list = computed(() => related.data.value?.items ?? [])
 </template>
 
 <style scoped>
-.rp { display: flex; flex-direction: column; gap: 4px; }
-.rp-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 2px; }
-.rp-title { display: inline-flex; align-items: center; gap: 6px; font-family: var(--font-display); font-size: var(--fs-md); font-weight: 600; color: var(--text); }
+.rp { display: flex; flex-direction: column; }
+.rp-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+.rp-title { display: inline-flex; align-items: center; gap: 6px; font-family: var(--font-display); font-size: 16px; font-weight: var(--h-w, 600); letter-spacing: var(--h-ls, 0); color: var(--text); }
 .rp-graph { font-size: var(--fs-sm); color: var(--text-2); }
-.rp-graph:hover { color: var(--accent); }
-.rp-item { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 3px 0; }
+.rp-graph:hover { color: var(--accent-text, var(--accent)); }
+.rp-graph:focus-visible, .rp-name:focus-visible { outline: 2px solid var(--border-focus); outline-offset: 2px; border-radius: var(--r-xs); }
+.rp-item { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 8px 0; border-top: 1px solid var(--border); }
 .rp-dot { width: 8px; height: 8px; border-radius: 50%; flex: none; }
 .rp-dot.page { background: var(--viz-blue); }
 .rp-dot.task { background: var(--viz-orange); }
@@ -57,6 +58,6 @@ const list = computed(() => related.data.value?.items ?? [])
 .rp-dot.task.done { background: transparent; box-shadow: inset 0 0 0 1.5px var(--viz-orange); }
 .rp-name { flex: 1; min-width: 0; font-size: var(--fs-md); color: var(--text); }
 .rp-name:hover { color: var(--accent); }
-.rp-kind { font-size: 11px; color: var(--text-2); flex: none; }
+.rp-kind { font-family: var(--font-mono); font-size: 11px; color: var(--text-2); flex: none; }
 .rp-add { align-self: flex-start; margin-left: -6px; }
 </style>
