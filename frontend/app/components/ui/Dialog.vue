@@ -19,6 +19,7 @@ const props = withDefaults(defineProps<{
   top?: boolean
 }>(), { width: 460, closable: true })
 const emit = defineEmits<{ (e: 'close'): void }>()
+const titleId = useId()
 
 function close() {
   open.value = false
@@ -48,13 +49,13 @@ onBeforeUnmount(() => track(false))
     </Transition>
     <div v-if="open" class="dialog-wrap" :style="{ zIndex: z + 1 }" :class="{ top, mobile: isMobile && !top }" @mousedown.self="closable && close()">
       <Transition appear :css="false" @enter="panelMotion.onEnter" @leave="panelMotion.onLeave">
-        <div class="dialog ui-float" :style="{ width: `${width}px` }" role="dialog" aria-modal="true">
-          <header v-if="title || closable" class="dialog-header">
-            <div>
-              <h2 v-if="title" class="dialog-title">{{ title }}</h2>
+        <div class="dialog ui-float" :style="{ width: `${width}px` }" role="dialog" aria-modal="true" :aria-labelledby="title ? titleId : undefined">
+          <header v-if="title || closable" class="dialog-header" :class="{ bare: !title }">
+            <div class="dialog-heading">
+              <h2 v-if="title" :id="titleId" class="dialog-title">{{ title }}</h2>
               <p v-if="description" class="dialog-desc">{{ description }}</p>
             </div>
-            <UiButton v-if="closable" variant="ghost" size="sm" :icon="X" @click="close" />
+            <UiButton v-if="closable" variant="ghost" size="sm" :icon="X" class="dialog-close" :aria-label="$t('common.close')" @click="close" />
           </header>
           <div class="dialog-body"><slot :close="close" /></div>
           <footer v-if="$slots.footer" class="dialog-footer"><slot name="footer" :close="close" /></footer>
@@ -70,7 +71,6 @@ onBeforeUnmount(() => track(false))
   inset: 0;
   z-index: 900;
   background: var(--bg-overlay);
-  backdrop-filter: blur(2px);
 }
 .dialog-wrap {
   position: fixed;
@@ -92,15 +92,29 @@ onBeforeUnmount(() => track(false))
   box-shadow: var(--shadow-lg);
   overflow: hidden;
 }
+/* Famille menu / popover / dialogue : surface --bg-elevated, anneau et ombre --shadow-lg
+   (l'ombre porte l'anneau dans chaque thème). Classes stables : .dialog, .dialog-header,
+   .dialog-title, .dialog-desc, .dialog-body, .dialog-footer, .dialog-close. */
 .dialog-header {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
   gap: 12px;
-  padding: 16px 16px 4px 20px;
+  padding: 16px 12px 4px 20px;
 }
-.dialog-title { margin: 0; font-family: var(--font-display); font-size: 18px; font-weight: 600; letter-spacing: -0.01em; }
-.dialog-desc { margin: 4px 0 0; color: var(--text-2); font-size: var(--fs-md); }
+.dialog-header.bare { padding-bottom: 0; }
+.dialog-heading { min-width: 0; padding-top: 2px; }
+.dialog-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.012em;
+  text-wrap: balance;
+}
+.dialog-desc { margin: 4px 0 0; color: var(--text-2); font-size: var(--fs-md); line-height: 1.5; }
+.dialog-close { flex: none; }
 .dialog-body { padding: 12px 20px 20px; overflow: auto; }
 .dialog-footer {
   display: flex;
@@ -113,7 +127,7 @@ onBeforeUnmount(() => track(false))
 .dialog-wrap.mobile { align-items: flex-end; padding: 0; }
 .dialog-wrap.mobile .dialog {
   width: 100% !important;
-  border-radius: 14px 14px 0 0;
+  border-radius: var(--r-xl) var(--r-xl) 0 0;
   max-height: 92vh;
   padding-bottom: var(--safe-bottom);
 }
