@@ -359,18 +359,18 @@ const viewOptions = computed(() => [{ value: 'graph', icon: Eye, title: t('graph
 .gr.selected { box-shadow: 0 0 0 1.5px var(--border-focus); }
 .gr.has-who { box-shadow: 0 0 0 1.5px var(--who); }
 .gr-who { display: inline-flex; gap: 3px; }
-.gr-who i { padding: 0 6px; border-radius: 4px; color: #fff; font: 600 10px/15px var(--font-sans, system-ui, sans-serif); font-style: normal; }
+.gr-who i { padding: 0 6px; border-radius: 4px; color: #fff; font: 600 10px/15px var(--font); font-style: normal; }
 .gr-bar, .gr-full-bar { display: flex; align-items: center; gap: 6px; height: 36px; padding: 0 8px 0 12px; border-bottom: 1px solid var(--border); background: var(--bg-panel); }
 .gr-full-bar { height: 44px; }
-.gr-title { font-size: var(--fs-xs); font-weight: 600; color: var(--text-3); text-transform: uppercase; letter-spacing: 0.04em; cursor: grab; }
+.gr-title { font-size: var(--fs-xs); font-weight: 500; color: var(--text-2); font-family: var(--font-mono); cursor: grab; }
 .gr-btn { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: var(--r-sm); color: var(--text-2); }
 .gr-btn:hover { background: var(--bg-hover); color: var(--text); }
 .gr-body { display: grid; }
 .gr-body.split { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
 .gr-code-wrap { position: relative; display: flex; flex-direction: column; min-width: 0; border-right: 1px solid var(--border); background: var(--bg-code); }
 .gr-code { flex: 1; border: none; outline: none; resize: vertical; background: transparent; color: var(--text); min-height: 200px; padding: 12px 14px; font-family: var(--font-mono); font-size: 12.5px; line-height: 1.55; width: 100%; }
-.gr-help { display: flex; flex-wrap: wrap; gap: 4px 8px; padding: 8px 12px; border-top: 1px solid var(--border); font-size: 11.5px; color: var(--text-3); }
-.gr-help code { font-family: var(--font-mono); font-size: 11px; padding: 0 4px; border-radius: 3px; background: var(--bg-hover); color: var(--text-2); }
+.gr-help { display: flex; flex-wrap: wrap; gap: 4px 8px; padding: 8px 12px; border-top: 1px solid var(--border); font-size: var(--fs-xs); color: var(--text-2); }
+.gr-help code { font-family: var(--font-mono); font-size: var(--fs-xs); padding: 0 4px; border-radius: 3px; background: var(--bg-hover); color: var(--text-2); }
 .gr-err { width: 100%; color: var(--red); }
 .gr-main { display: flex; flex-direction: column; min-width: 0; }
 .gr-full { position: fixed; inset: 0; z-index: 2500; background: var(--bg); }
@@ -385,9 +385,10 @@ const viewOptions = computed(() => [{ value: 'graph', icon: Eye, title: t('graph
 .gr-host { width: 100%; min-height: 180px; resize: vertical; overflow: hidden; }
 .gr-full .gr-host { resize: none; }
 .gr-host.linking { cursor: crosshair; }
-.gr-edit { position: absolute; transform: translate(-50%, -50%); width: 140px; height: 28px; padding: 0 8px; border-radius: var(--r-sm); border: 1px solid var(--border-focus); background: var(--bg-input); color: var(--text); font-size: 13px; text-align: center; outline: none; box-shadow: var(--shadow-card); z-index: 2; }
-.gr-empty, .gr-mode { position: absolute; left: 50%; transform: translateX(-50%); pointer-events: none; font-size: var(--fs-sm); color: var(--text-3); }
+.gr-edit { position: absolute; transform: translate(-50%, -50%); width: 140px; height: 28px; padding: 0 8px; border-radius: var(--r-sm); border: 1px solid var(--border-focus); background: var(--bg-input); color: var(--text); font-size: var(--fs-md); text-align: center; outline: none; box-shadow: var(--shadow-card); z-index: 2; }
+.gr-empty, .gr-mode { position: absolute; left: 50%; transform: translateX(-50%); pointer-events: none; font-size: var(--fs-sm); color: var(--text-2); }
 .gr-empty { top: 45%; }
 .gr-mode { bottom: 10px; padding: 3px 10px; border-radius: 99px; background: var(--bg-panel); box-shadow: var(--shadow-card); }
 @media (max-width: 639px) { .gr-body.split { grid-template-columns: 1fr; } .gr-code-wrap { border-right: none; border-bottom: 1px solid var(--border); } }
+.gr-btn:focus-visible, .gr-tool:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--border-focus); color: var(--text); }
 </style>
