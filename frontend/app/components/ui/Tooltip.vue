@@ -33,7 +33,7 @@ function leave() {
   </span>
   <Teleport to="body">
     <Transition name="fade">
-      <div v-if="show" ref="floating" class="tooltip" :style="floatingStyles" role="tooltip">
+      <div v-if="show" ref="floating" class="tooltip ui-float" :style="floatingStyles" role="tooltip">
         <span>{{ text }}</span>
         <UiKbd v-if="shortcut" :keys="shortcut" />
       </div>

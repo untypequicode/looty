@@ -49,7 +49,7 @@ function select(it: MenuItem) {
 <template>
   <UiPopover v-model:open="open" :placement="placement" :width="width" :virtual-rect="virtualRect">
     <template v-if="$slots.default" #trigger="{ open: o }"><slot :open="o" /></template>
-    <div class="menu" role="menu">
+    <div class="menu ui-menu" role="menu">
       <template v-for="(it, i) in items" :key="i">
         <div v-if="it.divider" class="menu-divider" />
         <div v-else-if="it.heading" class="menu-heading">{{ it.heading }}</div>

@@ -88,7 +88,7 @@ defineExpose({ close, toggle, reference })
         <div v-if="open" class="sheet-overlay" @click="close" />
       </Transition>
       <Transition :css="false" @enter="motion.sheet.onEnter" @leave="motion.sheet.onLeave">
-        <div v-if="open" ref="floating" class="sheet" role="dialog" :data-popover-layer="layer">
+        <div v-if="open" ref="floating" class="sheet ui-float" role="dialog" :data-popover-layer="layer">
           <div class="sheet-handle" />
           <slot :close="close" />
         </div>
@@ -98,7 +98,7 @@ defineExpose({ close, toggle, reference })
       <div
         v-if="open"
         ref="floating"
-        class="popover"
+        class="popover ui-float"
         :data-popover-layer="layer"
         :style="[floatingStyles, typeof width === 'number' ? { width: `${width}px` } : {}]"
         role="dialog"
