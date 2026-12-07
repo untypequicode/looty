@@ -64,7 +64,7 @@ How to bring any screen of Looty (web app, presentation site, Android app) to th
 2. Branch from an up-to-date `main`.
 3. Keep every feature working. Restyle, and restructure the layout where it serves the design.
 4. Check:
-   - web: `cd frontend && npm run typecheck && npm test && npx nuxi build`, then `node scripts/check-i18n.mjs` (FR and EN keys);
+   - web: `cd frontend && npm run typecheck && npm test && npx nuxi build`, then `node scripts/check-i18n.mjs` (FR and EN keys) and `node scripts/check-colors.mjs` (no hardcoded colour: use `var(--bg)`, `var(--text)`, `var(--accent)`…; a legitimate literal such as a user palette or an export goes in `scripts/check-colors.allow.json` with a reason; theme CSS under `assets/css/themes/` is exempt);
    - Android: `nix develop .#android --command bash -c 'cd android && ./gradlew testDirectDebugUnitTest assembleDirectDebug'`;
    - site: `cd site/web && npm run build && node scripts/check-seo.mjs`.
 5. **Look at it.** Run a local demo instance and compare with the mock-up, in at least Nocturne dark, Sumi light and Départs dark:
