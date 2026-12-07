@@ -56,7 +56,7 @@ function go(h: HeadingInfo) {
 
 <style scoped>
 .toc { display: flex; flex-direction: column; gap: 1px; }
-.toc-title { font-size: var(--fs-xs); font-weight: 600; color: var(--text-3); padding: 0 10px 8px; text-transform: uppercase; letter-spacing: 0.04em; }
+.toc-title { font-family: var(--font-display); font-size: var(--fs-lg); font-weight: 600; color: var(--text); padding: 0 10px 8px; }
 .toc-item {
   position: relative;
   padding: 4px 10px;
@@ -70,6 +70,6 @@ function go(h: HeadingInfo) {
   transition: color var(--dur-fast), background var(--dur-fast);
 }
 .toc-item:hover { color: var(--text); background: var(--bg-hover); }
-.toc-item.active { color: var(--accent-text); }
-.toc-item.active::before { content: ''; position: absolute; left: 0; top: 6px; bottom: 6px; width: 2px; border-radius: 2px; background: var(--accent); }
+/* Entrée courante : en gras, couleur de texte pleine */
+.toc-item.active { color: var(--text); font-weight: 600; }
 </style>

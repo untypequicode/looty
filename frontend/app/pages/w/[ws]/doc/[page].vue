@@ -485,7 +485,7 @@ useHead({ title: () => live.value ? `${live.value.icon ? `${live.value.icon} ` :
 .side-enter-from, .side-leave-to { margin-right: -360px; opacity: 0; }
 .cm-on { background: var(--bg-active); }
 @media (max-width: 900px) { .side-panel { position: fixed; z-index: 50; inset: 48px 0 0 auto; width: min(380px, 100vw); box-shadow: var(--shadow-lg); } }
-.doc-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 760px) minmax(0, 1fr); padding: 48px 24px 0; }
+.doc-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 700px) minmax(0, 1fr); padding: 48px 24px 0; }
 .doc-layout.wide { grid-template-columns: 0 minmax(0, 1fr) 240px; padding: 48px 80px 0; }
 .doc-col { grid-column: 2; min-width: 0; }
 .toc-col { grid-column: 3; padding-left: 40px; }
@@ -507,19 +507,19 @@ useHead({ title: () => live.value ? `${live.value.icon ? `${live.value.icon} ` :
   overflow: hidden;
   padding: 0;
   font-family: var(--font-display);
-  font-size: 38px;
+  font-size: 40px;
   font-weight: 700;
   letter-spacing: -0.028em;
   line-height: 1.2;
   color: var(--text);
 }
 .doc-title::placeholder { color: var(--text-4); }
-.doc-meta { display: flex; align-items: center; gap: 8px; margin-top: 12px; color: var(--text-3); font-size: var(--fs-sm); }
+.doc-meta { display: flex; align-items: center; gap: 8px; margin-top: 10px; color: var(--text-2); font-size: var(--fs-sm); }
 .doc-kw { margin: 8px 0 0 -4px; }
 .doc-personal { display: inline-flex; align-items: center; gap: 4px; padding: 1px 7px; border-radius: 999px; background: var(--bg-active); color: var(--text-2); font-size: var(--fs-xs); }
 .doc-project-kw { flex: none; max-width: 40%; }
 .children { margin: 8px 0 80px; padding-top: 24px; border-top: 1px solid var(--border); }
-.children h3 { margin: 0 0 12px; font-size: var(--fs-sm); color: var(--text-3); font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
+.children h3 { margin: 0 0 12px; font-family: var(--font-display); font-size: var(--fs-xl); color: var(--text); font-weight: 600; }
 .child-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; }
 .child { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: var(--r-md); background: var(--bg-panel); box-shadow: var(--shadow-card); transition: background var(--dur-fast), transform var(--dur) var(--ease-out); text-align: left; }
 .child:hover { background: var(--bg-card-hover); transform: translateY(-1px); }
