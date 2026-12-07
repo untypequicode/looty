@@ -56,7 +56,7 @@ const tipLeft = computed(() => (hover.value === null ? 0 : (x(hover.value) / W) 
     <span v-if="hover !== null" class="ac-dot" :style="{ left: `${tipLeft}%`, top: `${ypx(points[hover]!.value)}px` }" />
     <div v-if="hover !== null" class="ac-tip" :class="{ flip: tipLeft > 70 }" :style="{ left: `${tipLeft}%` }">
       <div class="ac-tip-day">{{ fmtDay(points[hover]!.day, { weekday: 'long', day: 'numeric', month: 'long' }) }}</div>
-      <div><i class="ac-swatch" /> {{ label }} <b>{{ points[hover]!.value }}</b></div>
+      <div><i class="ac-swatch" /> {{ label }} <b class="ac-tip-val">{{ points[hover]!.value }}</b></div>
     </div>
   </div>
 </template>
@@ -68,12 +68,12 @@ const tipLeft = computed(() => (hover.value === null ? 0 : (x(hover.value) / W) 
 .ac-area { fill: color-mix(in srgb, var(--series) 14%, transparent); }
 .ac-line { fill: none; stroke: var(--series); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
 .ac-cross { stroke: var(--text-3); stroke-width: 1; }
-.ac-y span { position: absolute; left: 0; transform: translateY(-50%); font-size: 11px; color: var(--text-3); font-variant-numeric: tabular-nums; }
+.ac-y span { position: absolute; left: 0; transform: translateY(-50%); font-family: var(--font-mono); font-size: 11px; color: var(--text-2); font-variant-numeric: tabular-nums; }
 .ac-x { position: absolute; left: 0; right: 0; bottom: 0; height: 18px; }
-.ac-x span { position: absolute; transform: translateX(-50%); font-size: 11px; color: var(--text-3); white-space: nowrap; }
+.ac-x span { position: absolute; transform: translateX(-50%); font-family: var(--font-mono); font-size: 11px; color: var(--text-2); white-space: nowrap; }
 .ac-dot { position: absolute; width: 10px; height: 10px; border-radius: 50%; background: var(--series); box-shadow: 0 0 0 2px var(--bg-card); transform: translate(-50%, -50%); pointer-events: none; }
-.ac-tip { position: absolute; top: 0; transform: translateX(12px); padding: 6px 10px; border-radius: var(--r-sm); background: var(--bg-elevated); box-shadow: var(--shadow-md); font-size: var(--fs-sm); color: var(--text); white-space: nowrap; pointer-events: none; z-index: 2; }
+.ac-tip { position: absolute; top: 0; border: 1px solid var(--border); transform: translateX(12px); padding: 6px 10px; border-radius: var(--r-sm); background: var(--bg-elevated); box-shadow: var(--shadow-md); font-size: var(--fs-sm); color: var(--text); white-space: nowrap; pointer-events: none; z-index: 2; }
 .ac-tip.flip { transform: translateX(calc(-100% - 12px)); }
-.ac-tip-day { color: var(--text-3); font-size: var(--fs-xs); text-transform: capitalize; margin-bottom: 2px; }
+.ac-tip-day { color: var(--text-2); font-size: var(--fs-xs); text-transform: capitalize; margin-bottom: 2px; }
 .ac-swatch { display: inline-block; width: 10px; height: 2px; background: var(--series); vertical-align: middle; margin-right: 4px; }
-</style>
+.ac-tip-val { font-family: var(--font-mono); margin-left: 4px; }\n</style>
