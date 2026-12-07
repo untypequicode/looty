@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Logo de Looty : astérisque à cinq branches sur un pavé indigo (même dessin que LogoMark.vue du web). Fixe : il ne suit jamais le thème. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp" android:height="48dp"
+    android:viewportWidth="512" android:viewportHeight="512">
+    <path android:fillColor="#FF4B4FE3" android:pathData="M116,0H396A116,116 0 0 1 512,116V396A116,116 0 0 1 396,512H116A116,116 0 0 1 0,396V116A116,116 0 0 1 116,0Z" />
+    <group android:pivotX="256" android:pivotY="262" android:rotation="0">
+        <path android:pathData="M256,262V126" android:strokeColor="#FFC9CCFF" android:strokeWidth="58" android:strokeLineCap="round" />
+    </group>
+    <group android:pivotX="256" android:pivotY="262" android:rotation="72">
+        <path android:pathData="M256,262V126" android:strokeColor="#FFFFFFFF" android:strokeWidth="58" android:strokeLineCap="round" />
+    </group>
+    <group android:pivotX="256" android:pivotY="262" android:rotation="144">
+        <path android:pathData="M256,262V126" android:strokeColor="#FFFFFFFF" android:strokeWidth="58" android:strokeLineCap="round" />
+    </group>
+    <group android:pivotX="256" android:pivotY="262" android:rotation="216">
+        <path android:pathData="M256,262V126" android:strokeColor="#FFFFFFFF" android:strokeWidth="58" android:strokeLineCap="round" />
+    </group>
+    <group android:pivotX="256" android:pivotY="262" android:rotation="288">
+        <path android:pathData="M256,262V126" android:strokeColor="#FFFFFFFF" android:strokeWidth="58" android:strokeLineCap="round" />
+    </group>
+</vector>

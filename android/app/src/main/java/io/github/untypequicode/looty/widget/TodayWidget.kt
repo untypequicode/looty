@@ -58,7 +58,9 @@ class TodayWidget : GlanceAppWidget() {
         val next = data.nextEvent()
         Column(GlanceModifier.fillMaxSize().background(cp(p.bg)).cornerRadius(outer(style)).padding(14.dp).clickable(openApp(ctx, style, "looty://app/tasks"))) {
             Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text(ctx.getString(R.string.today), maxLines = 1, modifier = GlanceModifier.defaultWeight(), style = TextStyle(color = cp(p.soft), fontSize = 14.sp, fontWeight = FontWeight.Medium))
+                Logo(26.dp)
+                Spacer(GlanceModifier.width(8.dp))
+                Text(ctx.getString(R.string.today), maxLines = 1, modifier = GlanceModifier.defaultWeight(), style = title(ctx, p.fg, 15))
                 PillButton(R.drawable.ic_w_add, null, p, openApp(ctx, style, "looty://app/quickadd"))
             }
             when {
@@ -67,7 +69,7 @@ class TodayWidget : GlanceAppWidget() {
                 else -> {
                     Spacer(GlanceModifier.defaultWeight())
                     Row(verticalAlignment = Alignment.Bottom) {
-                        Text(n.toString(), style = TextStyle(color = cp(if (overdue > 0) p.warn else p.fg), fontSize = if (wide) 56.sp else 48.sp, fontWeight = FontWeight.Bold))
+                        Text(n.toString(), style = mono(if (overdue > 0) p.warn else p.fg, if (wide) 48 else 40, true))
                         Spacer(GlanceModifier.width(8.dp))
                         Column(GlanceModifier.padding(bottom = 8.dp)) {
                             Text(ctx.resources.getQuantityString(R.plurals.widget_tasks_today, n), maxLines = 1, style = TextStyle(color = cp(p.fg), fontSize = 14.sp, fontWeight = FontWeight.Medium))
@@ -75,13 +77,16 @@ class TodayWidget : GlanceAppWidget() {
                         }
                     }
                     Spacer(GlanceModifier.height(8.dp))
-                    Row(GlanceModifier.fillMaxWidth().background(cp(p.chip)).cornerRadius(inner(style)).padding(horizontal = 10.dp, vertical = 7.dp).clickable(openApp(ctx, style, "looty://app/calendar")), verticalAlignment = Alignment.CenterVertically) {
-                        Icon(R.drawable.ic_w_calendar, p.accent, 16.dp)
+                    Column(GlanceModifier.fillMaxWidth().clickable(openApp(ctx, style, "looty://app/calendar"))) {
+                    Hairline(p)
+                    Row(GlanceModifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Icon(R.drawable.ic_w_calendar, p.soft, 16.dp)
                         Spacer(GlanceModifier.width(6.dp))
                         Text(
                             next?.let { (it.time?.format(DateTimeFormatter.ofPattern("HH:mm"))?.plus(" · ") ?: "") + it.title } ?: ctx.getString(R.string.widget_no_event),
                             maxLines = 1, style = TextStyle(color = cp(p.fg), fontSize = 13.sp, fontWeight = FontWeight.Medium),
                         )
+                    }
                     }
                 }
             }

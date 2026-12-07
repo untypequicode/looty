@@ -5,7 +5,9 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -13,13 +15,15 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
+import io.github.untypequicode.looty.ui.LootySurface
+import io.github.untypequicode.looty.ui.LootyTheme
+import io.github.untypequicode.looty.ui.displayCase
+import io.github.untypequicode.looty.ui.monoStyle
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import kotlin.concurrent.thread
 
 /** Premier lancement (ou « Ajouter une instance ») : adresse du serveur Looty. */
@@ -37,10 +41,8 @@ class SetupActivity : ComponentActivity() {
         val fromLink = intent.getStringExtra(EXTRA_INSTANCE)
         val current = fromLink ?: ""
         setContent {
-            val dark = isSystemInDarkTheme()
-            val accent = Color(0xFF5E6AD2)
-            MaterialTheme(colorScheme = if (dark) darkColorScheme(primary = accent, background = Color(0xFF0B0B0D), surface = Color(0xFF0B0B0D)) else lightColorScheme(primary = accent, background = Color(0xFFFCFCFD), surface = Color(0xFFFCFCFD))) {
-                Surface(Modifier.fillMaxSize()) { Setup(current, fromLink != null, ::done) }
+            LootyTheme {
+                Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) { Setup(current, fromLink != null, ::done) }
             }
         }
     }
@@ -93,29 +95,42 @@ private fun Setup(initial: String, fromLink: Boolean, onDone: (String) -> Unit) 
     }
 
     Column(
-        Modifier.fillMaxSize().systemBarsPadding().imePadding().padding(28.dp),
+        Modifier.fillMaxSize().systemBarsPadding().imePadding().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 32.dp),
         verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.Start,
     ) {
-        Text(stringResource(R.string.setup_title), fontSize = 24.sp, fontWeight = FontWeight.SemiBold)
-        Spacer(Modifier.height(8.dp))
-        Text(stringResource(if (fromLink) R.string.setup_from_link else R.string.setup_hint), color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Spacer(Modifier.height(24.dp))
-        OutlinedTextField(
-            value = url,
-            onValueChange = { url = it; error = null },
-            label = { Text(stringResource(R.string.setup_url)) },
-            placeholder = { Text("looty.example.org") },
-            singleLine = true,
-            isError = error != null,
-            supportingText = error?.let { e -> { Text(stringResource(e)) } },
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Go, autoCorrectEnabled = false),
-            keyboardActions = KeyboardActions(onGo = { if (!busy) submit() }),
-            modifier = Modifier.fillMaxWidth(),
-        )
-        Spacer(Modifier.height(16.dp))
-        Button(onClick = ::submit, enabled = !busy && url.isNotBlank(), modifier = Modifier.fillMaxWidth().height(48.dp)) {
-            Text(stringResource(if (busy) R.string.setup_checking else R.string.setup_connect))
+        // Porte d'entrée, comme la connexion du web : le logo et le nom, puis une carte calme, une seule action.
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = 28.dp)) {
+            Image(painterResource(R.drawable.ic_logo_mark), contentDescription = null, modifier = Modifier.size(40.dp))
+            Spacer(Modifier.width(12.dp))
+            Text(displayCase(stringResource(R.string.share_label)), style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onSurface)
+        }
+        LootySurface(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(20.dp)) {
+                Text(displayCase(stringResource(R.string.setup_title)), style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onSurface)
+                Text(
+                    stringResource(if (fromLink) R.string.setup_from_link else R.string.setup_hint),
+                    style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 6.dp, bottom = 20.dp),
+                )
+                OutlinedTextField(
+                    value = url,
+                    onValueChange = { url = it; error = null },
+                    label = { Text(stringResource(R.string.setup_url)) },
+                    placeholder = { Text("looty.example.org") },
+                    singleLine = true,
+                    isError = error != null,
+                    supportingText = error?.let { e -> { Text(stringResource(e)) } },
+                    textStyle = monoStyle(MaterialTheme.typography.bodyLarge),
+                    shape = MaterialTheme.shapes.medium,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Go, autoCorrectEnabled = false),
+                    keyboardActions = KeyboardActions(onGo = { if (!busy) submit() }),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Spacer(Modifier.height(16.dp))
+                Button(onClick = ::submit, enabled = !busy && url.isNotBlank(), shape = MaterialTheme.shapes.medium, modifier = Modifier.fillMaxWidth().height(52.dp)) {
+                    Text(stringResource(if (busy) R.string.setup_checking else R.string.setup_connect))
+                }
+            }
         }
     }
 }

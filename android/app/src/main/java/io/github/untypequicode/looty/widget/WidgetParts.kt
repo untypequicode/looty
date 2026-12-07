@@ -29,6 +29,8 @@ import androidx.glance.layout.Alignment
 import androidx.glance.layout.Box
 import androidx.glance.layout.Row
 import androidx.glance.layout.Spacer
+import androidx.glance.layout.fillMaxWidth
+import androidx.glance.layout.height
 import androidx.glance.layout.padding
 import androidx.glance.layout.size
 import androidx.glance.layout.width
@@ -42,23 +44,53 @@ import io.github.untypequicode.looty.forWidget
 import io.github.untypequicode.looty.MainActivity
 import io.github.untypequicode.looty.R
 import io.github.untypequicode.looty.api.Api
+import io.github.untypequicode.looty.ui.ResolvedColors
 
-/** Couleurs d'un widget : thème de l'appareil (Material You) déclinés selon le style choisi. */
-class Palette(val bg: Color, val fg: Color, val soft: Color, val accent: Color, val onAccent: Color, val chip: Color, val warn: Color)
+/** Couleurs d'un widget, déclinées selon le style choisi. [line] : filet fin entre deux lignes. */
+class Palette(val bg: Color, val fg: Color, val soft: Color, val accent: Color, val onAccent: Color, val chip: Color, val warn: Color, val line: Color)
 
+/**
+ * Couleurs du thème Looty résolu (thème, accent, clair/sombre de l'application), jamais de couleur littérale :
+ * avec « Couleurs du téléphone », celles de l'appareil (Material You) à la place.
+ */
 @Composable
 fun palette(style: WidgetStyle): Palette {
     val ctx = LocalContext.current
+    val a = style.opacity / 100f
+    if (!ResolvedColors.phone(ctx)) {
+        val dark = ResolvedColors.dark(ctx)
+        val t = ResolvedColors.palette(ctx, dark)
+        // Le style « contrasté » inverse le thème : l'accent et le rouge viennent de l'autre mode.
+        val o = ResolvedColors.palette(ctx, !dark)
+        fun c(v: Long) = Color(v)
+        return when (style.look) {
+            "surface" -> Palette(c(t.card).copy(alpha = a), c(t.text), c(t.text2), c(t.accent), c(t.onAccent), c(t.hover), c(t.red), c(t.border))
+            "accent" -> Palette(c(t.accent).copy(alpha = a), c(t.onAccent), c(t.onAccent).copy(alpha = .78f), c(t.onAccent), c(t.accent), c(t.onAccent).copy(alpha = .18f), c(t.accentSoft), c(t.onAccent).copy(alpha = .28f))
+            "contrast" -> Palette(c(t.text).copy(alpha = a), c(t.bg), c(t.bg).copy(alpha = .72f), c(o.accent), c(o.onAccent), c(t.bg).copy(alpha = .14f), c(o.red), c(t.bg).copy(alpha = .22f))
+            else -> Palette(c(t.column).copy(alpha = a), c(t.text), c(t.text2), c(t.accent), c(t.onAccent), c(t.card), c(t.red), c(t.border))
+        }
+    }
     val c = GlanceTheme.colors
     fun col(p: androidx.glance.unit.ColorProvider) = p.getColor(ctx)
-    val a = style.opacity / 100f
     return when (style.look) {
-        "surface" -> Palette(col(c.widgetBackground).copy(alpha = a), col(c.onSurface), col(c.onSurfaceVariant), col(c.primary), col(c.onPrimary), col(c.secondaryContainer), col(c.error))
-        "accent" -> Palette(col(c.primary).copy(alpha = a), col(c.onPrimary), col(c.onPrimary).copy(alpha = .78f), col(c.onPrimary), col(c.primary), col(c.onPrimary).copy(alpha = .18f), col(c.errorContainer))
-        "contrast" -> Palette(col(c.inverseSurface).copy(alpha = a), col(c.inverseOnSurface), col(c.inverseOnSurface).copy(alpha = .72f), col(c.inversePrimary), col(c.inverseSurface), col(c.inverseOnSurface).copy(alpha = .14f), col(c.errorContainer))
-        else -> Palette(col(c.secondaryContainer).copy(alpha = a), col(c.onSecondaryContainer), col(c.onSecondaryContainer).copy(alpha = .72f), col(c.primary), col(c.onPrimary), col(c.surface).copy(alpha = .55f), col(c.error))
+        "surface" -> Palette(col(c.widgetBackground).copy(alpha = a), col(c.onSurface), col(c.onSurfaceVariant), col(c.primary), col(c.onPrimary), col(c.secondaryContainer), col(c.error), col(c.onSurface).copy(alpha = .14f))
+        "accent" -> Palette(col(c.primary).copy(alpha = a), col(c.onPrimary), col(c.onPrimary).copy(alpha = .78f), col(c.onPrimary), col(c.primary), col(c.onPrimary).copy(alpha = .18f), col(c.errorContainer), col(c.onPrimary).copy(alpha = .28f))
+        "contrast" -> Palette(col(c.inverseSurface).copy(alpha = a), col(c.inverseOnSurface), col(c.inverseOnSurface).copy(alpha = .72f), col(c.inversePrimary), col(c.inverseSurface), col(c.inverseOnSurface).copy(alpha = .14f), col(c.errorContainer), col(c.inverseOnSurface).copy(alpha = .22f))
+        else -> Palette(col(c.secondaryContainer).copy(alpha = a), col(c.onSecondaryContainer), col(c.onSecondaryContainer).copy(alpha = .72f), col(c.primary), col(c.onPrimary), col(c.surface).copy(alpha = .55f), col(c.error), col(c.onSecondaryContainer).copy(alpha = .16f))
     }
 }
+
+/** Filet fin entre deux lignes (`border-top` des lignes du web). */
+@Composable
+fun Hairline(p: Palette) = Box(GlanceModifier.fillMaxWidth().height(1.dp).background(cp(p.line))) {}
+
+/** Le logo de Looty (astérisque sur pavé indigo) : fixe, il ne suit pas le thème. */
+@Composable
+fun Logo(size: Dp = 28.dp, modifier: GlanceModifier = GlanceModifier) =
+    Image(ImageProvider(R.drawable.ic_logo_mark), "Looty", modifier.size(size))
+
+/** Style des heures et compteurs : police mono, comme `--font-mono` du web. */
+fun mono(color: Color, size: Int = 12, bold: Boolean = false) = TextStyle(color = ColorProvider(color), fontSize = size.sp, fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal, fontFamily = androidx.glance.text.FontFamily.Monospace)
 
 fun cp(c: Color) = ColorProvider(c)
 
@@ -129,3 +161,10 @@ class ToggleTaskAction : ActionCallback {
 }
 
 fun toggle(taskId: String, style: WidgetStyle): Action = actionRunCallback<ToggleTaskAction>(actionParametersOf(TaskKey to taskId, InstanceKey to (style.instance ?: "")))
+
+/** Titre d'un widget : style « display » du thème résolu (empattement pour Sumi et Surligneur), jamais de police ajoutée. */
+fun title(ctx: Context, color: Color, size: Int = 16): TextStyle {
+    ResolvedColors.dark(ctx)
+    val serif = io.github.untypequicode.looty.ui.AppTheme.look.let { it == "sumi" || it == "surligneur" } && !ResolvedColors.phone(ctx)
+    return TextStyle(color = ColorProvider(color), fontSize = size.sp, fontWeight = FontWeight.Bold, fontFamily = if (serif) androidx.glance.text.FontFamily.Serif else androidx.glance.text.FontFamily.SansSerif)
+}

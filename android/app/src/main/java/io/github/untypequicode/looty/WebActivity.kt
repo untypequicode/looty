@@ -182,7 +182,8 @@ class WebActivity : ComponentActivity() {
 
     /** Couleur de fond et icônes des barres système selon le thème de la page. */
     private fun applyTheme(dark: Boolean) {
-        root.setBackgroundColor(if (dark) Color.rgb(11, 11, 13) else Color.rgb(252, 252, 253))
+        // Fond du thème résolu (thème, accent, clair/sombre) : le même que celui de la page, sans éclair blanc au chargement.
+        root.setBackgroundColor(io.github.untypequicode.looty.ui.ResolvedColors.palette(this, dark).bg.toInt())
         WindowCompat.getInsetsController(window, root).apply {
             isAppearanceLightStatusBars = !dark
             isAppearanceLightNavigationBars = !dark
