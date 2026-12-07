@@ -34,10 +34,12 @@ function pick(n: string) { emit('pick', n); open.value = false }
 </template>
 
 <style scoped>
-.ip-search { display: flex; align-items: center; gap: 8px; padding: 0 10px; height: 34px; border-radius: var(--r-sm); background: var(--bg-input); border: 1px solid var(--border); color: var(--text-3); margin-bottom: 10px; }
+.ip-search { display: flex; align-items: center; gap: 8px; padding: 0 12px; height: 36px; border-radius: var(--r-sm); background: var(--bg-input); border: 1px solid var(--border); color: var(--text-3); margin-bottom: 10px; }
+.ip-search:focus-within { border-color: var(--border-focus); }
 .ip-search input { flex: 1; min-width: 0; background: transparent; border: 0; color: var(--text); outline: none; }
 .ip-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 4px; max-height: min(50vh, 360px); overflow-y: auto; }
 .ip-item { height: 44px; display: grid; place-items: center; border-radius: var(--r-sm); color: var(--text-2); }
-.ip-item:hover, .ip-item:focus-visible { background: var(--bg-hover); color: var(--text); outline: none; }
-.ip-none { grid-column: 1 / -1; margin: 12px 0; color: var(--text-3); text-align: center; }
+.ip-item:hover { background: var(--bg-hover); color: var(--text); }
+.ip-item:focus-visible { background: var(--bg-hover); color: var(--text); outline: 2px solid var(--border-focus); outline-offset: -2px; }
+.ip-none { grid-column: 1 / -1; margin: 12px 0; color: var(--text-2); text-align: center; }
 </style>

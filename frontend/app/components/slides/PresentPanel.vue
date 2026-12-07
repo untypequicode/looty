@@ -78,22 +78,22 @@ function addForSelection() {
 </template>
 
 <style scoped>
-.pp { display: flex; flex-direction: column; gap: 10px; padding-top: 12px; border-top: 1px solid var(--border); }
-h3 { margin: 0; font-size: var(--fs-md); font-weight: 600; }
+.pp { display: flex; flex-direction: column; gap: 12px; padding-top: 16px; border-top: 1px solid var(--border); }
+h3 { margin: 0; font-family: var(--font-display); font-size: 16px; font-weight: 600; }
 .f { display: flex; flex-direction: column; gap: 4px; font-size: var(--fs-sm); color: var(--text-2); }
 .f small, .hint { margin: 0; color: var(--text-3); font-size: var(--fs-xs); }
 textarea, select { padding: 6px 8px; border-radius: var(--r-sm); background: var(--bg-input); border: 1px solid var(--border); color: var(--text); font: inherit; min-width: 0; }
 textarea { resize: vertical; }
 select { height: 30px; padding: 0 6px; }
 textarea:focus-visible, select:focus-visible, button:focus-visible { outline: 2px solid var(--border-focus); outline-offset: 1px; }
-.al { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
-.ai { display: flex; flex-direction: column; gap: 4px; padding: 6px; border: 1px solid var(--border); border-radius: var(--r-sm); }
+.al { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.ai { display: flex; flex-direction: column; gap: 4px; padding: 10px 0 0; border-top: 1px solid var(--border); }
 .an { font-weight: 500; color: var(--text); overflow-wrap: anywhere; }
 .ar { display: flex; gap: 4px; align-items: center; flex-wrap: wrap; }
 .ib { width: 28px; height: 28px; display: grid; place-items: center; border-radius: var(--r-sm); color: var(--text-2); }
 .ib:hover:not(:disabled) { background: var(--bg-hover); color: var(--text); }
-.ib:disabled { opacity: 0.4; }
+.ib:disabled { opacity: 0.4; cursor: not-allowed; }
 .add { display: inline-flex; align-items: center; gap: 6px; align-self: flex-start; height: 30px; padding: 0 10px; border-radius: var(--r-sm); border: 1px solid var(--border); color: var(--text); }
 .add:hover:not(:disabled) { background: var(--bg-hover); }
-.add:disabled { opacity: 0.5; }
+.add:disabled { opacity: 0.5; cursor: not-allowed; }
 </style>

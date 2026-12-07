@@ -74,12 +74,13 @@ onBeforeUnmount(() => { window.removeEventListener('beforeprint', beforePrint); 
 </template>
 
 <style scoped>
-.pl { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-left: auto; }
-.pb { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 10px; border-radius: var(--r-sm); border: 1px solid var(--border); color: var(--text); font-size: var(--fs-sm); }
+.pl { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-left: auto; }
+.pb { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border-radius: var(--r-sm); border: 1px solid var(--border); background: var(--bg-card); color: var(--text); font-size: var(--fs-sm); }
 .pb:hover:not(:disabled) { background: var(--bg-hover); }
-.pb:disabled { opacity: 0.5; }
-.pb.primary { background: var(--accent); border-color: var(--accent); color: var(--text-on-accent); }
+.pb:disabled { opacity: 0.5; cursor: not-allowed; }
+.pb.primary { background: var(--accent); border-color: var(--accent); color: var(--text-on-accent); font-weight: 600; }
+.pb.primary:hover:not(:disabled) { background: var(--accent-hover); }
 .pb:focus-visible { outline: 2px solid var(--border-focus); outline-offset: 1px; }
-.pf { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-sm); color: var(--text-2); }
+.pf { display: inline-flex; align-items: center; gap: 8px; padding: 0 4px 0 10px; height: 32px; border: 1px solid var(--border); border-radius: var(--r-md); background: var(--accent-soft); font-size: var(--fs-sm); color: var(--text); }
 @media (max-width: 700px) { .pb span { display: none; } }
 </style>
