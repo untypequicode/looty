@@ -105,7 +105,7 @@ watch(zoom, () => nextTick(scrollToToday))
     <div class="tl-toolbar">
       <UiSegmented v-model="zoom" :options="[{ value: 'day', label: t('timeline.days') }, { value: 'week', label: t('timeline.weeks') }]" />
       <UiButton size="xs" variant="ghost" @click="scrollToToday">{{ t('date.today') }}</UiButton>
-      <span class="faint tl-hint">{{ canWrite ? t('timeline.hint') : '' }}</span>
+      <span class="tl-hint">{{ canWrite ? t('timeline.hint') : '' }}</span>
     </div>
     <div ref="scroller" class="tl-scroll">
       <div class="tl-grid" :style="{ width: `${nameW + days.length * dayW}px` }">
@@ -154,7 +154,7 @@ watch(zoom, () => nextTick(scrollToToday))
             </div>
           </div>
           <template v-if="unscheduled.length">
-            <div class="tl-section">{{ t('timeline.unscheduled') }} · {{ unscheduled.length }}</div>
+            <div class="tl-section">{{ t('timeline.unscheduled') }}<span class="tl-count">{{ unscheduled.length }}</span></div>
             <div v-for="{ tk, col } in unscheduled" :key="tk.id" class="tl-row unscheduled">
               <button class="tl-name" @click="emit('open', tk)">
                 <TaskStatusIcon v-bind="columnProgress(fullBoard, col.id)" :size="14" />
@@ -174,20 +174,20 @@ watch(zoom, () => nextTick(scrollToToday))
 <style scoped>
 .tl { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .tl-toolbar { display: flex; align-items: center; gap: 8px; padding: 8px 16px; border-bottom: 1px solid var(--border); flex: none; }
-.tl-hint { font-size: var(--fs-sm); margin-left: 8px; }
+.tl-hint { font-size: var(--fs-sm); margin-left: 8px; color: var(--text-2); }
 .tl-scroll { flex: 1; overflow: auto; }
 .tl-grid { position: relative; min-height: 100%; }
 .tl-head { position: sticky; top: 0; z-index: 3; display: flex; background: var(--bg); border-bottom: 1px solid var(--border); }
 .tl-corner {
   position: sticky; left: 0; z-index: 4; width: 260px; flex: none; display: flex; align-items: flex-end;
-  padding: 0 16px 8px; background: var(--bg); color: var(--text-3); font-size: var(--fs-sm); border-right: 1px solid var(--border);
+  padding: 0 16px 8px; background: var(--bg); color: var(--text-2); font-size: var(--fs-sm); border-right: 1px solid var(--border);
 }
 .tl-cal { flex: 1; }
 .tl-months { display: flex; height: 26px; border-bottom: 1px solid var(--border); }
-.tl-month { flex: none; padding: 6px 8px; font-size: var(--fs-sm); font-weight: 600; text-transform: capitalize; border-left: 1px solid var(--border); overflow: hidden; white-space: nowrap; }
+.tl-month { flex: none; padding: 6px 8px; font-family: var(--font-display); font-size: var(--fs-sm); font-weight: var(--h-w, 600); text-transform: capitalize; border-left: 1px solid var(--border); overflow: hidden; white-space: nowrap; }
 .tl-month span { position: sticky; left: 268px; }
 .tl-days { display: flex; height: 26px; }
-.tl-day { flex: none; display: grid; place-items: center; font-size: 11px; color: var(--text-3); font-variant-numeric: tabular-nums; }
+.tl-day { flex: none; display: grid; place-items: center; font-family: var(--font-mono); font-size: 11px; color: var(--text-2); font-variant-numeric: tabular-nums; }
 .tl-day.weekend { background: var(--bg-column); }
 .tl-day.today span { background: var(--accent); color: var(--text-on-accent); border-radius: var(--r-xs); padding: 1px 4px; font-weight: 600; }
 .tl-body { position: relative; }
@@ -221,7 +221,8 @@ watch(zoom, () => nextTick(scrollToToday))
 .tl-handle.l { border-radius: 6px 0 0 6px; }
 .tl-handle.r { border-radius: 0 6px 6px 0; }
 .tl-handle:hover { background: color-mix(in srgb, var(--c) 45%, transparent); }
-.tl-section { position: sticky; left: 0; padding: 14px 16px 6px; font-size: var(--fs-sm); font-weight: 600; color: var(--text-2); width: max-content; }
+.tl-section { position: sticky; left: 0; display: flex; align-items: baseline; gap: 8px; padding: 14px 16px 6px; font-family: var(--font-display); font-size: var(--fs-md); font-weight: var(--h-w, 600); color: var(--text); width: max-content; }
+.tl-count { font-family: var(--font-mono); font-size: 12px; font-weight: 400; color: var(--text-2); font-variant-numeric: tabular-nums; }
 @media (max-width: 639px) {
   .tl-corner, .tl-name { width: 150px; }
   .tl-hint { display: none; }

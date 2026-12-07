@@ -6,14 +6,14 @@ export default {
     doneColumnHint: 'Completed tasks are moved there automatically, and go back to their column when reopened.',
     noDoneColumn: 'None', autoValidate: 'Complete on move', autoValidateHint: 'Dropping a task in the “Done” column marks it as completed.',
     applySubtasks: 'Apply to sub-tasks', applySubtasksHint: 'Completed sub-tasks also follow the move rule.',
-    markAsDone: '“Done” column', newLabel: 'New label…', noLabels: 'No labels on this board',
+    markAsDone: '“Done” column', newLabel: 'New label…', noLabels: 'No labels on this board', labelColor: 'Label colour',
     emptyColumn: 'No tasks', quickAddHint: 'to create · Esc to close',
     notFound: 'Board not found', notFoundHint: 'It may have been deleted, or you don’t have access.',
     views: { board: 'Board', list: 'List', timeline: 'Timeline' },
   },
   comments: {
     activity: 'Activity', showHistory: 'History', placeholder: 'Leave a comment… (@ to mention)', send: 'Comment',
-    edited: 'edited', deleteTitle: 'Delete this comment?',
+    edited: 'edited', deleteTitle: 'Delete this comment?', empty: 'No comments yet. Write the first one below.',
   },
   filters: {
     clear: 'Clear all', searchTasks: 'Search tasks…', completed: 'Completed tasks', doneShow: 'Show', doneHide: 'Hide', doneMine: 'Hide mine',

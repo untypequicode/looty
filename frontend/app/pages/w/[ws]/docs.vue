@@ -119,7 +119,7 @@ useHead({ title: () => t('nav.allDocs') })
 .d-row { display: flex; align-items: center; gap: 10px; min-height: 42px; padding: 0 16px; }
 .d-row + .d-row { border-top: 1px solid var(--border); }
 .d-row:hover { background: var(--bg-hover); }
-.d-row-icon { width: 18px; display: grid; place-items: center; color: var(--text-3); flex: none; }
+.d-row-icon { width: 18px; display: grid; place-items: center; color: var(--text-2); flex: none; }
 .d-row-title { font-weight: 500; flex: 1; min-width: 0; }
 .d-row-parent { color: var(--text-2); font-size: var(--fs-sm); max-width: 200px; }
 .d-row-meta { display: flex; align-items: center; gap: 6px; color: var(--text-2); font-size: var(--fs-sm); flex: none; width: 140px; justify-content: flex-end; }

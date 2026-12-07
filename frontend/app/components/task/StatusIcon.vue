@@ -16,7 +16,7 @@ const dash = computed(() => `${Math.max(0, Math.min(1, props.progress)) * circ} 
   <svg :width="size" :height="size" viewBox="0 0 16 16" class="status" :class="{ done, partial }" aria-hidden="true">
     <template v-if="done">
       <circle cx="8" cy="8" r="7" fill="var(--accent)" />
-      <path d="M5 8.2 7.1 10.2 11 6" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" />
+      <path d="M5 8.2 7.1 10.2 11 6" fill="none" stroke="var(--text-on-accent)" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" />
     </template>
     <template v-else>
       <circle cx="8" cy="8" r="6" fill="none" :stroke="partial ? 'var(--accent)' : 'currentColor'" stroke-width="1.5" :stroke-dasharray="backlog ? '1.6 1.9' : undefined" />

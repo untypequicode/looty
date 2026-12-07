@@ -91,10 +91,10 @@ function onKey(e: KeyboardEvent) {
 .mmd.selected { box-shadow: 0 0 0 1.5px var(--border-focus); }
 .mmd.has-who { box-shadow: 0 0 0 1.5px var(--who); }
 .mmd-who { display: inline-flex; gap: 3px; }
-.mmd-who i { padding: 0 6px; border-radius: 4px; color: #fff; font: 600 10px/15px var(--font-sans, system-ui, sans-serif); font-style: normal; }
+.mmd-who i { padding: 0 6px; border-radius: 4px; color: #fff; font: 600 10px/15px var(--font); font-style: normal; }
 .mmd-code-wrap { position: relative; display: grid; min-width: 0; border-right: 1px solid var(--border); }
 .mmd-bar { display: flex; align-items: center; gap: 6px; height: 36px; padding: 0 8px 0 12px; border-bottom: 1px solid var(--border); background: var(--bg-panel); }
-.mmd-title { font-size: var(--fs-xs); font-weight: 600; color: var(--text-3); text-transform: uppercase; letter-spacing: 0.04em; }
+.mmd-title { font-size: var(--fs-xs); font-weight: 500; color: var(--text-2); font-family: var(--font-mono); }
 .mmd-btn { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: var(--r-sm); color: var(--text-2); }
 .mmd-btn:hover { background: var(--bg-hover); color: var(--text); }
 .mmd-body { display: grid; min-height: 120px; }
@@ -113,4 +113,5 @@ function onKey(e: KeyboardEvent) {
 .mmd-svg :deep(svg) { height: auto; }
 .mmd-error { margin: 0; color: var(--red); font-size: var(--fs-sm); white-space: pre-wrap; font-family: var(--font-mono); }
 @media (max-width: 639px) { .mmd-body.split { grid-template-columns: 1fr; } .mmd-code-wrap { border-right: none; border-bottom: 1px solid var(--border); } }
+.mmd-btn:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--border-focus); color: var(--text); }
 </style>

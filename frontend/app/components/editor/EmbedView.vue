@@ -37,7 +37,8 @@ const info = computed(() => resolveEmbed(props.node.attrs.src))
 .emb-frame iframe { width: 100%; height: 100%; border: 0; display: block; }
 .emb-bar { display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 6px 0 12px; font-size: var(--fs-sm); }
 .emb-provider { font-weight: 600; flex: none; }
-.emb-url { color: var(--text-3); flex: 1; min-width: 0; }
-.emb-btn { width: 26px; height: 26px; display: grid; place-items: center; border-radius: var(--r-sm); color: var(--text-3); }
+.emb-url { color: var(--text-2); font-family: var(--font-mono); font-size: var(--fs-xs); flex: 1; min-width: 0; }
+.emb-btn { width: 26px; height: 26px; display: grid; place-items: center; border-radius: var(--r-sm); color: var(--text-2); }
 .emb-btn:hover { background: var(--bg-hover); color: var(--text); }
+.emb-btn:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--border-focus); color: var(--text); }
 </style>

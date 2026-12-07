@@ -158,7 +158,7 @@ async function addTask() {
 </template>
 
 <style scoped>
-.ep { display: flex; flex-direction: column; gap: 8px; margin-top: 6px; padding-top: 8px; border-top: 1px solid var(--border); }
+.ep { display: flex; flex-direction: column; gap: 10px; margin-top: 8px; padding-top: 12px; border-top: 1px solid var(--border); }
 .ep-row { display: flex; align-items: center; gap: 8px; font-size: var(--fs-sm); }
 .ep-avatars { flex: 1; display: flex; gap: 2px; flex-wrap: wrap; align-items: center; }
 .ep-group { font-size: var(--fs-xs); padding: 1px 6px; border-radius: 999px; background: var(--bg-active); color: var(--text-2); }
@@ -168,14 +168,14 @@ async function addTask() {
 .ep-select.small { max-width: 110px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 6px; height: 24px; border-radius: var(--r-sm); box-shadow: inset 0 0 0 1px var(--border-strong); }
 .ep-dot { width: 8px; height: 8px; border-radius: 50%; }
 .ep-tasks { display: flex; flex-direction: column; gap: 2px; }
-.ep-label { display: flex; align-items: center; gap: 6px; font-size: var(--fs-sm); font-weight: 600; color: var(--text-2); margin-bottom: 2px; }
-.ep-task { display: flex; align-items: center; gap: 6px; padding: 3px 4px; border-radius: var(--r-sm); font-size: var(--fs-sm); color: var(--text); }
+.ep-label { display: flex; align-items: center; gap: 6px; font-family: var(--font-display); font-size: var(--fs-md); font-weight: var(--h-w, 600); color: var(--text); margin-bottom: 2px; }
+.ep-task { display: flex; align-items: center; gap: 6px; min-height: 32px; padding: 3px 8px; border-radius: var(--r-sm); font-size: var(--fs-sm); color: var(--text); }
 .ep-task:hover { background: var(--bg-hover); }
 .ep-task.other { opacity: .65; }
-.ep-meta { margin-left: auto; font-size: 11px; color: var(--text-3); white-space: nowrap; }
+.ep-meta { margin-left: auto; font-family: var(--font-mono); font-size: 11px; color: var(--text-2); white-space: nowrap; }
 .ep-done { color: var(--green); }
 .ep-actions { display: flex; gap: 14px; flex-wrap: wrap; }
-.ep-unlink { display: grid; place-items: center; width: 18px; height: 18px; border-radius: var(--r-sm); color: var(--text-3); opacity: 0; }
+.ep-unlink { display: grid; place-items: center; width: 18px; height: 18px; border-radius: var(--r-sm); color: var(--text-2); opacity: 0; }
 .ep-task:hover .ep-unlink, .ep-unlink:focus-visible { opacity: 1; }
 .ep-unlink:hover { background: var(--bg-active); color: var(--text); }
 .ep-add { display: flex; gap: 6px; align-items: center; }

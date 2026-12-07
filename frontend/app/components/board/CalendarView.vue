@@ -51,10 +51,10 @@ async function createCalendar() {
 <template>
   <div class="bc">
     <div class="bc-head">
-      <UiButton size="sm" variant="ghost" :icon="ChevronLeft" @click="move(-1)" />
+      <UiButton size="sm" variant="ghost" :icon="ChevronLeft" :aria-label="t('calendar.previous')" @click="move(-1)" />
       <UiButton size="sm" @click="cursor = new Date()">{{ t('calendar.today') }}</UiButton>
-      <UiButton size="sm" variant="ghost" :icon="ChevronRight" @click="move(1)" />
-      <span class="bc-month">{{ monthLabel }}</span>
+      <UiButton size="sm" variant="ghost" :icon="ChevronRight" :aria-label="t('calendar.next')" @click="move(1)" />
+      <h2 class="bc-month">{{ monthLabel }}</h2>
       <span class="spacer" />
       <NuxtLink v-if="cal" :to="links.calendar(wsId)" class="bc-cal"><i :style="{ background: cal.color }" /> {{ cal.name }}</NuxtLink>
       <UiButton v-else-if="can.editCalendar || can.manageBoards" size="sm" :icon="CalendarPlus" :loading="creating" @click="createCalendar">{{ t('planning.createBoardCalendar') }}</UiButton>
@@ -63,7 +63,7 @@ async function createCalendar() {
       <div v-for="w in weekdays" :key="w" class="bc-wd">{{ w }}</div>
       <div v-for="d in days" :key="+d" class="bc-cell" :class="{ out: d.getMonth() !== cursor.getMonth(), today: sameDay(d, today) }">
         <span class="bc-num">{{ d.getDate() }}</span>
-        <NuxtLink v-for="e in events.filter((e) => onDay(e, d))" :key="e.id" :to="`${links.calendar(wsId)}?event=${e.event_id}`" class="bc-ev" :style="{ '--c': cal?.color }">
+        <NuxtLink v-for="e in events.filter((e) => onDay(e, d))" :key="e.id" :to="`${links.calendar(wsId)}?event=${e.event_id}`" class="bc-ev" :style="cal?.color ? { '--c': cal.color } : undefined">
           <span v-if="time(e)" class="bc-time">{{ time(e) }}</span>{{ e.summary }}
         </NuxtLink>
         <button v-for="tk in tasksOn(d)" :key="tk.id" class="bc-task" :class="{ done: tk.is_completed }" @click="emit('open', tk)">
@@ -77,21 +77,33 @@ async function createCalendar() {
 </template>
 
 <style scoped>
-.bc { padding: 12px 20px 24px; display: flex; flex-direction: column; gap: 10px; height: 100%; overflow: auto; }
+/* Vue calendrier du tableau : grammaire du calendrier (pCal) — en-têtes calmes, numéros en mono,
+   événements en blocs teintés avec une bordure complète (jamais de trait latéral). */
+.bc { padding: 12px 20px 24px; display: flex; flex-direction: column; gap: 12px; height: 100%; overflow: auto; }
 .bc-head { display: flex; align-items: center; gap: 6px; }
-.bc-month { font-weight: 600; text-transform: capitalize; margin-left: 6px; }
-.bc-cal { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-sm); color: var(--text-2); }
-.bc-cal i { width: 10px; height: 10px; border-radius: 3px; }
-.bc-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); border-top: 1px solid var(--border); border-left: 1px solid var(--border); }
-.bc-wd { padding: 6px 8px; font-size: var(--fs-xs); color: var(--text-3); text-transform: uppercase; border-right: 1px solid var(--border); border-bottom: 1px solid var(--border); }
-.bc-cell { min-height: 108px; padding: 4px; display: flex; flex-direction: column; gap: 2px; border-right: 1px solid var(--border); border-bottom: 1px solid var(--border); min-width: 0; }
+.bc-month { margin: 0 0 0 8px; font-family: var(--font-display); font-size: 20px; font-weight: var(--h-w, 600); letter-spacing: var(--h-ls, -0.01em); text-transform: capitalize; color: var(--text); }
+.bc-cal { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-sm); color: var(--text-2); padding: 4px 8px; border-radius: var(--r-sm); border: 1px solid var(--border); }
+.bc-cal:hover { color: var(--text); background: var(--bg-hover); }
+.bc-cal i { width: 8px; height: 8px; border-radius: 50%; }
+.bc-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--r-md); box-shadow: var(--shadow-card); overflow: hidden; }
+.bc-wd { padding: 8px 10px; font-size: var(--fs-xs); font-weight: 500; color: var(--text-2); text-transform: uppercase; letter-spacing: 0.04em; border-bottom: 1px solid var(--border); }
+.bc-wd:not(:nth-child(7n)) , .bc-cell:not(:nth-child(7n)) { border-right: 1px solid var(--border); }
+.bc-cell { min-height: 108px; padding: 4px; display: flex; flex-direction: column; gap: 2px; border-bottom: 1px solid var(--border); min-width: 0; }
+.bc-cell:nth-last-child(-n + 7) { border-bottom: 0; }
 .bc-cell.out { background: var(--bg-panel); }
 .bc-cell.out .bc-num { color: var(--text-4); }
-.bc-num { font-size: var(--fs-sm); color: var(--text-2); padding: 0 4px; align-self: flex-start; border-radius: 999px; }
-.bc-cell.today .bc-num { background: var(--accent); color: var(--text-on-accent); }
-.bc-ev { display: block; padding: 1px 6px; border-radius: 4px; font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; background: color-mix(in srgb, var(--c) 20%, var(--bg)); border-left: 3px solid var(--c); color: var(--text); }
-.bc-task { display: flex; align-items: center; gap: 4px; padding: 1px 6px; border-radius: 4px; font-size: 11.5px; text-align: left; background: var(--bg-card); box-shadow: var(--shadow-card); color: var(--text); min-width: 0; }
-.bc-task.done { opacity: .55; text-decoration: line-through; }
-.bc-time { font-variant-numeric: tabular-nums; color: var(--text-3); margin-right: 4px; flex-shrink: 0; }
+.bc-num { font-family: var(--font-mono); font-size: var(--fs-sm); color: var(--text-2); padding: 1px 6px; align-self: flex-start; border-radius: var(--r-sm); font-variant-numeric: tabular-nums; }
+.bc-cell.today .bc-num { background: var(--accent); color: var(--text-on-accent); font-weight: 600; }
+.bc-ev {
+  --c: var(--accent);
+  display: block; padding: 1px 6px; border-radius: var(--r-xs); font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  background: color-mix(in srgb, var(--c) 16%, var(--bg-card)); border: 1px solid color-mix(in srgb, var(--c) 40%, transparent); color: var(--text);
+}
+.bc-ev:hover { background: color-mix(in srgb, var(--c) 24%, var(--bg-card)); }
+.bc-task { display: flex; align-items: center; gap: 4px; padding: 1px 6px; border-radius: var(--r-xs); font-size: 11.5px; text-align: left; background: var(--bg-elevated); border: 1px solid var(--border); color: var(--text); min-width: 0; }
+.bc-task:hover { border-color: var(--border-strong); background: var(--bg-hover); }
+.bc-task.done { color: var(--text-3); text-decoration: line-through; }
+.bc-ev:focus-visible, .bc-task:focus-visible { outline: 2px solid var(--border-focus); outline-offset: 1px; }
+.bc-time { font-family: var(--font-mono); font-size: 10.5px; font-variant-numeric: tabular-nums; color: var(--text-2); margin-right: 4px; flex-shrink: 0; }
 @media (max-width: 760px) { .bc-cell { min-height: 72px; } .bc-ev, .bc-task { font-size: 10.5px; } }
 </style>

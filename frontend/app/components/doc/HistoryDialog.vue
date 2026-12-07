@@ -106,7 +106,8 @@ async function rename(r: Revision) {
       <aside class="hd-list">
         <UiButton v-if="canEdit" size="sm" :icon="Save" class="hd-save" @click="saveVersion">{{ t('history.saveVersion') }}</UiButton>
         <div v-if="isLoading" class="hd-empty"><UiSpinner /></div>
-        <div v-for="(r, i) in revisions ?? []" :key="r.id" class="hd-row">
+        <div v-if="revisions?.length" class="hd-rows">
+        <div v-for="(r, i) in revisions" :key="r.id" class="hd-row">
         <button class="hd-item" :class="{ on: r.id === selected }" :aria-pressed="r.id === selected" @click="selected = r.id">
           <span class="hd-when" :title="formatDateTime(r.updated_at)">{{ i === 0 ? t('history.latest') : relativeTime(r.updated_at) }}</span>
           <span class="hd-meta">
@@ -116,6 +117,7 @@ async function rename(r: Revision) {
           <span v-if="kindLabel(r)" class="hd-badge" :class="r.kind"><Bookmark :size="11" /> {{ kindLabel(r) }}</span>
         </button>
         <UiButton v-if="canEdit" class="hd-rename" size="xs" variant="ghost" :icon="Pencil" :aria-label="t('history.rename')" @click="rename(r)" />
+        </div>
         </div>
       </aside>
     </div>
@@ -129,23 +131,29 @@ async function rename(r: Revision) {
 
 <style scoped>
 .hd { display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 16px; height: min(70vh, 720px); }
-.hd-preview { overflow-y: auto; padding: 8px 24px 24px; border-radius: var(--r-md); background: var(--bg); box-shadow: inset 0 0 0 1px var(--border); }
-.hd-title { font-family: var(--font-display); font-size: 30px; letter-spacing: -0.02em; margin: 16px 0 12px; }
-.hd-list { overflow-y: auto; display: flex; flex-direction: column; gap: 2px; }
-.hd-save { margin-bottom: 8px; }
+/* Aperçu : la page telle qu'elle était, sur le fond du document, dans un cadre calme. */
+.hd-preview { overflow-y: auto; padding: 8px 32px 32px; border: 1px solid var(--border); border-radius: var(--r-md); background: var(--bg); }
+.hd-title { font-family: var(--font-display); font-size: 30px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.2; margin: 20px 0 12px; color: var(--text); }
+/* Liste des versions : rangées à filet, l'heure en mono. */
+.hd-list { overflow-y: auto; display: flex; flex-direction: column; min-height: 0; }
+.hd-save { margin-bottom: 10px; align-self: flex-start; }
+.hd-rows { border: 1px solid var(--border); border-radius: var(--r-md); background: var(--bg-card); overflow: hidden; }
 .hd-row { position: relative; }
-.hd-item { width: 100%; display: flex; flex-direction: column; align-items: flex-start; gap: 3px; padding: 8px 10px; border-radius: var(--r-sm); text-align: left; }
+.hd-row + .hd-row { border-top: 1px solid var(--border); }
+.hd-item { width: 100%; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 10px 16px; text-align: left; color: var(--text); transition: background var(--dur-fast); }
 .hd-item:hover { background: var(--bg-hover); }
-.hd-item.on { background: var(--accent-soft); }
-.hd-when { font-weight: 600; font-size: var(--fs-sm); }
-.hd-meta { display: flex; align-items: center; gap: 6px; font-size: var(--fs-xs); color: var(--text-3); max-width: 100%; }
-.hd-badge { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 600; padding: 1px 6px; border-radius: var(--r-full); background: var(--bg-active); color: var(--text-2); }
-.hd-badge.manual { background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--accent-text, var(--accent)); }
+.hd-item.on { background: var(--bg-selected, var(--accent-soft)); }
+.hd-item:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--border-focus); }
+.hd-when { font-weight: 600; font-size: var(--fs-md); }
+.hd-meta { display: flex; align-items: center; gap: 6px; font-size: var(--fs-sm); color: var(--text-2); max-width: 100%; }
+.hd-badge { display: inline-flex; align-items: center; gap: 4px; font-size: var(--fs-xs); font-weight: 500; padding: 1px 7px; border-radius: var(--r-full); background: var(--bg-active); color: var(--text-2); }
+.hd-badge.manual { background: var(--accent-soft); color: var(--accent-text, var(--accent)); }
 /* Renommer : visible au survol ou au focus, toujours sur écran tactile (atteignable au clavier). */
-.hd-rename { position: absolute; top: 6px; right: 6px; opacity: 0; }
+.hd-rename { position: absolute; top: 8px; right: 10px; opacity: 0; }
 .hd-row:hover .hd-rename, .hd-row:focus-within .hd-rename { opacity: 1; }
 @media (pointer: coarse) { .hd-rename { opacity: 1; } }
-.hd-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; height: 100%; color: var(--text-3); padding: 24px; }
-.hd-hint { margin-right: auto; font-size: var(--fs-sm); color: var(--text-3); }
+.hd-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; height: 100%; color: var(--text-2); padding: 24px; font-size: var(--fs-md); }
+.hd-empty svg { color: var(--text-3); }
+.hd-hint { margin-right: auto; font-size: var(--fs-sm); color: var(--text-2); }
 @media (max-width: 760px) { .hd { grid-template-columns: 1fr; grid-template-rows: 1fr 200px; } }
 </style>

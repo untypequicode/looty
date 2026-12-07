@@ -32,4 +32,5 @@ function toggle() {
 .toggle-inner :deep(summary:empty)::before { content: attr(data-placeholder); color: var(--text-4); }
 .toggle-node.closed .toggle-inner :deep([data-type='toggle-content']) { display: none; }
 .toggle-inner :deep([data-type='toggle-content']) { margin-top: 4px; }
+.toggle-btn:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--border-focus); color: var(--text); }
 </style>

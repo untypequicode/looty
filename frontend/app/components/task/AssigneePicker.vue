@@ -40,11 +40,11 @@ const byId = computed(() => new Map((members.data.value ?? []).map((m) => [m.use
     <template v-if="$slots.default" #default><slot /></template>
     <template #item="{ item }">
       <UiAvatar v-if="byId.has(item.value as string)" :name="byId.get(item.value as string)?.name" :src="byId.get(item.value as string)?.avatar_url" :size="18" />
-      <span v-else class="ap-group" :style="{ background: item.color }">@</span>
+      <span v-else class="ap-group" :style="{ '--gc': item.color }">@</span>
     </template>
   </UiCombobox>
 </template>
 
 <style scoped>
-.ap-group { width: 18px; height: 18px; border-radius: 50%; flex: none; display: grid; place-items: center; color: #fff; font-size: 10px; font-weight: 700; }
+.ap-group { --gc: var(--accent); width: 18px; height: 18px; border-radius: 50%; flex: none; display: grid; place-items: center; color: var(--gc); background: color-mix(in srgb, var(--gc) 16%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--gc) 45%, transparent); font-family: var(--font-mono); font-size: 10px; font-weight: 700; }
 </style>

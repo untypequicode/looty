@@ -178,15 +178,21 @@ async function run() {
 
 <style scoped>
 .tf { display: flex; flex-direction: column; gap: 10px; }
-.tf-label { font-size: var(--fs-sm); color: var(--text-3); font-weight: 500; margin-top: 4px; }
-.tf-drop { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 28px 16px; border-radius: var(--r-md); border: 1.5px dashed var(--border-strong); color: var(--text-2); transition: border-color var(--dur-fast), background var(--dur-fast); }
+.tf-label { display: flex; align-items: center; gap: 6px; font-size: var(--fs-sm); color: var(--text-2); font-weight: 500; margin-top: 4px; }
+.tf-drop { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 32px 16px; border-radius: var(--r-md); border: 1px dashed var(--border-strong); color: var(--text); transition: border-color var(--dur-fast), background var(--dur-fast); }
+.tf-drop > svg { color: var(--text-2); }
+.tf-drop b { font-weight: 600; font-size: var(--fs-md); }
 .tf-drop:hover, .tf-drop.over { border-color: var(--accent); background: var(--accent-soft); }
-.tf-drop small { color: var(--text-3); font-size: var(--fs-sm); text-align: center; }
-.tf-file { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: var(--r-md); background: var(--bg-panel); box-shadow: var(--shadow-card); }
-.tf-file > svg { color: var(--text-3); flex-shrink: 0; }
+.tf-drop:focus-visible { outline: none; border-color: var(--border-focus); box-shadow: 0 0 0 3px var(--accent-soft); }
+.tf-drop small { color: var(--text-2); font-size: var(--fs-sm); text-align: center; }
+.tf-file { display: flex; align-items: center; gap: 12px; padding: 10px 16px; border: 1px solid var(--border); border-radius: var(--r-md); background: var(--bg-card); }
+.tf-file > svg { color: var(--text-2); flex-shrink: 0; }
 .tf-file-body { flex: 1; min-width: 0; }
-.tf-file-body small { color: var(--text-3); font-size: var(--fs-sm); }
-.tf-report { margin: 0; padding: 8px 12px 8px 28px; max-height: 260px; overflow: auto; border-radius: var(--r-md); background: var(--bg-panel); box-shadow: var(--shadow-card); font-size: var(--fs-sm); color: var(--text-2); display: flex; flex-direction: column; gap: 4px; }
+.tf-file-body small { color: var(--text-2); font-size: var(--fs-sm); }
+/* Rapport : une anomalie par rangée à filet. */
+.tf-report { margin: 0; padding: 0; list-style: none; max-height: 260px; overflow: auto; border: 1px solid var(--border); border-radius: var(--r-md); background: var(--bg-card); font-size: var(--fs-sm); color: var(--text-2); }
+.tf-report li { padding: 8px 16px; }
+.tf-report li + li { border-top: 1px solid var(--border); }
 .tf-bar { height: 4px; border-radius: 2px; background: var(--bg-active); overflow: hidden; }
 .tf-bar div { height: 100%; background: var(--accent); transition: width var(--dur) var(--ease-out); }
 </style>

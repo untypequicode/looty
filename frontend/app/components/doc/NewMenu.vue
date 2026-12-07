@@ -86,8 +86,12 @@ const items = computed<MenuItem[]>(() => props.personalOnly
 </template>
 
 <style scoped>
-.tpl-pick { display: flex; flex-direction: column; gap: 4px; }
-.tpl-row { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: var(--r-md); text-align: left; }
+/* Modèles : rangées à filet dans une carte calme. */
+.tpl-pick { display: flex; flex-direction: column; border: 1px solid var(--border); border-radius: var(--r-md); background: var(--bg-card); overflow: hidden; max-height: 60vh; overflow-y: auto; }
+.tpl-row { display: flex; align-items: center; gap: 10px; padding: 10px 16px; text-align: left; color: var(--text); font-size: var(--fs-md); transition: background var(--dur-fast); }
+.tpl-row + .tpl-row { border-top: 1px solid var(--border); }
+.tpl-row > svg { color: var(--text-2); flex: none; }
 .tpl-row:hover { background: var(--bg-hover); }
-.tpl-tag { margin-left: auto; font-size: var(--fs-sm); }
+.tpl-row:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--border-focus); }
+.tpl-tag { margin-left: auto; font-size: var(--fs-sm); color: var(--text-2); }
 </style>

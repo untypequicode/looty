@@ -38,12 +38,12 @@ function pick(e: CalEvent | null) { emit('pick', e); open.value = false }
       <label class="evp-search"><Search :size="13" class="faint" /><input v-model="q" :placeholder="t('planning.searchEvent')" autofocus /></label>
       <div class="evp-list">
         <button v-for="e in list" :key="e.id" class="evp-item" @click="pick(e)">
-          <i class="evp-bar" :style="{ background: color(e) }" />
+          <i class="evp-dot" :style="{ background: color(e) }" />
           <span class="evp-title truncate">{{ e.summary || t('calendar.untitled') }}</span>
           <Repeat v-if="e.recurring" :size="11" class="faint" />
           <span class="evp-when">{{ when(e) }}</span>
         </button>
-        <p v-if="!list.length" class="evp-empty"><CalendarDays :size="16" /> {{ t('planning.noEvents') }}</p>
+        <p v-if="!list.length" class="evp-empty"><CalendarDays :size="15" /> {{ t('planning.noEvents') }}</p>
       </div>
       <button v-if="linked" class="evp-clear" @click="pick(null)">{{ t('planning.unlink') }}</button>
     </div>
@@ -51,16 +51,18 @@ function pick(e: CalEvent | null) { emit('pick', e); open.value = false }
 </template>
 
 <style scoped>
-.evp { padding: 6px; display: flex; flex-direction: column; gap: 6px; }
-.evp-search { display: flex; align-items: center; gap: 6px; padding: 0 8px; height: 30px; border-radius: var(--r-sm); background: var(--bg-input); box-shadow: inset 0 0 0 1px var(--border-strong); }
+/* Famille des sélecteurs flottants : recherche en champ, résultats en lignes fines, heure en mono. */
+.evp { padding: 8px; display: flex; flex-direction: column; gap: 6px; }
+.evp-search { display: flex; align-items: center; gap: 6px; padding: 0 8px; height: 30px; border-radius: var(--r-sm); background: var(--bg-input); border: 1px solid var(--border-strong); color: var(--text-2); transition: border-color var(--dur-fast), box-shadow var(--dur-fast); }
+.evp-search:focus-within { border-color: var(--border-focus); box-shadow: 0 0 0 3px var(--accent-soft); }
 .evp-search input { flex: 1; border: none; outline: none; background: transparent; font: inherit; font-size: var(--fs-sm); color: var(--text); }
-.evp-list { max-height: 300px; overflow-y: auto; display: flex; flex-direction: column; gap: 1px; }
-.evp-item { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: var(--r-sm); text-align: left; font-size: var(--fs-sm); }
-.evp-item:hover { background: var(--bg-hover); }
-.evp-bar { width: 3px; height: 18px; border-radius: 2px; flex-shrink: 0; }
-.evp-title { flex: 1; min-width: 0; }
-.evp-when { color: var(--text-3); font-size: var(--fs-xs); white-space: nowrap; text-transform: capitalize; }
-.evp-empty { display: flex; align-items: center; gap: 6px; color: var(--text-3); font-size: var(--fs-sm); padding: 12px 8px; margin: 0; }
+.evp-list { max-height: 300px; overflow-y: auto; display: flex; flex-direction: column; margin: 0 -8px; }
+.evp-item { display: flex; align-items: center; gap: 10px; min-height: 36px; padding: 0 16px; border-top: 1px solid var(--border); text-align: left; font-size: var(--fs-sm); color: var(--text); }
+.evp-item:hover, .evp-item:focus-visible { background: var(--bg-hover); outline: none; }
+.evp-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+.evp-title { flex: 1; min-width: 0; font-weight: 500; }
+.evp-when { color: var(--text-2); font-family: var(--font-mono); font-size: var(--fs-xs); white-space: nowrap; text-transform: capitalize; font-variant-numeric: tabular-nums; }
+.evp-empty { display: flex; align-items: center; gap: 8px; color: var(--text-2); font-size: var(--fs-sm); padding: 12px 16px; margin: 0; border-top: 1px solid var(--border); }
 .evp-clear { height: 28px; border-radius: var(--r-sm); color: var(--text-2); font-size: var(--fs-sm); }
-.evp-clear:hover { background: var(--bg-hover); color: var(--red); }
+.evp-clear:hover { background: var(--red-soft); color: var(--red); }
 </style>

@@ -95,15 +95,19 @@ function drop(target: ToolbarGroupId) {
 <style scoped>
 .ts { display: flex; flex-direction: column; gap: 18px; padding: 4px 2px; max-height: 70vh; overflow: auto; }
 section { display: flex; flex-direction: column; gap: 8px; }
-h3 { margin: 0; font-size: var(--fs-md); font-weight: 600; }
-.hint { margin: 0; color: var(--text-3); font-size: var(--fs-sm); }
+h3 { margin: 0; font-family: var(--font-display); font-size: var(--fs-xl); font-weight: 600; color: var(--text); }
+.hint { margin: 0; color: var(--text-2); font-size: var(--fs-sm); }
 .line { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 36px; }
 .lbl { display: flex; flex-direction: column; font-weight: 500; }
-.lbl small { color: var(--text-3); font-weight: 400; font-size: var(--fs-sm); }
-.groups { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
-.grp { padding: 6px 8px; border-radius: var(--r-md); box-shadow: inset 0 0 0 1px var(--border); background: var(--bg-elevated); cursor: grab; }
-.grp.off { opacity: 0.6; }
-.grp.drag { box-shadow: inset 0 0 0 2px var(--accent); }
+.lbl small { color: var(--text-2); font-weight: 400; font-size: var(--fs-sm); }
+/* Groupes d'outils : rangées à filet dans une carte calme, glissables. */
+.groups { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; border: 1px solid var(--border); border-radius: var(--r-md); background: var(--bg-card); overflow: hidden; }
+.grp { padding: 6px 10px 6px 16px; cursor: grab; transition: background var(--dur-fast); }
+.grp + .grp { border-top: 1px solid var(--border); }
+.grp:hover { background: var(--bg-hover); }
+.grp.off strong { color: var(--text-2); font-weight: 500; }
+.grp.drag { background: var(--accent-soft); }
+.grp input[type='checkbox'], .tools input[type='checkbox'] { accent-color: var(--accent); }
 .grp-head { display: flex; align-items: center; gap: 8px; min-height: 32px; }
 .grow { flex: 1; }
 .mv { width: 32px; height: 32px; display: grid; place-items: center; border-radius: var(--r-sm); color: var(--text-2); }
@@ -113,7 +117,8 @@ h3 { margin: 0; font-size: var(--fs-md); font-weight: 600; }
 .tools { display: flex; flex-wrap: wrap; gap: 4px 14px; padding: 2px 0 4px 26px; color: var(--text-2); font-size: var(--fs-sm); }
 .tools label { display: inline-flex; align-items: center; gap: 6px; min-height: 28px; }
 .range { display: inline-flex; align-items: center; gap: 8px; }
-.range output { width: 38px; text-align: right; color: var(--text-2); font-variant-numeric: tabular-nums; }
+.range input { accent-color: var(--accent); }
+.range output { width: 42px; text-align: right; color: var(--text-2); font-family: var(--font-mono); font-size: var(--fs-sm); font-variant-numeric: tabular-nums; }
 .foot { display: flex; justify-content: flex-end; }
 @media (pointer: coarse) { .mv { width: 40px; height: 40px; } }
 </style>

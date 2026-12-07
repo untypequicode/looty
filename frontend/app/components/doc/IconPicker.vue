@@ -94,17 +94,20 @@ function pick(e: string | null) {
 <style scoped>
 .ip { padding: 8px; display: flex; flex-direction: column; gap: 6px; }
 .ip-search { display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 4px 0 8px; border-radius: var(--r-sm); background: var(--bg-input); box-shadow: 0 0 0 1px var(--border); }
-.ip-search input { flex: 1; border: none; outline: none; background: transparent; min-width: 0; }
-.ip-remove { font-size: var(--fs-sm); color: var(--text-3); padding: 2px 6px; border-radius: var(--r-xs); }
+.ip-search:focus-within { box-shadow: 0 0 0 1px var(--border-focus), 0 0 0 3px var(--accent-soft); }
+.ip-search input { flex: 1; border: none; outline: none; background: transparent; min-width: 0; color: var(--text); }
+.ip-search input::placeholder { color: var(--text-3); }
+.ip-remove { font-size: var(--fs-sm); color: var(--text-2); padding: 2px 6px; border-radius: var(--r-xs); }
 .ip-remove:hover { background: var(--bg-hover); color: var(--red); }
 .ip-tabs { display: flex; justify-content: space-between; border-bottom: 1px solid var(--border); padding-bottom: 4px; }
-.ip-tabs button { width: 30px; height: 26px; display: grid; place-items: center; border-radius: var(--r-sm); color: var(--text-3); }
+.ip-tabs button { width: 30px; height: 26px; display: grid; place-items: center; border-radius: var(--r-sm); color: var(--text-2); }
 .ip-tabs button:hover { background: var(--bg-hover); color: var(--text-2); }
-.ip-tabs button.on { color: var(--accent); background: var(--accent-soft); }
+.ip-tabs button.on { color: var(--accent-text); background: var(--accent-soft); }
+.ip-tabs button:focus-visible, .ip-grid button:focus-visible, .ip-remove:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--border-focus); }
 .ip-scroll { height: 280px; overflow-y: auto; overscroll-behavior: contain; position: relative; }
-.ip-section { font-size: var(--fs-xs); color: var(--text-3); margin: 8px 2px 4px; font-weight: 500; position: sticky; top: 0; background: var(--bg-elevated); padding: 2px 0; z-index: 1; }
+.ip-section { font-size: var(--fs-xs); color: var(--text-2); margin: 8px 2px 4px; font-weight: 500; position: sticky; top: 0; background: var(--bg-elevated); padding: 2px 0; z-index: 1; }
 .ip-grid { display: grid; grid-template-columns: repeat(9, 1fr); gap: 2px; }
 .ip-grid button { height: 34px; font-size: 21px; border-radius: var(--r-sm); line-height: 1; }
 .ip-grid button:hover { background: var(--bg-hover); }
-.ip-empty { padding: 24px; text-align: center; color: var(--text-3); font-size: var(--fs-sm); }
+.ip-empty { padding: 24px; text-align: center; color: var(--text-2); font-size: var(--fs-sm); }
 </style>

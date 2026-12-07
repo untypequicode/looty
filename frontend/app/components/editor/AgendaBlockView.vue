@@ -115,15 +115,16 @@ function set(attrs: Record<string, unknown>) {
 .ag-name { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; color: var(--text); text-decoration: none; }
 .ag-space { flex: 1; }
 .ag-body { padding: 6px 12px 12px; max-height: 440px; overflow: auto; }
-.ag-day h4 { margin: 10px 0 4px; font-size: var(--fs-sm); font-weight: 600; color: var(--text-3); text-transform: capitalize; }
+.ag-day h4 { margin: 10px 0 4px; font-size: var(--fs-sm); font-weight: 600; color: var(--text-2); text-transform: capitalize; }
 .ag-day h4.today { color: var(--accent-text); }
 .ag-row { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 5px 6px; border-radius: var(--r-md); color: var(--text); text-decoration: none; }
 .ag-row:hover { background: var(--bg-hover); }
-.ag-row.done .ag-title { text-decoration: line-through; color: var(--text-3); }
+.ag-row.done .ag-title { text-decoration: line-through; color: var(--text-2); }
 .ag-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--orange); justify-self: center; }
 .ag-check { display: grid; place-items: center; color: var(--text-3); }
 .ag-row.done .ag-check { color: var(--green); }
 .ag-title { font-weight: 500; }
-.ag-sub { color: var(--text-3); font-size: var(--fs-sm); }
-.ag-empty { padding: 20px; color: var(--text-3); text-align: center; display: grid; place-items: center; }
+.ag-sub { color: var(--text-2); font-size: var(--fs-sm); }
+.ag-empty { padding: 20px; color: var(--text-2); text-align: center; display: grid; place-items: center; }
+.ag-row:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--border-focus); }
 </style>

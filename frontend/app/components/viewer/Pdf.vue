@@ -190,4 +190,5 @@ watch(() => props.src, load)
 .pdf-page canvas { width: 100%; height: 100%; display: block; }
 .pdf-state { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 10px; color: var(--text-2); }
 .pdf-state a { color: var(--accent-text); }
+.pdf-btn:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--border-focus); color: var(--text); }
 </style>
