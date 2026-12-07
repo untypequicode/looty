@@ -6,7 +6,7 @@ export default {
     doneColumnHint: 'Les tâches terminées y sont déplacées automatiquement, et retournent à leur colonne si on les rouvre.',
     noDoneColumn: 'Aucune', autoValidate: 'Valider en déplaçant', autoValidateHint: 'Déposer une tâche dans la colonne « Terminé » la marque comme terminée.',
     applySubtasks: 'Appliquer aux sous-tâches', applySubtasksHint: 'Les sous-tâches terminées suivent aussi la règle de déplacement.',
-    markAsDone: 'Colonne « Terminé »', newLabel: 'Nouveau label…', noLabels: 'Aucun label sur ce tableau',
+    markAsDone: 'Colonne « Terminé »', newLabel: 'Nouveau label…', noLabels: 'Aucun label sur ce tableau', labelColor: 'Couleur du label',
     emptyColumn: 'Aucune tâche', quickAddHint: 'pour créer · Échap pour fermer',
     notFound: 'Tableau introuvable', notFoundHint: 'Il a peut-être été supprimé ou vous n’y avez pas accès.',
     views: { board: 'Tableau', list: 'Liste', timeline: 'Chronologie' },

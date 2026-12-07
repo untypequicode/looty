@@ -67,21 +67,26 @@ defineExpose({ show })
 </template>
 
 <style scoped>
-.qa { padding: 8px 10px; border-radius: var(--r-md); background: var(--bg-card); box-shadow: 0 0 0 1.5px var(--border-focus), var(--shadow-card); }
+/* Carte en cours de saisie : la carte calme du tableau, avec l'anneau de focus. */
+.qa { padding: 10px 11px 8px; border-radius: var(--r-md); background: var(--bg-card); border: 1px solid var(--border-focus); box-shadow: 0 0 0 3px var(--accent-soft), var(--shadow-card); }
 .qa textarea {
   width: 100%;
   border: none;
   outline: none;
   resize: none;
   background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: var(--fs-md);
   font-weight: 500;
   line-height: 1.4;
   overflow: hidden;
 }
 .qa textarea::placeholder { color: var(--text-3); }
-.qa-hint { display: flex; align-items: center; gap: 6px; margin-top: 6px; font-size: var(--fs-xs); color: var(--text-3); }
-.qa-full { display: inline-flex; align-items: center; gap: 4px; padding: 2px 4px; border-radius: var(--r-sm); color: var(--text-3); }
+.qa-hint { display: flex; align-items: center; gap: 6px; margin-top: 8px; padding-top: 6px; border-top: 1px solid var(--border); font-size: var(--fs-xs); color: var(--text-2); }
+.qa-full { display: inline-flex; align-items: center; gap: 4px; padding: 2px 4px; border-radius: var(--r-sm); color: var(--text-2); }
 .qa-full:hover { background: var(--bg-hover); color: var(--text); }
+.qa-full:focus-visible, .qa-btn:focus-visible { outline: 2px solid var(--border-focus); outline-offset: 1px; }
 .qa-btn {
   display: flex;
   align-items: center;
@@ -90,7 +95,7 @@ defineExpose({ show })
   height: 32px;
   padding: 0 8px;
   border-radius: var(--r-md);
-  color: var(--text-3);
+  color: var(--text-2);
   font-weight: 500;
   transition: background var(--dur-fast), color var(--dur-fast);
 }
