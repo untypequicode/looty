@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { motion } from '~/composables/useMotion'
 import { useAppearance, usePublicSettings } from '~/composables/useAppearance'
+import { isPane } from '~/composables/usePane'
 
 const { data: settings } = usePublicSettings()
 // Thème et couleur d'accent de l'espace ouvert (personne › espace › instance).
@@ -23,7 +24,8 @@ const pageTransition = { css: false, mode: 'out-in' as const, onEnter: motion.pa
 </script>
 
 <template>
-  <AppDemoBanner />
+  <!-- Le volet de droite (écran partagé) n'affiche que la page : le bandeau reste dans la fenêtre principale. -->
+  <AppDemoBanner v-if="!isPane" />
   <NuxtLayout>
     <!-- Pages gardées en mémoire : chaque onglet retrouve sa page telle quelle (défilement, éditeur). -->
     <NuxtPage :transition="pageTransition" :keepalive="{ max: 10 }" :page-key="(r) => r.path" />
