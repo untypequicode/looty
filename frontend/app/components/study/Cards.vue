@@ -37,9 +37,9 @@ const RATINGS: Rating[] = ['again', 'hard', 'good', 'easy']
 
 <template>
   <div class="cd">
-    <p class="faint">{{ t('study.dueCards', { count: due.length }) }}</p>
+    <p class="cd-count">{{ t('study.dueCards', { count: due.length }) }}</p>
     <template v-if="current">
-      <div class="cd-card" role="button" tabindex="0" :aria-label="t('study.flip')" @click="flipped = !flipped" @keydown.enter.prevent="flipped = !flipped" @keydown.space.prevent="flipped = !flipped">
+      <div class="cd-card" :class="{ back: flipped }" role="button" tabindex="0" :aria-label="t('study.flip')" @click="flipped = !flipped" @keydown.enter.prevent="flipped = !flipped" @keydown.space.prevent="flipped = !flipped">
         <span class="cd-side">{{ flipped ? t('study.back') : t('study.front') }}</span>
         <RichMarkdown class="cd-text" :src="(flipped ? current.answer?.back : current.prompt) ?? ''" mode="auto" />
       </div>
@@ -58,11 +58,16 @@ const RATINGS: Rating[] = ['again', 'hard', 'good', 'easy']
 </template>
 
 <style scoped>
-.cd { display: flex; flex-direction: column; gap: 14px; align-items: stretch; }
-.cd-card { min-height: 200px; display: flex; flex-direction: column; gap: 12px; align-items: center; justify-content: center; padding: 24px; border: 1px solid var(--border); border-radius: var(--r-md); background: var(--bg-card); box-shadow: var(--shadow-card); cursor: pointer; text-align: center; }
-.cd-side { font-size: var(--fs-sm); color: var(--text-2); }
+.cd { display: flex; flex-direction: column; gap: 16px; align-items: stretch; max-width: 640px; margin-inline: auto; width: 100%; }
+.cd-count { margin: 0; text-align: center; font-family: var(--font-mono); font-size: var(--fs-sm); color: var(--text-2); }
+.cd-card { min-height: 240px; display: flex; flex-direction: column; gap: 14px; align-items: center; justify-content: center; padding: 32px 24px; border: 1px solid var(--border); border-radius: var(--r-md); background: var(--bg-card); box-shadow: var(--shadow-card); cursor: pointer; text-align: center; transition: border-color var(--dur-fast) var(--ease); }
+.cd-card:hover { border-color: var(--border-strong); }
 .cd-card:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.cd-text { font-size: 20px; max-width: 100%; }
+.cd-card.back { background: var(--bg-elevated); }
+.cd-side { font-family: var(--font-mono); font-size: var(--fs-xs); color: var(--text-2); }
+.cd-text { font-family: var(--font-display); font-size: 22px; line-height: 1.35; max-width: 100%; }
 .cd-actions { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
-.cd-empty { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 24px; }
+.cd-empty { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 32px 24px; border: 1px solid var(--border); border-radius: var(--r-md); background: var(--bg-card); box-shadow: var(--shadow-card); color: var(--text-2); }
+.cd-empty p { margin: 0; }
+@media (prefers-reduced-motion: reduce) { .cd-card { transition: none; } }
 </style>

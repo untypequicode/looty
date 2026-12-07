@@ -57,7 +57,8 @@ async function create() {
 </template>
 
 <style scoped>
-.sc { display: flex; flex-direction: column; gap: 12px; }
-.sc-personal { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: var(--fs-sm); }
+.sc { display: flex; flex-direction: column; gap: 14px; }
+.sc-personal { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 10px 0 0; border-top: 1px solid var(--border); font-size: var(--fs-sm); }
 .sc-personal span { display: flex; flex-direction: column; gap: 2px; }
+.sc-personal small { color: var(--text-2); }
 </style>
