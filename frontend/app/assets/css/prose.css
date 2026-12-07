@@ -54,7 +54,7 @@
 
 .prose strong { font-weight: 600; }
 .prose mark {
-  background: rgba(242, 201, 76, 0.3);
+  background: color-mix(in srgb, var(--yellow) 30%, transparent);
   color: inherit;
   border-radius: 2px;
   padding: 0 1px;
@@ -103,8 +103,8 @@
   content: '';
   width: 8px;
   height: 4px;
-  border-left: 2px solid #fff;
-  border-bottom: 2px solid #fff;
+  border-left: 2px solid var(--text-on-accent);
+  border-bottom: 2px solid var(--text-on-accent);
   transform: rotate(-45deg) translate(1px, -1px);
 }
 .prose ul[data-type='taskList'] li[data-checked='true'] > div {
@@ -196,11 +196,11 @@
 
 /* Surlignage de recherche dans la page */
 .search-highlight {
-  background: rgba(242, 201, 76, 0.45);
+  background: color-mix(in srgb, var(--yellow) 45%, transparent);
   border-radius: 2px;
 }
 .search-highlight-current {
-  background: rgba(242, 153, 74, 0.7);
+  background: color-mix(in srgb, var(--orange) 70%, transparent);
 }
 
 /* Coloration syntaxique (lowlight / highlight.js) */

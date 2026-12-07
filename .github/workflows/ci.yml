@@ -105,6 +105,8 @@ jobs:
         run: node scripts/env-reference.mjs --check
       - name: Translations (French and English)
         run: node scripts/check-i18n.mjs
+      - name: No hardcoded UI colours (theme tokens only)
+        run: node scripts/check-colors.mjs
       - name: Android store metadata (fastlane) matches releases.json
         run: node scripts/fastlane-metadata.mjs --check
       - working-directory: frontend

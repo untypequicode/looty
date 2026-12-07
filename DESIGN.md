@@ -171,7 +171,7 @@ Each accent overrides `--accent`, `--accent-hover`, `--accent-soft`, `--accent-t
 ### Named Rules
 **The Identity Token Rule.** A colour that *is* the theme (Sumi's seal, Riso's plate, Métro's lines, Départs' amber, Tampon's carbon) lives in a theme-own token (`--sumi-seal`, `--riso-plate`, `--metro-l1..4`, `--dep-amber`, `--tampon-carbon`…) and never in `--accent`, so it survives an accent override.
 
-**The Tokens-Only Rule.** Components use tokens, never literal UI colours. Literal colours are allowed only for user content (`--pal-*`, slide/canvas/calendar content, reader page themes) and for previews of other themes or modes.
+**The Tokens-Only Rule.** Components use tokens, never literal UI colours. Literal colours are allowed only for user content (`--pal-*`, slide/canvas/calendar content, reader page themes) and for previews of other themes or modes. CI enforces it: `node scripts/check-colors.mjs` fails on any hex, `rgb(`, `rgba(`, `hsl(` or `hsla(` literal (fallbacks in `var(--x, #fff)` included) in a `.vue`, `.ts` or `.css` file under `frontend/app`, except `assets/css/themes/` (subfolders too), `tokens.css`, `themes.css`, `overrides.css`, `loading.css` and the allow-list `scripts/check-colors.allow.json`. Each allow-list entry is a file, an optional line regex (`match`) and a mandatory `reason`; prefer a token over a new entry, and add an entry only for user palettes, exports, the fixed-dark stage, drawing defaults and editor syntax themes.
 
 **The 4.5 Rule.** `--text`, `--text-2` and `--text-on-accent` reach at least 4.5:1 on their background in every theme and mode, and each accent's `--text-on-accent` on that accent. Measured on the current files: lowest `--text-2` 5.69:1 (Cocon light), lowest `--text-on-accent` 5.07:1 (Cocon light).
 

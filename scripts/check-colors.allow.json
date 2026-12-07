@@ -1,0 +1,173 @@
+[
+  {
+    "file": "frontend/app/assets/css/prose.css",
+    "match": "hljs",
+    "reason": "Editor syntax theme (highlight.js), fixed palettes for dark and light code blocks"
+  },
+  {
+    "file": "frontend/app/components/app/LogoMark.vue",
+    "reason": "The Looty logo is fixed, identical in every theme"
+  },
+  {
+    "file": "frontend/app/components/board/CalendarView.vue",
+    "reason": "Default colour of a new calendar (stored data, user can change it)"
+  },
+  {
+    "file": "frontend/app/components/calendar/AddDialog.vue",
+    "reason": "Calendar colour picker swatches (user palette)"
+  },
+  {
+    "file": "frontend/app/components/calendar/ColorPicker.vue",
+    "reason": "Calendar colour picker swatches and default (user palette)"
+  },
+  {
+    "file": "frontend/app/components/canvas/Board.vue",
+    "reason": "Canvas card drawn as an Excalidraw element and exported SVG: fixed light drawing defaults"
+  },
+  {
+    "file": "frontend/app/components/doc/Editor.vue",
+    "match": "color: #fff",
+    "reason": "White text on a collaborator colour chosen by the user"
+  },
+  {
+    "file": "frontend/app/components/doc/Reader.vue",
+    "reason": "Reader themes (light, sepia, dark) are a reading choice independent of the app theme"
+  },
+  {
+    "file": "frontend/app/components/drive/Preview.vue",
+    "reason": "Fixed-dark media preview stage (viewer chrome over black)"
+  },
+  {
+    "file": "frontend/app/components/editor/EmbedView.vue",
+    "reason": "Black frame behind an embedded third-party page"
+  },
+  {
+    "file": "frontend/app/components/editor/GraphView.vue",
+    "match": "color: #fff",
+    "reason": "White text on a collaborator colour chosen by the user"
+  },
+  {
+    "file": "frontend/app/components/editor/MermaidView.vue",
+    "match": "color: #fff",
+    "reason": "White text on a collaborator colour chosen by the user"
+  },
+  {
+    "file": "frontend/app/components/editor/SourceCursors.vue",
+    "match": "color: #fff",
+    "reason": "White text on a collaborator colour chosen by the user"
+  },
+  {
+    "file": "frontend/app/components/editor/SourceWho.vue",
+    "match": "color: #fff",
+    "reason": "White text on a collaborator colour chosen by the user"
+  },
+  {
+    "file": "frontend/app/components/graph/ForceGraph.vue",
+    "reason": "Canvas drawing fallbacks used only when the theme token cannot be read"
+  },
+  {
+    "file": "frontend/app/components/moodle/CourseBadge.vue",
+    "match": "hsl\\(",
+    "reason": "Generated hue for a Moodle course without a colour"
+  },
+  {
+    "file": "frontend/app/components/moodle/CourseItem.vue",
+    "match": "hsl\\(",
+    "reason": "Generated hue for a Moodle course without a colour"
+  },
+  {
+    "file": "frontend/app/components/project/Workspace.vue",
+    "reason": "Project colour palette (user palette)"
+  },
+  {
+    "file": "frontend/app/components/settings/Groups.vue",
+    "reason": "Group colour picker swatches (user palette)"
+  },
+  {
+    "file": "frontend/app/components/settings/Roles.vue",
+    "reason": "Role colour picker swatches (user palette)"
+  },
+  {
+    "file": "frontend/app/components/slides/Deck.vue",
+    "match": "color: #fff",
+    "reason": "White text on a collaborator colour chosen by the user"
+  },
+  {
+    "file": "frontend/app/components/slides/TextEdit.vue",
+    "reason": "Default collaborator colour when the user has none"
+  },
+  {
+    "file": "frontend/app/components/viewer/Pdf.vue",
+    "reason": "A PDF page is paper: white with a neutral shadow in every theme"
+  },
+  {
+    "file": "frontend/app/composables/useBoard.ts",
+    "reason": "Label colour palette (user palette)"
+  },
+  {
+    "file": "frontend/app/composables/useMail.ts",
+    "reason": "Stylesheet injected into the sandboxed HTML email body (outside the app theme)"
+  },
+  {
+    "file": "frontend/app/composables/useMoodleCourses.ts",
+    "reason": "Course colour palette (user palette)"
+  },
+  {
+    "file": "frontend/app/composables/useMotion.ts",
+    "reason": "GSAP tween needs concrete RGBA endpoints for the anchor flash"
+  },
+  {
+    "file": "frontend/app/editor/diagramStyles.ts",
+    "reason": "Diagram style presets (Mermaid and graph palettes)"
+  },
+  {
+    "file": "frontend/app/editor/exportDoc.ts",
+    "reason": "Standalone HTML/PDF export stylesheet, independent of the app theme"
+  },
+  {
+    "file": "frontend/app/editor/extensions.ts",
+    "reason": "Default collaborator colour when the user has none"
+  },
+  {
+    "file": "frontend/app/editor/notebookExport.ts",
+    "reason": "Standalone notebook HTML export stylesheet, independent of the app theme"
+  },
+  {
+    "file": "frontend/app/editor/outline.ts",
+    "reason": "Colour of the Outline-compatible collection in imported data"
+  },
+  {
+    "file": "frontend/app/editor/sourceCursors.ts",
+    "reason": "Default collaborator colour when the user has none"
+  },
+  {
+    "file": "frontend/app/pages/w/[ws]/doc/[page].vue",
+    "match": "PALETTE",
+    "reason": "Collaborator colour palette (user colours)"
+  },
+  {
+    "file": "frontend/app/pages/w/[ws]/doc/[page].vue",
+    "match": "color: #fff",
+    "reason": "White text on a collaborator colour chosen by the user"
+  },
+  {
+    "file": "frontend/app/pages/w/[ws]/mail.vue",
+    "reason": "HTML email body is rendered on white, as its author designed it"
+  },
+  {
+    "file": "frontend/app/pages/w/[ws]/present/[page].vue",
+    "reason": "Collaborator colour palette (user colours)"
+  },
+  {
+    "file": "frontend/app/utils/appearance.ts",
+    "reason": "Accent presets offered in appearance settings (user palette)"
+  },
+  {
+    "file": "frontend/app/utils/importers.ts",
+    "reason": "Trello label colours mapped on import (user palette)"
+  },
+  {
+    "file": "frontend/app/utils/themePreview.ts",
+    "reason": "Theme picker swatches: each theme previewed in its own colours"
+  }
+]

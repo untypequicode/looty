@@ -234,7 +234,7 @@ useHead({ title: () => t('projects.title') })
 .pl-card-link:focus-visible { outline: none; }
 .pl-thumb { position: relative; height: 104px; background: var(--bg); border-bottom: 1px solid var(--border); overflow: hidden; display: grid; place-items: center; }
 .pl-thumb-icon { color: var(--c); opacity: .7; }
-.pl-code { position: absolute; inset: 10px 14px; margin: 0; font: 10.5px/1.5 var(--font-mono, ui-monospace, monospace); color: var(--text-3); white-space: pre; overflow: hidden; mask-image: linear-gradient(to bottom, #000 55%, transparent); }
+.pl-code { position: absolute; inset: 10px 14px; margin: 0; font: 10.5px/1.5 var(--font-mono, ui-monospace, monospace); color: var(--text-3); white-space: pre; overflow: hidden; mask-image: linear-gradient(to bottom, black 55%, transparent); }
 .pl-kind { position: absolute; left: 10px; bottom: 8px; display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: var(--r-full); font-size: 11px; font-weight: 600; color: var(--c); background: var(--bg-card); border: 1px solid var(--border); }
 .pl-info { display: flex; flex-direction: column; gap: 4px; padding: 12px 16px 14px; }
 .pl-title { display: flex; align-items: center; gap: 6px; min-width: 0; }

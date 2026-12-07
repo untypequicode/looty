@@ -49,6 +49,7 @@
   --green-soft: rgba(76, 183, 130, 0.15);
   --yellow: #f2c94c;
   --orange: #f2994a;
+  --orange-soft: color-mix(in srgb, var(--orange) 16%, transparent);
   --red: #eb5757;
   --red-soft: rgba(235, 87, 87, 0.14);
   --blue: #4ea7fc;
@@ -167,6 +168,7 @@ html.light {
   --green-soft: rgba(38, 164, 107, 0.12);
   --yellow: #d9a400;
   --orange: #e5782a;
+  --orange-soft: color-mix(in srgb, var(--orange) 14%, transparent);
   --red: #dd4b4b;
   --red-soft: rgba(221, 75, 75, 0.1);
   --blue: #2f84e4;
