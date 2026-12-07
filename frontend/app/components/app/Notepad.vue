@@ -89,11 +89,11 @@ function onResize() {
   display: flex; flex-direction: column;
   min-width: 280px; min-height: 220px; max-width: calc(100vw - 32px); max-height: calc(100vh - 32px);
   resize: both; overflow: hidden;
-  background: var(--bg-elevated); border-radius: var(--r-lg); box-shadow: var(--shadow-lg);
+  background: var(--bg-elevated); border: 1px solid var(--border); border-radius: var(--r-md); box-shadow: var(--shadow-lg);
 }
 .np-head { display: flex; align-items: center; gap: 8px; padding: 6px 6px 6px 12px; border-bottom: 1px solid var(--border); color: var(--text-2); }
-.np-title { font-weight: 600; font-size: var(--fs-sm); color: var(--text); }
-.np-state { flex: 1; font-size: var(--fs-xs); color: var(--text-4); text-align: right; }
+.np-title { font-family: var(--font-display); font-weight: 600; font-size: var(--fs-md); color: var(--text); }
+.np-state { flex: 1; font-size: var(--fs-xs); color: var(--text-2); font-family: var(--font-mono); text-align: right; }
 .np-body { flex: 1; overflow-y: auto; padding: 10px 14px; }
 .np-body :deep(.lite-editor) { min-height: 100%; outline: none; }
 .np-enter-active, .np-leave-active { transition: opacity var(--dur-fast), transform var(--dur-fast); }

@@ -130,8 +130,9 @@ onMounted(() => document.addEventListener('visibilitychange', () => { if (!docum
   gap: 6px;
   max-width: min(560px, calc(100vw - 24px));
   background: var(--bg-elevated);
+  border: 1px solid var(--border);
   border-radius: var(--r-md);
-  box-shadow: var(--shadow-lg);
+  box-shadow: var(--shadow-pop, var(--shadow-lg));
   padding: 8px 10px;
   font-size: var(--fs-md);
 }
@@ -144,7 +145,7 @@ onMounted(() => document.addEventListener('visibilitychange', () => { if (!docum
 .cb-quality.q-poor { background: var(--red); }
 .cb-link { align-self: flex-start; color: var(--accent-text, var(--accent)); font-size: var(--fs-sm, 12px); }
 .cb-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.cb-diag { width: 100%; border-collapse: collapse; font-size: 11px; font-variant-numeric: tabular-nums; }
+.cb-diag { width: 100%; border-collapse: collapse; font-family: var(--font-mono); font-size: 11px; font-variant-numeric: tabular-nums; }
 .cb-diag th, .cb-diag td { text-align: right; padding: 2px 4px; white-space: nowrap; }
 .cb-diag th:first-child, .cb-diag td:first-child { text-align: left; overflow: hidden; text-overflow: ellipsis; max-width: 120px; }
 .cb-diag tr.q-fair td { color: var(--yellow, inherit); }
@@ -152,8 +153,8 @@ onMounted(() => document.addEventListener('visibilitychange', () => { if (!docum
 .cb-row { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .cb-title { display: flex; align-items: center; gap: 6px; min-width: 0; max-width: 160px; color: var(--accent-text, var(--accent)); font-weight: 500; }
 .cb-avatars { display: flex; gap: 4px; flex: none; }
-.cb-status { color: var(--text-2); font-size: var(--fs-sm, 12px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 1; min-width: 0; }
-.cb-btn { display: grid; place-items: center; width: 30px; height: 30px; flex: none; border-radius: var(--r-sm); color: var(--text); background: var(--bg-hover); }
+.cb-status { font-family: var(--font-mono); color: var(--text-2); font-size: var(--fs-sm, 12px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 1; min-width: 0; }
+.cb-btn { display: grid; place-items: center; width: 30px; height: 30px; flex: none; border-radius: var(--r-sm); color: var(--text); background: var(--bg-hover); border: 1px solid var(--border); transition: background var(--dur-fast); }
 .cb-btn:hover { background: var(--bg-active, var(--bg-hover)); }
 .cb-btn:focus-visible, .cb-icon:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .cb-btn.on { background: var(--accent); color: var(--text-on-accent); }

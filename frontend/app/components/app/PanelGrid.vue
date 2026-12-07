@@ -92,13 +92,13 @@ const px = (h: number) => `${h * props.rowHeight + (h - 1) * props.gap}px`
   --vgl-placeholder-bg: var(--accent);
   --vgl-placeholder-opacity: 14%;
   --vgl-resizer-size: 14px;
-  --vgl-resizer-border-color: var(--text-3);
+  --vgl-resizer-border-color: var(--text-2);
   --vgl-resizer-border-width: 2px;
   --vgl-item-resizing-opacity: 85%;
 }
-.pg-grid :deep(.vgl-item--placeholder) { border-radius: var(--r-lg); }
+.pg-grid :deep(.vgl-item--placeholder) { border-radius: var(--r-md); }
 .pg-grid :deep(.vgl-item__resizer) { opacity: 0; transition: opacity var(--dur-fast); right: 3px; bottom: 3px; }
 .pg-grid :deep(.vgl-item:hover .vgl-item__resizer), .pg-grid :deep(.vgl-item--resizing .vgl-item__resizer) { opacity: 0.7; }
-.pg-grid :deep(.vgl-item--dragging) { box-shadow: var(--shadow-pop, 0 12px 32px rgb(0 0 0 / 18%)); border-radius: var(--r-lg); }
+.pg-grid :deep(.vgl-item--dragging) { box-shadow: var(--shadow-lg); border-radius: var(--r-md); }
 @media (pointer: coarse) { .pg-grid :deep(.vgl-item__resizer) { opacity: 0.6; } }
 </style>

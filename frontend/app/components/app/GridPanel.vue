@@ -54,15 +54,16 @@ const items = computed<MenuItem[]>(() => [
 </template>
 
 <style scoped>
-.gp { display: flex; flex-direction: column; min-height: 0; height: 100%; border-radius: var(--r-lg); background: var(--bg-panel); box-shadow: var(--shadow-card); overflow: hidden; }
+.gp { display: flex; flex-direction: column; min-height: 0; height: 100%; border: 1px solid var(--border); border-radius: var(--r-md); background: var(--bg-card); box-shadow: var(--shadow-card); overflow: hidden; }
 .gp-head { display: flex; align-items: center; gap: 6px; padding: 8px 8px 6px 6px; cursor: grab; user-select: none; flex: none; }
 .gp-head:active { cursor: grabbing; }
 .gp.fixed .gp-head { cursor: default; }
 .gp.fixed .gp-grip { display: none; }
-.gp-grip { color: var(--text-3); opacity: 0; transition: opacity var(--dur-fast); flex: none; }
+.gp-grip { color: var(--text-2); opacity: 0; transition: opacity var(--dur-fast); flex: none; }
 .gp:hover .gp-grip { opacity: 1; }
 .gp-ic { color: var(--text-2); flex: none; }
-.gp-head h3 { flex: 1; min-width: 0; margin: 0; font-size: var(--fs-md); font-weight: 600; }
+.gp-head h3 { flex: 1; min-width: 0; margin: 0; font-family: var(--font-display); font-size: 16px; font-weight: 600; }
+.gp-input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .gp-input { flex: 1; min-width: 0; font: inherit; font-weight: 600; padding: 2px 6px; border-radius: var(--r-sm); border: 1px solid var(--border-strong); background: var(--bg-input); color: var(--text); cursor: text; }
 .gp-actions { display: flex; align-items: center; gap: 2px; cursor: default; }
 .gp-actions:empty { display: none; }

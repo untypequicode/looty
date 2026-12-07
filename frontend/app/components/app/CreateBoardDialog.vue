@@ -74,10 +74,11 @@ async function submit() {
 .form { display: flex; flex-direction: column; gap: 16px; }
 .opt { display: flex; gap: 12px; align-items: flex-start; cursor: pointer; }
 .opt-title { display: block; font-weight: 500; }
-.opt-hint { display: block; color: var(--text-3); font-size: var(--fs-sm); margin-top: 2px; }
+.opt-hint { display: block; color: var(--text-2); font-size: var(--fs-sm); margin-top: 2px; }
 .tpls { display: flex; flex-direction: column; gap: 8px; }
 .tpl-list { display: flex; flex-wrap: wrap; gap: 6px; }
-.tpl { padding: 5px 12px; border-radius: var(--r-md); border: 1px solid var(--border-strong); background: var(--bg-input); }
+.tpl { padding: 5px 12px; border-radius: var(--r-md); border: 1px solid var(--border-strong); background: var(--bg-input); transition: border-color var(--dur-fast); }
+.tpl:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .tpl:hover { border-color: var(--text-3); }
-.tpl.on { border-color: var(--accent); font-weight: 500; }
+.tpl.on { border-color: var(--accent); background: var(--accent-soft); font-weight: 500; }
 </style>

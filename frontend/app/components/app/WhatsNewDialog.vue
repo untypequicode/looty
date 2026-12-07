@@ -40,11 +40,11 @@ const date = (d: string) => new Date(d).toLocaleDateString(locale.value, { day: 
 <style scoped>
 .wn { display: flex; flex-direction: column; gap: 18px; max-height: 60vh; overflow-y: auto; }
 .wn-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.wn-head h3 { margin: 0; font-size: 15px; font-weight: 600; }
-.wn-ic { width: 24px; height: 24px; border-radius: 6px; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); flex: none; }
-.wn-ver { margin-left: auto; font-size: var(--fs-sm); color: var(--text-3); }
+.wn-head h3 { margin: 0; font-family: var(--font-display); font-size: 16px; font-weight: 600; }
+.wn-ic { width: 24px; height: 24px; border-radius: var(--r-sm); display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); flex: none; }
+.wn-ver { margin-left: auto; font-family: var(--font-mono); font-size: var(--fs-xs); color: var(--text-2); }
 ul { margin: 8px 0 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; color: var(--text-2); font-size: var(--fs-md); line-height: 1.5; }
-:deep(code) { font-size: 12px; padding: 1px 5px; border-radius: 4px; background: var(--bg-hover); }
-.wn-all { margin-right: auto; font-size: var(--fs-sm); color: var(--text-3); align-self: center; }
+:deep(code) { font-family: var(--font-mono); font-size: 12px; padding: 1px 5px; border-radius: 4px; background: var(--bg-hover); }
+.wn-all { margin-right: auto; font-size: var(--fs-sm); color: var(--text-2); align-self: center; }
 .wn-all:hover { color: var(--accent); }
 </style>

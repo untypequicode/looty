@@ -66,13 +66,14 @@ async function restore() { await reset(); open.value = false }
 
 <style scoped>
 .sc { display: flex; flex-direction: column; gap: 2px; }
-.sc-label { font-size: var(--fs-xs); font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--text-3); margin: 10px 0 4px; }
+.sc-label { font-size: var(--fs-xs); font-weight: 600; color: var(--text-2); margin: 10px 0 4px; }
 .sc-label:first-child { margin-top: 0; }
 .sc-row { display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 6px 0 10px; border-radius: var(--r-sm); }
 .sc-row:hover { background: var(--bg-hover); }
-.sc-row.off .sc-name { color: var(--text-4); text-decoration: line-through; }
+.sc-row.off .sc-name { color: var(--text-2); text-decoration: line-through; }
 .sc-name { flex: 1; }
-.sc-row button { width: 26px; height: 26px; display: grid; place-items: center; border-radius: var(--r-xs); color: var(--text-3); }
+.sc-row button { width: 26px; height: 26px; display: grid; place-items: center; border-radius: var(--r-xs); color: var(--text-2); }
+.sc-row button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .sc-row button:hover:not(:disabled) { background: var(--bg-active); color: var(--text); }
 .sc-row button:disabled { opacity: .3; }
 .sc-reset { margin-right: auto; }

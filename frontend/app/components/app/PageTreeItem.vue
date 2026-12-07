@@ -176,7 +176,7 @@ async function onDrop(e: DragEvent) {
 </template>
 
 <style scoped>
-.tree-perm { flex-shrink: 0; color: var(--text-4); margin-left: 2px; }
+.tree-perm { flex-shrink: 0; color: var(--text-3); margin-left: 2px; }
 .tree-row:hover .tree-perm { display: none; }
 .tree-row {
   position: relative;
