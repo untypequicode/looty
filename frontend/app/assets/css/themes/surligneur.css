@@ -185,7 +185,7 @@
 /* Tâche faite : titre surligné en vert, non barré */
 :root[data-look='surligneur'] .card.done .card-title {
   --hl: var(--hl-green);
-  color: var(--text-2);
+  color: var(--text);
   text-decoration: none;
   display: inline;
 }
@@ -217,6 +217,176 @@
 :root[data-look='surligneur'] .prose .callout-warning { --hl-callout: var(--hl-pink); }
 :root[data-look='surligneur'] .prose .callout-info { --hl-callout: var(--hl-blue); }
 :root[data-look='surligneur'] .prose .callout > p { --hl: var(--hl-callout, var(--hl-yellow)); }
+
+/* ------------------------------------------------- Surligneur sur chaque écran */
+/* Éléments dont la boîte est plus large que le texte (colonnes de largeur fixe, lignes tronquées) :
+   le trait est une décoration de texte épaisse, qui épouse exactement les mots. */
+/* Jaune : bientôt, actif, non lu */
+:root[data-look='surligneur'] .lv-due.soon,
+:root[data-look='surligneur'] .srow.soon .sdue,
+:root[data-look='surligneur'] .dl.soon .dl-date b,
+:root[data-look='surligneur'] .dv-exp.soon,
+:root[data-look='surligneur'] .toc-item.active,
+:root[data-look='surligneur'] .n-row.unread .n-title,
+:root[data-look='surligneur'] .m-row.unread .m-subject,
+:root[data-look='surligneur'] .poll-opt.on .poll-label,
+:root[data-look='surligneur'] .ag-day h3.today,
+:root[data-look='surligneur'] .ag-day h4.today {
+  --hl: var(--hl-yellow);
+}
+/* Rose : retard */
+:root[data-look='surligneur'] .lv-due.overdue,
+:root[data-look='surligneur'] .srow.overdue .sdue,
+:root[data-look='surligneur'] .srow.late .smeta,
+:root[data-look='surligneur'] .dl.overdue .dl-date b,
+:root[data-look='surligneur'] .dl-late,
+:root[data-look='surligneur'] .prop-val.overdue {
+  --hl: var(--hl-pink);
+}
+/* Vert : fait (le titre n'est plus barré) */
+:root[data-look='surligneur'] .lv-row.done .lv-title,
+:root[data-look='surligneur'] .mt-row.done .mt-title,
+:root[data-look='surligneur'] .ag-row.done .ag-title,
+:root[data-look='surligneur'] .ag-item.done .ag-title,
+:root[data-look='surligneur'] .bc-task.done,
+:root[data-look='surligneur'] .st-name.done,
+:root[data-look='surligneur'] .lc-title.done,
+:root[data-look='surligneur'] .sm-toc a.done {
+  --hl: var(--hl-green);
+}
+:root[data-look='surligneur'] .lv-due.soon,
+:root[data-look='surligneur'] .srow.soon .sdue,
+:root[data-look='surligneur'] .dl.soon .dl-date b,
+:root[data-look='surligneur'] .dv-exp.soon,
+:root[data-look='surligneur'] .toc-item.active,
+:root[data-look='surligneur'] .n-row.unread .n-title,
+:root[data-look='surligneur'] .m-row.unread .m-subject,
+:root[data-look='surligneur'] .poll-opt.on .poll-label,
+:root[data-look='surligneur'] .ag-day h3.today,
+:root[data-look='surligneur'] .ag-day h4.today,
+:root[data-look='surligneur'] .lv-due.overdue,
+:root[data-look='surligneur'] .srow.overdue .sdue,
+:root[data-look='surligneur'] .srow.late .smeta,
+:root[data-look='surligneur'] .dl.overdue .dl-date b,
+:root[data-look='surligneur'] .dl-late,
+:root[data-look='surligneur'] .prop-val.overdue,
+:root[data-look='surligneur'] .lv-row.done .lv-title,
+:root[data-look='surligneur'] .mt-row.done .mt-title,
+:root[data-look='surligneur'] .ag-row.done .ag-title,
+:root[data-look='surligneur'] .ag-item.done .ag-title,
+:root[data-look='surligneur'] .bc-task.done,
+:root[data-look='surligneur'] .st-name.done,
+:root[data-look='surligneur'] .lc-title.done,
+:root[data-look='surligneur'] .sm-toc a.done {
+  color: var(--text);
+  text-decoration-line: underline;
+  text-decoration-style: solid;
+  text-decoration-color: var(--hl);
+  text-decoration-thickness: 0.62em;
+  text-underline-offset: -0.3em;
+  text-decoration-skip-ink: none;
+}
+:root[data-look='surligneur'] .srow.soon,
+:root[data-look='surligneur'] .srow.overdue { color: var(--text) !important; }
+:root[data-look='surligneur'] .srow.late .stime { color: var(--text); }
+:root[data-look='surligneur'] .mt-row.done { opacity: 1; }
+:root[data-look='surligneur'] .toc-item.active { background: none; }
+:root[data-look='surligneur'] .lv-due,
+:root[data-look='surligneur'] .mt-due,
+:root[data-look='surligneur'] .dv-exp,
+:root[data-look='surligneur'] .sdue { font-family: var(--font-mono); }
+
+/* Aujourd'hui : le jour surligné en jaune, sans pastille pleine */
+:root[data-look='surligneur'] .wk-day.today b,
+:root[data-look='surligneur'] .mo-cell.today .mo-num,
+:root[data-look='surligneur'] .bc-cell.today .bc-num,
+:root[data-look='surligneur'] .tl-day.today span,
+:root[data-look='surligneur'] .mini-day.today span:first-child {
+  background: var(--hl-yellow);
+  color: var(--text);
+  border-radius: 0.4em 0.15em 0.45em 0.2em;
+}
+:root[data-look='surligneur'] .wk-day.today { color: var(--text); }
+/* L'heure courante : un trait de surligneur rose */
+:root[data-look='surligneur'] .wk-now {
+  border-top: 0;
+  height: 7px;
+  margin-top: -3px;
+  background: var(--hl-pink);
+  border-radius: 0.4em 0.15em 0.45em 0.2em;
+}
+:root[data-look='surligneur'] .wk-now::before { display: none; }
+
+/* Événements du calendrier : la couleur du calendrier devient un surligneur */
+:root[data-look='surligneur'] .chip.filled,
+:root[data-look='surligneur'] .wk-ev {
+  background: color-mix(in srgb, var(--c) 36%, transparent);
+  box-shadow: none;
+  border-radius: 0.4em 0.15em 0.45em 0.2em;
+}
+:root[data-look='surligneur'] .chip.filled:hover,
+:root[data-look='surligneur'] .wk-ev:hover { background: color-mix(in srgb, var(--c) 52%, transparent); }
+
+/* Courrier : non lu = objet surligné (sans pastille), ligne ouverte = jaune doux */
+:root[data-look='surligneur'] .m-row.unread::before { display: none; }
+:root[data-look='surligneur'] .m-row.on,
+:root[data-look='surligneur'] .m-row.checked { background: color-mix(in srgb, var(--hl-yellow) 55%, transparent); }
+
+/* Sondage : l'option choisie est surlignée, sans fond de ligne */
+:root[data-look='surligneur'] .poll-opt.on { background: none; }
+
+/* Pastilles de validation : cochée = surligneur vert, coche à l'encre */
+:root[data-look='surligneur'] .tp-check.on,
+:root[data-look='surligneur'] .tp-ck.on {
+  background: var(--hl-green);
+  border-color: var(--text-3);
+  color: var(--text);
+}
+
+/* Titres en serif italique : pages, documents, panneaux, réglages, accueil */
+:root[data-look='surligneur'] .page-title,
+:root[data-look='surligneur'] .doc-title,
+:root[data-look='surligneur'] .tp-title,
+:root[data-look='surligneur'] .tp-section-title,
+:root[data-look='surligneur'] .toc-title,
+:root[data-look='surligneur'] .settings-title,
+:root[data-look='surligneur'] .ss-title,
+:root[data-look='surligneur'] .spanel-h h2,
+:root[data-look='surligneur'] .gh-sech h2,
+:root[data-look='surligneur'] .lv-name,
+:root[data-look='surligneur'] .mt-group-title,
+:root[data-look='surligneur'] .ag-day h3,
+:root[data-look='surligneur'] .r-subject,
+:root[data-look='surligneur'] .entry-title,
+:root[data-look='surligneur'] .auth-title,
+:root[data-look='surligneur'] .md-title,
+:root[data-look='surligneur'] .sd-title {
+  font-style: italic;
+}
+
+/* Commentaires de document : des notes en marge, en serif italique, filet pointillé */
+:root[data-look='surligneur'] .cm-thread {
+  background: none;
+  border: 0;
+  border-left: 2px dashed var(--border-strong);
+  border-radius: 0;
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: 1.08em;
+}
+:root[data-look='surligneur'] .cm-thread .cm-head { font-family: var(--font); font-style: normal; font-size: var(--fs-sm); }
+:root[data-look='surligneur'] .cm-thread.focus {
+  background: color-mix(in srgb, var(--hl-yellow) 45%, transparent);
+  border-left-style: solid;
+  border-left-color: var(--text);
+  box-shadow: none;
+}
+:root[data-look='surligneur'] .cm-thread.resolved {
+  opacity: 1;
+  color: var(--text-2);
+  border-left-style: solid;
+  border-left-color: var(--green);
+}
 
 /* ---------------------------------------------------------------- Mouvement */
 /* Le trait se dessine de gauche à droite à son apparition */
