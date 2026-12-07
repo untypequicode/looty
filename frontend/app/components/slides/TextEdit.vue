@@ -46,7 +46,7 @@ function onKey(e: KeyboardEvent) {
 .te { width: 100%; height: 100%; line-height: 1.2; outline: 2px solid var(--accent); outline-offset: 0; cursor: text; }
 .te.live { outline: none; pointer-events: none; cursor: inherit; }
 .te :deep(.collaboration-carets__caret) { position: relative; margin-left: -1px; margin-right: -1px; border-left: 0.07em solid; border-right: 0.07em solid; border-color: currentcolor; word-break: normal; pointer-events: none; }
-.te :deep(.collaboration-carets__label) { position: absolute; top: -1.5em; left: -0.07em; padding: 0 0.35em; border-radius: 0.2em 0.2em 0.2em 0; font-size: 0.32em; font-weight: 600; font-style: normal; line-height: 1.6; color: #fff; white-space: nowrap; user-select: none; }
+.te :deep(.collaboration-carets__label) { position: absolute; top: -1.5em; left: -0.07em; padding: 0 0.35em; border-radius: 0.2em 0.2em 0.2em 0; font-size: 0.32em; font-weight: 600; font-style: normal; line-height: 1.6; color: var(--text-on-accent); white-space: nowrap; user-select: none; }
 .te-c, .te-c :deep(.ProseMirror) { height: 100%; outline: none; overflow-wrap: anywhere; }
 .te :deep(p), .te :deep(h1), .te :deep(h2), .te :deep(h3), .te :deep(ul), .te :deep(ol), .te :deep(blockquote) { margin: 0 0 0.35em; }
 .te :deep(h1) { font-size: 1.6em; } .te :deep(h2) { font-size: 1.35em; } .te :deep(h3) { font-size: 1.15em; }

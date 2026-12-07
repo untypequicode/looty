@@ -27,7 +27,7 @@ const pageStyle = `@page { size: 1280px ${Math.round((1280 * size.h) / size.w)}p
 .pp-page { width: 1280px; overflow: hidden; break-after: page; page-break-after: always; }
 @media print {
   html:has(.pp-root) body > *:not(.pp-root):not(.ps) { display: none !important; }
-  html:has(.pp-root) { background: #fff; }
+  html:has(.pp-root) { background: white; }
   .pp-root { position: static; width: 1280px; }
 }
 </style>
