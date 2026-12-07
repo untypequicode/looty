@@ -32,4 +32,5 @@ onBeforeUnmount(() => io?.disconnect())
 
 <style scoped>
 .lt { display: block; width: 100%; background: var(--bg-elevated); }
+.lt[data-rendered="0"] { background: var(--bg-hover); }
 </style>
