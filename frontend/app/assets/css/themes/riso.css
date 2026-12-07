@@ -219,6 +219,77 @@
   from { opacity: 0; transform: translate(4px, 4px); }
   to { opacity: 1; transform: translate(0, 0); }
 }
-@media (prefers-reduced-motion: reduce) {
-  :root[data-look='riso'] .card.focused::after { animation: none; }
+@keyframes riso-row-register {
+  from { background-position: 7px 6px, 0 0; }
+  to { background-position: 3px 2px, 0 0; }
 }
+@media (prefers-reduced-motion: reduce) {
+  :root[data-look='riso'] .card.focused::after,
+  :root[data-look='riso'] .lv-row.focused,
+  :root[data-look='riso'] .m-row.on,
+  :root[data-look='riso'] .toc-item.active,
+  :root[data-look='riso'] .cm-thread.focus { animation: none; }
+}
+
+/* ---------------------------------------------------------------- Écrans redesignés */
+/* Titres de panneaux, de sections, de groupes et de documents : Bricolage en bleu d'encre */
+:root[data-look='riso'] .spanel-h h2,
+:root[data-look='riso'] .ss-title,
+:root[data-look='riso'] .doc-title,
+:root[data-look='riso'] .r-subject,
+:root[data-look='riso'] .mt-group-title:not(.red):not(.orange),
+:root[data-look='riso'] .toc-title {
+  color: var(--riso-blue);
+  font-family: var(--font-display);
+  font-weight: 700;
+}
+:root[data-look='riso'] .doc-title::placeholder { color: var(--text-4); }
+
+/* Sélection : plaque jaune décalée de 3 px sous la ligne, qui se cale au repérage */
+:root[data-look='riso'] .lv-row.focused,
+:root[data-look='riso'] .m-row.on,
+:root[data-look='riso'] .toc-item.active,
+:root[data-look='riso'] .cm-thread.focus {
+  background:
+    linear-gradient(var(--riso-plate), var(--riso-plate)) 3px 2px / calc(100% - 3px) calc(100% - 2px) no-repeat,
+    var(--bg-selected);
+  box-shadow: inset 2px 0 0 var(--riso-pink);
+  animation: riso-row-register 300ms var(--ease-out) both;
+}
+:root[data-look='riso'] .cm-thread.focus { border-color: var(--riso-pink); }
+:root[data-look='riso'] .toc-item.active { color: var(--text); }
+:root[data-look='riso'] .m-row.unread::before { background: var(--riso-pink); }
+
+/* Échéance proche : plaque décalée sous la date ; retard : aplat rose */
+:root[data-look='riso'] .srow.soon .sdue,
+:root[data-look='riso'] .lv-due.soon,
+:root[data-look='riso'] .mt-due.soon {
+  color: var(--text);
+  font-weight: 600;
+  padding: 1px 6px;
+  border-radius: var(--r-xs);
+  background: var(--riso-plate);
+  mix-blend-mode: var(--riso-blend);
+  box-shadow: 3px 2px 0 var(--riso-plate);
+}
+:root[data-look='riso'] .srow.overdue .sdue,
+:root[data-look='riso'] .lv-due.overdue,
+:root[data-look='riso'] .mt-due.overdue {
+  color: var(--riso-pink-ink);
+  font-weight: 600;
+  padding: 1px 6px;
+  border-radius: var(--r-xs);
+  background: var(--riso-pink);
+}
+:root[data-look='riso'] .srow.late .stime,
+:root[data-look='riso'] .srow.late .smeta { color: var(--accent-text); }
+
+/* Calendrier : aujourd'hui en rose fluo, plaque jaune hors repérage derrière le chiffre */
+:root[data-look='riso'] .wk-day.today b,
+:root[data-look='riso'] .mo-cell.today .mo-num {
+  background: var(--riso-pink);
+  color: var(--riso-pink-ink);
+  box-shadow: 3px 2px 0 var(--riso-plate);
+}
+:root[data-look='riso'] .wk-now { border-top-color: var(--riso-pink); }
+:root[data-look='riso'] .wk-now::before { background: var(--riso-pink); }
