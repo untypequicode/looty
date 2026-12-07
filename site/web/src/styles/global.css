@@ -158,14 +158,18 @@ footer a { display: block; color: var(--text-2); padding: 3px 0; font-size: 14px
 
 /* Générateur de configuration (/install/) */
 .gen { padding: 56px 0 96px; }
-.gen h1 { text-align: left; margin: 14px 0 14px; font-size: clamp(32px, 5vw, 48px); max-width: 820px; }
-.gen .lead { margin: 0 0 18px; max-width: 760px; text-align: left; }
-.gen .privacy { max-width: 760px; padding: 14px 16px; border: 1px solid var(--border-2); border-left: 3px solid var(--green); border-radius: var(--r-md); background: var(--bg-card); color: var(--text-2); font-size: 14.5px; margin: 0 0 8px; }
+.gen-head { max-width: 780px; }
+.gen h1 { text-align: left; margin: 0 0 14px; font-size: clamp(32px, 5vw, 52px); max-width: 820px; }
+.gen .lead { margin: 0 0 22px; max-width: 760px; text-align: left; }
+/* Note de confidentialité : cadre complet et icône en tête (pas de liseré latéral). */
+.gen .privacy { display: flex; gap: 12px; align-items: flex-start; max-width: 760px; padding: 14px 16px; border: 1px solid var(--border); border-radius: var(--r-md); background: var(--bg-card); box-shadow: var(--shadow-card); color: var(--text-2); font-size: 14.5px; margin: 0 0 12px; }
+.gen .privacy svg { flex: none; margin-top: 2px; color: var(--text-2); }
+.gen-req { margin: 0; }
 .gen-grid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 36px; margin-top: 32px; align-items: start; }
 @media (max-width: 960px) { .gen-grid { grid-template-columns: 1fr; } }
 .gen form { display: grid; gap: 18px; }
 .gen fieldset { margin: 0; padding: 18px 18px 16px; border: 1px solid var(--border); border-radius: var(--r-lg); background: var(--bg-card); display: grid; gap: 12px; min-width: 0; }
-.gen legend { padding: 0 8px; font-weight: 650; font-size: 14.5px; }
+.gen legend { padding: 0 8px; font: 600 15px var(--font-display); }
 .gen label { display: grid; gap: 4px; font-size: 14px; font-weight: 500; }
 .gen .hint, .gen .help { color: var(--text-3); font-size: 12.5px; font-weight: 400; }
 .gen .help { margin: 0; }
@@ -177,15 +181,21 @@ footer a { display: block; color: var(--text-2); padding: 3px 0; font-size: 14px
 .gen .choice input { margin-top: 4px; accent-color: var(--accent); }
 .gen .choice .hint { grid-column: 2; }
 .gen .choice[aria-disabled=true] { opacity: .55; cursor: not-allowed; }
-.gen .warn { border-left: 3px solid var(--orange); padding-left: 10px; }
+.gen .warn { padding: 6px 10px; border-radius: var(--r-sm); background: color-mix(in srgb, var(--orange) 14%, var(--bg-card)); color: var(--text-2); }
 .gen .row2 { display: grid; grid-template-columns: 2fr 1fr; gap: 10px; }
 .gen .sub-fields { display: grid; gap: 12px; padding-left: 4px; }
 .gen .out { position: sticky; top: 76px; display: grid; gap: 16px; min-width: 0; }
 @media (max-width: 960px) { .gen .out { position: static; } }
-.gen .out h2 { font-size: 20px; margin: 0; }
+.gen .out h2 { font-size: 16px; margin: 0; display: flex; align-items: center; gap: 8px; }
+.gen .out h2 svg { color: var(--text-2); }
+.gen .out h3 { margin: 0 0 6px; font-size: 15px; }
+.gen .out-act { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 0; }
+.gen .files { display: grid; gap: 8px; margin-top: 10px; }
+.gen select { height: 40px; padding: 0 10px; border-radius: var(--r-md); border: 1px solid var(--border-2); background: var(--bg); color: var(--text); font: inherit; }
 .gen .out p { margin: 0; color: var(--text-2); font-size: 14px; }
 .gen .out details { border: 1px solid var(--border); border-radius: var(--r-md); background: var(--bg-card); }
 .gen .out summary { cursor: pointer; padding: 9px 14px; font: 600 13px var(--mono); color: var(--text-2); }
 .gen .out details pre { border: 0; border-top: 1px solid var(--border); border-radius: 0 0 10px 10px; max-height: 340px; }
+.gen .btn svg { flex: none; }
 .gen .btn[disabled] { opacity: .5; cursor: not-allowed; }
 .gen .status { min-height: 1.4em; font-size: 13.5px; color: var(--text-2); }

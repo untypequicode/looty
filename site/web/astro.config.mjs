@@ -49,7 +49,22 @@ export default defineConfig({
       locales: { root: { label: 'English', lang: 'en' }, fr: { label: 'Français', lang: 'fr' } },
       social: [{ icon: 'github', label: 'GitHub', href: 'https://github.com/untypequicode/looty' }],
       editLink: { baseUrl: 'https://github.com/untypequicode/looty/edit/main/site/web/' },
-      customCss: ['./src/styles/docs.css'],
+      // Polices de chaque thème (comme src/styles/fonts.ts, aucun CDN), jetons de thème, menu « Thème », puis les raccords propres à la documentation.
+      customCss: [
+        '@fontsource-variable/inter', '@fontsource-variable/jetbrains-mono',
+        '@fontsource/zen-old-mincho/latin-500.css', '@fontsource/zen-old-mincho/latin-600.css',
+        '@fontsource/zen-kaku-gothic-new/latin-400.css', '@fontsource/zen-kaku-gothic-new/latin-500.css', '@fontsource/zen-kaku-gothic-new/latin-700.css',
+        '@fontsource/dm-mono/latin-400.css', '@fontsource/dm-mono/latin-500.css',
+        '@fontsource-variable/geist', '@fontsource-variable/geist-mono',
+        '@fontsource-variable/overpass', '@fontsource-variable/overpass-mono',
+        '@fontsource-variable/figtree', '@fontsource-variable/bricolage-grotesque', '@fontsource-variable/schibsted-grotesk',
+        '@fontsource-variable/newsreader', '@fontsource-variable/newsreader/wght-italic',
+        '@fontsource-variable/ibm-plex-sans', '@fontsource/ibm-plex-mono/latin-400.css', '@fontsource/ibm-plex-mono/latin-500.css',
+        '@fontsource-variable/big-shoulders-display', '@fontsource-variable/archivo', '@fontsource-variable/familjen-grotesk',
+        '@fontsource/courier-prime/latin-400.css', '@fontsource/courier-prime/latin-700.css',
+        './src/styles/theme-menu.css', './src/styles/docs.css',
+      ],
+      components: { ThemeProvider: './src/components/DocsThemeProvider.astro', ThemeSelect: './src/components/DocsThemeSelect.astro' },
       routeMiddleware: './src/routeData.ts',
       disable404Route: true,
       // Plan du site : src/pages/sitemap.xml.ts (accueil et documentation).

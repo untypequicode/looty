@@ -1,6 +1,7 @@
 ---
 import Base from '../layouts/Base.astro'
 import { t, type Lang } from '../i18n'
+import Icon from './Icon.astro'
 import { gen } from '../i18n-install'
 interface Props { lang: Lang }
 const { lang } = Astro.props
@@ -12,12 +13,13 @@ const strings = JSON.stringify({ lang, errors: g.out.errors, copy: g.out.copy, c
 <Base lang={lang} title={g.title} description={g.description} alternates={{ en: '/install/', fr: '/fr/install/' }} crumbs={[[g.h1, `${base}install/`]]}>
   <main id="main" class="gen">
     <div class="wrap">
-      <p class="kicker">{l.nav.host}</p>
-      <h1>{g.h1}</h1>
-      <p class="lead">{g.lead}</p>
-      <p class="privacy">{g.privacy}</p>
-      <p class="help" style="color:var(--text-3);font-size:13.5px">{g.beforeP} <a href={`${base}docs/host/requirements/`}>{g.requirements}</a></p>
-      <noscript><p class="privacy">{g.noscript}</p></noscript>
+      <header class="gen-head">
+        <h1>{g.h1}</h1>
+        <p class="lead">{g.lead}</p>
+        <p class="privacy"><Icon name="shield" size={18} /><span>{g.privacy}</span></p>
+        <p class="help gen-req">{g.beforeP} <a href={`${base}docs/host/requirements/`}>{g.requirements}</a></p>
+        <noscript><p class="privacy"><Icon name="shield" size={18} /><span>{g.noscript}</span></p></noscript>
+      </header>
 
       <div class="gen-grid" id="gen" data-strings={strings}>
         <form id="form" novalidate autocomplete="off" onsubmit="return false">
@@ -51,7 +53,7 @@ const strings = JSON.stringify({ lang, errors: g.out.errors, copy: g.out.copy, c
             <label>{g.basics.name}<input type="text" name="name" value="Looty" aria-describedby="name-hint name-err" /><span class="hint" id="name-hint">{g.basics.nameHint}</span><span class="err" id="name-err" role="alert"></span></label>
             <label>{g.basics.version}<input type="text" name="version" placeholder="latest" inputmode="decimal" aria-describedby="version-hint version-err" /><span class="hint" id="version-hint">{g.basics.versionHint}</span><span class="err" id="version-err" role="alert"></span></label>
             <label>{g.basics.lang}
-              <select name="readme" style="height:40px;border-radius:9px;border:1px solid var(--border-2);background:var(--bg);color:var(--text);font:inherit;padding:0 10px">
+              <select name="readme">
                 <option value="en" selected={lang === 'en'}>English</option>
                 <option value="fr" selected={lang === 'fr'}>Français</option>
               </select>
@@ -93,22 +95,22 @@ const strings = JSON.stringify({ lang, errors: g.out.errors, copy: g.out.copy, c
         </form>
 
         <div class="out" aria-live="polite">
-          <h2>{g.out.legend}</h2>
+          <h2><Icon name="terminal" size={18} />{g.out.legend}</h2>
           <p id="invalid" hidden>{g.out.invalid}</p>
           <div id="ready" hidden>
-            <p style="margin-bottom:10px"><button class="btn primary" type="button" id="zip"><span aria-hidden="true">⬇</span> {g.out.zip}</button></p>
+            <p class="out-act"><button class="btn primary" type="button" id="zip"><Icon name="download" size={16} />{g.out.zip}</button></p>
             <p class="hint">{g.out.zipNote}</p>
           </div>
           <div id="command-box" hidden>
-            <h3 style="margin:0 0 6px">{g.out.command}</h3>
+            <h3>{g.out.command}</h3>
             <pre id="command-pre"><code id="command"></code></pre>
-            <p style="margin-top:8px"><button class="btn sm" type="button" id="copy">{g.out.copy}</button> <a class="btn sm" href="/install.sh">{g.out.readScript}</a></p>
+            <p class="out-act"><button class="btn sm" type="button" id="copy">{g.out.copy}</button> <a class="btn sm" href="/install.sh">{g.out.readScript}</a></p>
             <p class="hint">{g.out.commandNote}</p>
           </div>
           <div id="preview-box" hidden>
-            <h3 style="margin:0 0 4px">{g.out.preview}</h3>
+            <h3>{g.out.preview}</h3>
             <p class="hint">{g.out.previewNote}</p>
-            <div id="preview" style="display:grid;gap:8px;margin-top:10px"></div>
+            <div id="preview" class="files"></div>
           </div>
           <p>{g.out.next} · {g.out.nextP} <a href={`${base}docs/host/`}>{g.out.guide}</a></p>
           <p class="status" id="status" role="status"></p>

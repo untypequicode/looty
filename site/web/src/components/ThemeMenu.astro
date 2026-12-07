@@ -1,0 +1,32 @@
+---
+// Menu « Thème » du site (en-tête des pages et de la documentation) : thème, mode clair/sombre, enregistrés dans ce navigateur.
+// Le comportement (clics, état affiché) est dans le script de la page qui l'inclut.
+import Icon from './Icon.astro'
+import { pg } from '../i18n-pages'
+import { THEME_IDS, palette } from '../themeCss'
+import { themeName } from '../themes'
+import type { Lang } from '../i18n'
+interface Props { lang: Lang; id?: string }
+const { lang, id = "thm" } = Astro.props
+const m = pg[lang].menu
+---
+  <details class="thm" id={id || undefined}>
+    <summary aria-label={`${m.label}`} title={m.label}><Icon name="palette" size={17} /><span class="lbl">{m.button}</span></summary>
+    <div class="thm-panel">
+      <p class="thm-h">{m.themes}</p>
+      <div class="thm-list" role="group" aria-label={m.themes}>
+        {THEME_IDS.map((id) => (
+          <button type="button" class="thm-i" data-look={id} aria-pressed="false">
+            <span class="dots" aria-hidden="true">{palette(id).map((c) => <i style={`--c:${c}`}></i>)}</span>{themeName(id, lang)}
+          </button>
+        ))}
+      </div>
+      <p class="thm-h">{m.mode}</p>
+      <div class="thm-modes" role="group" aria-label={m.mode}>
+        <button type="button" data-mode="system" aria-pressed="false">{m.system}</button>
+        <button type="button" data-mode="light" aria-pressed="false">{m.light}</button>
+        <button type="button" data-mode="dark" aria-pressed="false">{m.dark}</button>
+      </div>
+      <p class="thm-note">{m.note}</p>
+    </div>
+  </details>

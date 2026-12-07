@@ -1,0 +1,32 @@
+---
+// Documentation (Starlight) : remplace ThemeProvider. Mêmes jetons de thème que le reste du site (voir Base.astro et themeCss.ts),
+// même choix du visiteur (localStorage « looty-site-appearance ») ; data-theme (clair/sombre) reste posé pour Starlight et ses captures.
+import { THEME_IDS, rootThemeCss } from '../themeCss'
+const css = rootThemeCss()
+---
+<style is:inline set:html={css}></style>
+<script is:inline src="/site-theme.js"></script>
+<script is:inline define:vars={{ themes: THEME_IDS }}>
+  // Thème, accent et mode posés avant l'affichage, sans flash.
+  (function () {
+    var d = document.documentElement, S = window.LOOTY_SITE || {}, KEY = 'looty-site-appearance';
+    var ok = function (v) { return themes.indexOf(v) >= 0; };
+    function stored() { try { return JSON.parse(localStorage.getItem(KEY) || 'null') || {}; } catch (e) { return {}; } }
+    function apply() {
+      var s = stored(), look = ok(S.theme) ? S.theme : 'nocturne', accent = S.accent || 'indigo', mode = 'system';
+      if (ok(s.look)) { look = s.look; accent = 'theme'; }
+      if (s.mode === 'light' || s.mode === 'dark' || s.mode === 'system') mode = s.mode;
+      d.dataset.look = look; d.dataset.accent = accent; d.dataset.mode = mode;
+      var light = mode === 'light' || (mode === 'system' && matchMedia('(prefers-color-scheme: light)').matches);
+      d.classList.toggle('light', light);
+      d.dataset.theme = light ? 'light' : 'dark';
+    }
+    window.lootyApply = apply;
+    window.lootySave = function (patch) {
+      var s = stored(); for (var k in patch) s[k] = patch[k];
+      try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) {}
+      apply();
+    };
+    apply();
+  })();
+</script>

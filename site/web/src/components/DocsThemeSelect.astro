@@ -1,0 +1,36 @@
+---
+// Documentation (Starlight) : remplace ThemeSelect par le menu « Thème » du site.
+// Starlight l'affiche deux fois (en-tête et menu mobile) : pas d'identifiant, un seul script pour tous les menus.
+import ThemeMenu from './ThemeMenu.astro'
+const lang = Astro.locals.starlightRoute.lang === 'fr' ? 'fr' : 'en'
+---
+<ThemeMenu lang={lang} id="" />
+<script is:inline>
+  (function () {
+    if (window.lootyMenuReady) return;
+    window.lootyMenuReady = true;
+    function sync() {
+      var r = document.documentElement;
+      document.querySelectorAll('.thm [data-look]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.look === r.dataset.look)); });
+      document.querySelectorAll('.thm [data-mode]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.mode === r.dataset.mode)); });
+    }
+    document.addEventListener('click', function (e) {
+      var b = e.target.closest('.thm button');
+      if (b) {
+        if (b.dataset.look) window.lootySave({ look: b.dataset.look });
+        else if (b.dataset.mode) window.lootySave({ mode: b.dataset.mode });
+        sync();
+      }
+      // Un clic ailleurs referme le menu.
+      document.querySelectorAll('.thm[open]').forEach(function (m) { if (!m.contains(e.target)) m.open = false; });
+    });
+    // Échap referme le menu ; le focus revient au bouton.
+    document.addEventListener('keydown', function (e) {
+      if (e.key !== 'Escape') return;
+      var m = document.querySelector('.thm[open]');
+      if (m) { m.open = false; m.querySelector('summary').focus(); }
+    });
+    matchMedia('(prefers-color-scheme: light)').addEventListener('change', function () { window.lootyApply(); sync(); });
+    sync();
+  })();
+</script>

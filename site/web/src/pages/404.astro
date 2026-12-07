@@ -1,7 +1,21 @@
 ---
 import Base from '../layouts/Base.astro'
+import Icon from '../components/Icon.astro'
 import { t } from '../i18n'
 ---
 <Base lang="en" title="Looty — 404" noindex>
-  <main id="main"><section class="hero"><h1>404</h1><p class="lead">{t.en.notFound} · <span lang="fr">{t.fr.notFound}</span></p><div class="cta"><a class="btn primary" href="/">{t.en.home}</a><a class="btn" href="/fr/" lang="fr">{t.fr.home}</a></div></section></main>
+  <main id="main">
+    <section class="nf">
+      <div class="wrap">
+        <img class="nf-logo" src="/favicon.svg" alt="" width="64" height="64" />
+        <p class="nf-code">404</p>
+        <h1>{t.en.notFound}</h1>
+        <p class="lead" lang="fr">{t.fr.notFound}</p>
+        <div class="cta">
+          <a class="btn primary" href="/"><Icon name="arrow-left" size={16} />{t.en.home}</a>
+          <a class="btn" href="/fr/" lang="fr">{t.fr.home}</a>
+        </div>
+      </div>
+    </section>
+  </main>
 </Base>

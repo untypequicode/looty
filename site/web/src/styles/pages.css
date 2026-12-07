@@ -1,27 +1,6 @@
 /* Refonte du site : sélecteur de thème, accueil enrichi, fonctionnalités, galerie et pages de thème.
    Uniquement des jetons de l'application (--bg, --text, --accent, --font, --r-*) : tout change avec le thème. */
 
-/* Menu « Thème » de l'en-tête */
-.thm { position: relative; }
-.thm summary { list-style: none; cursor: pointer; display: inline-flex; align-items: center; gap: 7px; height: 34px; padding: 0 12px; border-radius: var(--r-md); border: 1px solid var(--border); color: var(--text-2); font-size: 13.5px; font-weight: 600; }
-.thm summary::-webkit-details-marker { display: none; }
-.thm summary:hover, .thm[open] summary { color: var(--text); border-color: var(--border-strong); background: var(--accent-soft); }
-.thm-panel { position: absolute; right: 0; top: calc(100% + 8px); z-index: 30; width: min(300px, calc(100vw - 32px)); padding: 12px; background: var(--bg-elevated); color: var(--text); border: 1px solid var(--border-strong); border-radius: var(--r-lg); box-shadow: var(--shadow-lg); }
-.thm-h { margin: 0 0 6px; padding: 0 4px; color: var(--text-2); font-size: 12px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; }
-.thm-list { display: grid; gap: 2px; margin-bottom: 12px; max-height: 52vh; overflow: auto; }
-.thm-i { display: flex; align-items: center; gap: 10px; width: 100%; padding: 7px 8px; border: 0; border-radius: var(--r-md); background: none; color: var(--text); font: 500 14px var(--font); text-align: left; cursor: pointer; }
-.thm-i:hover { background: var(--bg-hover); }
-.thm-i[aria-pressed=true] { background: var(--bg-selected); font-weight: 650; }
-.thm-i[aria-pressed=true]::after { content: ''; margin-left: auto; width: 14px; height: 14px; background: var(--link); -webkit-mask: var(--tick) center/14px no-repeat; mask: var(--tick) center/14px no-repeat; }
-:root { --tick: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12.5 4.5 4.5L19 7.5'/%3E%3C/svg%3E"); }
-.dots { display: inline-flex; flex: none; }
-.dots i { width: 14px; height: 14px; margin-left: -4px; border-radius: 50%; background: var(--c); border: 1px solid var(--border-strong); box-shadow: 0 0 0 1.5px var(--bg-elevated); }
-.dots i:first-child { margin-left: 0; }
-.thm-modes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 3px; border-radius: var(--r-md); background: var(--bg-hover); }
-.thm-modes button { height: 30px; border: 0; border-radius: var(--r-sm); background: none; color: var(--text-2); font: 600 13px var(--font); cursor: pointer; }
-.thm-modes button[aria-pressed=true] { background: var(--bg-card); color: var(--text); box-shadow: var(--shadow-card); }
-.thm-note { margin: 10px 4px 0; color: var(--text-2); font-size: 12px; }
-@media (max-width: 520px) { .thm .lbl { display: none; } .thm summary { padding: 0 9px; } }
 .menu-panel .sep { height: 1px; margin: 4px 6px; background: var(--border); }
 
 /* Sections en tête de page */
@@ -94,3 +73,12 @@
 .tnav small { color: var(--text-2); font-size: 13px; font-weight: 500; display: inline-flex; align-items: center; gap: 6px; }
 .tnav a:last-child { text-align: right; } .tnav a:last-child small { justify-content: flex-end; }
 @media (max-width: 480px) { .tnav { grid-template-columns: 1fr; } .tnav a:last-child { text-align: left; } .tnav a:last-child small { justify-content: flex-start; } }
+
+/* Page 404 : calme, le logo, la phrase, le chemin du retour. */
+.nf { padding: 96px 0 120px; }
+.nf .wrap { display: grid; justify-items: start; }
+.nf-logo { border-radius: var(--r-lg); margin-bottom: 28px; }
+.nf-code { margin: 0 0 6px; color: var(--text-2); font: 500 15px var(--font-mono); letter-spacing: .04em; }
+.nf h1 { text-align: left; margin: 0 0 10px; font-size: clamp(34px, 6vw, 60px); }
+.nf .lead { text-align: left; margin: 0 0 28px; }
+.nf .cta { justify-content: flex-start; }
