@@ -76,7 +76,7 @@ export default {
         unreachable: 'The provider cannot be reached.',
       },
       new: 'New conversation', untitled: 'Untitled', connection: 'Connection',
-      noConnection: 'Connect an AI agent (GPT, Claude, Gemini…) to start: you need an API key from your account.', setUp: 'Connect an agent',
+      noConnectionTitle: 'Connect an AI agent', noConnectionHint: 'GPT, Claude, Gemini… You need an API key from your account.', noConnection: 'Connect an AI agent (GPT, Claude, Gemini…) to start: you need an API key from your account.', setUp: 'Connect an agent',
       placeholder: 'Ask something…', send: 'Send', stop: 'Stop',
       allow: 'Allow', expiry: 'Duration', personal: 'Personal space',
       toPage: 'Create a page with this answer', studyLink: 'Open the training', studyRestore: 'Undo the change', undone: 'Undone',

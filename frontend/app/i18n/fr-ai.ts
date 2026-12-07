@@ -76,7 +76,7 @@ export default {
         unreachable: 'Le fournisseur est injoignable.',
       },
       new: 'Nouvelle conversation', untitled: 'Sans titre', connection: 'Connexion',
-      noConnection: 'Connectez un agent IA (GPT, Claude, Gemini…) pour commencer : il faut une clé d’API de votre compte.', setUp: 'Connecter un agent',
+      noConnectionTitle: 'Connectez un agent IA', noConnectionHint: 'GPT, Claude, Gemini… Il faut une clé d’API de votre compte.', noConnection: 'Connectez un agent IA (GPT, Claude, Gemini…) pour commencer : il faut une clé d’API de votre compte.', setUp: 'Connecter un agent',
       placeholder: 'Posez une question…', send: 'Envoyer', stop: 'Arrêter',
       allow: 'Autoriser', expiry: 'Durée', personal: 'Espace personnel',
       toPage: 'Créer une page avec cette réponse', studyLink: 'Ouvrir l’entraînement', studyRestore: 'Annuler la modification', undone: 'Annulée',

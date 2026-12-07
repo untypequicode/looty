@@ -72,9 +72,10 @@ useHead({ title: () => set.value?.title || t('study.title') })
       </UiMenu>
     </AppPageHeader>
     <div class="sd">
-      <div v-if="isLoading" class="sd-center"><UiSpinner /></div>
+      <div v-if="isLoading" class="sd-skel" role="status" :aria-label="t('common.loading')"><div class="skeleton" style="height: 36px; width: 55%" /><div class="skeleton" style="height: 240px" /></div>
       <UiEmpty v-else-if="isError || !set" :icon="Lock" :title="t('study.notFound')" />
       <template v-else>
+        <h1 class="sd-title">{{ set.title || t('study.untitled') }}</h1>
         <p class="faint sd-note"><Lock :size="12" /> {{ t('study.privacyNote') }}<template v-if="set.private_to"> · <LockKeyhole :size="12" /> {{ t('personalItem.badge') }}</template></p>
 
         <template v-if="mode === 'use'">
@@ -88,13 +89,13 @@ useHead({ title: () => set.value?.title || t('study.title') })
         </template>
 
         <section v-else class="sd-stats">
-          <div class="sd-cards">
-            <div><b>{{ stats.count }}</b><span>{{ t('study.history') }}</span></div>
-            <div><b>{{ stats.avg }}%</b><span>{{ t('study.average') }}</span></div>
-            <div><b>{{ stats.best }}%</b><span>{{ t('study.best') }}</span></div>
+          <div class="sd-panel">
+            <div class="sd-stat"><span>{{ t('study.history') }}</span><b>{{ stats.count }}</b></div>
+            <div class="sd-stat"><span>{{ t('study.average') }}</span><b>{{ stats.avg }}%</b></div>
+            <div class="sd-stat"><span>{{ t('study.best') }}</span><b>{{ stats.best }}%</b></div>
           </div>
-          <p v-if="!attempts.data.value?.length" class="faint">{{ t('study.noAttempts') }}</p>
-          <ul v-else class="sd-hist">
+          <p v-if="!attempts.data.value?.length" class="sd-empty">{{ t('study.noAttempts') }}</p>
+          <ul v-else class="sd-panel sd-hist">
             <li v-for="a in attempts.data.value" :key="a.id"><span>{{ formatDateTime(a.started_at) }}</span><b>{{ a.score }}/{{ a.max_score }}</b></li>
           </ul>
         </section>
@@ -107,12 +108,14 @@ useHead({ title: () => set.value?.title || t('study.title') })
 
 <style scoped>
 .sd { flex: 1; overflow-y: auto; width: 100%; max-width: 760px; margin: 0 auto; padding: 24px 24px 80px; display: flex; flex-direction: column; gap: 16px; }
-.sd-center { display: grid; place-items: center; padding: 40px; }
+.sd-skel, .sd-stats { display: flex; flex-direction: column; gap: 16px; }
+.sd-title { margin: 0; font-family: var(--font-display); font-size: 32px; line-height: 1.1; font-weight: 650; letter-spacing: -0.02em; color: var(--text); }
 .sd-note { display: flex; align-items: center; gap: 6px; margin: 0; }
-.sd-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
-.sd-cards > div { display: flex; flex-direction: column; align-items: center; padding: 14px; border: 1px solid var(--border); border-radius: var(--r-md); }
-.sd-cards b { font-size: 22px; font-family: var(--font-display); }
-.sd-cards span { font-size: var(--fs-sm); color: var(--text-3); }
-.sd-hist { list-style: none; margin: 12px 0 0; padding: 0; }
-.sd-hist li { display: flex; justify-content: space-between; padding: 8px 4px; border-bottom: 1px solid var(--border); }
+.sd-panel { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--r-md); box-shadow: var(--shadow-card); overflow: hidden; margin: 0; padding: 0; list-style: none; }
+.sd-stat, .sd-hist li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 16px; border-top: 1px solid var(--border); }
+.sd-stat:first-child, .sd-hist li:first-child { border-top: 0; }
+.sd-stat span, .sd-hist li span { color: var(--text-2); }
+.sd-stat b, .sd-hist li b { font-family: var(--font-mono); font-weight: 500; }
+.sd-empty { margin: 0; padding: 14px 16px; border: 1px solid var(--border); border-radius: var(--r-md); background: var(--bg-card); color: var(--text-3); }
+@media (max-width: 639px) { .sd { padding: 18px 14px 56px; } .sd-title { font-size: 26px; } }
 </style>

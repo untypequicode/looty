@@ -307,7 +307,7 @@ const empty = computed(() => !visible.value.length && !streaming.value)
       <UiButton class="as-toggle" size="sm" variant="ghost" :icon="PanelLeft" :aria-label="t('ai.page.conversations')" @click="listOpen = !listOpen" />
     </AppPageHeader>
     <div v-if="connections && !connections.length" class="as-solo">
-      <UiEmpty :icon="Bot" :title="t('ai.chat.noConnection')">
+      <UiEmpty :icon="Bot" :title="t('ai.chat.noConnectionTitle')" :description="t('ai.chat.noConnectionHint')">
         <UiButton variant="primary" :to="`/w/${wsId}/settings/ai`">{{ t('ai.chat.setUp') }}</UiButton>
       </UiEmpty>
     </div>
@@ -372,7 +372,7 @@ const empty = computed(() => !visible.value.length && !streaming.value)
 <style scoped>
 .as-solo { flex: 1; display: grid; place-items: center; }
 .as { flex: 1; min-height: 0; display: grid; grid-template-columns: 280px minmax(0, 1fr); }
-.as-side { min-height: 0; background: var(--bg-sidebar, transparent); }
+.as-side { min-height: 0; background: var(--bg-sidebar, transparent); border-right: 1px solid var(--border); }
 .as-main { min-height: 0; display: flex; flex-direction: column; }
 .as-thread { flex: 1; min-height: 0; overflow-y: auto; padding: 16px 20px; }
 .as-col { max-width: 760px; margin: 0 auto; width: 100%; display: flex; flex-direction: column; gap: 10px; }
