@@ -166,6 +166,14 @@ watch(() => route.fullPath, (p) => { if (!isPane && (route.path.startsWith(`/w/$
 
 // --- Écran partagé : l'onglet actif à gauche, un autre onglet à droite (copie intégrée) ---
 const sideTab = computed(() => (showTabs.value ? tabs.splitTab.value : null))
+// Volet de droite qui a la main : un lien de la barre latérale ou de la palette s'y ouvre (pas à gauche).
+const stopDivert = router.beforeEach((to, from) => {
+  if (!sideTab.value || to.path === from.path) return
+  const base = `/w/${wsId.value}`
+  if (!to.path.startsWith(base) || !from.path.startsWith(base) || to.path.startsWith(`${base}/settings`)) return
+  if (tabs.divertToSide(to.fullPath)) return false
+})
+onBeforeUnmount(stopDivert)
 const panesEl = ref<HTMLElement | null>(null)
 const resizing = ref(false)
 function startResize(e: PointerEvent) {

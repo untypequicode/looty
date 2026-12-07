@@ -43,6 +43,8 @@ const states = new Map<string, Ref<TabState>>()
 let target: { path: string; at: number; tries: number } | null = null
 const TARGET_TTL = 1500
 let settleTimer: ReturnType<typeof setTimeout> | null = null
+/** Navigation lancée par les onglets eux-mêmes (réalignement) : jamais détournée vers le volet de droite. */
+let internalNav = false
 const liveTarget = () => (target && Date.now() - target.at < TARGET_TTL ? target : null)
 /** Onglets fermés récemment, par espace (pour les rouvrir : Ctrl+Maj+T). */
 const closedStacks = new Map<string, string[]>()
@@ -120,7 +122,8 @@ export function useTabs(ws: Ref<string>) {
       const want = router.resolve(t.path).fullPath
       if (router.currentRoute.value.fullPath !== want || router.resolve(location.pathname + location.search + location.hash).fullPath !== want) {
         target = null
-        void router.replace({ ...router.resolve(t.path), force: true })
+        internalNav = true
+        void router.replace({ ...router.resolve(t.path), force: true }).finally(() => { internalNav = false })
       }
     }, 250)
   }
@@ -144,12 +147,11 @@ export function useTabs(ws: Ref<string>) {
     const t = s.tabs.find((x) => x.id === id)
     if (!t) return
     if (splitTab.value) {
-      // Écran partagé : le changement d'onglet s'applique au volet qui a la main ; l'onglet
-      // affiché dans l'autre volet passe de l'autre côté.
-      const side = s.focus === 'side'
-      if (id === (side ? s.split : s.active)) return
-      if (id === (side ? s.active : s.split)) return swapSplit()
-      if (side) { s.split = id; return }
+      // Écran partagé : un onglet déjà affiché donne la main à son volet (sans échanger les volets) ;
+      // un autre onglet s'ouvre dans le volet qui a la main.
+      if (id === s.active) { s.focus = 'main'; return }
+      if (id === s.split) { s.focus = 'side'; return }
+      if (s.focus === 'side') { s.split = id; return }
     }
     s.active = id
     show(t.path)
@@ -196,6 +198,16 @@ export function useTabs(ws: Ref<string>) {
   }
   const setFocus = (f: 'main' | 'side') => { if (state.value.split) state.value.focus = f }
   function setRatio(r: number) { state.value.ratio = Math.min(0.75, Math.max(0.25, r)) }
+  /**
+   * Navigation de la fenêtre principale née hors des volets (barre latérale, palette, raccourci)
+   * alors que le volet de droite a la main : elle s'applique à ce volet. Renvoie vrai si détournée.
+   */
+  function divertToSide(path: string) {
+    const t = splitTab.value
+    if (!t || state.value.focus !== 'side' || internalNav || liveTarget()) return false
+    t.path = path
+    return true
+  }
   /** Le volet de droite a changé de page : son onglet suit. */
   function sideNavigated(path: string) {
     const t = splitTab.value
@@ -289,7 +301,9 @@ export function useTabs(ws: Ref<string>) {
   function cycle(dir: 1 | -1) {
     const s = state.value
     if (s.tabs.length < 2) return
-    const i = s.tabs.findIndex((t) => t.id === s.active)
+    // Depuis l'onglet du volet qui a la main (sinon on resterait bloqué sur l'autre volet).
+    const cur = focusSide.value ? s.split : s.active
+    const i = s.tabs.findIndex((t) => t.id === cur)
     activate(s.tabs[(i + dir + s.tabs.length) % s.tabs.length]!.id)
   }
 
@@ -301,7 +315,7 @@ export function useTabs(ws: Ref<string>) {
 
   return {
     tabs, activeId, active, onNavigate, activate, open, close, closeOthers, closeRight, reopen, canReopen, move, cycle, nth,
-    splitTab, ratio, focusSide, openSide, openSidePath, closeSplit, swapSplit, setFocus, setRatio, sideNavigated,
+    splitTab, ratio, focusSide, openSide, openSidePath, closeSplit, swapSplit, setFocus, setRatio, sideNavigated, divertToSide,
   }
 }
 
