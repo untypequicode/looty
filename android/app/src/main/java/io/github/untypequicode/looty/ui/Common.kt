@@ -2,6 +2,11 @@ package io.github.untypequicode.looty.ui
 
 import android.content.Context
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.automirrored.outlined.ArrowForward
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.*
@@ -60,21 +65,152 @@ fun Avatar(name: String?, size: Dp = 32.dp) {
     }
 }
 
+/**
+ * État vide dessiné : icône discrète, une phrase courte et, si besoin, l'action unique pour en sortir.
+ * [action] et [onAction] vont ensemble (bouton tonal sous la phrase).
+ */
 @Composable
-fun EmptyState(icon: ImageVector, text: String, modifier: Modifier = Modifier) {
+fun EmptyState(icon: ImageVector, text: String, modifier: Modifier = Modifier, action: String? = null, onAction: (() -> Unit)? = null) {
     Column(modifier.fillMaxWidth().padding(vertical = 48.dp, horizontal = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Icon(icon, null, Modifier.size(40.dp), tint = MaterialTheme.colorScheme.outline)
+        Icon(icon, null, Modifier.size(40.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(Modifier.height(12.dp))
-        Text(text, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+        Text(text, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyMedium)
+        if (action != null && onAction != null) {
+            Spacer(Modifier.height(16.dp))
+            FilledTonalButton(onClick = onAction) { Text(action) }
+        }
     }
 }
 
+/**
+ * En-tête de section d'une liste (« En retard 1 ») : texte discret en semi-gras, [count] en mono, [action] quiet à droite.
+ * Remplace [SectionTitle] ; à placer entre deux groupes de [LootyRow].
+ */
 @Composable
-fun SectionTitle(text: String, modifier: Modifier = Modifier, action: (@Composable () -> Unit)? = null) {
+fun SectionHeader(text: String, modifier: Modifier = Modifier, count: Int? = null, action: (@Composable () -> Unit)? = null) {
     Row(modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 20.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(text, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary, modifier = Modifier.weight(1f))
+        Text(text, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (count != null) {
+            Spacer(Modifier.width(8.dp))
+            Text(count.toString(), style = monoStyle(MaterialTheme.typography.labelMedium), color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Spacer(Modifier.weight(1f))
         action?.invoke()
     }
+}
+
+/** Ancien nom de [SectionHeader] (sans compteur), gardé pour les écrans pas encore refaits. */
+@Composable
+fun SectionTitle(text: String, modifier: Modifier = Modifier, action: (@Composable () -> Unit)? = null) =
+    SectionHeader(text, modifier, null, action)
+
+/**
+ * Carte calme : fond de carte du thème, contour fin, rayon moyen, sans ombre portée. Ne jamais imbriquer deux cartes.
+ * Avec [onClick] la carte entière est cliquable.
+ */
+@Composable
+fun LootySurface(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val border = androidx.compose.foundation.BorderStroke(1.dp, colors.outlineVariant)
+    if (onClick != null) Surface(onClick, modifier, shape = MaterialTheme.shapes.medium, color = colors.surfaceContainer, border = border) { Column(content = content) }
+    else Surface(modifier, shape = MaterialTheme.shapes.medium, color = colors.surfaceContainer, border = border) { Column(content = content) }
+}
+
+/**
+ * En-tête de panneau : icône en gris, titre au style display, lien discret à droite ([action] + [onAction], avec une flèche).
+ * Se place en haut d'une [LootySurface], au-dessus des [LootyRow].
+ */
+@Composable
+fun PanelHeader(icon: ImageVector, title: String, modifier: Modifier = Modifier, action: String? = null, onAction: (() -> Unit)? = null) {
+    Row(modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp).heightIn(min = 40.dp), verticalAlignment = Alignment.CenterVertically) {
+        Icon(icon, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        Spacer(Modifier.width(10.dp))
+        Text(title, style = MaterialTheme.typography.titleLarge.copy(fontSize = 16.sp), color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f), maxLines = 1)
+        if (action != null && onAction != null) TextButton(onClick = onAction, colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurfaceVariant)) {
+            Text(action, style = MaterialTheme.typography.labelLarge)
+            Spacer(Modifier.width(4.dp))
+            Icon(Icons.AutoMirrored.Outlined.ArrowForward, null, Modifier.size(14.dp))
+        }
+    }
+}
+
+/**
+ * Ligne à filet fin : [leading] (case, icône, avatar), [title] et [supporting] au centre, [meta] à droite en mono
+ * (heure, compteur, identifiant) puis [trailing]. [divider] trace le filet du haut (le mettre à false sur la première ligne d'un panneau).
+ * Rembourrage 10 dp en hauteur, 16 dp sur les côtés.
+ */
+@Composable
+fun LootyRow(
+    title: String,
+    modifier: Modifier = Modifier,
+    onClick: (() -> Unit)? = null,
+    supporting: String? = null,
+    meta: String? = null,
+    late: Boolean = false,
+    leading: (@Composable () -> Unit)? = null,
+    trailing: (@Composable () -> Unit)? = null,
+    divider: Boolean = true,
+) {
+    val colors = MaterialTheme.colorScheme
+    Column(modifier) {
+        if (divider) HorizontalDivider(color = colors.outlineVariant)
+        Row(
+            Modifier.fillMaxWidth().let { if (onClick != null) it.clickable(onClick = onClick) else it }.padding(horizontal = 16.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (leading != null) { leading(); Spacer(Modifier.width(12.dp)) }
+            Column(Modifier.weight(1f)) {
+                Text(title, style = MaterialTheme.typography.bodyLarge, color = colors.onSurface, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                if (supporting != null) Text(supporting, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            if (meta != null) {
+                Spacer(Modifier.width(12.dp))
+                Text(meta, style = monoStyle(MaterialTheme.typography.labelMedium), color = if (late) colors.error else colors.onSurfaceVariant, fontWeight = if (late) FontWeight.SemiBold else null)
+            }
+            if (trailing != null) { Spacer(Modifier.width(8.dp)); trailing() }
+        }
+    }
+}
+
+/**
+ * Pastille de filtre ou d'étiquette en forme de pilule. [selected] la remplit avec la couleur du thème ; sans [onClick] elle n'est qu'une étiquette.
+ */
+@Composable
+fun LootyChip(label: String, modifier: Modifier = Modifier, selected: Boolean = false, onClick: (() -> Unit)? = null, icon: ImageVector? = null) {
+    val colors = MaterialTheme.colorScheme
+    FilterChip(
+        selected = selected, onClick = onClick ?: {}, enabled = onClick != null || selected, modifier = modifier,
+        label = { Text(label, style = MaterialTheme.typography.labelLarge, maxLines = 1) },
+        leadingIcon = icon?.let { { Icon(it, null, Modifier.size(16.dp)) } },
+        shape = androidx.compose.foundation.shape.CircleShape,
+        colors = FilterChipDefaults.filterChipColors(
+            selectedContainerColor = colors.onSurface, selectedLabelColor = colors.surface, selectedLeadingIconColor = colors.surface,
+            labelColor = colors.onSurfaceVariant, iconColor = colors.onSurfaceVariant,
+            disabledLabelColor = colors.onSurfaceVariant, disabledLeadingIconColor = colors.onSurfaceVariant,
+        ),
+        border = FilterChipDefaults.filterChipBorder(enabled = true, selected = selected, borderColor = colors.outlineVariant, selectedBorderColor = colors.onSurface,
+            disabledBorderColor = colors.outlineVariant),
+    )
+}
+
+/**
+ * Barre supérieure d'un écran, comme le mock-up : fond de l'écran, grand titre au style display, actions en gris.
+ * Sans [onBack] c'est la barre d'un onglet ; avec, une flèche de retour (écrans de détail).
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun LootyTopBar(title: String, modifier: Modifier = Modifier, onBack: (() -> Unit)? = null, actions: @Composable RowScope.() -> Unit = {}) {
+    val colors = MaterialTheme.colorScheme
+    TopAppBar(
+        title = { Text(title, style = MaterialTheme.typography.headlineSmall, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+        modifier = modifier,
+        navigationIcon = { if (onBack != null) IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(R.string.back)) } },
+        actions = actions,
+        colors = TopAppBarDefaults.topAppBarColors(
+            containerColor = colors.background, scrolledContainerColor = colors.background, titleContentColor = colors.onSurface,
+            navigationIconContentColor = colors.onSurfaceVariant, actionIconContentColor = colors.onSurfaceVariant,
+        ),
+    )
 }
 
 /** « il y a 5 min », « hier »… */

@@ -27,15 +27,6 @@ import io.github.untypequicode.looty.R
 import io.github.untypequicode.looty.Session
 import kotlinx.coroutines.launch
 
-private data class Tab(val route: String, val label: Int, val icon: ImageVector, val selected: ImageVector)
-
-private val TABS = listOf(
-    Tab("home", R.string.nav_home, Icons.Outlined.Home, Icons.Filled.Home),
-    Tab("tasks", R.string.nav_tasks, Icons.Outlined.TaskAlt, Icons.Filled.TaskAlt),
-    Tab("docs", R.string.nav_docs, Icons.AutoMirrored.Outlined.Article, Icons.AutoMirrored.Filled.Article),
-    Tab("inbox", R.string.nav_inbox, Icons.Outlined.Inbox, Icons.Filled.Inbox),
-    Tab("more", R.string.nav_more, Icons.Outlined.Menu, Icons.Filled.Menu),
-)
 
 /** Écrans natifs : barre de navigation du bas, une barre supérieure par écran. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -105,8 +96,8 @@ fun LootyApp(state: AppState, onSignedOut: () -> Unit) {
     CompositionLocalProvider(LocalOpener provides opener) {
     Scaffold(
         topBar = {
-            if (isTab) TopAppBar(
-                title = { Text(if (route == "home") workspace else stringResource(TABS.firstOrNull { it.route == route }?.label ?: R.string.nav_home)) },
+            if (isTab) LootyTopBar(
+                title = if (route == "home") workspace else stringResource(TABS.firstOrNull { it.route == route }?.label ?: R.string.nav_home),
                 actions = {
                     when (route) {
                         "inbox" -> if (state.unread > 0) TextButton(onClick = { state.markAllRead() }) { Text(stringResource(R.string.mark_all_read)) }
@@ -124,25 +115,11 @@ fun LootyApp(state: AppState, onSignedOut: () -> Unit) {
         bottomBar = {
             Column {
             OfflineBanner(state, padNav = !isTab)
-            if (isTab) NavigationBar {
-                TABS.forEach { tab ->
-                    val selected = route == tab.route
-                    NavigationBarItem(
-                        selected = selected,
-                        onClick = {
-                            nav.navigate(tab.route) {
-                                popUpTo(nav.graph.findStartDestination().id) { saveState = true }
-                                launchSingleTop = true
-                                restoreState = true
-                            }
-                        },
-                        icon = {
-                            BadgedBox(badge = { if (tab.route == "inbox" && state.unread > 0) Badge { Text(if (state.unread > 99) "99+" else state.unread.toString()) } }) {
-                                Icon(if (selected) tab.selected else tab.icon, null)
-                            }
-                        },
-                        label = { Text(stringResource(tab.label)) },
-                    )
+            if (isTab) LootyBottomBar(route, state.unread) { tab ->
+                nav.navigate(tab.route) {
+                    popUpTo(nav.graph.findStartDestination().id) { saveState = true }
+                    launchSingleTop = true
+                    restoreState = true
                 }
             }
             }
