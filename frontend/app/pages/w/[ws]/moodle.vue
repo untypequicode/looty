@@ -436,17 +436,17 @@ useHead({ title: () => t('moodle.title') })
 <style scoped>
 .page { display: flex; flex-direction: column; height: 100%; min-height: 0; }
 .md-center { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 24px; }
-.md-card { width: 100%; max-width: 380px; display: flex; flex-direction: column; gap: 10px; padding: 24px; border-radius: var(--r-lg); background: var(--bg-panel); box-shadow: var(--shadow-card); text-align: center; }
+.md-card { width: 100%; max-width: 380px; display: flex; flex-direction: column; gap: 10px; padding: 24px; border-radius: var(--r-md); background: var(--bg-card); border: 1px solid var(--border); box-shadow: var(--shadow-card); text-align: center; }
 .md-card.wide { max-width: 480px; text-align: left; }
 .md-card h2 { margin: 0; font-size: 17px; }
 .md-card p { margin: 0; }
-.md-hero { color: #f98012; align-self: center; }
+.md-hero { color: var(--accent); align-self: center; }
 .md-card.wide .md-hero, .md-logo { align-self: flex-start; }
 .md-portal { align-self: stretch; justify-content: center; height: 38px; }
 .md-wait { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: var(--r-md); background: var(--bg-hover); font-size: var(--fs-sm); color: var(--text-2); }
 .md-other { align-self: flex-start; font-size: var(--fs-sm); color: var(--text-3); text-decoration: underline; }
 .md-other:hover { color: var(--text); }
-.md-site { flex: 1; min-height: 520px; display: flex; border-radius: var(--r-lg); overflow: hidden; box-shadow: var(--shadow-card); background: #fff; }
+.md-site { flex: 1; min-height: 520px; display: flex; border-radius: var(--r-md); border: 1px solid var(--border); overflow: hidden; box-shadow: var(--shadow-card); background: #fff; }
 .md-site iframe { flex: 1; border: 0; width: 100%; }
 .md-logo { max-height: 36px; max-width: 180px; object-fit: contain; }
 .muted { color: var(--text-3); }
@@ -468,7 +468,7 @@ useHead({ title: () => t('moodle.title') })
 .md-tabs { display: flex; align-items: center; gap: 12px; }
 .md-who { margin-left: auto; font-size: var(--fs-sm); }
 .md-empty { padding: 12px 0; margin: 0; font-size: var(--fs-sm); }
-.md-msgs { flex: 1; min-height: 420px; display: grid; grid-template-columns: 300px 1fr; border-radius: var(--r-lg); background: var(--bg-panel); box-shadow: var(--shadow-card); overflow: hidden; }
+.md-msgs { flex: 1; min-height: 420px; display: grid; grid-template-columns: 300px 1fr; border-radius: var(--r-md); background: var(--bg-card); border: 1px solid var(--border); box-shadow: var(--shadow-card); overflow: hidden; }
 .cv-list { border-right: 1px solid var(--border); overflow-y: auto; padding: 6px; }
 .cv { width: 100%; display: flex; align-items: center; gap: 10px; padding: 8px; border-radius: var(--r-md); text-align: left; }
 .cv:hover { background: var(--bg-hover); }
@@ -477,7 +477,7 @@ useHead({ title: () => t('moodle.title') })
 .cv-top { display: flex; align-items: center; gap: 6px; }
 .cv-top b { flex: 1; min-width: 0; font-weight: 500; }
 .cv.unread .cv-top b { font-weight: 700; }
-.cv-top time { font-size: var(--fs-xs); color: var(--text-3); flex: none; }
+.cv-top time { font-family: var(--font-mono); font-size: var(--fs-xs); color: var(--text-3); flex: none; }
 .cv-last { font-size: var(--fs-sm); color: var(--text-3); }
 .cv-badge { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--accent); color: var(--text-on-accent); font-size: 11px; font-weight: 600; display: grid; place-items: center; }
 .cv-thread { min-width: 0; display: flex; flex-direction: column; min-height: 0; }
@@ -490,16 +490,19 @@ useHead({ title: () => t('moodle.title') })
 .b-time { display: block; font-size: 10.5px; color: var(--text-3); margin-top: 2px; text-align: right; }
 .th-reply { display: flex; align-items: flex-end; gap: 8px; padding: 10px 14px; border-top: 1px solid var(--border); }
 .th-reply textarea { flex: 1; resize: none; padding: 7px 10px; border-radius: var(--r-md); border: 1px solid var(--border-strong); background: var(--bg-input); color: var(--text); font: inherit; }
-.md-notifs { display: flex; flex-direction: column; gap: 2px; border-radius: var(--r-lg); background: var(--bg-panel); box-shadow: var(--shadow-card); padding: 6px; }
-.nt { display: flex; align-items: flex-start; gap: 10px; padding: 9px 10px; border-radius: var(--r-md); color: var(--text); text-decoration: none; }
+.md-notifs { display: flex; flex-direction: column; border-radius: var(--r-md); background: var(--bg-card); border: 1px solid var(--border); box-shadow: var(--shadow-card); overflow: hidden; }
+.nt { display: flex; align-items: flex-start; gap: 10px; padding: 10px 16px; border-top: 1px solid var(--border); color: var(--text); text-decoration: none; }
+.nt:first-of-type { border-top: 0; }
 .nt:hover { background: var(--bg-hover); }
+.nt:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.cv:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .nt-ic { color: var(--text-3); margin-top: 2px; flex: none; }
 .nt.unread .nt-ic { color: var(--accent); }
 .nt-body { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .nt-body b { font-weight: 500; }
 .nt.unread .nt-body b { font-weight: 600; }
 .nt-text { font-size: var(--fs-sm); color: var(--text-3); }
-.nt time { font-size: var(--fs-xs); color: var(--text-3); flex: none; }
+.nt time { font-family: var(--font-mono); font-size: var(--fs-xs); color: var(--text-3); flex: none; }
 @media (max-width: 767px) {
   .md-body { padding: 10px 12px 16px; }
   .md-msgs { grid-template-columns: 1fr; }

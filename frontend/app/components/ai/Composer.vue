@@ -140,7 +140,7 @@ async function ackNotice() {
 </template>
 
 <style scoped>
-.cp { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border: 1px solid var(--border-strong); border-radius: var(--r-lg); background: var(--bg-elevated); transition: border-color var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease); }
+.cp { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--r-md); background: var(--bg-card); box-shadow: var(--shadow-card); transition: border-color var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease); }
 .cp-drop { border-color: var(--border-focus); box-shadow: 0 0 0 3px var(--accent-soft); }
 .cp :deep(.input) { border: 0; background: transparent; padding: 0; box-shadow: none; }
 .cp :deep(textarea) { resize: none; }

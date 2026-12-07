@@ -113,7 +113,7 @@ function onKey(e: KeyboardEvent) {
 <style scoped>
 .sl { border-top: 1px solid var(--border); padding-top: 12px; }
 .sl header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.sl h2 { display: flex; align-items: center; gap: 6px; margin: 0; font-size: var(--fs-sm); text-transform: uppercase; letter-spacing: .04em; color: var(--text-3); }
+.sl h2 { display: flex; align-items: center; gap: 6px; margin: 0; font-size: var(--fs-sm); color: var(--text-3); }
 .sl ul { list-style: none; margin: 6px 0 0; padding: 0; }
 .sl li { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .sl-item { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; padding: 6px 8px; border-radius: var(--r-sm); }

@@ -378,20 +378,20 @@ const empty = computed(() => !visible.value.length && !streaming.value)
 .as-col { max-width: 760px; margin: 0 auto; width: 100%; display: flex; flex-direction: column; gap: 10px; }
 .as-compose { padding: 0 20px 16px; }
 .as-intro { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px; color: var(--text-3); padding: 48px 16px 16px; }
-.as-intro h2 { margin: 4px 0 0; color: var(--text); font-size: var(--fs-lg); }
+.as-intro h2 { margin: 4px 0 0; color: var(--text); font-family: var(--font-display); font-size: 24px; font-weight: 650; letter-spacing: -0.01em; }
 .as-intro p { margin: 0; max-width: 460px; line-height: 1.5; }
 .as-sub { font-size: var(--fs-sm); color: var(--text-4); }
-.msg { white-space: pre-wrap; word-break: break-word; padding: 8px 12px; border-radius: var(--r-md); line-height: 1.55; max-width: 92%; }
+.msg { white-space: pre-wrap; word-break: break-word; padding: 10px 14px; border-radius: var(--r-md); line-height: 1.55; max-width: 92%; }
 .msg.md { white-space: normal; }
 .as-answer { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
 .as-topage { opacity: 0.7; }
 .as-answer:hover .as-topage, .as-topage:focus-visible { opacity: 1; }
 .msg.user { align-self: flex-end; background: var(--accent-soft); }
-.msg.assistant { align-self: flex-start; background: var(--bg-hover); }
+.msg.assistant { align-self: flex-start; background: var(--bg-card); border: 1px solid var(--border); box-shadow: var(--shadow-card); }
 .as-att { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 4px; }
 .as-chip { --chip-bg: var(--bg-elevated); --chip-color: var(--text-2); }
 .as-main { position: relative; }
-.as-drop { position: absolute; inset: 8px; z-index: 5; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; border: 2px dashed var(--border-focus); border-radius: var(--r-lg); background: color-mix(in srgb, var(--bg) 82%, transparent); color: var(--text-2); pointer-events: none; }
+.as-drop { position: absolute; inset: 8px; z-index: 5; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; border: 2px dashed var(--border-focus); border-radius: var(--r-md); background: color-mix(in srgb, var(--bg) 82%, transparent); color: var(--text-2); pointer-events: none; }
 .as-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .as-link { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; background: var(--accent-soft); color: var(--text); text-decoration: none; }
 .as-tools { display: flex; align-items: center; gap: 6px; color: var(--text-4); font-size: var(--fs-xs); }

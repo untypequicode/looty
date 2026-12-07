@@ -281,7 +281,7 @@ function onKey(e: KeyboardEvent) {
 .pk-body { display: grid; grid-template-columns: minmax(0, 1fr) 190px; gap: 8px; min-height: 0; }
 .pk-list { display: flex; flex-direction: column; max-height: 320px; overflow-y: auto; }
 .pk-hint { color: var(--text-3); font-size: var(--fs-sm); padding: 8px; margin: 0; display: flex; justify-content: center; }
-.pk-head { display: flex; align-items: center; gap: 5px; padding: 6px 8px 2px; font-size: var(--fs-xs); font-weight: 600; color: var(--text-4); text-transform: uppercase; letter-spacing: 0.04em; }
+.pk-head { display: flex; align-items: center; gap: 5px; padding: 6px 8px 2px; font-size: var(--fs-xs); font-weight: 600; color: var(--text-4); }
 .pk-item { display: flex; align-items: center; border-radius: var(--r-sm); }
 .pk-item.on { background: var(--bg-hover); }
 .pk-row { display: flex; flex: 1; min-width: 0; align-items: center; gap: 8px; padding: 6px 8px; border-radius: var(--r-sm); text-align: left; color: var(--text); }

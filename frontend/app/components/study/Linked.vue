@@ -48,7 +48,7 @@ const remove = (setId: string) => actions.unlinkTarget(setId, props.kind, props.
 <style scoped>
 .sk { border-top: 1px solid var(--border); margin-top: 16px; padding-top: 10px; }
 .sk header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.sk h3 { display: flex; align-items: center; gap: 6px; margin: 0; font-size: var(--fs-sm); text-transform: uppercase; letter-spacing: .04em; color: var(--text-3); }
+.sk h3 { display: flex; align-items: center; gap: 6px; margin: 0; font-size: var(--fs-sm); color: var(--text-3); }
 .sk ul { list-style: none; margin: 6px 0 0; padding: 0; }
 .sk li { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .sk-item { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; padding: 6px 8px; border-radius: var(--r-sm); }

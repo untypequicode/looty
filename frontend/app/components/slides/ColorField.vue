@@ -23,7 +23,7 @@ const { t } = useI18n()
 
 <style scoped>
 .cf { border: 0; margin: 0; padding: 0; min-width: 0; }
-legend { padding: 0; margin-bottom: 6px; font-size: var(--fs-xs); font-weight: 600; color: var(--text-3); text-transform: uppercase; letter-spacing: 0.04em; }
+legend { padding: 0; margin-bottom: 6px; font-size: var(--fs-xs); font-weight: 600; color: var(--text-3); }
 .grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; }
 .sw { height: 26px; min-width: 26px; display: grid; place-items: center; border-radius: var(--r-sm); box-shadow: inset 0 0 0 1px var(--border-strong); }
 .sw.none { background: transparent; color: var(--text-2); }

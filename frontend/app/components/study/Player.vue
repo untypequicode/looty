@@ -73,7 +73,7 @@ function restart() {
 <style scoped>
 .pl { display: flex; flex-direction: column; gap: 14px; }
 .pl-score { font-family: var(--font-display); font-size: 22px; }
-.pl-q { padding: 14px; border: 1px solid var(--border); border-radius: var(--r-md); display: flex; flex-direction: column; gap: 8px; }
+.pl-q { padding: 16px; border: 1px solid var(--border); background: var(--bg-card); box-shadow: var(--shadow-card); border-radius: var(--r-md); display: flex; flex-direction: column; gap: 8px; }
 .pl-q.ok { border-color: var(--green); }
 .pl-q.ko { border-color: var(--red); }
 .pl-prompt { display: flex; gap: 6px; font-size: var(--fs-md, 15px); font-weight: 600; }

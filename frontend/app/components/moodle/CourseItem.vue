@@ -78,8 +78,9 @@ function onDrop() { over.value = false; emit('drop') }
 .ci.compact .ci-main { padding-block: 3px; gap: 8px; }
 .ci.compact { font-size: var(--fs-sm); }
 
-.ci.cards { border: 1px solid var(--border); background: var(--bg-elevated); overflow: hidden; border-top: 3px solid var(--accent); }
-.ci.cards:hover { border-color: var(--border-strong); border-top-color: var(--accent); }
+.ci.cards { border: 1px solid var(--border); background: var(--bg-card); box-shadow: var(--shadow-card); overflow: hidden; }
+.ci.cards:hover { border-color: var(--text-3); }
+.ci-main:focus-visible { outline: 2px solid var(--accent-color, var(--text)); outline-offset: 2px; border-radius: var(--r-md); }
 .ci.cards .ci-main { flex-direction: column; align-items: stretch; gap: 0; }
 .ci-cover { height: 72px; display: grid; place-items: center; background: color-mix(in srgb, var(--accent) 14%, var(--bg-panel)); overflow: hidden; }
 .ci-cover img { width: 100%; height: 100%; object-fit: cover; }
