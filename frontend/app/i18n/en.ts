@@ -66,6 +66,7 @@ export default {
   },
   public: { notFound: 'Page not found', notFoundHint: 'This link doesn’t exist or is no longer shared.' },
   home: {
+    today: 'Today', recentDocs: 'Recent documents', seeCalendar: 'Calendar', seeAll: 'See all', lateSince: 'Overdue since {date}', nothingToday: 'Nothing planned today',
     goodMorning: 'Good morning, {name}', goodAfternoon: 'Good afternoon, {name}', goodEvening: 'Good evening, {name}', goodNight: 'Good night, {name}',
     stats: { assigned: 'Assigned to me', overdue: 'Overdue', dueWeek: 'Due this week', completedWeek: 'Completed this week' },
     myTasks: 'My upcoming tasks', noTasks: 'Nothing to do right now 🎉', recentlyViewed: 'Recently viewed',
