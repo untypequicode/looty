@@ -172,38 +172,39 @@ const fromOpen = ref(false)
 </template>
 
 <style scoped>
-.cp { position: fixed; right: 24px; bottom: 0; z-index: 850; width: 580px; max-width: calc(100vw - 32px); height: min(620px, calc(100vh - 80px)); display: flex; flex-direction: column; background: var(--bg-panel); border-radius: var(--r-lg) var(--r-lg) 0 0; box-shadow: var(--shadow-lg); border: 1px solid var(--border); border-bottom: 0; }
+.cp { position: fixed; right: 24px; bottom: 0; z-index: 850; width: 580px; max-width: calc(100vw - 32px); height: min(620px, calc(100vh - 80px)); display: flex; flex-direction: column; background: var(--bg-elevated); border-radius: var(--r-lg) var(--r-lg) 0 0; box-shadow: var(--shadow-lg); border: 1px solid var(--border); border-bottom: 0; }
 .cp.min { height: auto; width: 320px; }
 .cp.mobile { inset: 0; width: 100%; max-width: none; height: 100%; border-radius: 0; border: 0; }
 .cp-head { display: flex; align-items: center; gap: 4px; padding: 6px 8px 6px 14px; border-bottom: 1px solid var(--border); cursor: default; }
 .cp.min .cp-head { cursor: pointer; border-bottom: 0; }
-.cp-title { flex: 1; font-weight: 600; font-size: var(--fs-md); }
+.cp-title { flex: 1; font-family: var(--font-display); font-weight: var(--h-w, 600); font-size: var(--fs-md); }
 .cp-fields { padding: 0 14px; }
 .cp-from { display: flex; align-items: center; gap: 6px; min-height: 34px; border-bottom: 1px solid var(--border); }
-.cp-label { color: var(--text-3); font-size: var(--fs-sm); min-width: 34px; }
+.cp-label { color: var(--text-2); font-size: var(--fs-sm); min-width: 34px; }
 .cp-from-btn { display: inline-flex; align-items: center; gap: 4px; font-size: var(--fs-sm); color: var(--text); padding: 2px 6px; border-radius: var(--r-sm); }
 .cp-from-btn:hover { background: var(--bg-hover); }
 .cp-to { position: relative; }
 .cp-to :deep(.rc) { padding-right: 60px; }
-.cp-cc-toggle { position: absolute; right: 0; top: 8px; font-size: var(--fs-sm); color: var(--text-3); }
+.cp-cc-toggle { position: absolute; right: 0; top: 8px; font-size: var(--fs-sm); color: var(--text-2); }
 .cp-cc-toggle:hover { color: var(--text); text-decoration: underline; }
 .cp-subject { width: 100%; height: 36px; border: 0; border-bottom: 1px solid var(--border); outline: none; background: transparent; color: var(--text); font: inherit; font-weight: 500; }
 .cp-body { flex: 1; min-height: 0; overflow-y: auto; padding: 10px 14px; }
 .cp-body :deep(.lite .ProseMirror) { min-height: 120px; }
-.cp-sig { margin-top: 10px; white-space: pre-wrap; color: var(--text-3); font-size: var(--fs-sm); }
+.cp-sig { margin-top: 10px; white-space: pre-wrap; color: var(--text-2); font-size: var(--fs-sm); }
 .cp-quote { margin-top: 8px; }
-.cp-quote-toggle { padding: 0 8px; height: 16px; line-height: 12px; border-radius: var(--r-sm); background: var(--bg-hover); color: var(--text-3); font-size: 11px; letter-spacing: 1px; }
+.cp-quote-toggle { padding: 0 8px; height: 16px; line-height: 12px; border-radius: var(--r-sm); background: var(--bg-hover); color: var(--text-2); font-size: 11px; letter-spacing: 1px; }
 .cp-quote-body { margin-top: 8px; font-size: var(--fs-sm); color: var(--text-2); overflow-x: auto; }
 .cp-quote-body :deep(blockquote) { margin: 0; padding-left: 10px; border-left: 2px solid var(--border-strong); }
 .cp-quote-body :deep(img) { max-width: 100%; height: auto; }
 .cp-files { display: flex; flex-wrap: wrap; gap: 6px; padding: 6px 14px; border-top: 1px solid var(--border); }
 .cp-file { display: inline-flex; align-items: center; gap: 5px; padding: 3px 4px 3px 8px; border-radius: var(--r-sm); background: var(--bg-hover); font-size: var(--fs-sm); }
 .cp-file.fwd { padding-right: 8px; }
-.cp-file small { color: var(--text-3); }
-.cp-file button { width: 16px; height: 16px; display: grid; place-items: center; border-radius: 50%; color: var(--text-3); }
+.cp-file small { color: var(--text-2); font-family: var(--font-mono); font-size: 11px; }
+.cp-file button { width: 16px; height: 16px; display: grid; place-items: center; border-radius: 50%; color: var(--text-2); }
 .cp-file button:hover { background: var(--bg-active); color: var(--text); }
+.cp-from-btn:focus-visible, .cp-cc-toggle:focus-visible, .cp-quote-toggle:focus-visible, .cp-file button:focus-visible { outline: 2px solid var(--border-focus); outline-offset: 1px; }
 .cp-foot { display: flex; align-items: center; gap: 6px; padding: 8px 10px; border-top: 1px solid var(--border); }
-.cp-hint { color: var(--text-3); font-size: var(--fs-xs); display: inline-flex; gap: 2px; }
+.cp-hint { color: var(--text-2); font-family: var(--font-mono); font-size: var(--fs-xs); display: inline-flex; gap: 2px; }
 .cp-spacer { flex: 1; }
 @media (max-width: 767px) { .cp-hint { display: none; } }
 </style>
