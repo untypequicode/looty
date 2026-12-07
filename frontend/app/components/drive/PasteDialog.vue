@@ -73,9 +73,9 @@ function save() {
 .pd { display: flex; flex-direction: column; gap: 10px; }
 .pd-text {
   min-height: 260px; max-height: 60vh; resize: vertical; padding: 10px 12px; border-radius: var(--r-md);
-  border: 1px solid var(--border); background: var(--bg); color: var(--text);
+  border: 1px solid var(--border-strong); background: var(--bg-input); color: var(--text);
   font: 13px/1.55 var(--font-mono, ui-monospace, monospace);
 }
-.pd-text:focus { outline: none; border-color: var(--accent); }
-.pd-meta { font-size: var(--fs-xs); text-align: right; }
+.pd-text:focus { outline: none; border-color: var(--border-focus); box-shadow: 0 0 0 3px var(--accent-soft); }
+.pd-meta { font-family: var(--font-mono); font-size: var(--fs-xs); color: var(--text-2); text-align: right; }
 </style>
