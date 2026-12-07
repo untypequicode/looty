@@ -78,7 +78,7 @@ async function sendTest() {
       <UiButton size="sm" :icon="RefreshCw" :loading="isFetching" @click="again">{{ t('doctor.run') }}</UiButton>
     </template>
     <div v-if="error" class="d-error">{{ errorMessage(error) }}</div>
-    <div v-else-if="isFetching && !data" class="skeleton" style="height: 200px" />
+    <div v-else-if="isFetching && !data" class="d-loading"><div v-for="n in 5" :key="n" class="skeleton" /></div>
     <template v-else>
       <div class="d-summary" :class="counts.error ? 'bad' : counts.warn ? 'meh' : 'good'" role="status">
         {{ counts.error ? t('doctor.summaryError', { count: counts.error }) : counts.warn ? t('doctor.summaryWarn', { count: counts.warn }) : t('doctor.summaryOk') }}
@@ -93,27 +93,34 @@ async function sendTest() {
         <UiButton v-if="c.id === 'smtp' && c.status !== 'skip'" size="sm" :icon="Send" :loading="testing" @click="sendTest">{{ t('doctor.sendTest') }}</UiButton>
         <a v-if="c.status === 'warn' || c.status === 'error'" :href="docUrl" target="_blank" rel="noopener" class="d-help"><BookOpen :size="13" /> {{ t('doctor.help') }}</a>
       </div>
-      <p class="d-cli faint">{{ t('doctor.cli') }} <code>docker compose exec backend looty doctor</code></p>
+      <p class="d-cli muted">{{ t('doctor.cli') }} <code>docker compose exec backend looty doctor</code></p>
     </template>
   </SettingsSection>
 </template>
 
 <style scoped>
-.d-summary { margin: 14px 14px 6px; padding: 10px 12px; border-radius: var(--r-md); font-weight: 500; }
-.d-summary.good { background: var(--green-soft, var(--bg-hover)); color: var(--green, inherit); }
-.d-summary.meh { background: var(--yellow-soft, var(--bg-hover)); color: var(--yellow, inherit); }
-.d-summary.bad { background: var(--red-soft); color: var(--red); }
-.d-row { display: flex; align-items: flex-start; gap: 10px; padding: 12px 14px; border-top: 1px solid var(--border); }
-.d-ic { margin-top: 2px; flex: none; }
-.d-row.ok .d-ic { color: var(--green, currentColor); }
-.d-row.warn .d-ic { color: var(--yellow, currentColor); }
+.d-loading { display: grid; gap: 10px; padding: 14px 16px; }
+.d-loading .skeleton { height: 22px; border-radius: var(--r-sm); }
+.d-summary { display: flex; align-items: center; gap: 8px; margin: 12px 16px; padding: 10px 12px; border-radius: var(--r-md); border: 1px solid var(--border); font-weight: 500; color: var(--text); }
+.d-summary::before { content: ''; width: 8px; height: 8px; border-radius: 50%; flex: none; background: var(--green); }
+.d-summary.good { background: var(--green-soft, var(--bg-hover)); }
+.d-summary.meh { background: color-mix(in srgb, var(--yellow) 14%, transparent); }
+.d-summary.meh::before { background: var(--yellow); }
+.d-summary.bad { background: var(--red-soft); }
+.d-summary.bad::before { background: var(--red); }
+.d-row { display: flex; align-items: flex-start; gap: 10px; padding: 10px 16px; border-top: 1px solid var(--border); }
+.d-ic { margin-top: 1px; flex: none; color: var(--text-2); }
+.d-row.ok .d-ic { color: var(--green); }
+.d-row.warn .d-ic { color: var(--orange); }
 .d-row.error .d-ic { color: var(--red); }
-.d-row.skip .d-ic { opacity: .5; }
+.d-row.skip .d-ic { color: var(--text-3); }
 .d-body { flex: 1; min-width: 0; }
 .d-title { font-weight: 500; }
-.d-msg, .d-detail { font-size: var(--fs-sm); color: var(--text-muted, inherit); overflow-wrap: anywhere; }
-.d-detail { font-family: var(--font-mono, monospace); opacity: .8; }
-.d-help { display: inline-flex; gap: 4px; align-items: center; font-size: var(--fs-sm); color: var(--accent); white-space: nowrap; }
-.d-cli { margin: 0; padding: 12px 14px; border-top: 1px solid var(--border); font-size: var(--fs-sm); }
-.d-error { padding: 14px; color: var(--red); }
+.d-msg, .d-detail { margin-top: 1px; font-size: var(--fs-sm); color: var(--text-2); overflow-wrap: anywhere; }
+.d-detail { font-family: var(--font-mono); }
+.d-help { display: inline-flex; gap: 4px; align-items: center; font-size: var(--fs-sm); color: var(--accent-text); white-space: nowrap; }
+.d-help:hover { text-decoration: underline; text-underline-offset: 2px; }
+.d-cli { margin: 0; padding: 12px 16px; border-top: 1px solid var(--border); font-size: var(--fs-sm); color: var(--text-2); }
+.d-cli code { font-family: var(--font-mono); padding: 1px 5px; border-radius: var(--r-xs); background: var(--bg-code); color: var(--text); }
+.d-error { padding: 14px 16px; color: var(--red); }
 </style>

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Plus, Pencil, Trash2, Users } from 'lucide-vue-next'
+import { AtSign, Plus, Pencil, Trash2, Users } from 'lucide-vue-next'
 import { useQueryClient } from '@tanstack/vue-query'
 import { useWorkspace } from '~/composables/useWorkspace'
 import { useAccess } from '~/composables/useAccess'
@@ -63,11 +63,11 @@ async function remove(g: MemberGroup) {
       <UiButton v-if="can.groups" size="sm" variant="primary" :icon="Plus" @click="edit(null)">{{ t('memberGroups.new') }}</UiButton>
     </template>
     <div v-if="!groups?.length" class="g-empty">
-      <Users :size="18" class="faint" />
-      <span>{{ t('memberGroups.empty') }} <span class="faint">{{ t('memberGroups.emptyHint') }}</span></span>
+      <Users :size="18" class="muted" />
+      <span>{{ t('memberGroups.empty') }} <span class="muted">{{ t('memberGroups.emptyHint') }}</span></span>
     </div>
     <div v-for="g in groups ?? []" :key="g.id" class="group">
-      <span class="g-badge" :style="{ background: g.color }">@</span>
+      <span class="g-badge" :style="{ '--c': g.color }"><AtSign :size="14" /></span>
       <div class="g-body">
         <div class="g-name">{{ g.name }}</div>
         <div class="g-count">{{ t('memberGroups.count', { count: g.members.length }) }}</div>
@@ -81,7 +81,7 @@ async function remove(g: MemberGroup) {
         <UiButton size="sm" variant="ghost" :icon="Trash2" :aria-label="t('common.delete')" @click="remove(g)" />
       </template>
     </div>
-    <p v-if="groups?.length && !can.groups" class="g-note faint">{{ t('memberGroups.readOnly') }}</p>
+    <p v-if="groups?.length && !can.groups" class="g-note muted">{{ t('memberGroups.readOnly') }}</p>
   </SettingsSection>
 
   <UiDialog v-model:open="open" :title="editing ? t('memberGroups.editTitle', { name: editing.name }) : t('memberGroups.new')" :width="520">
@@ -99,11 +99,11 @@ async function remove(g: MemberGroup) {
             <UiButton size="sm" variant="ghost" :icon="Plus">{{ t('memberGroups.addMembers') }}</UiButton>
           </UiCombobox>
         </div>
-        <div v-if="!form.members.length" class="faint gf-none">{{ t('memberGroups.noMembers') }}</div>
+        <div v-if="!form.members.length" class="muted gf-none">{{ t('memberGroups.noMembers') }}</div>
         <div v-for="id in form.members" :key="id" class="gf-member">
           <UiAvatar :name="member(id)?.name" :src="member(id)?.avatar_url" :size="22" />
           <span class="truncate">{{ member(id)?.name }}</span>
-          <span class="faint truncate gf-email">{{ member(id)?.email }}</span>
+          <span class="muted truncate gf-email">{{ member(id)?.email }}</span>
           <UiButton size="sm" variant="ghost" :icon="Trash2" :aria-label="t('common.remove')" @click="form.members = form.members.filter((m) => m !== id)" />
         </div>
       </div>
@@ -118,13 +118,13 @@ async function remove(g: MemberGroup) {
 <style scoped>
 .group { display: flex; align-items: center; gap: 12px; padding: 10px 16px; }
 .group + .group { border-top: 1px solid var(--border); }
-.g-badge { width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center; color: #fff; font-weight: 700; flex-shrink: 0; }
+.g-badge { width: 28px; height: 28px; border-radius: var(--r-sm); display: grid; place-items: center; flex-shrink: 0; color: color-mix(in srgb, var(--c) 62%, var(--text)); background: color-mix(in srgb, var(--c) 16%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 35%, transparent); }
 .g-body { flex: 1; min-width: 0; }
 .g-name { font-weight: 500; }
-.g-count { font-size: var(--fs-sm); color: var(--text-3); }
+.g-count { font-size: var(--fs-sm); color: var(--text-2); }
 .g-avatars { display: flex; align-items: center; }
 .g-avatars > * + * { margin-left: -6px; }
-.g-more { font-size: var(--fs-sm); color: var(--text-3); margin-left: 4px !important; }
+.g-more { font-size: var(--fs-sm); color: var(--text-2); margin-left: 4px !important; }
 .g-empty { display: flex; align-items: center; gap: 10px; padding: 16px; }
 .g-note { padding: 8px 16px 12px; font-size: var(--fs-sm); margin: 0; }
 .gf { display: flex; flex-direction: column; gap: 14px; }

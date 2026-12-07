@@ -88,18 +88,21 @@ useShortcuts([{ keys: 'escape', handler: () => { if (document.querySelector('[ro
 <template>
   <div class="st-app">
     <Transition name="fade"><div v-if="navOpen" class="st-overlay" @click="navOpen = false" /></Transition>
-    <nav class="st-nav" :class="{ open: navOpen }">
-      <NuxtLink :to="links.home(wsId)" class="st-back"><ChevronLeft :size="16" /> {{ t('settings.backToApp') }}</NuxtLink>
+    <nav class="st-nav sidebar" :class="{ open: navOpen }" :aria-label="t('nav.settings')">
+      <NuxtLink :to="links.home(wsId)" class="st-back sb-item"><ChevronLeft :size="16" class="sb-icon" /> <span class="sb-label">{{ t('settings.backToApp') }}</span></NuxtLink>
       <section v-for="g in groups" :key="g.title" class="st-group">
-        <div class="st-group-title truncate">{{ g.title }}</div>
-        <NuxtLink v-for="i in g.items" :key="i.key" :to="links.settings(wsId, i.key)" class="st-item" :class="{ active: current === i.key }">
-          <component :is="i.icon" :size="15" /> {{ i.label }}
+        <div class="st-group-title sb-section-title truncate">{{ g.title }}</div>
+        <NuxtLink
+          v-for="i in g.items" :key="i.key" :to="links.settings(wsId, i.key)" class="st-item sb-item" :class="{ active: current === i.key }"
+          :aria-current="current === i.key ? 'page' : undefined"
+        >
+          <component :is="i.icon" :size="15" class="sb-icon" /> <span class="sb-label truncate">{{ i.label }}</span>
         </NuxtLink>
       </section>
       <section class="st-group">
-        <div class="st-group-title truncate">{{ t('settings.help.title') }}</div>
-        <a v-for="d in docs" :key="d.href" :href="d.href" target="_blank" rel="noopener" class="st-item">
-          <BookOpen :size="15" /> {{ d.label }} <ExternalLink :size="12" class="st-ext" />
+        <div class="st-group-title sb-section-title truncate">{{ t('settings.help.title') }}</div>
+        <a v-for="d in docs" :key="d.href" :href="d.href" target="_blank" rel="noopener" class="st-item sb-item">
+          <BookOpen :size="15" class="sb-icon" /> <span class="sb-label truncate">{{ d.label }}</span> <ExternalLink :size="12" class="st-ext" />
         </a>
       </section>
     </nav>
@@ -112,26 +115,35 @@ useShortcuts([{ keys: 'escape', handler: () => { if (document.querySelector('[ro
 </template>
 
 <style scoped>
-.st-app { display: grid; grid-template-columns: 240px minmax(0, 1fr); height: calc(100dvh - var(--demo-banner-h, 0px)); }
-.st-nav { background: var(--bg-sidebar); border-right: 1px solid var(--border); padding: calc(12px + var(--safe-top)) 10px 24px; overflow-y: auto; }
-.st-back { display: flex; align-items: center; gap: 6px; height: 30px; padding: 0 8px; color: var(--text-2); font-weight: 500; border-radius: var(--r-sm); margin-bottom: 12px; }
-.st-back:hover { background: var(--bg-hover); color: var(--text); }
-.st-group + .st-group { margin-top: 18px; }
-.st-group-title { font-size: var(--fs-sm); color: var(--text-3); font-weight: 500; padding: 0 8px 6px; }
-.st-item { display: flex; align-items: center; gap: 9px; height: 30px; padding: 0 8px; border-radius: var(--r-sm); color: var(--text-2); font-weight: 500; }
-.st-item svg { color: var(--text-3); }
-.st-item:hover { background: var(--bg-hover); color: var(--text); }
-.st-item.active { background: var(--bg-active); color: var(--text); }
-.st-ext { margin-left: auto; }
+/* Même grammaire que la barre latérale de l'app (.sidebar, .sb-item, .sb-icon, .sb-label) : les signatures des thèmes s'y appliquent aussi. */
+.st-app { display: grid; grid-template-columns: var(--sidebar-w) minmax(0, 1fr); height: calc(100dvh - var(--demo-banner-h, 0px)); background: var(--bg); }
+.st-nav { display: flex; flex-direction: column; gap: 1px; background: var(--bg-sidebar); color: var(--text); border-right: 1px solid var(--border); padding: calc(10px + var(--safe-top)) 8px 24px; overflow-y: auto; }
+.st-group { display: flex; flex-direction: column; gap: 1px; }
+.st-group + .st-group, .st-back + .st-group { margin-top: 14px; }
+.st-group-title { height: 26px; display: flex; align-items: center; padding: 0 9px; font-size: 11px; font-weight: 600; color: var(--text-3); }
+.sb-item { position: relative; display: flex; align-items: center; gap: 9px; width: 100%; height: 30px; padding: 0 9px; border-radius: var(--r-md); color: var(--text-2); font-size: var(--fs-md); font-weight: 500; transition: background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease); }
+.sb-item:hover { background: var(--bg-hover); color: var(--text); }
+.sb-item.active { background: var(--bg-active); color: var(--text); }
+.sb-item:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--border-focus); }
+.sb-icon { flex: none; color: var(--text-3); }
+.sb-item.active .sb-icon, .sb-item:hover .sb-icon { color: var(--text-2); }
+.sb-label { flex: 1; min-width: 0; }
+.st-ext { flex: none; color: var(--text-3); }
 .st-main { overflow-y: auto; min-width: 0; }
 .st-menu { display: none; }
 .st-overlay { display: none; }
+@media (pointer: coarse) {
+  .sb-item { height: 38px; font-size: var(--fs-lg); }
+}
 @media (max-width: 767px) {
   .st-app { grid-template-columns: minmax(0, 1fr); }
   .st-nav { position: fixed; inset: 0 auto 0 0; width: min(84vw, 290px); z-index: 50; transform: translateX(-100%); transition: transform var(--dur-slow) var(--ease-out); box-shadow: var(--shadow-lg); }
   .st-nav.open { transform: none; }
   .st-overlay { display: block; position: fixed; inset: 0; z-index: 40; background: var(--bg-overlay); }
-  .st-menu { display: flex; align-items: center; gap: 8px; height: 48px; padding: 0 16px; padding-top: var(--safe-top); color: var(--text-2); font-weight: 500; border-bottom: 1px solid var(--border); width: 100%; }
-  .st-item { height: 40px; }
+  .st-menu { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 8px; height: calc(48px + var(--safe-top)); padding: var(--safe-top) 16px 0; background: var(--bg); color: var(--text-2); font-weight: 500; border-bottom: 1px solid var(--border); width: 100%; }
+  .sb-item { height: 40px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .st-nav { transition: none; }
 }
 </style>

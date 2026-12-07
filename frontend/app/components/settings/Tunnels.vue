@@ -42,5 +42,5 @@ async function revoke(x: Tunnel) {
 </template>
 
 <style scoped>
-.empty { display: flex; align-items: center; gap: 8px; margin: 0; padding: 18px 16px; color: var(--text-3); }
+.empty { display: flex; align-items: center; gap: 8px; margin: 0; padding: 18px 16px; color: var(--text-2); }
 </style>

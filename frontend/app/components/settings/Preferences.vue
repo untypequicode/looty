@@ -90,12 +90,12 @@ const themes = computed(() => [
     <SettingsRow :label="t('settings.prefs.timezone')" :hint="t('settings.prefs.timezoneHint')">
       <UiButton v-if="timezone !== deviceTz" size="sm" variant="ghost" @click="onTimezone(deviceTz)">{{ t('settings.prefs.timezoneDetect') }}</UiButton>
       <UiCombobox v-model:open="tzOpen" :model-value="timezone" :items="tzItems" :width="280" placement="bottom-end" @update:model-value="(v) => onTimezone(String(v))">
-        <button class="tz-select">{{ timezone.replace(/_/g, ' ') }}</button>
+        <button class="tz-select set-select">{{ timezone.replace(/_/g, ' ') }}</button>
       </UiCombobox>
     </SettingsRow>
     <SettingsRow :label="t('settings.prefs.defaultReminder')" :hint="t('settings.prefs.defaultReminderHint')">
       <UiCombobox v-model:open="remOpen" :model-value="remValue" :items="remItems" :width="220" placement="bottom-end" @update:model-value="(v) => onReminder(Number(v))">
-        <button class="tz-select">{{ reminderLabel(user?.default_reminder_minutes ?? null, t) }}</button>
+        <button class="tz-select set-select">{{ reminderLabel(user?.default_reminder_minutes ?? null, t) }}</button>
       </UiCombobox>
     </SettingsRow>
     <SettingsRow :label="t('settings.prefs.compactSidebar')" :hint="t('settings.prefs.compactSidebarHint')">
@@ -129,5 +129,5 @@ const themes = computed(() => [
 
 <style scoped>
 .ok { color: var(--green); font-weight: 500; }
-.tz-select { height: 28px; min-width: 200px; padding: 0 10px; border-radius: var(--r-sm); border: 1px solid var(--border-strong); font-size: var(--fs-sm); background: var(--bg-input); text-align: left; }
+.tz-select { min-width: 200px; }
 </style>

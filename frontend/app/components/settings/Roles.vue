@@ -65,7 +65,7 @@ async function remove(r: WorkspaceRole) {
       <UiButton v-if="can.admin" size="sm" variant="primary" :icon="Plus" @click="edit(null)">{{ t('rolesUi.new') }}</UiButton>
     </template>
     <div v-for="r in roles ?? []" :key="r.id" class="role">
-      <span class="r-badge" :style="{ background: r.color }"><component :is="r.preset === 'owner' ? Crown : Shield" :size="13" /></span>
+      <span class="r-badge" :style="{ '--c': r.color }"><component :is="r.preset === 'owner' ? Crown : Shield" :size="13" /></span>
       <div class="r-body">
         <div class="r-name">{{ label(r) }} <span v-if="r.preset" class="r-tag">{{ t('rolesUi.preset') }}</span></div>
         <div class="r-perms">{{ permSummary(r.permissions, t) }}</div>
@@ -103,12 +103,12 @@ async function remove(r: WorkspaceRole) {
 <style scoped>
 .role { display: flex; align-items: center; gap: 12px; padding: 10px 16px; }
 .role + .role { border-top: 1px solid var(--border); }
-.r-badge { width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center; color: #fff; flex-shrink: 0; }
+.r-badge { width: 28px; height: 28px; border-radius: var(--r-sm); display: grid; place-items: center; flex-shrink: 0; color: color-mix(in srgb, var(--c) 62%, var(--text)); background: color-mix(in srgb, var(--c) 16%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 35%, transparent); }
 .r-body { flex: 1; min-width: 0; }
 .r-name { font-weight: 500; display: flex; align-items: center; gap: 6px; }
-.r-tag { font-size: 10.5px; font-weight: 600; padding: 1px 6px; border-radius: var(--r-full); background: var(--bg-active); color: var(--text-3); }
-.r-perms { font-size: var(--fs-sm); color: var(--text-3); }
-.r-count { font-size: var(--fs-sm); color: var(--text-3); white-space: nowrap; }
+.r-tag { font-size: 10.5px; font-weight: 600; padding: 1px 6px; border-radius: var(--r-full); background: var(--bg-active); color: var(--text-2); }
+.r-perms { font-size: var(--fs-sm); color: var(--text-2); }
+.r-count { font-size: var(--fs-sm); color: var(--text-2); white-space: nowrap; }
 .rf { display: flex; flex-direction: column; gap: 14px; }
 .rf-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
 .rf-name { flex: 1; min-width: 180px; }
@@ -117,7 +117,7 @@ async function remove(r: WorkspaceRole) {
 .sw.on { box-shadow: 0 0 0 2px var(--bg-elevated), 0 0 0 4px var(--text-2); }
 .rf-area { display: flex; flex-direction: column; gap: 6px; }
 .rf-label { display: flex; flex-direction: column; gap: 1px; }
-.rf-label small, .rf-flag small { color: var(--text-3); font-size: var(--fs-sm); }
+.rf-label small, .rf-flag small { color: var(--text-2); font-size: var(--fs-sm); }
 .rf-flag { display: flex; align-items: flex-start; gap: 10px; cursor: pointer; }
 .rf-flag span { display: flex; flex-direction: column; gap: 1px; }
 @media (max-width: 639px) { .r-count { display: none; } }

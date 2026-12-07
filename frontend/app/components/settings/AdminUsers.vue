@@ -71,11 +71,11 @@ function items(u: AdminUser): MenuItem[] {
         <div class="u-mail truncate">{{ u.email }}</div>
       </div>
       <span class="u-meta">{{ t('settings.admin.wsCount', { count: u.workspace_count }) }}</span>
-      <span class="u-meta">{{ formatDate(u.created_at) }}</span>
+      <span class="u-meta u-date">{{ formatDate(u.created_at) }}</span>
       <UiMenu v-if="u.id !== me?.id" v-model:open="menus[u.id]" :items="items(u)" placement="bottom-end">
         <UiButton size="sm" variant="ghost" :icon="MoreHorizontal" />
       </UiMenu>
-      <span v-else class="u-you faint">{{ t('common.you') }}</span>
+      <span v-else class="u-you muted">{{ t('common.you') }}</span>
     </div>
     <div v-if="!isLoading && !list.length" class="empty">{{ t('common.noResults') }}</div>
   </SettingsSection>
@@ -87,12 +87,13 @@ function items(u: AdminUser): MenuItem[] {
 .u-row.suspended { opacity: 0.6; }
 .u-body { flex: 1; min-width: 0; }
 .u-name { font-weight: 500; display: flex; align-items: center; gap: 6px; }
-.u-mail { font-size: var(--fs-sm); color: var(--text-3); }
-.u-meta { font-size: var(--fs-sm); color: var(--text-3); white-space: nowrap; width: 100px; text-align: right; }
+.u-mail { font-size: var(--fs-sm); color: var(--text-2); }
+.u-meta { font-size: var(--fs-sm); color: var(--text-2); white-space: nowrap; width: 100px; text-align: right; }
+.u-date { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
 .u-you { width: 30px; font-size: var(--fs-sm); }
 .badge { font-size: 10.5px; font-weight: 600; padding: 1px 6px; border-radius: var(--r-full); }
 .badge.accent { background: var(--accent-soft); color: var(--accent-text); }
 .badge.red { background: var(--red-soft); color: var(--red); }
-.empty { padding: 18px 16px; color: var(--text-3); }
+.empty { padding: 18px 16px; color: var(--text-2); }
 @media (max-width: 767px) { .u-meta { display: none; } }
 </style>

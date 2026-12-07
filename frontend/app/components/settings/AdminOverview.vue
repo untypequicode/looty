@@ -3,7 +3,6 @@ import { Users, Building2, Kanban, CircleDot, FileText, Paperclip, Activity, Use
 import { useQuery } from '@tanstack/vue-query'
 import { api } from '~/composables/api'
 import { useI18n } from '~/composables/useI18n'
-import { motion } from '~/composables/useMotion'
 
 interface Stats {
   total_users: number; active_users_7d: number; new_users_30d: number; suspended_users: number
@@ -33,43 +32,23 @@ const tiles = computed(() => {
     { key: 'files', icon: Paperclip, value: s.total_attachments, label: t('settings.admin.attachments'), sub: bytes(s.total_attachments_size) },
   ]
 })
-const els = ref<HTMLElement[]>([])
-const grid = ref<HTMLElement | null>(null)
-watch(tiles, async (v) => {
-  if (!v.length) return
-  await nextTick()
-  if (grid.value) motion.stagger(grid.value.children, { y: 8, each: 0.03 })
-  v.forEach((tile, i) => motion.countUp(els.value[i], tile.value))
-}, { immediate: true })
 </script>
 
 <template>
   <SettingsSection :description="t('settings.admin.overviewHint')">
-    <div ref="grid" class="tiles">
-      <div v-for="(tl, i) in tiles" :key="tl.key" class="tile">
-        <div class="tile-top"><component :is="tl.icon" :size="14" /> {{ tl.label }}</div>
-        <div :ref="(el) => { if (el) els[i] = el as HTMLElement }" class="tile-value tabular">{{ tl.value }}</div>
-        <div v-if="tl.sub" class="tile-sub">{{ tl.sub }}</div>
-      </div>
-    </div>
+    <template v-if="tiles.length">
+      <SettingsStat v-for="tl in tiles" :key="tl.key" :icon="tl.icon" :label="tl.label" :value="tl.value.toLocaleString()" :sub="tl.sub" />
+    </template>
+    <div v-else class="ov-loading"><div v-for="n in 4" :key="n" class="skeleton" /></div>
   </SettingsSection>
   <SettingsSection :title="t('settings.admin.activity')" :description="t('settings.admin.activityHint')">
     <SettingsActivityChart v-if="data" :data="data.activity" />
-    <div v-else class="skeleton" style="height: 220px; margin: 16px" />
+    <div v-else class="skeleton ov-chart" />
   </SettingsSection>
 </template>
 
 <style scoped>
-.tiles { display: grid; grid-template-columns: repeat(4, 1fr); }
-.tile { padding: 14px 16px; border-right: 1px solid var(--border); border-bottom: 1px solid var(--border); }
-.tile:nth-child(4n) { border-right: none; }
-.tile:nth-last-child(-n + 4) { border-bottom: none; }
-.tile-top { display: flex; align-items: center; gap: 6px; color: var(--text-3); font-size: var(--fs-sm); }
-.tile-value { font-size: 24px; font-weight: 600; letter-spacing: -0.02em; margin-top: 8px; }
-.tile-sub { font-size: var(--fs-xs); color: var(--text-3); margin-top: 2px; }
-@media (max-width: 767px) {
-  .tiles { grid-template-columns: repeat(2, 1fr); }
-  .tile { border-right: 1px solid var(--border) !important; border-bottom: 1px solid var(--border) !important; }
-  .tile:nth-child(2n) { border-right: none !important; }
-}
+.ov-loading { display: grid; gap: 10px; padding: 14px 16px; }
+.ov-loading .skeleton { height: 22px; border-radius: var(--r-sm); }
+.ov-chart { height: 220px; margin: 16px; border-radius: var(--r-md); }
 </style>

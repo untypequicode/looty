@@ -37,5 +37,5 @@ async function remove(x: { id: string; name: string }) {
 </template>
 
 <style scoped>
-.empty { display: flex; align-items: center; gap: 8px; padding: 18px 16px; color: var(--text-3); }
+.empty { display: flex; align-items: center; gap: 8px; padding: 18px 16px; color: var(--text-2); }
 </style>

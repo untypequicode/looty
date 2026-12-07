@@ -46,7 +46,7 @@ const placeholder = '\\usepackage{physics}\n\\newcommand{\\R}{\\mathbb{R}}\n\\ne
       <div v-if="analysis.parsed.error" class="lp-note warn"><AlertTriangle :size="13" /> {{ analysis.parsed.error }}</div>
       <div v-if="analysis.parsed.rest" class="lp-note warn"><AlertTriangle :size="13" /> {{ t('settings.latex.ignored') }}</div>
       <div v-if="analysis.defines.length || analysis.packages.length" class="lp-chips">
-        <Sigma :size="13" class="faint" />
+        <Sigma :size="13" class="muted" />
         <code v-for="d in analysis.defines" :key="d">{{ d }}</code>
         <span v-for="p in analysis.packages" :key="p.name" class="lp-pkg" :class="p.status" :title="p.status === 'unknown' ? t('editor.mathPackageUnknown', { name: p.name }) : ''"><Package :size="11" /> {{ p.name }}</span>
       </div>
@@ -58,7 +58,7 @@ const placeholder = '\\usepackage{physics}\n\\newcommand{\\R}{\\mathbb{R}}\n\\ne
         </div>
       </div>
       <div class="lp-foot">
-        <span class="faint">{{ isAdmin ? t('settings.latex.hint') : t('settings.latex.adminOnly') }}</span>
+        <span class="muted">{{ isAdmin ? t('settings.latex.hint') : t('settings.latex.adminOnly') }}</span>
         <UiButton v-if="isAdmin" size="sm" variant="primary" :disabled="!dirty" :loading="saving" @click="save">{{ t('common.save') }}</UiButton>
       </div>
     </div>
@@ -69,7 +69,7 @@ const placeholder = '\\usepackage{physics}\n\\newcommand{\\R}{\\mathbb{R}}\n\\ne
 .lp { padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; }
 .lp-text { width: 100%; min-height: 150px; resize: vertical; padding: 10px 12px; border-radius: var(--r-md); border: 1px solid var(--border-strong); background: var(--bg-input); font-family: var(--font-mono); font-size: 12.5px; line-height: 1.55; color: var(--text); outline: none; }
 .lp-text:focus { border-color: var(--border-focus); }
-.lp-note { display: flex; align-items: center; gap: 6px; font-size: var(--fs-sm); color: var(--text-3); }
+.lp-note { display: flex; align-items: center; gap: 6px; font-size: var(--fs-sm); color: var(--text-2); }
 .lp-note.warn { color: var(--orange); }
 .lp-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .lp-chips code { font-family: var(--font-mono); font-size: 12px; padding: 1px 5px; border-radius: 3px; background: var(--bg-code); color: var(--text-2); }

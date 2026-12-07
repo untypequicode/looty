@@ -35,7 +35,7 @@ async function remove(w: AdminWs) {
           <td class="num tabular">{{ w.members_count }}</td>
           <td class="num tabular">{{ w.boards_count }}</td>
           <td class="num tabular">{{ w.pages_count }}</td>
-          <td class="muted">{{ formatDate(w.created_at) }}</td>
+          <td class="muted date">{{ formatDate(w.created_at) }}</td>
           <td class="act"><UiButton size="sm" variant="ghost" :icon="Trash2" @click="remove(w)" /></td>
         </tr>
       </tbody>
@@ -45,10 +45,11 @@ async function remove(w: AdminWs) {
 
 <style scoped>
 .tbl { width: 100%; border-collapse: collapse; font-size: var(--fs-md); }
-.tbl th { text-align: left; font-weight: 500; font-size: var(--fs-sm); color: var(--text-3); padding: 10px 16px; border-bottom: 1px solid var(--border); }
+.tbl th { text-align: left; font-weight: 500; font-size: var(--fs-sm); color: var(--text-2); padding: 10px 16px; border-bottom: 1px solid var(--border); }
 .tbl td { padding: 10px 16px; border-bottom: 1px solid var(--border); }
 .tbl tr:last-child td { border-bottom: none; }
 .tbl .num { text-align: right; }
+.tbl td.num, .tbl td.date { font-family: var(--font-mono); font-size: var(--fs-sm); }
 .tbl .name { font-weight: 500; }
 .tbl .act { width: 40px; padding: 4px 8px; }
 @media (max-width: 767px) { .tbl th:nth-child(n + 4):not(:last-child), .tbl td:nth-child(n + 4):not(:last-child) { display: none; } }

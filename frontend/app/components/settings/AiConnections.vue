@@ -180,7 +180,7 @@ async function remove(c: AiConnection) {
 
       <label class="field-label">{{ t('ai.settings.model') }}</label>
       <div class="modelrow">
-        <select v-if="modelOpts.length" class="select" :value="modelSelect" :aria-label="t('ai.settings.model')" @change="pickModel(($event.target as HTMLSelectElement).value)">
+        <select v-if="modelOpts.length" class="select set-select" :value="modelSelect" :aria-label="t('ai.settings.model')" @change="pickModel(($event.target as HTMLSelectElement).value)">
           <option v-for="m in modelOpts" :key="m.id" :value="m.id">{{ m.label ? `${m.label} (${m.id})` : m.id }}</option>
           <option :value="OTHER_MODEL">{{ t('ai.settings.modelOther') }}</option>
         </select>
@@ -208,7 +208,7 @@ async function remove(c: AiConnection) {
         <UiButton v-if="editing && replacingKey" size="sm" variant="ghost" @click="replacingKey = false; form.api_key = ''">{{ t('ai.settings.keepCurrentKey') }}</UiButton>
       </template>
       <div v-else class="keyrow">
-        <span class="faint">{{ editing?.key_hint ? t('ai.settings.currentKey', { hint: editing.key_hint }) : t('ai.settings.noStoredKey') }}</span>
+        <span class="muted">{{ editing?.key_hint ? t('ai.settings.currentKey', { hint: editing.key_hint }) : t('ai.settings.noStoredKey') }}</span>
         <UiButton size="sm" variant="secondary" :icon="KeyRound" @click="replacingKey = true">{{ t('ai.settings.replaceKey') }}</UiButton>
       </div>
       <p v-if="info.keyRequired || showKeyField" class="help"><ShieldCheck :size="12" /> {{ t('ai.settings.keyHelp', { provider: info.name }) }}</p>
@@ -226,16 +226,16 @@ async function remove(c: AiConnection) {
 </template>
 
 <style scoped>
-.how { display: flex; align-items: center; gap: 8px; padding: 14px 16px; color: var(--text-3); font-size: var(--fs-sm); border-top: 1px solid var(--border); line-height: 1.45; }
+.how { display: flex; align-items: center; gap: 8px; padding: 14px 16px; color: var(--text-2); font-size: var(--fs-sm); border-top: 1px solid var(--border); line-height: 1.45; }
 .intro { display: flex; flex-direction: column; gap: 8px; padding: 16px; color: var(--text-2); font-size: var(--fs-md); line-height: 1.5; align-items: flex-start; }
 .intro p { margin: 0; }
 .intro-head { display: flex; align-items: center; gap: 8px; color: var(--text); font-size: var(--fs-lg); }
 .can { color: var(--green); }
-.cannot { color: var(--text-3); }
+.cannot { color: var(--text-2); }
 .steps-title { margin-top: 6px; font-weight: 600; color: var(--text); font-size: var(--fs-sm); }
 .steps { list-style: none; margin: 0 0 6px; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .steps li { display: flex; gap: 10px; align-items: flex-start; }
-.steps li div { display: flex; flex-direction: column; color: var(--text-3); font-size: var(--fs-sm); }
+.steps li div { display: flex; flex-direction: column; color: var(--text-2); font-size: var(--fs-sm); }
 .steps li strong { color: var(--text); font-size: var(--fs-md); }
 .n { flex: none; width: 20px; height: 20px; display: grid; place-items: center; border-radius: var(--r-full); background: var(--accent-soft); color: var(--accent-text); font-size: var(--fs-xs); font-weight: 600; }
 
@@ -243,7 +243,7 @@ async function remove(c: AiConnection) {
 .form { display: flex; flex-direction: column; gap: 6px; }
 .field-label { font-size: var(--fs-sm); color: var(--text-2); font-weight: 500; margin-top: 8px; }
 .form p { margin: 0; }
-.help { display: flex; gap: 6px; align-items: flex-start; font-size: var(--fs-sm); color: var(--text-3); line-height: 1.45; }
+.help { display: flex; gap: 6px; align-items: flex-start; font-size: var(--fs-sm); color: var(--text-2); line-height: 1.45; }
 .err { font-size: var(--fs-sm); color: var(--red); }
 .warn { display: flex; align-items: center; gap: 6px; font-size: var(--fs-sm); color: var(--orange); }
 .link { display: inline-flex; align-items: center; gap: 5px; font-size: var(--fs-sm); color: var(--accent-text); text-decoration: none; }
@@ -255,10 +255,8 @@ async function remove(c: AiConnection) {
 .pcard.on { border-color: var(--accent); background: var(--accent-soft); }
 .pname { font-size: var(--fs-sm); font-weight: 500; }
 .modelrow { display: flex; align-items: center; gap: 8px; }
-.select { flex: 1; min-width: 0; height: 34px; padding: 0 8px; border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--bg-input); color: var(--text); font-family: var(--font-mono); font-size: var(--fs-sm); }
-.select:focus-visible { outline: none; border-color: var(--accent); }
+.select { flex: 1; min-width: 0; font-family: var(--font-mono); }
 .keyrow { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: var(--fs-sm); }
-.faint { color: var(--text-3); }
 .testrow { display: flex; align-items: center; gap: 10px; margin-top: 10px; flex-wrap: wrap; }
 .result { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-sm); line-height: 1.4; }
 .result.ok { color: var(--green); }

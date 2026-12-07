@@ -69,6 +69,6 @@ async function revoke(i: Links['invites'][number]) {
 .lk-ic { width: 28px; height: 28px; border-radius: var(--r-sm); display: grid; place-items: center; background: var(--bg-hover); color: var(--text-2); flex-shrink: 0; }
 .lk-body { flex: 1; min-width: 0; }
 .lk-title { font-weight: 500; display: block; color: var(--text); }
-.lk-meta { font-size: var(--fs-sm); color: var(--text-3); }
-.lk-empty { display: flex; align-items: center; gap: 8px; padding: 16px; margin: 0; color: var(--text-3); }
+.lk-meta { font-size: var(--fs-sm); color: var(--text-2); }
+.lk-empty { display: flex; align-items: center; gap: 8px; padding: 16px; margin: 0; color: var(--text-2); }
 </style>

@@ -104,7 +104,7 @@ const hours = Array.from({ length: 24 }, (_, h) => ({ value: String(h), label: `
     </SettingsRow>
     <template v-if="schedule !== 'off'">
       <SettingsRow :label="t('backups.hour')">
-        <UiCombobox v-model="hour" :items="hours" :width="140"><button class="sel">{{ hours[Number(hour)]?.label }}</button></UiCombobox>
+        <UiCombobox v-model="hour" :items="hours" :width="140"><button class="sel set-select">{{ hours[Number(hour)]?.label }}</button></UiCombobox>
       </SettingsRow>
       <SettingsRow :label="t('backups.keep')" :hint="t('backups.keepHint')">
         <UiInput v-model="keep" type="number" min="1" max="100" style="width: 90px" />
@@ -121,10 +121,10 @@ const hours = Array.from({ length: 24 }, (_, h) => ({ value: String(h), label: `
 .bk-ic.prerestore { color: var(--green); }
 .bk-body { flex: 1; min-width: 0; }
 .bk-title { font-weight: 500; display: flex; align-items: center; gap: 8px; }
-.bk-kind { font-size: 10.5px; font-weight: 600; padding: 1px 6px; border-radius: var(--r-full); background: var(--bg-active); color: var(--text-3); }
-.bk-meta { font-size: var(--fs-sm); color: var(--text-3); }
-.bk-empty { display: flex; align-items: center; gap: 8px; padding: 16px; margin: 0; color: var(--text-3); }
-.bk-dir { margin: 0; padding: 8px 16px 12px; font-size: var(--fs-xs); color: var(--text-3); font-family: var(--font-mono); }
+.bk-kind { font-size: 10.5px; font-weight: 600; padding: 1px 6px; border-radius: var(--r-full); background: var(--bg-active); color: var(--text-2); }
+.bk-meta { font-size: var(--fs-sm); color: var(--text-2); }
+.bk-empty { display: flex; align-items: center; gap: 8px; padding: 16px; margin: 0; color: var(--text-2); }
+.bk-dir { margin: 0; padding: 8px 16px 12px; font-size: var(--fs-xs); color: var(--text-2); font-family: var(--font-mono); }
 .bk-save { display: flex; justify-content: flex-end; padding: 10px 16px; }
-.sel { height: 28px; padding: 0 10px; border-radius: var(--r-sm); border: 1px solid var(--border-strong); background: var(--bg-input); font-size: var(--fs-sm); min-width: 100px; text-align: left; }
+.sel { min-width: 100px; }
 </style>

@@ -117,7 +117,7 @@ async function remove() {
     <SettingsRow v-if="!personal" :label="t('settings.ws.yourRole')"><span class="muted">{{ role ? t(`roles.${role}`) : '' }}</span></SettingsRow>
     <SettingsRow v-if="isAdmin && retention != null" :label="t('trash.retention')" :hint="t('trash.retentionHint')">
       <UiCombobox :model-value="String(retention)" :items="retentionItems" :width="240" @update:model-value="(v) => saveRetention(Number(v))">
-        <button class="ws-select">{{ retentionItems.find((i) => i.value === String(retention))?.label }}</button>
+        <button class="ws-select set-select">{{ retentionItems.find((i) => i.value === String(retention))?.label }}</button>
       </UiCombobox>
     </SettingsRow>
     <SettingsRow v-if="isAdmin" :label="t('moodle.settingLabel')" :hint="t('moodle.settingHint')">
@@ -138,7 +138,7 @@ async function remove() {
   <SettingsSection v-if="isAdmin" :title="t('drive.title')" :description="t('drive.settingsHint')">
     <SettingsRow :label="t('drive.maxDuration')" :hint="t('drive.maxDurationHint')">
       <UiCombobox :model-value="driveDays" v-model:open="driveDaysOpen" :items="driveDaysItems" :width="200" @update:model-value="(v) => saveDrive(String(v))">
-        <button class="ws-select">{{ driveDaysItems.find((i) => i.value === driveDays)?.label }}</button>
+        <button class="ws-select set-select">{{ driveDaysItems.find((i) => i.value === driveDays)?.label }}</button>
       </UiCombobox>
     </SettingsRow>
     <SettingsRow :label="t('drive.quotaLabel')" :hint="t('drive.quotaHint')">
@@ -172,5 +172,5 @@ async function remove() {
 
 <style scoped>
 .moodle-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
-.ws-select { height: 28px; min-width: 200px; padding: 0 10px; border-radius: var(--r-sm); border: 1px solid var(--border-strong); font-size: var(--fs-sm); background: var(--bg-input); text-align: left; }
+.ws-select { min-width: 200px; }
 </style>

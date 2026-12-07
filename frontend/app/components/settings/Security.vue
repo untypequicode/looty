@@ -86,19 +86,19 @@ function copy() { navigator.clipboard.writeText(created.value!); toast.success(t
     <template v-if="created">
       <p class="muted">{{ t('settings.security.copyNow') }}</p>
       <div class="token"><code>{{ created }}</code><UiButton size="sm" :icon="Copy" @click="copy">{{ t('common.copy') }}</UiButton></div>
-      <p class="faint usage">curl -H "Authorization: Bearer …" {{ '/api/workspaces' }}</p>
+      <p class="muted usage">curl -H "Authorization: Bearer …" {{ '/api/workspaces' }}</p>
     </template>
     <form v-else @submit.prevent="createToken">
       <label class="field-label">{{ t('settings.security.tokenName') }}</label>
       <UiInput v-model="tokenName" :placeholder="t('settings.security.tokenPlaceholder')" autofocus />
       <label class="field-label">{{ t('integ.token.access') }}</label>
       <UiSegmented v-model="access" size="md" :options="[{ value: 'write', label: t('integ.token.write') }, { value: 'read', label: t('integ.token.read') }]" />
-      <p class="faint hint">{{ t('integ.token.accessHint') }}</p>
+      <p class="muted hint">{{ t('integ.token.accessHint') }}</p>
       <label class="field-label">{{ t('integ.token.expiry') }}</label>
       <UiSegmented v-model="expiryDays" size="md" :options="[{ value: '0', label: t('integ.token.never') }, { value: '30', label: t('integ.token.d30') }, { value: '90', label: t('integ.token.d90') }, { value: '365', label: t('integ.token.d365') }]" />
       <label class="field-label">{{ t('integ.token.workspaces') }}</label>
       <label v-for="w in (workspaces ?? []).filter((x) => x.role !== 'guest')" :key="w.id" class="ws"><input type="checkbox" :checked="limitedTo.includes(w.id)" @change="toggleSpace(w.id)"> {{ w.name }}</label>
-      <p class="faint hint">{{ t('integ.token.limitHint') }}</p>
+      <p class="muted hint">{{ t('integ.token.limitHint') }}</p>
     </form>
     <template #footer>
       <UiButton v-if="created" variant="primary" @click="closeCreate">{{ t('common.done') }}</UiButton>
@@ -112,7 +112,7 @@ function copy() { navigator.clipboard.writeText(created.value!); toast.success(t
 
 <style scoped>
 .ok { color: var(--green); }
-.empty { display: flex; align-items: center; gap: 8px; padding: 18px 16px; color: var(--text-3); }
+.empty { display: flex; align-items: center; gap: 8px; padding: 18px 16px; color: var(--text-2); }
 .token { display: flex; align-items: center; gap: 8px; padding: 8px 8px 8px 12px; border-radius: var(--r-md); background: var(--bg-code); margin: 10px 0; }
 .token code { flex: 1; font-family: var(--font-mono); font-size: 12px; word-break: break-all; }
 .usage { font-family: var(--font-mono); font-size: var(--fs-xs); }
