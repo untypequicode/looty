@@ -24,7 +24,7 @@
   --bg-overlay: rgba(6, 8, 14, 0.66);
   --bg-card: #171b26;
   --bg-card-hover: #1d2230;
-  --bg-column: rgba(255, 255, 255, 0.03);
+  --bg-column: transparent;
   --bg-code: #1a1f2c;
 
   --border: rgba(120, 150, 255, 0.18);
@@ -86,7 +86,7 @@
   --bg-overlay: rgba(24, 33, 62, 0.4);
   --bg-card: #ffffff;
   --bg-card-hover: #fbfbf8;
-  --bg-column: rgba(43, 76, 155, 0.06);
+  --bg-column: transparent;
   --bg-code: #eaedf5;
 
   --border: rgba(43, 76, 155, 0.2);
@@ -293,3 +293,53 @@
 }
 :root[data-look='riso'] .wk-now { border-top-color: var(--riso-pink); }
 :root[data-look='riso'] .wk-now::before { background: var(--riso-pink); }
+
+/* ---------------------------------------------------------------- Maquette : cartes à plat, étiquettes en aplat, terminé barré */
+:root[data-look='riso'] .card .chip { border: 0; padding: 0; height: auto; }
+:root[data-look='riso'] .card .chip.label {
+  padding: 1px 7px;
+  border-radius: var(--r-xs);
+  background: color-mix(in srgb, var(--riso-blue) 14%, transparent);
+  color: var(--riso-blue);
+  font-weight: 600;
+}
+:root[data-look='riso'] .card .chip.label .dot { display: none; }
+:root[data-look='riso'] .card .chip.soon,
+:root[data-look='riso'] .card .chip.overdue { padding: 1px 6px; border-radius: var(--r-xs); }
+:root[data-look='riso'] .card .chip.overdue { background: var(--riso-pink); color: var(--riso-pink-ink); }
+:root[data-look='riso'] .card.done .card-title { text-decoration: line-through; color: var(--text-3); }
+:root[data-look='riso'] .card-check.on { background: var(--green); border-color: var(--green); color: var(--riso-pink-ink); }
+:root[data-look='riso'] .card-check.partial { color: var(--riso-blue); border-color: var(--riso-blue); }
+
+/* ---------------------------------------------------------------- Onglets : aplats d'encre, plaque rose décalée */
+:root[data-look='riso'] .tabbar-top {
+  --text: #f4f5f0;
+  --text-2: rgba(244, 245, 240, 0.8);
+  --text-3: rgba(244, 245, 240, 0.72);
+  --bg-hover: rgba(255, 255, 255, 0.12);
+  --bg-active: rgba(255, 255, 255, 0.2);
+  --border: rgba(255, 255, 255, 0.3);
+  gap: 8px;
+}
+:root[data-look='riso'] .tabbar-top .tab.tab {
+  height: 26px;
+  border-radius: var(--r-sm);
+  background: transparent;
+  box-shadow: none;
+  color: var(--text-2);
+  font-family: var(--font-display);
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+:root[data-look='riso'] .tabbar-top .tab.tab:hover { background: var(--bg-hover); color: var(--text); }
+:root[data-look='riso'] .tabbar-top .tab.tab.active {
+  background: var(--text);
+  color: var(--bg-sidebar);
+  box-shadow: inset 0 -3px 0 var(--riso-pink);
+}
+:root[data-look='riso'] .tabbar-top .tab.tab.side { background: transparent; color: var(--text); box-shadow: inset 0 0 0 2px var(--riso-pink); }
+:root[data-look='riso'] .tabbar-top .tab.tab .tab-close { color: inherit; border-radius: var(--r-xs); }
+:root[data-look='riso'] .tabbar-top .tab.tab .tab-close:hover { background: var(--riso-pink); color: var(--riso-pink-ink); }
+:root[data-look='riso'] .tabbar-top button:not(.tab-close) { color: var(--text-2); border-radius: var(--r-sm); }
+:root[data-look='riso'] .tabbar-top .split-btn[aria-pressed='true'] { background: var(--riso-pink); color: var(--riso-pink-ink); }
