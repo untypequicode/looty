@@ -172,7 +172,7 @@ export interface ComposeDraft {
 export const useComposeDraft = () => useState<ComposeDraft | null>('mail-compose', () => null)
 
 export function useMailAccounts() {
-  return useQuery({ queryKey: mailKeys.accounts, queryFn: () => api<MailAccount[]>('/api/mail/accounts'), refetchInterval: 120_000 })
+  return useQuery({ queryKey: mailKeys.accounts, queryFn: () => api<MailAccount[]>('/api/mail/accounts', { silent: true }), refetchInterval: 120_000 })
 }
 
 export function useMailInvalidate() {

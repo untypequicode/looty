@@ -64,6 +64,7 @@ export default {
     youreInvited: 'Vous êtes invité à rejoindre', details: '{count} membres · rôle : {role}', join: 'Rejoindre l’espace',
     open: 'Ouvrir l’espace', invalid: 'Invitation invalide', invalidHint: 'Ce lien a expiré, a été révoqué ou a déjà été utilisé.',
   },
+  errorPage: { notFoundTitle: 'Page introuvable', notFoundText: 'Cette page n’existe pas ou a changé d’adresse.', title: 'Une erreur est survenue', text: 'Une erreur inattendue a interrompu cette page. Réessayez depuis l’accueil.' },
   public: { notFound: 'Page introuvable', notFoundHint: 'Ce lien n’existe pas ou n’est plus partagé.' },
   home: {
     today: 'Aujourd’hui', recentDocs: 'Documents récents', seeCalendar: 'Calendrier', seeAll: 'Tout voir', lateSince: 'En retard depuis le {date}', nothingToday: 'Rien de prévu aujourd’hui',
@@ -128,6 +129,6 @@ export default {
   },
   editor: { bold: 'Gras', italic: 'Italique', link: 'Lien' },
   settings: {
-    theme: 'Thème', themeSystem: 'Système', themeLight: 'Clair', themeDark: 'Sombre',
+    theme: 'Mode', themeSystem: 'Système', themeLight: 'Clair', themeDark: 'Sombre',
   },
 }
