@@ -31,15 +31,15 @@ const uid = useId()
 </template>
 
 <style scoped>
-.sg { border: 1px solid var(--border); border-radius: var(--r-md); background: var(--bg-card); box-shadow: var(--shadow-card); padding: 10px 12px; max-width: 92%; display: flex; flex-direction: column; gap: 8px; }
+.sg { border: 1px solid var(--border); border-radius: var(--r-md); background: var(--bg-card); box-shadow: var(--shadow-card); padding: 12px 16px; max-width: 92%; display: flex; flex-direction: column; gap: 10px; }
 .sg-head { display: flex; align-items: center; gap: 6px; font-size: var(--fs-sm); min-width: 0; }
-.sg-icon { flex: none; color: var(--accent); }
-.sg-title { font-weight: 600; flex: none; }
+.sg-icon { flex: none; color: var(--text-2); }
+.sg-title { font-family: var(--font-display); font-size: 16px; font-weight: 600; flex: none; }
 .sg-page { color: var(--text-3); min-width: 0; }
 a.sg-page:hover { color: var(--text); text-decoration: underline; }
-.sg-diff { margin: 0; max-height: 240px; overflow: auto; padding: 6px 8px; border-radius: var(--r-sm); background: var(--bg); font-size: var(--fs-xs); font-family: var(--font-mono, monospace); white-space: pre-wrap; }
+.sg-diff { margin: 0; max-height: 240px; overflow: auto; padding: 6px 8px; border-radius: var(--r-sm); background: var(--bg-elevated); border: 1px solid var(--border); font-size: var(--fs-xs); font-family: var(--font-mono, monospace); white-space: pre-wrap; }
 .sg-diff:focus-visible { outline: 2px solid var(--border-focus); outline-offset: 1px; }
 .sg-diff .add { background: color-mix(in srgb, var(--green) 22%, transparent); display: block; }
 .sg-diff .del { background: color-mix(in srgb, var(--red) 22%, transparent); display: block; }
-.sg-actions { display: flex; align-items: center; gap: 6px; }
+.sg-actions { display: flex; align-items: center; gap: 6px; padding-top: 10px; border-top: 1px solid var(--border); }
 </style>

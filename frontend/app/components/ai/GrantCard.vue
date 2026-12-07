@@ -110,16 +110,16 @@ async function revoke() {
 </template>
 
 <style scoped>
-.gc { display: flex; gap: 8px; align-items: flex-start; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--r-md); background: var(--bg-card); box-shadow: var(--shadow-card); max-width: 92%; }
+.gc { display: flex; gap: 10px; align-items: flex-start; padding: 12px 16px; border: 1px solid var(--border); border-radius: var(--r-md); background: var(--bg-card); box-shadow: var(--shadow-card); max-width: 92%; }
 .gc.done { align-items: center; border-style: dashed; color: var(--text-3); font-size: var(--fs-sm); }
-.gc-icon { flex: none; margin-top: 3px; color: var(--accent); }
+.gc-icon { flex: none; margin-top: 3px; color: var(--text-2); }
 .gc.done .gc-icon { margin-top: 0; }
 .gc.expired { opacity: 0.75; }
 .gc.expired .gc-icon { color: var(--text-3); }
 .gc-icon.ok { color: var(--green, var(--accent)); }
 .gc-body { flex: 1; min-width: 0; }
 .gc-text { margin: 0; font-size: var(--fs-sm); min-width: 0; }
-.gc-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; }
+.gc-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); }
 .gc-for { color: var(--text-3); font-size: var(--fs-sm); }
 .gc-hint { margin: 6px 0 0; color: var(--text-3); font-size: var(--fs-xs); }
 </style>

@@ -281,29 +281,29 @@ function onKey(e: KeyboardEvent) {
 .pk-body { display: grid; grid-template-columns: minmax(0, 1fr) 190px; gap: 8px; min-height: 0; }
 .pk-list { display: flex; flex-direction: column; max-height: 320px; overflow-y: auto; }
 .pk-hint { color: var(--text-3); font-size: var(--fs-sm); padding: 8px; margin: 0; display: flex; justify-content: center; }
-.pk-head { display: flex; align-items: center; gap: 5px; padding: 6px 8px 2px; font-size: var(--fs-xs); font-weight: 600; color: var(--text-4); }
+.pk-head { display: flex; align-items: center; gap: 6px; padding: 10px 8px 4px; font-family: var(--font-display); font-size: var(--fs-sm); font-weight: 600; color: var(--text-2); }
 .pk-item { display: flex; align-items: center; border-radius: var(--r-sm); }
-.pk-item.on { background: var(--bg-hover); }
-.pk-row { display: flex; flex: 1; min-width: 0; align-items: center; gap: 8px; padding: 6px 8px; border-radius: var(--r-sm); text-align: left; color: var(--text); }
+.pk-item.on { background: var(--bg-active, var(--bg-hover)); }
+.pk-row { display: flex; flex: 1; min-width: 0; align-items: center; gap: 10px; padding: 8px 8px; border-radius: var(--r-sm); text-align: left; color: var(--text); }
 .pk-drill { display: grid; place-items: center; flex: none; width: 26px; height: 26px; margin-right: 4px; border-radius: var(--r-sm); color: var(--text-3); }
 .pk-drill:hover { background: var(--bg-active, var(--bg-hover)); color: var(--text); }
 .pk-back { display: flex; align-items: center; gap: 6px; padding: 6px 8px; border-radius: var(--r-sm); color: var(--text-2); font-size: var(--fs-sm); text-align: left; }
 .pk-back:hover { background: var(--bg-hover); }
 .pk-icon { flex: none; color: var(--text-3); }
 .pk-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.pk-title { font-size: var(--fs-sm); }
+.pk-title { font-size: var(--fs-md); }
 .pk-path { font-size: var(--fs-xs); color: var(--text-3); }
-.pk-preview { display: flex; flex-direction: column; gap: 4px; padding: 10px; border-radius: var(--r-md); background: var(--bg-elevated); border: 1px solid var(--border); overflow: hidden; max-height: 320px; }
-.pk-p-title { font-size: var(--fs-sm); line-height: 1.3; word-break: break-word; }
-.pk-p-kind { font-size: var(--fs-xs); color: var(--text-4); }
+.pk-preview { display: flex; flex-direction: column; gap: 4px; padding: 10px; border-radius: var(--r-md); background: var(--bg-card); border: 1px solid var(--border); overflow: hidden; max-height: 320px; }
+.pk-p-title { font-family: var(--font-display); font-size: 16px; line-height: 1.3; word-break: break-word; }
+.pk-p-kind { font-size: var(--fs-xs); color: var(--text-3); font-family: var(--font-mono); }
 .pk-p-place { font-size: var(--fs-xs); color: var(--text-3); word-break: break-word; }
 .pk-p-excerpt { margin: 4px 0 0; font-size: var(--fs-xs); color: var(--text-2); line-height: 1.5; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 8; line-clamp: 8; -webkit-box-orient: vertical; }
 .pk-p-facts { display: grid; grid-template-columns: auto 1fr; gap: 2px 8px; margin: 4px 0 0; font-size: var(--fs-xs); }
-.pk-p-facts dt { color: var(--text-4); }
-.pk-p-facts dd { margin: 0; color: var(--text-2); word-break: break-word; }
-.pk-p-none { margin: 4px 0 0; font-size: var(--fs-xs); color: var(--text-4); }
-.pk-foot { display: flex; gap: 12px; color: var(--text-4); font-size: var(--fs-xs); }
-.pk-foot kbd { padding: 0 4px; margin-right: 2px; border: 1px solid var(--border); border-radius: var(--r-sm); font: inherit; }
+.pk-p-facts dt { color: var(--text-3); }
+.pk-p-facts dd { margin: 0; font-family: var(--font-mono); color: var(--text-2); word-break: break-word; }
+.pk-p-none { margin: 4px 0 0; font-size: var(--fs-xs); color: var(--text-3); }
+.pk-foot { display: flex; gap: 12px; padding-top: 8px; border-top: 1px solid var(--border); color: var(--text-3); font-size: var(--fs-xs); }
+.pk-foot kbd { padding: 0 4px; margin-right: 2px; border: 1px solid var(--border); border-radius: var(--r-sm); font: inherit; font-family: var(--font-mono); }
 @media (max-width: 640px) {
   .pk-body { grid-template-columns: minmax(0, 1fr); }
   .pk-preview, .pk-foot { display: none; }

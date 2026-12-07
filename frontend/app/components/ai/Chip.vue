@@ -50,7 +50,7 @@ const tip = computed(() => {
     <component :is="icon" :size="12" class="chip-icon" :class="{ spin: uploading }" />
     <span v-if="source" class="chip-source truncate">{{ source }} ›</span>
     <span class="chip-title truncate">{{ title || t('docs.untitled') }}</span>
-    <span v-if="uploading" class="chip-note" role="progressbar" :aria-valuenow="Math.round((progress ?? 0) * 100)" aria-valuemin="0" aria-valuemax="100">{{ Math.round((progress ?? 0) * 100) }}%</span>
+    <span v-if="uploading" class="chip-note chip-progress" role="progressbar" :aria-valuenow="Math.round((progress ?? 0) * 100)" aria-valuemin="0" aria-valuemax="100">{{ Math.round((progress ?? 0) * 100) }}%</span>
     <span v-else-if="expired" class="chip-note chip-warn">{{ t('ai.files.expired') }}</span>
     <span v-else-if="unreadable" class="chip-note chip-warn">{{ t('ai.moodle.unreadable') }}</span>
     <span v-else-if="external && provider" class="chip-note">{{ t('ai.files.sentTo', { provider }) }}</span>
@@ -59,14 +59,15 @@ const tip = computed(() => {
 </template>
 
 <style scoped>
-.chip { display: inline-flex; align-items: center; gap: 4px; max-width: 280px; padding: 2px 6px; border-radius: var(--r-sm); background: var(--chip-bg, var(--accent-soft)); font-size: var(--fs-xs); color: var(--chip-color, var(--text)); }
-.chip.expired { background: var(--bg-hover); color: var(--text-4); }
+.chip { display: inline-flex; align-items: center; gap: 4px; max-width: 280px; padding: 2px 8px; border: 1px solid var(--border); border-radius: var(--r-full); background: var(--chip-bg, var(--bg-elevated)); font-size: var(--fs-xs); color: var(--chip-color, var(--text)); }
+.chip.expired { background: var(--bg-hover); color: var(--text-3); }
 .chip.expired .chip-title { text-decoration: line-through; }
 .chip-icon { flex: none; }
 .chip-title { min-width: 0; }
 .chip-source { flex: 0 1 auto; min-width: 0; max-width: 110px; color: var(--text-3); }
-.chip-note { flex: none; color: var(--text-3); font-size: 10px; }
+.chip-note { flex: none; color: var(--text-3); font-size: var(--fs-xs); font-family: var(--font-mono); }
 .chip-warn { color: var(--orange); }
+.chip-x:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .chip-x { display: grid; place-items: center; width: 16px; height: 16px; border-radius: var(--r-sm); color: var(--text-3); }
 .chip-x:hover { background: var(--bg-hover); color: var(--text); }
 .spin { animation: chip-spin 1s linear infinite; }

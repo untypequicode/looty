@@ -47,19 +47,20 @@ const menuFor = (c: AiConversation): MenuItem[] => [
 
 <style scoped>
 .cl { display: flex; flex-direction: column; min-height: 0; height: 100%; border-right: 1px solid var(--border); }
-.cl-head { display: flex; flex-direction: column; gap: 8px; padding: 12px; }
-.cl-scroll { flex: 1; overflow-y: auto; padding: 0 8px 12px; }
+.cl-head { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-bottom: 1px solid var(--border); }
+.cl-scroll { flex: 1; overflow-y: auto; padding: 4px 8px 12px; }
 .cl-center { display: flex; justify-content: center; padding: 16px; }
-.cl-empty { color: var(--text-3); font-size: var(--fs-sm); padding: 8px; margin: 0; }
+.cl-empty { color: var(--text-3); font-size: var(--fs-md); padding: 14px 16px; margin: 0; }
 .cl-group { margin-bottom: 10px; }
-.cl-title { margin: 8px 8px 4px; font-size: var(--fs-sm); font-weight: 600; color: var(--text-2); }
+.cl-title { margin: 10px 8px 4px; font-family: var(--font-display); font-size: var(--fs-sm); font-weight: 600; color: var(--text-2); }
 .cl-row { display: flex; align-items: center; border-radius: var(--r-sm); }
-.cl-row:hover, .cl-row.on { background: var(--bg-hover); }
+.cl-row:hover { background: var(--bg-hover); }
+.cl-row.on { background: var(--bg-active, var(--bg-hover)); }
 .cl-row.on { color: var(--text); }
 .cl-main { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; padding: 6px 8px; text-align: left; color: var(--text-2); font-size: var(--fs-sm); }
 .cl-row.on .cl-main { color: var(--text); font-weight: 500; }
 .cl-main:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: var(--r-sm); }
-.cl-icon { flex: none; color: var(--text-4); }
+.cl-icon { flex: none; color: var(--text-3); }
 .cl-more { display: grid; place-items: center; width: 24px; height: 24px; margin-right: 4px; border-radius: var(--r-sm); color: var(--text-3); opacity: 0; }
 .cl-row:hover .cl-more, .cl-row.on .cl-more, .cl-more:focus-visible { opacity: 1; }
 .cl-more:hover { background: var(--bg-active, var(--bg-hover)); color: var(--text); }
