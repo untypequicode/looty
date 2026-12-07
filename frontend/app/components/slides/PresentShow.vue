@@ -280,39 +280,39 @@ onBeforeUnmount(() => {
 </template>
 
 <style>
-.ps { position: fixed; inset: 0; z-index: 400; background: #000; color: #fff; display: grid; place-items: center; overflow: hidden; outline: none; user-select: none; touch-action: pan-y; }
+.ps { position: fixed; inset: 0; z-index: 400; background: black; color: white; display: grid; place-items: center; overflow: hidden; outline: none; user-select: none; touch-action: pan-y; }
 .ps.laser, .ps.laser * { cursor: none; }
 .ps.idle:not(.laser) { cursor: none; }
 .ps-stage { width: 100%; height: 100%; display: grid; place-items: center; transition: transform 0.15s ease-out; }
 .ps-frame { position: relative; overflow: hidden; max-height: 100dvh; }
 .ps-slide { position: absolute; inset: 0; }
 .ps-screen { position: absolute; inset: 0; z-index: 20; }
-.ps-screen.black { background: #000; } .ps-screen.white { background: #fff; }
-.ps-laser { position: fixed; z-index: 30; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%; background: radial-gradient(circle, #ff3b30 30%, rgba(255, 59, 48, 0.35) 65%, transparent 70%); pointer-events: none; }
+.ps-screen.black { background: black; } .ps-screen.white { background: white; }
+.ps-laser { position: fixed; z-index: 30; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%; background: radial-gradient(circle, var(--red) 30%, color-mix(in srgb, var(--red) 35%, transparent) 65%, transparent 70%); pointer-events: none; }
 .ps-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-.ps-jump { position: absolute; top: 16px; right: 16px; z-index: 25; margin: 0; padding: 6px 12px; border-radius: 8px; background: rgba(0, 0, 0, 0.7); font-size: 18px; }
-.ps-bar { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 40; display: flex; align-items: center; gap: 2px; padding: 5px 8px; border-radius: 12px; background: rgba(20, 20, 24, 0.82); backdrop-filter: blur(6px); max-width: calc(100vw - 16px); overflow-x: auto; transition: opacity 0.25s; }
+.ps-jump { position: absolute; top: 16px; right: 16px; z-index: 25; margin: 0; padding: 6px 12px; border-radius: 8px; background: color-mix(in srgb, black 70%, transparent); font-family: var(--font-mono); font-size: 18px; }
+.ps-bar { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 40; display: flex; align-items: center; gap: 2px; padding: 5px 8px; border-radius: var(--r-md); border: 1px solid color-mix(in srgb, white 14%, transparent); background: color-mix(in srgb, black 82%, transparent); max-width: calc(100vw - 16px); overflow-x: auto; transition: opacity 0.25s; }
 .ps.idle .ps-bar:not(:focus-within) { opacity: 0; pointer-events: none; }
-.ps-bar .sep { width: 1px; height: 18px; margin: 0 4px; background: rgba(255, 255, 255, 0.25); }
-.ps-btn { display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-width: 34px; height: 34px; padding: 0 8px; border: 0; border-radius: 8px; background: transparent; color: #fff; font: inherit; font-size: 13px; cursor: pointer; text-decoration: none; }
-.ps-btn:hover:not(:disabled) { background: rgba(255, 255, 255, 0.16); }
-.ps-btn:focus-visible { outline: 2px solid #fff; outline-offset: 1px; }
+.ps-bar .sep { width: 1px; height: 18px; margin: 0 4px; background: color-mix(in srgb, white 25%, transparent); }
+.ps-btn { display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-width: 34px; height: 34px; padding: 0 8px; border: 0; border-radius: var(--r-sm); background: transparent; color: white; font: inherit; font-size: var(--fs-sm); cursor: pointer; text-decoration: none; }
+.ps-btn:hover:not(:disabled) { background: color-mix(in srgb, white 16%, transparent); }
+.ps-btn:focus-visible { outline: 2px solid white; outline-offset: 1px; }
 .ps-btn:disabled { opacity: 0.4; cursor: default; }
-.ps-btn.on { background: rgba(255, 255, 255, 0.28); }
-.ps-btn.num { font-variant-numeric: tabular-nums; }
-.ps-follow { position: absolute; top: 12px; left: 12px; z-index: 40; display: flex; align-items: center; gap: 10px; padding: 6px 12px; border-radius: 10px; background: rgba(20, 20, 24, 0.85); font-size: 13px; max-width: calc(100vw - 24px); flex-wrap: wrap; }
+.ps-btn.on { background: color-mix(in srgb, white 28%, transparent); }
+.ps-btn.num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.ps-follow { position: absolute; top: 12px; left: 12px; z-index: 40; display: flex; align-items: center; gap: 10px; padding: 6px 12px; border-radius: var(--r-md); background: color-mix(in srgb, black 85%, transparent); font-size: var(--fs-sm); max-width: calc(100vw - 24px); flex-wrap: wrap; }
 .ps-msg { display: inline-flex; align-items: center; gap: 6px; }
-.ps-link { border: 0; background: transparent; color: #9ecbff; font: inherit; text-decoration: underline; cursor: pointer; padding: 2px; }
-.ps-link:focus-visible { outline: 2px solid #fff; }
-.ps-grid { position: absolute; inset: 0; z-index: 50; display: flex; flex-direction: column; background: rgba(10, 10, 14, 0.96); }
+.ps-link { border: 0; background: transparent; color: color-mix(in srgb, var(--blue) 55%, white); font: inherit; text-decoration: underline; cursor: pointer; padding: 2px; }
+.ps-link:focus-visible { outline: 2px solid white; }
+.ps-grid { position: absolute; inset: 0; z-index: 50; display: flex; flex-direction: column; background: color-mix(in srgb, black 96%, transparent); }
 .ps-grid-head { display: flex; align-items: center; justify-content: space-between; padding: 12px 20px; }
-.ps-grid-head h2 { margin: 0; font-size: 16px; font-weight: 600; }
+.ps-grid-head h2 { margin: 0; font-family: var(--font-display); font-size: 16px; font-weight: 600; }
 .ps-cells { flex: 1; overflow-y: auto; padding: 4px 20px 24px; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; align-content: start; }
-.ps-cell { position: relative; padding: 0; border: 2px solid transparent; border-radius: 8px; background: #222; cursor: pointer; overflow: hidden; aspect-ratio: 16 / 9; color: #fff; }
-.ps-cell.on { border-color: #4da3ff; }
-.ps-cell:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.ps-cell { position: relative; padding: 0; border: 2px solid transparent; border-radius: var(--r-md); background: color-mix(in srgb, black 87%, white); cursor: pointer; overflow: hidden; aspect-ratio: 16 / 9; color: white; }
+.ps-cell.on { border-color: var(--blue); }
+.ps-cell:focus-visible { outline: 3px solid white; outline-offset: 2px; }
 .ps-cell-v { display: block; pointer-events: none; }
-.ps-cell-n { position: absolute; left: 6px; bottom: 6px; z-index: 2; padding: 1px 7px; border-radius: 6px; background: rgba(0, 0, 0, 0.7); font-size: 12px; }
+.ps-cell-n { position: absolute; left: 6px; bottom: 6px; z-index: 2; padding: 1px 7px; border-radius: var(--r-sm); background: color-mix(in srgb, black 70%, transparent); font-family: var(--font-mono); font-size: var(--fs-sm); }
 /* Transitions entre diapositives */
 .pt-fade-enter-active, .pt-fade-leave-active, .pt-slide-enter-active, .pt-slide-leave-active, .pt-slide-back-enter-active, .pt-slide-back-leave-active, .pt-zoom-enter-active, .pt-zoom-leave-active { transition: opacity 0.4s ease, transform 0.4s ease; }
 .pt-fade-enter-from, .pt-fade-leave-to { opacity: 0; }
