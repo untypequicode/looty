@@ -1127,4 +1127,6 @@
     <string name="home_nothing_today">Rien de prévu aujourd’hui.</string>
     <string name="home_late_since">En retard depuis %1$s</string>
     <string name="tasks_new_hint">Ajoutez une tâche avec le bouton en bas.</string>
+    <string name="doc_meta_edited_by">Modifié par %1$s · %2$s</string>
+    <string name="doc_meta_edited">Modifié %1$s</string>
 </resources>

@@ -5,7 +5,6 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -238,7 +237,7 @@ fun DescriptionEditor(state: AppState, st: DescEditorState, modifier: Modifier =
                 if (b.type == BType.NUMBER) { number[b.indent.coerceAtMost(5)]++; for (l in b.indent + 1 until 6) number[l] = 0 } else if (!b.isList || b.indent == 0) number = IntArray(6)
                 val n = number[b.indent.coerceAtMost(5)]
                 if (b.type == BType.RAW) {
-                    Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).combinedClickable(onClick = {}, onLongClick = { rawMenu = b.id }).padding(vertical = 2.dp)) {
+                    Box(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small).combinedClickable(onClick = {}, onLongClick = { rawMenu = b.id }).padding(vertical = 2.dp)) {
                         HtmlBlocks(state, b.html)
                         DropdownMenu(expanded = rawMenu == b.id, onDismissRequest = { rawMenu = null }) {
                             DropdownMenuItem(text = { Text(stringResource(R.string.delete)) }, leadingIcon = { Icon(Icons.Outlined.Delete, null) }, onClick = { rawMenu = null; st.remove(b.id) })
@@ -284,7 +283,7 @@ fun DescriptionEditor(state: AppState, st: DescEditorState, modifier: Modifier =
                             },
                         )
                     }
-                    if (b.type == BType.CODE) Surface(color = scheme.surfaceContainerHighest, shape = RoundedCornerShape(8.dp), modifier = Modifier.weight(1f)) {
+                    if (b.type == BType.CODE) Surface(color = scheme.surfaceContainerHighest, shape = MaterialTheme.shapes.small, modifier = Modifier.weight(1f)) {
                         Box(Modifier.horizontalScroll(rememberScrollState()).padding(10.dp)) { content() }
                     } else content()
                 }
@@ -310,7 +309,7 @@ fun DescriptionEditor(state: AppState, st: DescEditorState, modifier: Modifier =
 @Composable
 fun DescEditorToolbar(st: DescEditorState) {
     val b = st.focused ?: return
-    Surface(tonalElevation = 3.dp, shadowElevation = 3.dp) {
+    Surface(color = MaterialTheme.colorScheme.surfaceContainer, border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).navigationBarsPadding().imePadding().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             // Titre : texte → titre 1 → titre 2 → titre 3 → texte.
             val heading = b.type == BType.H1 || b.type == BType.H2 || b.type == BType.H3

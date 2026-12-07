@@ -5,6 +5,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -13,6 +14,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -37,28 +39,29 @@ fun MailAccountsScreen(state: AppState, onBack: () -> Unit, onEdit: (String) -> 
     LaunchedEffect(Unit) { state.loadMailAccounts() }
     Scaffold(
         topBar = {
-            TopAppBar(title = { Text(stringResource(R.string.mail_accounts)) },
-                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back)) } })
+            LootyTopBar(stringResource(R.string.mail_accounts), onBack = onBack)
         },
-        floatingActionButton = { ExtendedFloatingActionButton(onClick = { onEdit("") }, icon = { Icon(Icons.Filled.Add, null) }, text = { Text(stringResource(R.string.add_mail_account)) }) },
+        floatingActionButton = { FloatingActionButton(onClick = { onEdit("") }, containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary) { Icon(Icons.Filled.Add, stringResource(R.string.add_mail_account)) } },
     ) { padding ->
         val list = state.mailAccounts.data.orEmpty()
         LazyColumn(Modifier.padding(padding).fillMaxSize(), contentPadding = PaddingValues(bottom = 96.dp)) {
             if (list.isEmpty() && !state.mailAccounts.loading) item { EmptyState(Icons.Outlined.Mail, stringResource(R.string.no_mail_account)) }
-            items(list, key = { it.id }) { a ->
-                ListItem(
-                    headlineContent = { Text(a.label.ifBlank { a.email }, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                    supportingContent = {
-                        Column {
-                            Text(a.email, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            if (!a.can_send) Text(stringResource(R.string.mail_no_sending), style = MaterialTheme.typography.bodySmall)
-                            a.last_error?.let { Text(if (it.startsWith("mail_")) errorText(ctx, it) else it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall, maxLines = 2) }
-                        }
-                    },
-                    leadingContent = { Avatar(a.label.ifBlank { a.email }, 40.dp) },
-                    trailingContent = { Icon(Icons.Outlined.ChevronRight, null) },
-                    modifier = Modifier.clickable { onEdit(a.id) },
-                )
+            itemsIndexed(list, key = { _, it -> it.id }) { i, a ->
+                val sub = buildString {
+                    append(a.email)
+                    if (!a.can_send) append(" · " + stringResource(R.string.mail_no_sending))
+                }
+                Column {
+                    LootyRow(
+                        title = a.label.ifBlank { a.email }, supporting = sub, divider = i > 0, onClick = { onEdit(a.id) },
+                        leading = { Avatar(a.label.ifBlank { a.email }, 40.dp) },
+                        trailing = { Icon(Icons.Outlined.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
+                    )
+                    a.last_error?.let {
+                        Text(if (it.startsWith("mail_")) errorText(ctx, it) else it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall, maxLines = 2,
+                            modifier = Modifier.padding(start = 68.dp, end = 16.dp, bottom = 10.dp))
+                    }
+                }
             }
         }
     }
@@ -151,9 +154,9 @@ fun MailAccountScreen(state: AppState, id: String, onDone: () -> Unit) {
     }
 
     Scaffold(topBar = {
-        TopAppBar(
-            title = { Text(stringResource(if (editing) R.string.edit_mail_account else R.string.add_mail_account)) },
-            navigationIcon = { IconButton(onClick = onDone) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back)) } },
+        LootyTopBar(
+            title = stringResource(if (editing) R.string.edit_mail_account else R.string.add_mail_account),
+            onBack = onDone,
             actions = {
                 if (busy) Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp) }
                 else TextButton(enabled = canSave, onClick = { save() }) { Text(stringResource(R.string.save)) }
@@ -170,7 +173,7 @@ fun MailAccountScreen(state: AppState, id: String, onDone: () -> Unit) {
             Field(stringResource(R.string.email_address), email, ::onEmail, enabled = !editing, keyboard = KeyboardType.Email)
             Field(stringResource(R.string.account_label), label, { label = it })
 
-            Text(stringResource(R.string.incoming_server), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = 8.dp))
+            Text(stringResource(R.string.incoming_server), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 12.dp))
             Field(stringResource(R.string.mail_server), host, { host = it }, enabled = !editing, keyboard = KeyboardType.Uri)
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                 SecurityChoice(security, listOf("tls", "starttls"), enabled = !editing, modifier = Modifier.weight(1f)) { s ->
@@ -182,10 +185,7 @@ fun MailAccountScreen(state: AppState, id: String, onDone: () -> Unit) {
             Field(stringResource(R.string.mail_username), username, { username = it }, enabled = !editing)
             Field(stringResource(R.string.mail_password), password, { password = it }, password = true, supporting = if (editing) stringResource(R.string.password_keep) else null)
 
-            Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(R.string.sending_enable), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary, modifier = Modifier.weight(1f))
-                Switch(smtpOn, { smtpOn = it })
-            }
+            SwitchRow(stringResource(R.string.sending_enable), smtpOn, { smtpOn = it }, Modifier.padding(top = 8.dp))
             if (smtpOn) {
                 Field(stringResource(R.string.mail_server), smtpHost, { smtpHost = it }, keyboard = KeyboardType.Uri)
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -202,12 +202,9 @@ fun MailAccountScreen(state: AppState, id: String, onDone: () -> Unit) {
             }
 
             Field(stringResource(R.string.webmail_url), webmail, { webmail = it }, keyboard = KeyboardType.Uri)
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(R.string.notify_new_mail), modifier = Modifier.weight(1f))
-                Switch(notify, { notify = it })
-            }
+            SwitchRow(stringResource(R.string.notify_new_mail), notify, { notify = it })
             if (existing != null) {
-                HorizontalDivider(Modifier.padding(vertical = 8.dp))
+                HorizontalDivider(Modifier.padding(vertical = 8.dp), color = MaterialTheme.colorScheme.outlineVariant)
                 TextButton(onClick = { confirmDelete = true }) {
                     Icon(Icons.Outlined.Delete, null, tint = MaterialTheme.colorScheme.error); Spacer(Modifier.width(8.dp))
                     Text(stringResource(R.string.remove), color = MaterialTheme.colorScheme.error)

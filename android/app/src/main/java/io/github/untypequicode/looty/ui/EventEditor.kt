@@ -114,9 +114,9 @@ fun EventEditor(state: AppState, eventId: String?, date: LocalDate, onDone: () -
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(if (eventId == null) R.string.new_event else R.string.edit_event)) },
-                navigationIcon = { IconButton(onClick = onDone) { Icon(Icons.Filled.Close, stringResource(R.string.cancel)) } },
+            LootyTopBar(
+                title = stringResource(if (eventId == null) R.string.new_event else R.string.edit_event),
+                onBack = onDone,
                 actions = {
                     Button(onClick = ::save, enabled = valid && loaded && !busy, modifier = Modifier.padding(end = 8.dp)) { Text(stringResource(R.string.save)) }
                 },
@@ -130,28 +130,23 @@ fun EventEditor(state: AppState, eventId: String?, date: LocalDate, onDone: () -
         Column(Modifier.padding(padding).fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             error?.let { Text(stringResource(if (it == "event_invalid") R.string.event_invalid else R.string.error_generic) + " ($it)", color = MaterialTheme.colorScheme.error) }
             OutlinedTextField(title, { title = it }, Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.event_title)) }, singleLine = true,
-                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences), textStyle = MaterialTheme.typography.titleLarge)
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences), textStyle = MaterialTheme.typography.headlineSmall)
             Text(stringResource(if (eventId != null && freq != "none") R.string.series_hint else R.string.shared_event_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
-            Row(Modifier.fillMaxWidth().clickable { allDay = !allDay }.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Outlined.Schedule, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                Spacer(Modifier.width(16.dp))
-                Text(stringResource(R.string.all_day), Modifier.weight(1f))
-                Switch(allDay, { allDay = it })
-            }
+            SwitchRow(stringResource(R.string.all_day), allDay, { allDay = it })
             @Composable
             fun whenRow(label: Int, v: LocalDateTime, key: String) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Text(stringResource(label), Modifier.width(72.dp).padding(start = 40.dp), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
                     Spacer(Modifier.weight(1f))
-                    TextButton(onClick = { picker = "${key}Date" }) { Text(v.toLocalDate().format(dateFmt)) }
-                    if (!allDay) TextButton(onClick = { picker = "${key}Time" }) { Text(v.format(timeFmt)) }
+                    TextButton(onClick = { picker = "${key}Date" }) { Text(v.toLocalDate().format(dateFmt), style = monoStyle(MaterialTheme.typography.labelLarge)) }
+                    if (!allDay) TextButton(onClick = { picker = "${key}Time" }) { Text(v.format(timeFmt), style = monoStyle(MaterialTheme.typography.labelLarge)) }
                 }
             }
             whenRow(R.string.starts, s, "start")
             whenRow(R.string.ends, en, "end")
 
-            HorizontalDivider()
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             var freqMenu by remember { mutableStateOf(false) }
             Row(Modifier.fillMaxWidth().clickable { freqMenu = true }.padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Outlined.Repeat, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -175,7 +170,7 @@ fun EventEditor(state: AppState, eventId: String?, date: LocalDate, onDone: () -
             }
             if (freq == "custom") Text(stringResource(R.string.repeat_custom_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 40.dp))
 
-            HorizontalDivider()
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             OutlinedTextField(location, { location = it }, Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.location)) }, singleLine = true,
                 leadingIcon = { Icon(Icons.Outlined.Place, null) })
             OutlinedTextField(description, { description = it }, Modifier.fillMaxWidth().heightIn(min = 120.dp), label = { Text(stringResource(R.string.description)) },

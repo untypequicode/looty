@@ -55,7 +55,7 @@ fun MentionSuggestions(state: AppState, input: MentionInput, modifier: Modifier 
     val people = state.members.values.filter { fold(it.name).contains(q) }.sortedBy { it.name.lowercase() }.take(5)
     val groups = state.groups.filter { it.members.isNotEmpty() && fold(it.name).contains(q) }.take(4)
     if (people.isEmpty() && groups.isEmpty()) return
-    Surface(modifier.fillMaxWidth(), tonalElevation = 6.dp, shape = MaterialTheme.shapes.medium) {
+    Surface(modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.surfaceContainerHigh, border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant), shape = MaterialTheme.shapes.medium) {
         Column(Modifier.padding(vertical = 4.dp)) {
             people.forEach { m ->
                 Row(Modifier.fillMaxWidth().clickable { input.pick(Html.Mention(m.user_id, m.name)) }.padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {

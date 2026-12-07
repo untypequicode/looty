@@ -6,7 +6,7 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Send
@@ -57,19 +57,15 @@ fun DocCommentsScreen(state: AppState, pageId: String, onBack: () -> Unit) {
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = {
-                    Column {
-                        Text(stringResource(R.string.comments))
-                        page?.let { Text(it.title.ifBlank { stringResource(R.string.untitled) }, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis) }
-                    }
-                },
-                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back)) } },
-                actions = { FilterChip(showResolved, { showResolved = !showResolved }, label = { Text(stringResource(R.string.show_resolved)) }, modifier = Modifier.padding(end = 8.dp)) },
+            LootyDetailBar(
+                context = stringResource(R.string.comments) + (page?.let { " · " + it.title.ifBlank { stringResource(R.string.untitled) } } ?: ""),
+                onBack = onBack,
+                actions = { LootyChip(stringResource(R.string.show_resolved), Modifier.padding(end = 8.dp), selected = showResolved, onClick = { showResolved = !showResolved }) },
             )
         },
         bottomBar = {
-            if (state.canComment) Surface(tonalElevation = 3.dp) {
+            if (state.canComment) Surface(color = MaterialTheme.colorScheme.background) {
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 Column(Modifier.navigationBarsPadding().imePadding()) {
                     replyTo?.let { id ->
                         val thread = list?.firstOrNull { it.id == id }
@@ -80,7 +76,7 @@ fun DocCommentsScreen(state: AppState, pageId: String, onBack: () -> Unit) {
                     }
                     MentionSuggestions(state, input, Modifier.padding(horizontal = 12.dp))
                     Row(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        OutlinedTextField(input.value, { input.value = it }, placeholder = { Text(stringResource(if (replyTo != null) R.string.reply_placeholder else R.string.comment_placeholder)) },
+                        OutlinedTextField(input.value, { input.value = it }, shape = MaterialTheme.shapes.large, placeholder = { Text(stringResource(if (replyTo != null) R.string.reply_placeholder else R.string.comment_placeholder)) },
                             modifier = Modifier.weight(1f).focusRequester(focus), maxLines = 5)
                         Spacer(Modifier.width(8.dp))
                         FilledIconButton(enabled = input.text.isNotBlank() && !sending, onClick = {
@@ -98,12 +94,12 @@ fun DocCommentsScreen(state: AppState, pageId: String, onBack: () -> Unit) {
         val all = list
         if (all == null) { Box(Modifier.padding(padding).fillMaxSize(), contentAlignment = Alignment.Center) { LoadingIndicatorCompat() }; return@Scaffold }
         val threads = all.filter { it.parent_id == null && (showResolved || it.resolved_at == null) }
-        LazyColumn(Modifier.padding(padding).fillMaxSize(), contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        LazyColumn(Modifier.padding(padding).fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             if (threads.isEmpty()) item { EmptyState(Icons.Outlined.ChatBubbleOutline, stringResource(R.string.no_comments)) }
             items(threads, key = { it.id }) { t ->
                 val replies = all.filter { it.parent_id == t.id }
-                OutlinedCard(Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                LootySurface(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         t.quote?.takeIf { it.isNotBlank() }?.let { q ->
                             Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
                                 Box(Modifier.width(3.dp).fillMaxHeight().background(MaterialTheme.colorScheme.tertiary))
@@ -155,15 +151,15 @@ private fun CommentItem(state: AppState, c: DocComment, mine: Boolean, onEdit: (
     val ctx = LocalContext.current
     var menu by remember { mutableStateOf(false) }
     Box {
-        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).combinedClickable(onClick = {}, onLongClick = { if (mine || state.isAdmin) menu = true })) {
+        Row(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small).combinedClickable(onClick = {}, onLongClick = { if (mine || state.isAdmin) menu = true })) {
             Avatar(c.user_name, 28.dp)
             Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(c.user_name ?: "?", style = MaterialTheme.typography.labelLarge)
+                    Text(c.user_name ?: "?", style = MaterialTheme.typography.labelLarge, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
                     Spacer(Modifier.width(8.dp))
                     Text(relativeTime(c.created_at, ctx) + if (c.updated_at != null && c.updated_at != c.created_at) " · " + stringResource(R.string.edited) else "",
-                        style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        style = monoStyle(MaterialTheme.typography.labelSmall), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 HtmlBlocks(state, c.content)
             }
@@ -194,18 +190,15 @@ fun DocHistoryScreen(state: AppState, pageId: String, onBack: () -> Unit) {
     LaunchedEffect(pageId) { reload() }
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.version_history)) },
-                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back)) } },
-            )
+            LootyTopBar(stringResource(R.string.version_history), onBack = onBack)
         },
-        floatingActionButton = { if (write) ExtendedFloatingActionButton(onClick = { newVersion = true }, icon = { Icon(Icons.Outlined.BookmarkAdd, null) }, text = { Text(stringResource(R.string.name_version)) }) },
+        floatingActionButton = { if (write) FloatingActionButton(onClick = { newVersion = true }, containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary) { Icon(Icons.Outlined.BookmarkAdd, stringResource(R.string.name_version)) } },
     ) { padding ->
         LazyColumn(Modifier.padding(padding).fillMaxSize(), contentPadding = PaddingValues(bottom = 96.dp)) {
             item {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(stringResource(R.string.versions_hint), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    OutlinedButton(onClick = { state.ws?.let { openWeb(ctx, Paths.doc(it, pageId) + "?history=1") } }) {
+                    TextButton(onClick = { state.ws?.let { openWeb(ctx, Paths.doc(it, pageId) + "?history=1") } }) {
                         Icon(Icons.Outlined.OpenInNew, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.open_history_editor))
                     }
                 }
@@ -213,13 +206,14 @@ fun DocHistoryScreen(state: AppState, pageId: String, onBack: () -> Unit) {
             val l = list
             if (l == null) item { Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(Modifier.size(24.dp)) } }
             else if (l.isEmpty()) item { EmptyState(Icons.Outlined.History, stringResource(R.string.no_versions)) }
-            else items(l, key = { it.id }) { r ->
+            else itemsIndexed(l, key = { _, it -> it.id }) { i, r ->
                 var menu by remember { mutableStateOf(false) }
-                ListItem(
-                    headlineContent = { Text(r.label ?: stringResource(if (r.kind == "restore") R.string.version_restore else R.string.version_auto), maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                    supportingContent = { Text(listOfNotNull(r.author_name, mailFullDate(r.updated_at ?: r.created_at)).joinToString(" · ")) },
-                    leadingContent = { Icon(if (r.label != null) Icons.Outlined.Bookmark else Icons.Outlined.History, null, tint = if (r.label != null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant) },
-                    trailingContent = if (write) { {
+                LootyRow(
+                    title = r.label ?: stringResource(if (r.kind == "restore") R.string.version_restore else R.string.version_auto),
+                    supporting = listOfNotNull(r.author_name, mailFullDate(r.updated_at ?: r.created_at)).joinToString(" · "),
+                    divider = i > 0,
+                    leading = { Icon(if (r.label != null) Icons.Outlined.Bookmark else Icons.Outlined.History, null, tint = if (r.label != null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant) },
+                    trailing = if (write) { {
                         Box {
                             IconButton(onClick = { menu = true }) { Icon(Icons.Outlined.MoreVert, null) }
                             DropdownMenu(menu, { menu = false }) {
