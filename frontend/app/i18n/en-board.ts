@@ -13,7 +13,7 @@ export default {
   },
   comments: {
     activity: 'Activity', showHistory: 'History', placeholder: 'Leave a comment… (@ to mention)', send: 'Comment',
-    edited: 'edited', deleteTitle: 'Delete this comment?',
+    edited: 'edited', deleteTitle: 'Delete this comment?', empty: 'No comments yet. Write the first one below.',
   },
   filters: {
     clear: 'Clear all', searchTasks: 'Search tasks…', completed: 'Completed tasks', doneShow: 'Show', doneHide: 'Hide', doneMine: 'Hide mine',

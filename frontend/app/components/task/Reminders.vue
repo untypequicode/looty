@@ -56,14 +56,23 @@ const summary = computed(() => {
       </button>
     </UiCombobox>
     <label v-if="canWrite" class="at" :title="t('taskReminder.addDate')">
-      <span class="faint">{{ t('taskReminder.addDate') }}</span>
+      <span>{{ t('taskReminder.addDate') }}</span>
       <input type="datetime-local" @change="addDate" />
     </label>
   </div>
 </template>
 
 <style scoped>
-.rem { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; }
-.at { display: flex; align-items: center; gap: 6px; font-size: 12px; padding: 0 8px; }
-.at input { font: inherit; font-size: 12px; background: transparent; color: inherit; border: 1px solid var(--border, transparent); border-radius: 6px; padding: 1px 4px; }
+.rem { display: flex; flex-direction: column; align-items: stretch; gap: 2px; min-width: 0; }
+/* Même valeur de propriété que le panneau (ligne fine, libellé à gauche, valeur à droite). */
+.prop-val {
+  display: flex; align-items: center; gap: 8px; width: 100%; min-height: 30px; padding: 4px 8px; border-radius: var(--r-sm);
+  text-align: left; font-weight: 500; color: var(--text); transition: background var(--dur-fast);
+}
+.prop-val:hover:not(:disabled) { background: var(--bg-hover); }
+.prop-val:disabled { cursor: default; }
+.at { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 6px; padding: 0 8px 4px; font-size: var(--fs-xs); color: var(--text-2); }
+.at > span { white-space: nowrap; }
+.at input { flex: 1 1 150px; min-width: 0; max-width: 100%; font-family: var(--font-mono); font-size: var(--fs-xs); background: var(--bg-input); color: var(--text); border: 1px solid var(--border-strong); border-radius: var(--r-xs); padding: 1px 4px; }
+.at input:focus { outline: none; border-color: var(--border-focus); box-shadow: 0 0 0 3px var(--accent-soft); }
 </style>

@@ -102,35 +102,37 @@ function commentMenu(c: TaskComment): MenuItem[] {
 </script>
 
 <template>
-  <section class="act">
-    <header class="act-head">
-      <MessageSquare :size="14" class="faint" />
-      <span class="act-title">{{ t('comments.activity') }}</span>
+  <section class="act tp-section">
+    <header class="act-head tp-section-h">
+      <MessageSquare :size="15" />
+      <h3 class="act-title tp-section-title">{{ t('comments.activity') }}</h3>
+      <span v-if="comments?.length" class="act-count tp-count">{{ comments.length }}</span>
       <span class="spacer" />
       <label class="act-toggle"><UiSwitch v-model="showHistory" /> {{ t('comments.showHistory') }}</label>
     </header>
 
-    <ol class="act-list">
-      <li v-for="e in entries" :key="e.kind + (e.kind === 'comment' ? e.c.id : e.a.id)" :class="['act-item', e.kind]">
+    <div v-if="!comments" class="act-skel"><span class="skeleton" /><span class="skeleton" /></div>
+    <ol v-else-if="entries.length" class="act-list">
+      <li v-for="e in entries" :key="e.kind + (e.kind === 'comment' ? e.c.id : e.a.id)" :class="['act-item', 'tp-row', e.kind]">
         <template v-if="e.kind === 'activity'">
           <span class="act-icon"><component :is="describe(e.a).icon" :size="12" /></span>
           <span class="act-text">
             <strong>{{ member(e.a.user_id)?.name ?? t('common.unknown') }}</strong> {{ describe(e.a).text }}
-            <time :title="formatDateTime(e.a.created_at)"> · {{ relativeTime(e.a.created_at) }}</time>
           </span>
           <UiTooltip v-if="restorable(e.a)" :text="t('history.restore')">
-            <button class="act-restore" @click="restore(e.a)"><RotateCcw :size="12" /></button>
+            <button class="act-restore" :aria-label="t('history.restore')" @click="restore(e.a)"><RotateCcw :size="12" /></button>
           </UiTooltip>
+          <time class="act-time" :title="formatDateTime(e.a.created_at)">{{ relativeTime(e.a.created_at) }}</time>
         </template>
         <div v-else class="comment">
           <div class="comment-head">
-            <UiAvatar :name="member(e.c.user_id)?.name" :src="member(e.c.user_id)?.avatar_url" :size="20" />
+            <UiAvatar :name="member(e.c.user_id)?.name" :src="member(e.c.user_id)?.avatar_url" :size="22" />
             <strong>{{ member(e.c.user_id)?.name ?? t('common.unknown') }}</strong>
-            <time class="faint" :title="formatDateTime(e.c.created_at)">{{ relativeTime(e.c.created_at) }}</time>
-            <span v-if="e.c.updated_at !== e.c.created_at" class="faint">· {{ t('comments.edited') }}</span>
+            <span v-if="e.c.updated_at !== e.c.created_at" class="comment-edited">{{ t('comments.edited') }}</span>
             <span class="spacer" />
+            <time class="act-time" :title="formatDateTime(e.c.created_at)">{{ relativeTime(e.c.created_at) }}</time>
             <UiMenu v-if="commentMenu(e.c).length" v-model:open="menus[e.c.id]" :items="commentMenu(e.c)" placement="bottom-end">
-              <button class="comment-more"><MoreHorizontal :size="14" /></button>
+              <button class="comment-more" :aria-label="t('common.more')"><MoreHorizontal :size="14" /></button>
             </UiMenu>
           </div>
           <div v-if="editing === e.c.id" class="comment-edit">
@@ -144,13 +146,14 @@ function commentMenu(c: TaskComment): MenuItem[] {
         </div>
       </li>
     </ol>
+    <p v-else class="act-empty tp-empty">{{ t('comments.empty') }}</p>
 
     <div class="composer">
       <UiAvatar :name="user?.name" :src="user?.avatar_url" :size="24" />
       <div class="composer-box">
         <EditorLite ref="composer" v-model="draft" :placeholder="t('comments.placeholder')" submit-on-enter @submit="send" />
         <div class="composer-actions">
-          <span class="faint composer-hint"><UiKbd :keys="['mod', 'enter']" /></span>
+          <span class="composer-hint"><UiKbd :keys="['mod', 'enter']" /></span>
           <UiButton size="xs" variant="primary" :disabled="!draft.trim()" :loading="sending" @click="send">{{ t('comments.send') }}</UiButton>
         </div>
       </div>
@@ -159,37 +162,42 @@ function commentMenu(c: TaskComment): MenuItem[] {
 </template>
 
 <style scoped>
-.act-head { display: flex; align-items: center; gap: 8px; height: 30px; }
-.act-title { font-family: var(--font-display); font-size: 16px; font-weight: 600; }
-.act-toggle { display: flex; align-items: center; gap: 8px; font-size: var(--fs-sm); color: var(--text-3); cursor: pointer; }
-.act-list { list-style: none; margin: 8px 0 0; padding: 0; position: relative; }
-.act-list::before { content: ''; position: absolute; left: 10px; top: 4px; bottom: 4px; width: 1px; background: var(--border); }
-.act-item { position: relative; }
-.act-item.activity { display: flex; align-items: center; gap: 10px; min-height: 30px; padding: 2px 0; }
-.act-icon {
-  position: relative; z-index: 1; width: 21px; height: 21px; border-radius: 50%; flex: none;
-  display: grid; place-items: center; background: var(--bg-panel); color: var(--text-3); box-shadow: 0 0 0 1px var(--border);
-}
-.act-text { flex: 1; min-width: 0; color: var(--text-3); font-size: var(--fs-sm); }
-.act-text strong { color: var(--text-2); font-weight: 500; }
-.act-restore { width: 22px; height: 22px; display: grid; place-items: center; border-radius: var(--r-xs); color: var(--text-3); }
+/* Activité comme le panneau Activité du simulateur : carte calme, lignes fines, heure en mono à droite. */
+.act { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--r-md); box-shadow: var(--shadow-card); overflow: hidden; }
+.act-head { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 6px 12px 6px 16px; color: var(--text-2); }
+.act-title { margin: 0; font-family: var(--font-display); font-size: 16px; font-weight: var(--colh-w, 600); color: var(--text); }
+.act-count { font-family: var(--font-mono); font-size: var(--fs-xs); color: var(--text-2); font-variant-numeric: tabular-nums; }
+.act-toggle { display: flex; align-items: center; gap: 8px; font-size: var(--fs-sm); color: var(--text-2); cursor: pointer; }
+.act-skel { display: flex; flex-direction: column; gap: 8px; padding: 12px 16px; border-top: 1px solid var(--border); }
+.act-skel .skeleton { display: block; height: 18px; }
+.act-skel .skeleton + .skeleton { width: 60%; }
+.act-list { list-style: none; margin: 0; padding: 0; }
+.act-item { border-top: 1px solid var(--border); }
+.act-item.activity { display: flex; align-items: center; gap: 10px; min-height: 38px; padding: 6px 16px; }
+.act-icon { width: 22px; height: 22px; border-radius: 50%; flex: none; display: grid; place-items: center; background: var(--bg-elevated); color: var(--text-2); box-shadow: 0 0 0 1px var(--border); }
+.act-text { flex: 1; min-width: 0; color: var(--text-2); font-size: var(--fs-md); line-height: 1.45; }
+.act-text strong { color: var(--text); font-weight: 600; }
+.act-time { flex: none; font-family: var(--font-mono); font-size: var(--fs-xs); color: var(--text-2); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.act-restore { width: 22px; height: 22px; display: grid; place-items: center; border-radius: var(--r-xs); color: var(--text-2); }
 .act-restore:hover { background: var(--bg-hover); color: var(--text); }
-.comment {
-  position: relative; z-index: 1; margin: 8px 0; padding: 10px 12px; border-radius: var(--r-md);
-  background: var(--bg-card); box-shadow: var(--shadow-card);
-}
-.comment-head { display: flex; align-items: center; gap: 8px; font-size: var(--fs-sm); margin-bottom: 6px; }
+.comment { padding: 10px 12px 12px 16px; }
+.comment-head { display: flex; align-items: center; gap: 8px; font-size: var(--fs-md); margin-bottom: 4px; }
 .comment-head strong { font-weight: 600; }
-.comment-more { width: 22px; height: 22px; display: grid; place-items: center; border-radius: var(--r-xs); color: var(--text-3); opacity: 0; }
-.comment:hover .comment-more { opacity: 1; }
+.comment-edited { font-size: var(--fs-sm); color: var(--text-2); }
+.comment-body { padding-left: 30px; }
+.comment-edit { padding-left: 30px; }
+.comment-more { width: 22px; height: 22px; display: grid; place-items: center; border-radius: var(--r-xs); color: var(--text-2); opacity: 0; }
+.comment:hover .comment-more, .comment-more:focus-visible, .comment-more[aria-expanded='true'] { opacity: 1; }
 .comment-more:hover { background: var(--bg-hover); color: var(--text); }
 .comment-edit-actions { display: flex; justify-content: flex-end; gap: 6px; margin-top: 8px; }
-.composer { display: flex; gap: 10px; margin-top: 12px; }
+.act-empty { margin: 0; padding: 12px 16px; border-top: 1px solid var(--border); color: var(--text-2); font-size: var(--fs-md); }
+.composer { display: flex; gap: 10px; padding: 12px 16px; border-top: 1px solid var(--border); }
 .composer-box {
-  flex: 1; min-width: 0; padding: 10px 12px; border-radius: var(--r-md); background: var(--bg-input);
-  box-shadow: 0 0 0 1px var(--border-strong); transition: box-shadow var(--dur-fast);
+  flex: 1; min-width: 0; padding: 8px 10px; border-radius: var(--r-sm); background: var(--bg-input);
+  border: 1px solid var(--border-strong); transition: border-color var(--dur-fast), box-shadow var(--dur-fast);
 }
-.composer-box:focus-within { box-shadow: 0 0 0 1px var(--border-focus), 0 0 0 4px var(--accent-soft); }
+.composer-box:focus-within { border-color: var(--border-focus); box-shadow: 0 0 0 3px var(--accent-soft); }
 .composer-actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; margin-top: 6px; }
+.composer-hint { color: var(--text-3); }
 @media (pointer: coarse) { .comment-more { opacity: 1; } }
 </style>

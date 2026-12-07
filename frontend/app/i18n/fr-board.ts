@@ -13,7 +13,7 @@ export default {
   },
   comments: {
     activity: 'Activité', showHistory: 'Historique', placeholder: 'Laisser un commentaire… (@ pour mentionner)', send: 'Commenter',
-    edited: 'modifié', deleteTitle: 'Supprimer ce commentaire ?',
+    edited: 'modifié', deleteTitle: 'Supprimer ce commentaire ?', empty: 'Aucun commentaire pour l’instant. Écrivez le premier ci-dessous.',
   },
   filters: {
     clear: 'Tout effacer', searchTasks: 'Rechercher une tâche…', completed: 'Tâches terminées', doneShow: 'Afficher', doneHide: 'Masquer', doneMine: 'Masquer les miennes',

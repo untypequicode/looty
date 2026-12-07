@@ -99,24 +99,28 @@ function shift(m: number) { view.value = new Date(view.value.getFullYear(), view
 </template>
 
 <style scoped>
-.dp { padding: 8px; }
-.dp-quick { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin-bottom: 8px; }
-.dp-q { height: 28px; border-radius: var(--r-sm); background: var(--bg-hover); font-size: var(--fs-sm); }
-.dp-q:hover { background: var(--bg-active); }
-.dp-head { display: flex; align-items: center; justify-content: space-between; margin: 4px 0; }
-.dp-month { font-weight: 600; text-transform: capitalize; font-size: var(--fs-md); }
+/* Famille des sélecteurs flottants : raccourcis en pastilles, mois en police de titre, chiffres alignés. */
+.dp { padding: 10px; }
+.dp-quick { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding-bottom: 10px; margin-bottom: 6px; border-bottom: 1px solid var(--border); }
+.dp-q { height: 28px; padding: 0 8px; border-radius: var(--r-sm); border: 1px solid var(--border); color: var(--text); font-size: var(--fs-sm); text-align: left; transition: background var(--dur-fast), border-color var(--dur-fast); }
+.dp-q:hover { background: var(--bg-hover); border-color: var(--border-strong); }
+.dp-head { display: flex; align-items: center; justify-content: space-between; margin: 2px 0 4px; }
+.dp-month { font-family: var(--font-display); font-weight: var(--colh-w, 600); text-transform: capitalize; font-size: var(--fs-lg); }
 .dp-nav { width: 26px; height: 26px; display: grid; place-items: center; border-radius: var(--r-sm); color: var(--text-2); }
 .dp-nav:hover { background: var(--bg-hover); color: var(--text); }
 .dp-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
-.dp-wd { text-align: center; font-size: var(--fs-xs); color: var(--text-3); height: 24px; line-height: 24px; text-transform: uppercase; }
-.dp-day { height: 32px; border-radius: var(--r-sm); font-size: var(--fs-sm); font-variant-numeric: tabular-nums; }
+.dp-wd { text-align: center; font-size: var(--fs-xs); color: var(--text-2); height: 24px; line-height: 24px; text-transform: uppercase; }
+.dp-day { height: 32px; border-radius: var(--r-sm); font-family: var(--font-mono); font-size: var(--fs-sm); font-variant-numeric: tabular-nums; color: var(--text); }
 .dp-day:hover { background: var(--bg-hover); }
+.dp-day:focus-visible, .dp-q:focus-visible, .dp-nav:focus-visible { outline: 2px solid var(--border-focus); outline-offset: 1px; }
 .dp-day.out { color: var(--text-4); }
-.dp-day.today { color: var(--accent-text); font-weight: 600; }
-.dp-day.sel { background: var(--accent); color: var(--text-on-accent); }
-.dp-time { display: flex; align-items: center; gap: 8px; margin-top: 8px; padding: 0 4px; font-size: var(--fs-sm); }
-.dp-time input { flex: 1; height: 28px; padding: 0 8px; border-radius: var(--r-sm); border: 1px solid var(--border-strong); background: var(--bg-input); color: var(--text); font: inherit; }
-.dp-time-clear { font-size: var(--fs-xs); color: var(--text-3); }
+.dp-day.today { color: var(--accent-text); font-weight: 600; box-shadow: inset 0 0 0 1px var(--accent); }
+.dp-day.sel { background: var(--accent); color: var(--text-on-accent); box-shadow: none; }
+.dp-time { display: flex; align-items: center; gap: 8px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); font-size: var(--fs-sm); color: var(--text-2); }
+.dp-time input { flex: 1; height: 28px; padding: 0 8px; border-radius: var(--r-sm); border: 1px solid var(--border-strong); background: var(--bg-input); color: var(--text); font-family: var(--font-mono); font-size: var(--fs-sm); }
+.dp-time input:focus { outline: none; border-color: var(--border-focus); box-shadow: 0 0 0 3px var(--accent-soft); }
+.dp-time-clear { font-size: var(--fs-xs); color: var(--text-2); padding: 2px 6px; border-radius: var(--r-xs); }
+.dp-time-clear:hover { background: var(--bg-hover); color: var(--text); }
 .dp-clear { width: 100%; margin-top: 8px; height: 28px; border-radius: var(--r-sm); color: var(--text-2); font-size: var(--fs-sm); }
-.dp-clear:hover { background: var(--bg-hover); color: var(--red); }
+.dp-clear:hover { background: var(--red-soft); color: var(--red); }
 </style>

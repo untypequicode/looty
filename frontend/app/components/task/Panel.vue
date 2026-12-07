@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useAppHandoff } from '~/composables/useAppHandoff'
-import { X, ChevronUp, ChevronDown, Link2, MoreHorizontal, Trash2, CalendarDays, CalendarClock, UserRound, Tag, Users, Kanban, CornerLeftUp, Copy, LockKeyhole } from 'lucide-vue-next'
+import { X, ChevronUp, ChevronDown, ChevronRight, Link2, MoreHorizontal, Trash2, CalendarDays, CalendarClock, UserRound, Tag, Users, Kanban, CornerLeftUp, Copy, LockKeyhole } from 'lucide-vue-next'
 import { useDebounceFn, onClickOutside } from '@vueuse/core'
 import { useQuery } from '@tanstack/vue-query'
 import { CalendarSync, CalendarRange, ExternalLink, Repeat } from 'lucide-vue-next'
@@ -223,11 +223,11 @@ watch(() => props.taskId, () => nextTick(() => body.value && motion.stagger(body
 </script>
 
 <template>
-  <aside ref="panelEl" class="panel" :class="{ mobile: isMobile }" role="dialog" :aria-label="task?.title">
+  <aside ref="panelEl" class="panel task-panel" :class="{ mobile: isMobile }" role="dialog" :aria-label="task?.title">
     <header class="panel-head">
       <nav class="panel-crumbs">
         <NuxtLink :to="links.board(wsId, board.id)" class="crumb"><Kanban :size="13" /> {{ board.name }}</NuxtLink>
-        <span class="crumb-sep">›</span>
+        <ChevronRight :size="13" class="crumb-sep" aria-hidden="true" />
         <span class="crumb"><TaskStatusIcon v-if="task" v-bind="columnProgress(board, task.column_id)" :size="13" /> {{ column?.name }}</span>
       </nav>
       <span class="spacer" />
@@ -244,13 +244,13 @@ watch(() => props.taskId, () => nextTick(() => body.value && motion.stagger(body
         <div ref="body" class="panel-main">
           <NuxtLink v-if="parent" :to="links.task(wsId, board.id, parent.id)" class="parent-link" @click.prevent="emit('navigate', parent.id)"><CornerLeftUp :size="13" /> {{ parent.title }}</NuxtLink>
           <div class="title-row">
-            <button ref="checkEl" class="big-check" :class="{ on: task.is_completed, partial: myValidated && !task.is_completed }" :disabled="!(canValidate ?? canWrite)" :title="t('task.markDone')" @click="toggleDone">
+            <button ref="checkEl" class="big-check tp-check" :class="{ on: task.is_completed, partial: myValidated && !task.is_completed }" :disabled="!(canValidate ?? canWrite)" :title="t('task.markDone')" @click="toggleDone">
               <svg v-if="task.is_completed || myValidated" width="12" height="12" viewBox="0 0 10 10"><path d="M2 5.2 4.1 7.2 8 3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>
             </button>
             <textarea
               ref="titleEl"
               v-model="title"
-              class="title"
+              class="title tp-title"
               rows="1"
               :readonly="!canWrite"
               :placeholder="t('task.titlePlaceholder')"
@@ -277,7 +277,7 @@ watch(() => props.taskId, () => nextTick(() => body.value && motion.stagger(body
           <TaskActivity :task-id="task.id" :board="board" :can-write="canWrite" />
         </div>
 
-        <div class="panel-props">
+        <div class="panel-props tp-props">
           <div class="prop">
             <span class="prop-label">{{ t('task.status') }}</span>
             <TaskStatusPicker v-model="columnModel" :board="board">
@@ -415,12 +415,12 @@ watch(() => props.taskId, () => nextTick(() => body.value && motion.stagger(body
 .panel-crumbs { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: var(--fs-sm); }
 .crumb { display: inline-flex; align-items: center; gap: 6px; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 a.crumb:hover { color: var(--text); }
-.crumb-sep { color: var(--text-4); }
+.crumb-sep { color: var(--text-3); flex: none; }
 .panel-empty { flex: 1; display: grid; place-items: center; }
 .panel-scroll { flex: 1; overflow-y: auto; }
 .panel-grid { display: grid; grid-template-columns: minmax(0, 1fr) 300px; min-height: 100%; }
-.panel-main { padding: 24px 32px 64px; display: flex; flex-direction: column; gap: 22px; min-width: 0; }
-.parent-link { display: inline-flex; align-items: center; gap: 6px; color: var(--text-3); font-size: var(--fs-sm); margin-bottom: -14px; }
+.panel-main { padding: 28px 32px 64px; display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.parent-link { display: inline-flex; align-items: center; gap: 6px; align-self: flex-start; color: var(--text-2); font-size: var(--fs-sm); margin-bottom: -8px; }
 .parent-link:hover { color: var(--text); }
 .title-row { display: flex; align-items: flex-start; gap: 12px; }
 .big-check {
@@ -432,10 +432,11 @@ a.crumb:hover { color: var(--text); }
 .big-check.partial { border-color: var(--accent); border-style: dashed; color: var(--accent); }
 .title {
   flex: 1; border: none; outline: none; resize: none; background: transparent; overflow: hidden;
-  font-family: var(--font-display); font-size: 26px; font-weight: 600; letter-spacing: -0.018em; line-height: 1.35; padding: 0;
+  font-family: var(--font-display); font-size: 26px; font-weight: var(--h-w, 600); letter-spacing: var(--h-ls, -0.018em); line-height: 1.25; padding: 0; color: var(--text);
 }
-.title::placeholder { color: var(--text-4); }
-.desc { min-height: 60px; margin-top: -8px; }
+.title::placeholder { color: var(--text-3); }
+.big-check:focus-visible { outline: 2px solid var(--border-focus); outline-offset: 2px; }
+.desc { min-height: 60px; margin: -4px 0 8px; }
 .desc :deep(.lite-editor) { font-size: 14.5px; }
 .panel-props { border-left: 1px solid var(--border); padding: 8px 0 20px; display: flex; flex-direction: column; background: var(--bg-card); }
 /* Propriétés : lignes fines, libellé à gauche et valeur à droite, comme les lignes du simulateur */
@@ -450,6 +451,7 @@ a.crumb:hover { color: var(--text); }
 }
 .prop-val.wrap { flex-wrap: wrap; }
 .prop-val:hover:not(:disabled) { background: var(--bg-hover); }
+.prop-val:focus-visible { outline: 2px solid var(--border-focus); outline-offset: -2px; }
 .prop-val:disabled, .prop-val.static { cursor: default; }
 .prop-val.static:hover { background: none; }
 .prop-val.overdue { color: var(--red); }
@@ -460,13 +462,13 @@ a.crumb:hover { color: var(--text); }
 .prop-sep { height: 0; margin: 6px 0; }
 .prop-switch { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 36px; padding: 0 16px; border-bottom: 1px solid var(--border); cursor: pointer; font-weight: 500; }
 .prop-switch > span { display: flex; align-items: center; gap: 8px; }
-.prop-hint { margin: 6px 16px; font-size: var(--fs-xs); color: var(--text-3); line-height: 1.45; }
+.prop-hint { margin: 6px 16px; font-size: var(--fs-xs); color: var(--text-2); line-height: 1.45; }
 .validations { display: flex; flex-direction: column; gap: 2px; padding: 4px 16px; }
 .validation { display: flex; align-items: center; gap: 8px; height: 28px; font-size: var(--fs-sm); }
 .validation .truncate { flex: 1; }
-.v-state { font-size: var(--fs-xs); color: var(--text-3); }
+.v-state { font-size: var(--fs-xs); color: var(--text-2); }
 .v-state.ok { color: var(--green); }
-.prop-meta { margin: 0 16px 4px; font-family: var(--font-mono); font-size: var(--fs-xs); color: var(--text-3); }
+.prop-meta { margin: 0 16px 4px; font-family: var(--font-mono); font-size: var(--fs-xs); color: var(--text-2); }
 @media (max-width: 1023px) {
   .panel-grid { grid-template-columns: 1fr; }
   .panel-props { order: -1; border-left: none; border-bottom: 1px solid var(--border); display: grid; grid-template-columns: 1fr; padding: 4px 0; }
