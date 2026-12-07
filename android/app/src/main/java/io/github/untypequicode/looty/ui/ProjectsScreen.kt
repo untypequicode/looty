@@ -12,6 +12,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -69,33 +70,28 @@ fun ProjectsScreen(state: AppState, onBack: () -> Unit, onOpen: (String) -> Unit
     fun reload() { scope.launch { loading = true; list = state.projects() ?: list; loading = false } }
     LaunchedEffect(Unit) { reload() }
     Scaffold(
-        topBar = {
-            TopAppBar(title = { Text(stringResource(R.string.projects)) },
-                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back)) } })
-        },
+        containerColor = MaterialTheme.colorScheme.background,
+        topBar = { LootyTopBar(stringResource(R.string.projects), onBack = onBack) },
         floatingActionButton = { if (state.canEditDocs) ExtendedFloatingActionButton(onClick = { creating = true }, icon = { Icon(Icons.Filled.Add, null) }, text = { Text(stringResource(R.string.new_project)) }) },
     ) { padding ->
         PullToRefreshBox(isRefreshing = loading && list != null, onRefresh = { reload() }, modifier = Modifier.padding(padding).fillMaxSize()) {
             val l = list
             when {
-                l == null && loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { LoadingIndicatorCompat() }
+                l == null && loading -> SkeletonRows(5)
                 l == null -> EmptyState(Icons.Outlined.CloudOff, stringResource(R.string.error_generic))
                 else -> LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 96.dp)) {
                     if (l.isEmpty()) item { EmptyState(Icons.Outlined.Code, stringResource(R.string.no_projects)) }
-                    items(l, key = { it.id }) { p ->
-                        ListItem(
-                            headlineContent = { Text(p.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                            supportingContent = {
-                                Text(listOfNotNull(
-                                    stringResource(kindLabel(p.kind)),
-                                    pluralStringResource(R.plurals.n_files, p.files.toInt(), p.files.toInt()),
-                                    if (p.kind == "site" && p.published) stringResource(R.string.published) else null,
-                                    when (p.last_build_ok) { true -> stringResource(R.string.build_ok); false -> stringResource(R.string.build_failed); null -> null }.takeIf { p.kind == "latex" },
-                                ).joinToString(" · "), maxLines = 1)
-                            },
-                            leadingContent = { Icon(kindIcon(p.kind), null, tint = MaterialTheme.colorScheme.primary) },
-                            trailingContent = { Icon(Icons.Outlined.ChevronRight, null) },
-                            modifier = Modifier.clickable { onOpen(p.id) },
+                    itemsIndexed(l, key = { _, it -> it.id }) { index, p ->
+                        LootyRow(
+                            p.name, onClick = { onOpen(p.id) }, divider = index > 0,
+                            supporting = listOfNotNull(
+                                stringResource(kindLabel(p.kind)),
+                                pluralStringResource(R.plurals.n_files, p.files.toInt(), p.files.toInt()),
+                                if (p.kind == "site" && p.published) stringResource(R.string.published) else null,
+                                when (p.last_build_ok) { true -> stringResource(R.string.build_ok); false -> stringResource(R.string.build_failed); null -> null }.takeIf { p.kind == "latex" },
+                            ).joinToString(" · "),
+                            leading = { Icon(kindIcon(p.kind), null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant) },
+                            trailing = { Icon(Icons.Outlined.ChevronRight, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant) },
                         )
                     }
                 }
@@ -170,10 +166,10 @@ fun ProjectScreen(state: AppState, id: String, onBack: () -> Unit, onFile: (Stri
     val d = data
     val p = d?.project
     Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            TopAppBar(
-                title = { Text(p?.name.orEmpty(), maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back)) } },
+            LootyDetailBar(
+                p?.let { stringResource(kindLabel(it.kind)) }.orEmpty(), onBack = onBack,
                 actions = {
                     if (d != null) {
                         IconButton(onClick = { state.ws?.let { openWeb(ctx, "/w/$it/projects/$id") } }) { Icon(Icons.Outlined.Edit, stringResource(R.string.edit_in_editor)) }
@@ -199,20 +195,15 @@ fun ProjectScreen(state: AppState, id: String, onBack: () -> Unit, onFile: (Stri
         snackbarHost = { SnackbarHost(snackbar) },
     ) { padding ->
         if (d == null || p == null) {
-            Box(Modifier.padding(padding).fillMaxSize(), contentAlignment = Alignment.Center) { if (failed) Text(stringResource(R.string.error_generic)) else LoadingIndicatorCompat() }
+            Box(Modifier.padding(padding).fillMaxSize(), contentAlignment = Alignment.Center) { if (failed) Text(stringResource(R.string.error_generic), color = MaterialTheme.colorScheme.onSurfaceVariant) else LoadingIndicatorCompat() }
             return@Scaffold
         }
         LazyColumn(Modifier.padding(padding).fillMaxSize(), contentPadding = PaddingValues(bottom = 48.dp)) {
             if (busy != null) item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
-            item {
-                Row(Modifier.padding(horizontal = 16.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(kindIcon(p.kind), null, tint = MaterialTheme.colorScheme.primary); Spacer(Modifier.width(8.dp))
-                    Text(stringResource(kindLabel(p.kind)), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            }
+            item { PageHeading(p.name) }
             // LaTeX : compilation et PDF
             if (p.kind == "latex") item {
-                OutlinedCard(Modifier.fillMaxWidth().padding(16.dp)) {
+                LootySurface(Modifier.fillMaxWidth().padding(16.dp)) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Button(enabled = busy == null && d.can_write, onClick = { busy = "compile"; state.launch { build = state.compileProject(id); busy = null } }) {
@@ -230,14 +221,14 @@ fun ProjectScreen(state: AppState, id: String, onBack: () -> Unit, onFile: (Stri
                                     color = if (i.level == "error") MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                             TextButton(onClick = { showLog = !showLog }, contentPadding = PaddingValues(0.dp)) { Text(stringResource(R.string.show_log)) }
-                            if (showLog) Text(b.log.takeLast(6000), fontFamily = FontFamily.Monospace, fontSize = 11.sp, modifier = Modifier.horizontalScroll(rememberScrollState()))
+                            if (showLog) Text(b.log.takeLast(6000), style = monoStyle(MaterialTheme.typography.bodySmall), modifier = Modifier.horizontalScroll(rememberScrollState()))
                         }
                     }
                 }
             }
             // Site : aperçu et publication
             if (p.kind == "site") item {
-                OutlinedCard(Modifier.fillMaxWidth().padding(16.dp)) {
+                LootySurface(Modifier.fillMaxWidth().padding(16.dp)) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlinedButton(enabled = busy == null, onClick = { busy = "preview"; state.launch { state.projectPreview(id)?.let { openWeb(ctx, it) }; busy = null } }) {
                             Icon(Icons.Outlined.Visibility, null); Spacer(Modifier.width(6.dp)); Text(stringResource(R.string.preview))
@@ -268,18 +259,19 @@ fun ProjectScreen(state: AppState, id: String, onBack: () -> Unit, onFile: (Stri
             if (p.kind == "notebook") item {
                 Text(stringResource(R.string.notebook_hint), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(16.dp))
             }
-            item { SectionTitle(stringResource(R.string.files)) }
-            items(treeOrder(d.files), key = { it.id }) { f ->
+            item { SectionHeader(stringResource(R.string.files), count = d.files.count { !it.is_dir }) }
+            val ordered = treeOrder(d.files)
+            itemsIndexed(ordered, key = { _, it -> it.id }) { index, f ->
                 val depth = f.path.count { it == '/' }
-                ListItem(
-                    headlineContent = { Text(f.path.substringAfterLast('/'), maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                    supportingContent = if (f.is_dir) null else { { Text(listOfNotNull(Formatter.formatShortFileSize(ctx, f.size), f.updated_by_name).joinToString(" · ")) } },
-                    leadingContent = { Icon(if (f.is_dir) Icons.Outlined.Folder else if (f.text) Icons.Outlined.Description else mimeIcon(f.mime, f.path), null, tint = if (f.is_dir) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant) },
-                    trailingContent = if (d.can_write) { { IconButton(onClick = { fileFor = f }) { Icon(Icons.Outlined.MoreVert, null) } } } else null,
-                    modifier = Modifier.padding(start = (depth * 16).dp).clickable(enabled = !f.is_dir) {
+                LootyRow(
+                    f.path.substringAfterLast('/'), modifier = Modifier.padding(start = (depth * 16).dp), divider = index > 0,
+                    onClick = if (f.is_dir) null else ({
                         if (f.text) onFile(f.id)
                         else { busy = "open"; state.launch { state.projectFileDownload(id, f)?.let { openFile(ctx, it, f.mime) }; busy = null } }
-                    },
+                    }),
+                    supporting = if (f.is_dir) null else listOfNotNull(Formatter.formatShortFileSize(ctx, f.size), f.updated_by_name).joinToString(" · "),
+                    leading = { Icon(if (f.is_dir) Icons.Outlined.Folder else if (f.text) Icons.Outlined.Description else mimeIcon(f.mime, f.path), null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant) },
+                    trailing = if (d.can_write) ({ IconButton(onClick = { fileFor = f }) { Icon(Icons.Outlined.MoreVert, null) } }) else null,
                 )
             }
         }
@@ -359,12 +351,8 @@ fun ProjectFileScreen(state: AppState, projectId: String, fileId: String, onBack
         name = state.project(projectId)?.files?.firstOrNull { it.id == fileId }?.path.orEmpty()
         text = state.projectFileText(projectId, fileId) ?: ""
     }
-    Scaffold(topBar = {
-        TopAppBar(
-            title = { Text(name.substringAfterLast('/'), maxLines = 1, overflow = TextOverflow.Ellipsis) },
-            navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back)) } },
-            actions = { IconButton(onClick = { state.ws?.let { openWeb(ctx, "/w/$it/projects/$projectId") } }) { Icon(Icons.Outlined.Edit, stringResource(R.string.edit_in_editor)) } },
-        )
+    Scaffold(containerColor = MaterialTheme.colorScheme.background, topBar = {
+        LootyDetailBar(name.substringAfterLast('/'), onBack = onBack, actions = { IconButton(onClick = { state.ws?.let { openWeb(ctx, "/w/$it/projects/$projectId") } }) { Icon(Icons.Outlined.Edit, stringResource(R.string.edit_in_editor)) } },)
     }) { padding ->
         val t = text
         if (t == null) { Box(Modifier.padding(padding).fillMaxSize(), contentAlignment = Alignment.Center) { LoadingIndicatorCompat() }; return@Scaffold }
@@ -373,7 +361,7 @@ fun ProjectFileScreen(state: AppState, projectId: String, fileId: String, onBack
             val width = lines.size.toString().length
             Text(
                 lines.mapIndexed { i, l -> (i + 1).toString().padStart(width) + "  " + l }.joinToString("\n"),
-                fontFamily = FontFamily.Monospace, fontSize = 12.sp, softWrap = false,
+                style = monoStyle(MaterialTheme.typography.bodySmall), color = MaterialTheme.colorScheme.onSurface, softWrap = false,
                 modifier = Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState()).horizontalScroll(rememberScrollState()).padding(12.dp),
             )
         }

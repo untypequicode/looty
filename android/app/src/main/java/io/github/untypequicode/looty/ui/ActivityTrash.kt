@@ -1,12 +1,10 @@
 package io.github.untypequicode.looty.ui
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.Article
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.outlined.*
@@ -18,7 +16,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import io.github.untypequicode.looty.AppState
 import io.github.untypequicode.looty.R
@@ -61,7 +62,7 @@ private fun dayTitle(d: LocalDate): String = when (d) {
     else -> d.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL))
 }
 
-/** Fil d'activité de l'espace (ou d'une personne), regroupé par jour. */
+/** Fil d'activité de l'espace (ou d'une personne), regroupé par jour : lignes à filet fin, avatar, texte et heure en mono. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ActivityScreen(state: AppState, onBack: () -> Unit, onRoute: (String) -> Unit) {
@@ -84,13 +85,14 @@ fun ActivityScreen(state: AppState, onBack: () -> Unit, onRoute: (String) -> Uni
     LaunchedEffect(who) { items = null; load(false) }
     val atEnd by remember { derivedStateOf { list.layoutInfo.visibleItemsInfo.lastOrNull()?.index?.let { it >= list.layoutInfo.totalItemsCount - 4 } ?: false } }
     LaunchedEffect(atEnd, hasMore) { if (atEnd && hasMore) load(true) }
-    Scaffold(topBar = {
-        TopAppBar(
-            title = { Text(stringResource(R.string.activity)) },
-            navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back)) } },
+    Scaffold(containerColor = MaterialTheme.colorScheme.background, topBar = {
+        LootyTopBar(
+            stringResource(R.string.activity), onBack = onBack,
             actions = {
                 Box {
-                    TextButton(onClick = { menu = true }) { Text(who?.let { state.members[it]?.name } ?: stringResource(R.string.everyone), maxLines = 1); Icon(Icons.Filled.ArrowDropDown, null) }
+                    TextButton(onClick = { menu = true }, colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurfaceVariant)) {
+                        Text(who?.let { state.members[it]?.name } ?: stringResource(R.string.everyone), maxLines = 1); Icon(Icons.Filled.ArrowDropDown, null)
+                    }
                     DropdownMenu(menu, { menu = false }) {
                         DropdownMenuItem(text = { Text(stringResource(R.string.everyone)) }, leadingIcon = { RadioButton(who == null, null) }, onClick = { menu = false; who = null })
                         state.members.values.sortedBy { it.name }.forEach { m ->
@@ -103,35 +105,30 @@ fun ActivityScreen(state: AppState, onBack: () -> Unit, onRoute: (String) -> Uni
     }) { padding ->
         PullToRefreshBox(isRefreshing = loading && items != null, onRefresh = { load(false) }, modifier = Modifier.padding(padding).fillMaxSize()) {
             val l = items
-            if (l == null) { Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { LoadingIndicatorCompat() }; return@PullToRefreshBox }
+            if (l == null) { SkeletonRows(6); return@PullToRefreshBox }
             LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = PaddingValues(bottom = 32.dp)) {
                 if (l.isEmpty()) item { EmptyState(Icons.Outlined.History, stringResource(R.string.feed_empty)) }
                 l.groupBy { dayOf(it.created_at) }.forEach { (day, group) ->
-                    if (day != null) item(key = "d$day") { SectionTitle(dayTitle(day)) }
-                    items(group, key = { it.source + it.id }) { i ->
+                    if (day != null) item(key = "d$day") { SectionHeader(dayTitle(day)) }
+                    itemsIndexed(group, key = { _, it -> it.source + it.id }) { index, i ->
                         val target = when {
                             i.source == "page" && i.type == "delete" -> "trash"
                             i.source == "page" -> "doc/${i.target_id}"
                             else -> "task/${i.target_id}"
                         }
                         val name = state.members[i.user_id]?.name ?: i.user_name ?: "?"
-                        ListItem(
-                            headlineContent = {
-                                Text("$name ${feedVerb(i)} " + listOfNotNull(i.icon, i.title.ifBlank { stringResource(R.string.untitled) }).joinToString(" "), maxLines = 2, overflow = TextOverflow.Ellipsis)
-                            },
-                            supportingContent = {
-                                Column {
-                                    i.snippet?.takeIf { it.isNotBlank() }?.let { Text("“$it”", maxLines = 2, overflow = TextOverflow.Ellipsis) }
-                                    Text(listOfNotNull(hhmm(i.created_at), i.board_name).joinToString(" · "), style = MaterialTheme.typography.labelSmall)
-                                }
-                            },
-                            leadingContent = {
+                        val what = listOfNotNull(i.icon, i.title.ifBlank { stringResource(R.string.untitled) }).joinToString(" ")
+                        LootyRow(
+                            buildAnnotatedString { withStyle(SpanStyle(fontWeight = FontWeight.SemiBold)) { append(name) }; append(" ${feedVerb(i)} $what") },
+                            onClick = { onRoute(target) },
+                            supporting = listOfNotNull(i.snippet?.takeIf { it.isNotBlank() }?.let { "“$it”" }, i.board_name).joinToString(" · ").ifEmpty { null },
+                            meta = hhmm(i.created_at), divider = index > 0,
+                            leading = {
                                 BadgedBox(badge = {
                                     Icon(when (i.source) { "page" -> Icons.AutoMirrored.Outlined.Article; "comment" -> Icons.Outlined.ChatBubbleOutline; else -> Icons.Outlined.TaskAlt }, null,
-                                        Modifier.size(14.dp), tint = MaterialTheme.colorScheme.primary)
-                                }) { Avatar(name, 34.dp) }
+                                        Modifier.size(14.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }) { Avatar(name, 32.dp) }
                             },
-                            modifier = Modifier.clickable { onRoute(target) },
                         )
                     }
                 }
@@ -157,10 +154,10 @@ fun TrashScreen(state: AppState, onBack: () -> Unit) {
     LaunchedEffect(Unit) { reload() }
     val me = state.me?.id
     Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.trash)) },
-                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back)) } },
+            LootyTopBar(
+                stringResource(R.string.trash), onBack = onBack,
                 actions = {
                     val d = data
                     if (d != null && d.can_manage && (d.tasks.isNotEmpty() || d.pages.isNotEmpty())) TextButton(onClick = { emptyAll = true }) { Text(stringResource(R.string.empty_trash), color = MaterialTheme.colorScheme.error) }
@@ -171,20 +168,23 @@ fun TrashScreen(state: AppState, onBack: () -> Unit) {
     ) { padding ->
         PullToRefreshBox(isRefreshing = loading && data != null, onRefresh = { reload() }, modifier = Modifier.padding(padding).fillMaxSize()) {
             val d = data
-            if (d == null) { Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { if (loading) LoadingIndicatorCompat() else Text(stringResource(R.string.error_generic)) }; return@PullToRefreshBox }
+            if (d == null) {
+                if (loading) SkeletonRows(5) else EmptyState(Icons.Outlined.CloudOff, stringResource(R.string.error_generic))
+                return@PullToRefreshBox
+            }
+            val muted = MaterialTheme.colorScheme.onSurfaceVariant
             LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 32.dp)) {
                 item {
                     Text(if (d.retention_days > 0) pluralStringResource(R.plurals.trash_retention, d.retention_days, d.retention_days) else stringResource(R.string.trash_kept),
-                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(16.dp))
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 8.dp))
                 }
                 if (d.tasks.isEmpty() && d.pages.isEmpty()) item { EmptyState(Icons.Outlined.DeleteOutline, stringResource(R.string.trash_empty)) }
                 @Composable
-                fun TrashItem(kind: String, id: String, title: String, sub: String, icon: @Composable () -> Unit, deletedBy: String?) {
-                    ListItem(
-                        headlineContent = { Text(title.ifBlank { stringResource(R.string.untitled) }, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                        supportingContent = { Text(sub, maxLines = 2) },
-                        leadingContent = icon,
-                        trailingContent = {
+                fun TrashItem(kind: String, id: String, title: String, sub: String, first: Boolean, icon: @Composable () -> Unit, deletedBy: String?) {
+                    LootyRow(
+                        title.ifBlank { stringResource(R.string.untitled) }, supporting = sub, divider = !first,
+                        leading = icon,
+                        trailing = {
                             Row {
                                 IconButton(onClick = { scope.launch { if (state.restoreTrashed(kind, id)) { reload(); snackbar.showSnackbar(restored) } } }) { Icon(Icons.Outlined.RestoreFromTrash, stringResource(R.string.restore)) }
                                 if (d.can_manage || deletedBy == me) IconButton(onClick = { confirm = Triple(kind, id, title) }) { Icon(Icons.Outlined.DeleteForever, stringResource(R.string.delete_forever), tint = MaterialTheme.colorScheme.error) }
@@ -192,21 +192,21 @@ fun TrashScreen(state: AppState, onBack: () -> Unit) {
                         },
                     )
                 }
-                if (d.pages.isNotEmpty()) item { SectionTitle(stringResource(R.string.nav_docs)) }
-                items(d.pages, key = { "p" + it.id }) { p ->
+                if (d.pages.isNotEmpty()) item { SectionHeader(stringResource(R.string.nav_docs), count = d.pages.size) }
+                itemsIndexed(d.pages, key = { _, it -> "p" + it.id }) { index, p ->
                     TrashItem("pages", p.id, p.title, listOfNotNull(
                         p.parent_title?.let { stringResource(R.string.trash_in, it) },
                         if (p.subpages > 0) pluralStringResource(R.plurals.n_subpages, p.subpages.toInt(), p.subpages.toInt()) else null,
                         stringResource(R.string.deleted_by, p.deleted_by_name ?: "?", relativeTime(p.deleted_at, ctx)),
-                    ).joinToString(" · "), { if (!p.icon.isNullOrBlank()) Text(p.icon) else Icon(Icons.AutoMirrored.Outlined.Article, null) }, p.deleted_by)
+                    ).joinToString(" · "), index == 0, { if (!p.icon.isNullOrBlank()) Text(p.icon) else Icon(Icons.AutoMirrored.Outlined.Article, null, tint = muted) }, p.deleted_by)
                 }
-                if (d.tasks.isNotEmpty()) item { SectionTitle(stringResource(R.string.nav_tasks)) }
-                items(d.tasks, key = { "t" + it.id }) { t ->
+                if (d.tasks.isNotEmpty()) item { SectionHeader(stringResource(R.string.nav_tasks), count = d.tasks.size) }
+                itemsIndexed(d.tasks, key = { _, it -> "t" + it.id }) { index, t ->
                     TrashItem("tasks", t.id, t.title, listOfNotNull(
                         t.board_name,
                         if (t.subtasks > 0) pluralStringResource(R.plurals.n_subtasks, t.subtasks.toInt(), t.subtasks.toInt()) else null,
                         stringResource(R.string.deleted_by, t.deleted_by_name ?: "?", relativeTime(t.deleted_at, ctx)),
-                    ).joinToString(" · "), { Icon(Icons.Outlined.TaskAlt, null) }, t.deleted_by)
+                    ).joinToString(" · "), index == 0, { Icon(Icons.Outlined.TaskAlt, null, tint = muted) }, t.deleted_by)
                 }
             }
         }

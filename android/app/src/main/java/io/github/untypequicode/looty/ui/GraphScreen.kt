@@ -81,9 +81,9 @@ private fun layout(g: Graph): Map<String, Offset> {
 
 @Composable
 private fun kindColor(kind: String): Color = when (kind) {
-    "task" -> Color(0xFF4CB782)
-    "board" -> Color(0xFFF2994A)
-    "event" -> Color(0xFFE06BA8)
+    "task" -> stateColors.green
+    "board" -> stateColors.orange
+    "event" -> stateColors.blue
     else -> MaterialTheme.colorScheme.primary
 }
 
@@ -126,17 +126,14 @@ fun GraphScreen(state: AppState, onBack: () -> Unit, onRoute: (String) -> Unit) 
     val labelColor = MaterialTheme.colorScheme.onSurface
     val highlight = MaterialTheme.colorScheme.tertiary
 
-    Scaffold(topBar = {
-        TopAppBar(
-            title = { Text(stringResource(R.string.graph)) },
-            navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back)) } },
-            actions = { IconButton(onClick = { fit() }) { Icon(Icons.Outlined.CenterFocusStrong, stringResource(R.string.recenter)) } },
-        )
+    Scaffold(containerColor = MaterialTheme.colorScheme.background, topBar = {
+        LootyTopBar(stringResource(R.string.graph), onBack = onBack, actions = { IconButton(onClick = { fit() }) { Icon(Icons.Outlined.CenterFocusStrong, stringResource(R.string.recenter)) } })
     }) { padding ->
         Column(Modifier.padding(padding).fillMaxSize()) {
-            Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf("page" to R.string.nav_docs, "task" to R.string.nav_tasks, "board" to R.string.boards, "event" to R.string.calendar).forEach { (k, label) ->
-                    FilterChip(k in kinds, { kinds = if (k in kinds) kinds - k else kinds + k }, label = { Text(stringResource(label)) },
+                    FilterChip(k in kinds, { kinds = if (k in kinds) kinds - k else kinds + k }, label = { Text(stringResource(label), style = MaterialTheme.typography.labelLarge) },
+                        shape = androidx.compose.foundation.shape.CircleShape,
                         leadingIcon = { Box(Modifier.size(10.dp).then(Modifier.padding(0.dp))) { Canvas(Modifier.fillMaxSize()) { drawCircle(colors[k]!!) } } })
                 }
             }
@@ -193,12 +190,12 @@ fun GraphScreen(state: AppState, onBack: () -> Unit, onRoute: (String) -> Unit) 
                     headlineContent = { Text(listOfNotNull(n.icon, n.label.ifBlank { stringResource(R.string.untitled) }).joinToString(" "), style = MaterialTheme.typography.titleMedium) },
                     supportingContent = { Text(stringResource(kindLabelRes(n.kind))) },
                     trailingContent = { routeOf(n)?.let { r -> FilledTonalButton(onClick = { selected = null; onRoute(r) }) { Text(stringResource(R.string.open)) } } })
-                if (links.isNotEmpty()) Text(stringResource(R.string.linked_items), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp))
+                if (links.isNotEmpty()) SheetLabel(stringResource(R.string.linked_items))
                 links.forEach { (o, kind) ->
                     ListItem(colors = sheetItemColors(),
                         headlineContent = { Text(listOfNotNull(o.icon, o.label.ifBlank { stringResource(R.string.untitled) }).joinToString(" "), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                         supportingContent = { Text(stringResource(kindLabelRes(o.kind)) + " · " + stringResource(when (kind) { "parent" -> R.string.edge_parent; "board" -> R.string.edge_board; else -> R.string.edge_link })) },
-                        leadingContent = { Box(Modifier.size(12.dp)) { Canvas(Modifier.fillMaxSize()) { drawCircle(colors[o.kind] ?: Color.Gray) } } },
+                        leadingContent = { Box(Modifier.size(12.dp)) { Canvas(Modifier.fillMaxSize()) { drawCircle(colors[o.kind] ?: edgeColor) } } },
                         modifier = Modifier.clickable { selected = o })
                 }
             }
