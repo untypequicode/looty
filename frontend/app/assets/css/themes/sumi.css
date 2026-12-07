@@ -227,3 +227,108 @@
 :root[data-look='sumi'] .chip.due > svg:first-child { display: none; }
 :root[data-look='sumi'] .chip.due::before { content: attr(data-weekday); font: 500 9.5px/1 var(--font-mono); letter-spacing: 0.1em; text-transform: uppercase; }
 :root[data-look='sumi'] .chip.due::after { content: attr(data-day); font: 600 14px/1 var(--font-display); }
+
+/* ================================================================ Écrans redesignés */
+/* Même grammaire partout : titres en mincho, dates et compteurs en DM Mono, vermillon réservé au retard,
+ * à « aujourd'hui », à la validation et au focus ; modules en bleu d'encre / mousse / ocre.
+ * Les teintes viennent de --sumi-* : elles ne suivent pas data-accent. */
+
+/* Titres de page et de section en mincho. */
+:root[data-look='sumi'] .doc-title,
+:root[data-look='sumi'] .r-subject,
+:root[data-look='sumi'] .toc-title,
+:root[data-look='sumi'] .mt-group-title,
+:root[data-look='sumi'] .ss-title,
+:root[data-look='sumi'] .ss-head h2,
+:root[data-look='sumi'] .ss-head h3,
+:root[data-look='sumi'] .wk-title,
+:root[data-look='sumi'] .lv-name,
+:root[data-look='sumi'] .ag-day h3,
+:root[data-look='sumi'] .ag-day h4 { font-family: var(--font-display); }
+:root[data-look='sumi'] .doc-title,
+:root[data-look='sumi'] .r-subject { font-weight: 600; letter-spacing: -0.01em; }
+
+/* Accueil : panneaux et lignes. L'heure est un petit bloc date ; le retard le remplit de vermillon. */
+:root[data-look='sumi'] .spanel { box-shadow: none; }
+:root[data-look='sumi'] .srow .stime { letter-spacing: 0.02em; }
+:root[data-look='sumi'] .srow.soon .stime,
+:root[data-look='sumi'] .srow.soon .sdue { color: var(--sumi-ochre); }
+:root[data-look='sumi'] .srow.late .stime,
+:root[data-look='sumi'] .srow.overdue .sdue {
+  color: var(--sumi-seal-ink);
+  background: var(--sumi-seal);
+  padding: 1px 6px;
+  border-radius: var(--r-xs);
+  font-weight: 600;
+}
+:root[data-look='sumi'] .srow.late .smeta { color: var(--sumi-seal); }
+:root[data-look='sumi'] .smeta { font-family: var(--font-mono); font-size: 11.5px; }
+
+/* Listes (vue liste, Mes tâches) : échéances en mono, sceau pour le retard. */
+:root[data-look='sumi'] .lv-due,
+:root[data-look='sumi'] .mt-due { font-family: var(--font-mono); font-size: 11.5px; letter-spacing: 0.02em; }
+:root[data-look='sumi'] .lv-due.soon { color: var(--sumi-ochre); }
+:root[data-look='sumi'] .lv-due.overdue,
+:root[data-look='sumi'] .mt-due.overdue,
+:root[data-look='sumi'] .mt-due.red {
+  color: var(--sumi-seal-ink);
+  background: var(--sumi-seal);
+  padding: 1px 6px;
+  border-radius: var(--r-xs);
+  width: auto;
+  align-self: center;
+  font-weight: 600;
+}
+:root[data-look='sumi'] .mt-due.soon,
+:root[data-look='sumi'] .mt-due.orange { color: var(--sumi-ochre); }
+:root[data-look='sumi'] .mt-group-title.red { color: var(--sumi-seal); }
+:root[data-look='sumi'] .mt-group-title.orange { color: var(--sumi-ochre); }
+:root[data-look='sumi'] .mt-check:hover,
+:root[data-look='sumi'] .ag-check:hover { color: var(--sumi-seal); }
+:root[data-look='sumi'] .lv-status:focus-visible,
+:root[data-look='sumi'] .mt-check:focus-visible { outline: 2px solid var(--border-focus); outline-offset: 1px; }
+
+/* Calendrier : « aujourd'hui » est un sceau, l'heure courante un trait vermillon. */
+:root[data-look='sumi'] .mo-num { font-family: var(--font-display); border-radius: var(--r-sm); }
+:root[data-look='sumi'] .mo-cell.today .mo-num { background: var(--sumi-seal); color: var(--sumi-seal-ink); }
+:root[data-look='sumi'] .wk-day { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; }
+:root[data-look='sumi'] .wk-day.today { color: var(--sumi-seal); }
+:root[data-look='sumi'] .wk-day.today b { background: var(--sumi-seal); color: var(--sumi-seal-ink); border-radius: var(--r-sm); }
+:root[data-look='sumi'] .wk-hour { font-family: var(--font-mono); }
+:root[data-look='sumi'] .wk-now { border-top-color: var(--sumi-seal); }
+:root[data-look='sumi'] .wk-now::before { background: var(--sumi-seal); border-radius: 1px; }
+:root[data-look='sumi'] .wk-ev,
+:root[data-look='sumi'] .chip.filled { border-radius: var(--r-xs); font-family: var(--font); }
+:root[data-look='sumi'] .wk-ev { box-shadow: inset 2px 0 0 var(--c), inset 0 0 0 1px color-mix(in srgb, var(--c) 28%, transparent); }
+:root[data-look='sumi'] .ag-day h3.today,
+:root[data-look='sumi'] .ag-day h4.today { color: var(--sumi-seal); }
+:root[data-look='sumi'] .ag-card { box-shadow: none; border: 1px solid var(--border); }
+:root[data-look='sumi'] .ag-time,
+:root[data-look='sumi'] .ag-loc { font-family: var(--font-mono); font-size: 11.5px; }
+:root[data-look='sumi'] .ag-bar.task { background: var(--sumi-seal); border-radius: 50%; }
+
+/* Documents : métadonnées en mono, sommaire marqué d'un trait d'encre, encadrés aux teintes du thème. */
+:root[data-look='sumi'] .doc-meta { font-family: var(--font-mono); font-size: 11.5px; letter-spacing: 0.02em; }
+:root[data-look='sumi'] .toc-item.active { color: var(--text); box-shadow: inset 2px 0 0 var(--sumi-seal); border-radius: 0 var(--r-sm) var(--r-sm) 0; }
+:root[data-look='sumi'] .prose .callout { border-radius: var(--r-sm); border-left-width: 3px; }
+:root[data-look='sumi'] .prose .callout-info { --c-ink: var(--sumi-ink-blue); }
+:root[data-look='sumi'] .prose .callout-success { --c-ink: var(--sumi-moss); }
+:root[data-look='sumi'] .prose .callout-warning { --c-ink: var(--sumi-ochre); }
+:root[data-look='sumi'] .prose .callout-tip { --c-ink: var(--sumi-seal); }
+:root[data-look='sumi'] .cm-thread { border-radius: var(--r-sm); }
+:root[data-look='sumi'] .cm-thread.focus { border-color: var(--sumi-seal); box-shadow: 0 0 0 1px var(--sumi-seal); }
+
+/* Courrier : non lu = point vermillon, objet en mincho, pièces jointes en mono. */
+:root[data-look='sumi'] .m-row { border-radius: var(--r-sm); }
+:root[data-look='sumi'] .m-row.unread::before { background: var(--sumi-seal); }
+:root[data-look='sumi'] .m-row.on,
+:root[data-look='sumi'] .m-row.checked { background: var(--bg-selected); box-shadow: inset 2px 0 0 var(--sumi-seal); }
+:root[data-look='sumi'] .m-row.unread .m-subject { font-family: var(--font-display); }
+:root[data-look='sumi'] .r-att { border-radius: var(--r-sm); }
+:root[data-look='sumi'] .r-att small { font-family: var(--font-mono); font-size: 10.5px; }
+
+/* Réglages : sections en cartes plates, icône d'en-tête à l'encre, contrôles sans ombre. */
+:root[data-look='sumi'] .ss-card { box-shadow: none; }
+:root[data-look='sumi'] .ss-icon { color: var(--sumi-ink-blue); }
+:root[data-look='sumi'] .sr-hint { font-size: var(--fs-sm); }
+:root[data-look='sumi'] .ss-title { font-weight: 600; }
