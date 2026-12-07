@@ -8,6 +8,8 @@
   --dep-red: #ff5545;
   --dep-cell: #1f2024;
   --dep-cell-ink: #f5f5f0;
+  --dep-soon-ink: #141414;
+  --dep-late-ink: #141414;
 
   --bg: #0e0f11;
   --bg-sidebar: #08090a;
@@ -70,6 +72,8 @@
   --dep-red: #c42a1c;
   --dep-cell: #1a1b1e;
   --dep-cell-ink: #f5f5f0;
+  --dep-soon-ink: #141414;
+  --dep-late-ink: #ffffff;
 
   --bg: #ecece8;
   --bg-sidebar: #141518;
@@ -201,8 +205,8 @@
   pointer-events: none;
 }
 :root[data-look='departs'] .chip:has(> .lucide-calendar-days) > .lucide-calendar-days { display: none; }
-:root[data-look='departs'] .chip.soon { background: var(--dep-amber); color: #141414; }
-:root[data-look='departs'] .chip.overdue { background: var(--dep-red); color: #ffffff; }
+:root[data-look='departs'] .chip.soon { background: var(--dep-amber); color: var(--dep-soon-ink); }
+:root[data-look='departs'] .chip.overdue { background: var(--dep-red); color: var(--dep-late-ink); }
 :root[data-look='departs'] .card.done .chip:has(> .lucide-calendar-days) { background: transparent; color: var(--green); padding: 0; }
 :root[data-look='departs'] .card.done .chip:has(> .lucide-calendar-days)::after { display: none; }
 :root[data-look='departs'] .card.focused { box-shadow: 0 0 0 2px var(--dep-amber); }
@@ -217,5 +221,114 @@
 @media (prefers-reduced-motion: reduce) {
   :root[data-look='departs'] .chip.soon,
   :root[data-look='departs'] .chip.overdue,
-  :root[data-look='departs'] .chip:has(> .lucide-calendar-days) { animation: none; }
+  :root[data-look='departs'] .chip:has(> .lucide-calendar-days),
+  :root[data-look='departs'] .lv-count { animation: none; }
 }
+
+/* ---------------------------------------------------------------------------
+ * Signature sur les écrans redessinés. Même grammaire partout, avec retenue :
+ * titres en capitales condensées, une palette pour l'heure, l'échéance ou le compte,
+ * ambre = bientôt, rouge = en retard. Pas de mouvement au rendu : seul le compteur
+ * de liste (clé sur le nombre) bascule quand il change.
+ * ------------------------------------------------------------------------- */
+
+/* Titres en capitales condensées */
+:root[data-look='departs'] .greet-title,
+:root[data-look='departs'] .spanel-h h2,
+:root[data-look='departs'] .ss-title,
+:root[data-look='departs'] .toc-title,
+:root[data-look='departs'] .mt-group-title,
+:root[data-look='departs'] .lv-name,
+:root[data-look='departs'] .doc-title,
+:root[data-look='departs'] .r-subject,
+:root[data-look='departs'] .prose h3,
+:root[data-look='departs'] .ph-crumb.last {
+  font-family: var(--font-display);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+:root[data-look='departs'] .greet-title,
+:root[data-look='departs'] .doc-title,
+:root[data-look='departs'] .r-subject { font-weight: 800; letter-spacing: 0.015em; }
+:root[data-look='departs'] .greet-title,
+:root[data-look='departs'] .doc-title { line-height: 1; }
+:root[data-look='departs'] .spanel-h h2,
+:root[data-look='departs'] .ss-title,
+:root[data-look='departs'] .mt-group-title,
+:root[data-look='departs'] .lv-name,
+:root[data-look='departs'] .toc-title { font-weight: 700; }
+
+/* Palette : heure, échéance et compte (cellule sombre, ligne médiane) */
+:root[data-look='departs'] .stime,
+:root[data-look='departs'] .sdue,
+:root[data-look='departs'] .lv-due:not(:empty),
+:root[data-look='departs'] .mt-due,
+:root[data-look='departs'] .ag-time,
+:root[data-look='departs'] .lv-count,
+:root[data-look='departs'] .mo-cell.today .mo-num,
+:root[data-look='departs'] .wk-day.today b {
+  position: relative;
+  justify-content: center;
+  background: var(--dep-cell);
+  color: var(--dep-cell-ink);
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 13px;
+  line-height: 20px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: 0 6px;
+  border-radius: 2px;
+}
+:root[data-look='departs'] .stime::after,
+:root[data-look='departs'] .sdue::after,
+:root[data-look='departs'] .lv-due:not(:empty)::after,
+:root[data-look='departs'] .mt-due::after,
+:root[data-look='departs'] .ag-time::after,
+:root[data-look='departs'] .lv-count::after,
+:root[data-look='departs'] .mo-cell.today .mo-num::after,
+:root[data-look='departs'] .wk-day.today b::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 1px;
+  background: rgba(0, 0, 0, 0.55);
+  pointer-events: none;
+}
+:root[data-look='departs'] .lv-due:not(:empty),
+:root[data-look='departs'] .mt-due { width: auto; min-width: 64px; text-align: center; margin-left: auto; }
+:root[data-look='departs'] .ag-time { justify-self: start; }
+:root[data-look='departs'] .lv-count { font-size: 12px; line-height: 18px; display: inline-block; transform-origin: 50% 50%; animation: dep-flap 320ms cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+:root[data-look='departs'] .mo-cell.today .mo-num { color: var(--dep-amber); }
+:root[data-look='departs'] .wk-day.today b { color: var(--dep-amber); font-size: 15px; line-height: 22px; border-radius: 2px; }
+
+/* Ambre bientôt, rouge en retard */
+:root[data-look='departs'] .srow.soon .sdue,
+:root[data-look='departs'] .lv-due.soon { background: var(--dep-amber); color: var(--dep-soon-ink); }
+:root[data-look='departs'] .srow.overdue .sdue,
+:root[data-look='departs'] .srow.late .stime,
+:root[data-look='departs'] .lv-due.overdue { background: var(--dep-red); color: var(--dep-late-ink); }
+:root[data-look='departs'] .mt-group-title.overdue,
+:root[data-look='departs'] .mt-group-title.late { color: var(--red); }
+:root[data-look='departs'] .mt-group-title.soon { color: var(--orange); }
+
+/* Calendrier : étiquettes « toute la journée » et événements à angle presque droit, en-têtes en capitales */
+:root[data-look='departs'] .chip.filled { border-radius: var(--r-xs); font-family: var(--font-display); font-weight: 700; letter-spacing: 0.05em; }
+:root[data-look='departs'] .wk-ev,
+:root[data-look='departs'] .ag-item { border-radius: var(--r-xs); }
+:root[data-look='departs'] .wk-day,
+:root[data-look='departs'] .mo-head span { text-transform: uppercase; letter-spacing: 0.06em; font-family: var(--font-display); font-weight: 700; }
+
+/* Courrier, documents, commentaires, encadrés, étiquettes : bords vifs, dates en caractères d'affichage */
+:root[data-look='departs'] .m-date,
+:root[data-look='departs'] .r-date { font-family: var(--font-display); font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
+:root[data-look='departs'] .r-att { border-radius: var(--r-xs); text-transform: uppercase; letter-spacing: 0.05em; font-size: 11px; }
+:root[data-look='departs'] .doc-meta { font-family: var(--font-mono); letter-spacing: 0.02em; }
+:root[data-look='departs'] .prose .callout,
+:root[data-look='departs'] .cm-thread { border-radius: var(--r-sm); }
+:root[data-look='departs'] .cm-anchor { border-radius: var(--r-xs); }
+:root[data-look='departs'] .mt-label,
+:root[data-look='departs'] .lv-label,
+:root[data-look='departs'] .mt-col { border-radius: var(--r-xs); text-transform: uppercase; letter-spacing: 0.05em; font-size: 10.5px; }
