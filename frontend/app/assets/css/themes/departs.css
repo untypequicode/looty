@@ -155,7 +155,7 @@
   letter-spacing: 0.03em;
   font-weight: 700;
 }
-:root[data-look='departs'] .col-name { font-size: 16px; }
+:root[data-look='departs'] .col-name { font-size: 20px; }
 :root[data-look='departs'] .col-count {
   background: var(--dep-cell);
   color: var(--dep-cell-ink);
@@ -167,34 +167,25 @@
   border-radius: 2px;
 }
 
-/* Signature 2 : étiquettes à bord fin, en capitales ; dates et échéances en palettes à ligne médiane. */
-:root[data-look='departs'] .chip {
-  font-size: 10.5px;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-}
-:root[data-look='departs'] .chip.label { border-radius: var(--r-xs); }
-:root[data-look='departs'] .chip.soon,
-:root[data-look='departs'] .chip.overdue,
-:root[data-look='departs'] .chip:has(> .lucide-calendar-days) {
+/* Signature 2 : la date s'écrit en palettes, un caractère par cellule (ligne médiane) ; à côté, la puce relative
+   (J-n, AUJ., RETARD, FAIT, ANNULÉ) ; les étiquettes sont des cadres fins en capitales. */
+:root[data-look='departs'] .flap { display: inline-flex; gap: 1px; vertical-align: middle; }
+:root[data-look='departs'] .flap-ch {
   position: relative;
-  justify-content: center;
-  border: 0;
+  isolation: isolate;
+  display: inline-block;
+  min-width: 0.86em;
+  text-align: center;
   background: var(--dep-cell);
   color: var(--dep-cell-ink);
   font-family: var(--font-display);
   font-weight: 700;
   font-size: 13px;
-  line-height: 20px;
-  letter-spacing: 0.06em;
-  padding: 0 6px;
+  line-height: 18px;
+  text-transform: uppercase;
   border-radius: 2px;
-  transform-origin: 50% 50%;
-  animation: dep-flap 380ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
 }
-:root[data-look='departs'] .chip.soon::after,
-:root[data-look='departs'] .chip.overdue::after,
-:root[data-look='departs'] .chip:has(> .lucide-calendar-days)::after {
+:root[data-look='departs'] .flap-ch::after {
   content: '';
   position: absolute;
   left: 0;
@@ -202,26 +193,77 @@
   top: 50%;
   height: 1px;
   background: rgba(0, 0, 0, 0.55);
+  z-index: -1;
   pointer-events: none;
 }
-:root[data-look='departs'] .chip:has(> .lucide-calendar-days) > .lucide-calendar-days { display: none; }
-:root[data-look='departs'] .chip.soon { background: var(--dep-amber); color: var(--dep-soon-ink); }
-:root[data-look='departs'] .chip.overdue { background: var(--dep-red); color: var(--dep-late-ink); }
-:root[data-look='departs'] .card.done .chip:has(> .lucide-calendar-days) { background: transparent; color: var(--green); padding: 0; }
-:root[data-look='departs'] .card.done .chip:has(> .lucide-calendar-days)::after { display: none; }
+:root[data-look='departs'] .chip.due {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  gap: 0;
+  color: inherit;
+  height: auto;
+}
+:root[data-look='departs'] .chip.due > .lucide-calendar-days { display: none; }
+:root[data-look='departs'] .due-rel {
+  display: inline-block;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 12px;
+  line-height: 18px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: 0 6px;
+  border-radius: 2px;
+  background: var(--bg-active);
+  color: var(--text-2);
+  white-space: nowrap;
+}
+:root[data-look='departs'] .due-rel[data-rel='today'],
+:root[data-look='departs'] .due-rel[data-rel='soon'] { background: var(--dep-amber); color: var(--dep-soon-ink); }
+:root[data-look='departs'] .due-rel[data-rel='late'] { background: var(--dep-red); color: var(--dep-late-ink); }
+:root[data-look='departs'] .due-rel[data-rel='done'] { background: transparent; color: var(--green); padding: 0; }
+:root[data-look='departs'] .due-rel[data-rel='cancelled'] { color: var(--text-3); }
+
+/* Étiquettes : cadre fin à la couleur de l'étiquette, capitales (le point disparaît) */
+:root[data-look='departs'] .chip {
+  font-size: 10.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+:root[data-look='departs'] .chip.label,
+:root[data-look='departs'] .lv-label,
+:root[data-look='departs'] .mt-label {
+  --lab: color-mix(in srgb, var(--label, var(--text-3)) 62%, var(--text));
+  background: transparent;
+  border: 1px solid var(--lab);
+  color: var(--lab);
+  border-radius: var(--r-xs);
+  padding: 0 5px;
+  font-weight: 600;
+  font-size: 10.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+:root[data-look='departs'] .chip.label .dot,
+:root[data-look='departs'] .lv-label .dot,
+:root[data-look='departs'] .mt-label .mt-dot { display: none; }
+
+/* Fait : titre barré, coche verte ; annulé : estompé */
+:root[data-look='departs'] .card.done .card-title,
+:root[data-look='departs'] .lv-row.done .lv-title,
+:root[data-look='departs'] .mt-row.done .mt-title { text-decoration: line-through; color: var(--text-3); }
+:root[data-look='departs'] .card[data-status='cancelled'] { opacity: 0.6; }
 :root[data-look='departs'] .card.focused { box-shadow: 0 0 0 2px var(--dep-amber); }
 :root[data-look='departs'] .card-check.on { background: var(--green); border-color: var(--green); }
 
-/* Mouvement : la date bascule (palette qui se retourne) à son apparition ou à son changement. */
+/* Mouvement : le compteur de liste bascule quand il change (action réelle), pas au rendu. */
 @keyframes dep-flap {
   from { transform: perspective(240px) rotateX(-90deg); opacity: 0; }
   60% { opacity: 1; }
   to { transform: perspective(240px) rotateX(0deg); opacity: 1; }
 }
 @media (prefers-reduced-motion: reduce) {
-  :root[data-look='departs'] .chip.soon,
-  :root[data-look='departs'] .chip.overdue,
-  :root[data-look='departs'] .chip:has(> .lucide-calendar-days),
   :root[data-look='departs'] .lv-count { animation: none; }
 }
 
@@ -257,17 +299,16 @@
 :root[data-look='departs'] .mt-group-title,
 :root[data-look='departs'] .lv-name,
 :root[data-look='departs'] .toc-title { font-weight: 700; }
+:root[data-look='departs'] .mt-group-title { font-size: 18px; }
 
-/* Palette : heure, échéance et compte (cellule sombre, ligne médiane) */
+/* Palette : heure et compte (cellule sombre, ligne médiane) ; l'échéance est faite de .flap-ch (voir plus haut) */
 :root[data-look='departs'] .stime,
-:root[data-look='departs'] .sdue,
-:root[data-look='departs'] .lv-due:not(:empty),
-:root[data-look='departs'] .mt-due,
 :root[data-look='departs'] .ag-time,
 :root[data-look='departs'] .lv-count,
 :root[data-look='departs'] .mo-cell.today .mo-num,
 :root[data-look='departs'] .wk-day.today b {
   position: relative;
+  isolation: isolate;
   justify-content: center;
   background: var(--dep-cell);
   color: var(--dep-cell-ink);
@@ -281,9 +322,6 @@
   border-radius: 2px;
 }
 :root[data-look='departs'] .stime::after,
-:root[data-look='departs'] .sdue::after,
-:root[data-look='departs'] .lv-due:not(:empty)::after,
-:root[data-look='departs'] .mt-due::after,
 :root[data-look='departs'] .ag-time::after,
 :root[data-look='departs'] .lv-count::after,
 :root[data-look='departs'] .mo-cell.today .mo-num::after,
@@ -295,24 +333,28 @@
   top: 50%;
   height: 1px;
   background: rgba(0, 0, 0, 0.55);
+  z-index: -1;
   pointer-events: none;
 }
-:root[data-look='departs'] .lv-due:not(:empty),
-:root[data-look='departs'] .mt-due { width: auto; min-width: 64px; text-align: center; margin-left: auto; }
+:root[data-look='departs'] .sdue,
+:root[data-look='departs'] .lv-due,
+:root[data-look='departs'] .mt-due { display: inline-flex; align-items: center; justify-content: flex-end; gap: 0; }
+:root[data-look='departs'] .lv-due,
+:root[data-look='departs'] .mt-due { margin-left: auto; width: auto; min-width: 110px; }
+:root[data-look='departs'] .sdue > .lucide-calendar-days { display: none; }
+:root[data-look='departs'] .lv-row .due-rel,
+:root[data-look='departs'] .mt-row .due-rel { margin-left: 8px; min-width: 52px; text-align: center; }
 :root[data-look='departs'] .ag-time { justify-self: start; }
 :root[data-look='departs'] .lv-count { font-size: 12px; line-height: 18px; display: inline-block; transform-origin: 50% 50%; animation: dep-flap 320ms cubic-bezier(0.2, 0.7, 0.2, 1) both; }
 :root[data-look='departs'] .mo-cell.today .mo-num { color: var(--dep-amber); }
 :root[data-look='departs'] .wk-day.today b { color: var(--dep-amber); font-size: 15px; line-height: 22px; border-radius: 2px; }
-
-/* Ambre bientôt, rouge en retard */
-:root[data-look='departs'] .srow.soon .sdue,
-:root[data-look='departs'] .lv-due.soon { background: var(--dep-amber); color: var(--dep-soon-ink); }
-:root[data-look='departs'] .srow.overdue .sdue,
-:root[data-look='departs'] .srow.late .stime,
-:root[data-look='departs'] .lv-due.overdue { background: var(--dep-red); color: var(--dep-late-ink); }
+:root[data-look='departs'] .srow.late .stime { background: var(--dep-red); color: var(--dep-late-ink); }
+:root[data-look='departs'] .srow.late .stime::after { background: rgba(0, 0, 0, 0.22); }
 :root[data-look='departs'] .mt-group-title.overdue,
 :root[data-look='departs'] .mt-group-title.late { color: var(--red); }
 :root[data-look='departs'] .mt-group-title.soon { color: var(--orange); }
+
+
 
 /* Calendrier : étiquettes « toute la journée » et événements à angle presque droit, en-têtes en capitales */
 :root[data-look='departs'] .chip.filled { border-radius: var(--r-xs); font-family: var(--font-display); font-weight: 700; letter-spacing: 0.05em; }
@@ -329,39 +371,54 @@
 :root[data-look='departs'] .prose .callout,
 :root[data-look='departs'] .cm-thread { border-radius: var(--r-sm); }
 :root[data-look='departs'] .cm-anchor { border-radius: var(--r-xs); }
-:root[data-look='departs'] .mt-label,
-:root[data-look='departs'] .lv-label,
 :root[data-look='departs'] .mt-col { border-radius: var(--r-xs); text-transform: uppercase; letter-spacing: 0.05em; font-size: 10.5px; }
 
-/* La ligne médiane ne doit jamais barrer les caractères : elle passe derrière le texte (sur le fond de la cellule),
-   et reste discrète sur les cellules pleines ambre / rouge. */
-:root[data-look='departs'] .chip.soon,
-:root[data-look='departs'] .chip.overdue,
-:root[data-look='departs'] .chip.due,
-:root[data-look='departs'] .chip:has(> .lucide-calendar-days),
-:root[data-look='departs'] .stime,
-:root[data-look='departs'] .sdue,
-:root[data-look='departs'] .lv-due:not(:empty),
-:root[data-look='departs'] .mt-due,
-:root[data-look='departs'] .ag-time,
-:root[data-look='departs'] .lv-count,
-:root[data-look='departs'] .mo-cell.today .mo-num,
-:root[data-look='departs'] .wk-day.today b { isolation: isolate; }
-:root[data-look='departs'] .chip.soon::after,
-:root[data-look='departs'] .chip.overdue::after,
-:root[data-look='departs'] .chip:has(> .lucide-calendar-days)::after,
-:root[data-look='departs'] .stime::after,
-:root[data-look='departs'] .sdue::after,
-:root[data-look='departs'] .lv-due:not(:empty)::after,
-:root[data-look='departs'] .mt-due::after,
-:root[data-look='departs'] .ag-time::after,
-:root[data-look='departs'] .lv-count::after,
-:root[data-look='departs'] .mo-cell.today .mo-num::after,
-:root[data-look='departs'] .wk-day.today b::after { z-index: -1; }
-:root[data-look='departs'] .chip.soon::after,
-:root[data-look='departs'] .chip.overdue::after,
-:root[data-look='departs'] .srow.soon .sdue::after,
-:root[data-look='departs'] .srow.overdue .sdue::after,
-:root[data-look='departs'] .srow.late .stime::after,
-:root[data-look='departs'] .lv-due.soon::after,
-:root[data-look='departs'] .lv-due.overdue::after { background: rgba(0, 0, 0, 0.22); }
+/* Onglets : panneaux carrés d'un tableau d'affichage. Bande noire ; onglet inactif = cellule sombre,
+   actif = ambre à texte noir, volet de droite = cadre ambre. */
+:root.light[data-look='departs'] .tabbar-top {
+  --text: #edede8;
+  --text-2: #a3a49e;
+  --text-3: #8a8b85;
+  --bg-hover: rgba(255, 255, 255, 0.06);
+  --bg-active: #26272b;
+  --border: #222327;
+  --border-strong: #34353b;
+}
+:root[data-look='departs'] .tabbar-top { gap: 4px; background: var(--bg-sidebar); border-bottom-color: var(--border); }
+:root[data-look='departs'] .tabs-scroll { gap: 3px; }
+:root[data-look='departs'] .tabbar-top .tab {
+  isolation: isolate;
+  height: 26px;
+  padding: 0 6px 0 10px;
+  border-radius: 2px;
+  background: var(--dep-cell);
+  color: var(--text-2);
+  box-shadow: none;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 14px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+:root[data-look='departs'] .tabbar-top .tab::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 1px;
+  background: rgba(0, 0, 0, 0.55);
+  z-index: -1;
+  pointer-events: none;
+}
+:root[data-look='departs'] .tabbar-top .tab:hover { background: var(--bg-active); color: var(--text); }
+:root[data-look='departs'] .tabbar-top .tab.active { background: var(--dep-amber); color: var(--dep-soon-ink); box-shadow: none; }
+:root[data-look='departs'] .tabbar-top .tab.active::after { background: rgba(0, 0, 0, 0.22); }
+:root[data-look='departs'] .tabbar-top .tab.side { background: var(--dep-cell); color: var(--dep-amber); box-shadow: inset 0 0 0 1px var(--dep-amber); }
+:root[data-look='departs'] .tabbar-top .tab:focus-visible { outline: 2px solid var(--dep-amber); outline-offset: 1px; }
+:root[data-look='departs'] .tabbar-top .tab.active .tab-close { color: var(--dep-soon-ink); }
+:root[data-look='departs'] .tabbar-top .tab-close { border-radius: 2px; }
+:root[data-look='departs'] .tabbar-top .tab.active .tab-close:hover { background: rgba(0, 0, 0, 0.14); color: var(--dep-soon-ink); }
+:root[data-look='departs'] .tabbar-top .btn { border-radius: 2px; border: 1px solid var(--border-strong); color: var(--text-2); background: transparent; }
+:root[data-look='departs'] .tabbar-top .btn:hover { background: var(--bg-active); color: var(--text); }
+:root[data-look='departs'] .tabbar-top .btn[aria-pressed='true'] { background: var(--dep-amber); border-color: var(--dep-amber); color: var(--dep-soon-ink); }

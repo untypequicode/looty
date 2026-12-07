@@ -210,7 +210,7 @@ const evTime = (e: { all_day: boolean; starts_at: string }) => {
               <NuxtLink v-for="tk in upcoming.slice(0, 6)" v-else :key="tk.id" :to="links.task(wsId, tk.board_id, tk.id)" class="srow" :class="dueClass(tk.due_date)">
                 <span class="scheck" />
                 <span class="stitle truncate">{{ tk.title }}</span>
-                <span v-if="tk.due_date" class="sdue"><CalendarDays :size="12" />{{ formatDate(tk.due_date) }}</span>
+                <span v-if="tk.due_date" class="sdue"><CalendarDays :size="12" /><UiFlap :text="formatDate(tk.due_date)" /></span>
               </NuxtLink>
               <p v-if="!loadingTasks && !upcoming.length" class="sempty">{{ t('home.noTasks') }}</p>
             </section>

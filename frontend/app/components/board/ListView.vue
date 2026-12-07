@@ -29,6 +29,7 @@ const subCount = computed(() => {
   return m
 })
 
+const dueRel = useDueRel()
 function dueTone(tk: Task) {
   if (!tk.due_date || tk.is_completed) return ''
   const diff = new Date(tk.due_date).getTime() - Date.now()
@@ -68,9 +69,10 @@ function dueTone(tk: Task) {
           <span class="lv-title truncate">{{ tk.title }}</span>
           <span v-if="subCount.get(tk.id)" class="lv-sub"><ListTree :size="12" />{{ subCount.get(tk.id)![0] }}/{{ subCount.get(tk.id)![1] }}</span>
           <span class="lv-labels">
-            <span v-for="l in tk.labels.slice(0, 3)" :key="l.id" class="lv-label"><span class="dot" :style="{ background: l.color }" />{{ l.name }}</span>
+            <span v-for="l in tk.labels.slice(0, 3)" :key="l.id" class="lv-label" :style="{ '--label': l.color }"><span class="dot" :style="{ background: l.color }" />{{ l.name }}</span>
           </span>
-          <span class="lv-due" :class="dueTone(tk)">{{ tk.due_date ? formatDate(tk.due_date) : '' }}<Repeat v-if="tk.repeat" :size="11" class="lv-repeat" :aria-label="$t('taskRepeat.label')" /></span>
+          <span class="lv-due" :class="dueTone(tk)"><UiFlap v-if="tk.due_date" :text="formatDate(tk.due_date)" /><Repeat v-if="tk.repeat" :size="11" class="lv-repeat" :aria-label="$t('taskRepeat.label')" /></span>
+          <span v-if="dueRel(tk.due_date, tk.is_completed)" class="due-rel" :data-rel="dueRel(tk.due_date, tk.is_completed)!.kind">{{ dueRel(tk.due_date, tk.is_completed)!.text }}</span>
           <span class="lv-assignees">
             <UiAvatar v-for="a in tk.assignees.slice(0, 3)" :key="a" :name="member(a)?.name" :src="member(a)?.avatar_url" :size="18" ring />
           </span>
@@ -128,6 +130,7 @@ function dueTone(tk: Task) {
   border: 1px solid var(--border); font-size: 11.5px; color: var(--text-2); max-width: 120px; overflow: hidden; white-space: nowrap;
 }
 .lv-label .dot { width: 7px; height: 7px; border-radius: 50%; flex: none; }
+.due-rel { display: none; }
 .lv-due { font-size: var(--fs-sm); color: var(--text-2); width: 110px; text-align: right; flex: none; font-variant-numeric: tabular-nums; }
 .lv-repeat { margin-left: 3px; vertical-align: -1px; }
 .lv-due.overdue { color: var(--red); }

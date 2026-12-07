@@ -16,6 +16,7 @@ const scope = useLocalStorage<'mine' | 'all'>('looty.myTasks.scope', 'mine')
 const { data: tasks, isLoading } = useMyTasks(scope)
 const { wsId, member } = useWorkspace()
 const { t, formatDate } = useI18n()
+const dueRel = useDueRel()
 const qc = useQueryClient()
 const route = useRoute()
 const router = useRouter()
@@ -119,7 +120,7 @@ useHead({ title: () => t('nav.myTasks') })
             <TaskPriorityIcon :priority="tk.priority" :size="14" />
             <span class="mt-title truncate">{{ tk.title }}</span>
             <span v-if="tk.labels?.length" class="mt-labels">
-              <span v-for="l in tk.labels.slice(0, 3)" :key="l.id" class="mt-label"><span class="mt-dot" :style="{ background: l.color }" />{{ l.name }}</span>
+              <span v-for="l in tk.labels.slice(0, 3)" :key="l.id" class="mt-label" :style="{ '--label': l.color }"><span class="mt-dot" :style="{ background: l.color }" />{{ l.name }}</span>
               <span v-if="tk.labels.length > 3" class="mt-label">+{{ tk.labels.length - 3 }}</span>
             </span>
             <span v-if="tk.done_by_me" class="mt-mine">{{ t('myTasks.doneByMe') }}</span>
@@ -128,7 +129,8 @@ useHead({ title: () => t('nav.myTasks') })
             </span>
             <span class="mt-col">{{ tk.column_name }}</span>
             <span v-if="groupBy === 'due'" class="mt-board truncate">{{ tk.board_name }}</span>
-            <span v-if="tk.due_date" class="mt-due tabular">{{ formatDate(tk.due_date) }}</span>
+            <span v-if="tk.due_date" class="mt-due tabular"><UiFlap :text="formatDate(tk.due_date)" /></span>
+            <span v-if="dueRel(tk.due_date, isDone(tk))" class="due-rel" :data-rel="dueRel(tk.due_date, isDone(tk))!.kind">{{ dueRel(tk.due_date, isDone(tk))!.text }}</span>
           </NuxtLink>
         </section>
       </div>
@@ -170,6 +172,7 @@ useHead({ title: () => t('nav.myTasks') })
 .mt-title { flex: 1; min-width: 0; font-weight: 500; }
 .mt-col { font-size: var(--fs-sm); color: var(--text-3); padding: 1px 7px; border-radius: var(--r-full); border: 1px solid var(--border); flex: none; }
 .mt-board { font-size: var(--fs-sm); color: var(--text-3); width: 150px; flex: none; }
+.due-rel { display: none; }
 .mt-due { font-size: var(--fs-sm); color: var(--text-2); flex: none; width: 110px; text-align: right; }
 @media (max-width: 639px) { .mt-board, .mt-col, .mt-people { display: none; } .mt { padding: 4px 8px 32px; } }
 </style>

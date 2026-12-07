@@ -1,6 +1,7 @@
 export default {
   attachments: { title: 'Pièces jointes', drop: 'Déposez des fichiers ici ou cliquez pour importer', deleteTitle: 'Supprimer cette pièce jointe ?' },
   board: {
+    dueRel: { today: 'Auj.', late: 'Retard', done: 'Fait', cancelled: 'Annulé', in: 'J-{n}' },
     addColumn: 'Ajouter une colonne', addTask: 'Ajouter une tâche', columnName: 'Nom de la colonne', display: 'Affichage',
     automations: 'Automatisations', settings: 'Paramètres du tableau', exportCsv: 'Exporter en CSV', doneColumn: 'Colonne « Terminé »',
     doneColumnHint: 'Les tâches terminées y sont déplacées automatiquement, et retournent à leur colonne si on les rouvre.',
