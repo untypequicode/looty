@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { LogIn } from 'lucide-vue-next'
+import { LogIn, CircleAlert } from 'lucide-vue-next'
 import { api, errorMessage } from '~/composables/api'
 import { useI18n, currentLocale } from '~/composables/useI18n'
 
@@ -86,69 +86,69 @@ const firstAccount = computed(() => config.value.first_account && mode.value ===
 </script>
 
 <template>
-  <div v-if="config.enabled" class="local">
-    <button v-if="!open && mode === 'login'" class="toggle" @click="open = true">{{ t('local.useEmail') }}</button>
+  <div v-if="config.enabled" class="local auth-local">
+    <button v-if="!open && mode === 'login'" class="toggle auth-toggle" @click="open = true">{{ t('local.useEmail') }}</button>
     <template v-else>
-      <div v-if="hasProviders && mode === 'login'" class="or faint">{{ t('local.or') }}</div>
-      <p v-if="firstAccount" class="faint first">{{ t('local.firstHint') }}</p>
-      <div v-if="error" class="error" role="alert">{{ error }}</div>
+      <div v-if="hasProviders && mode === 'login'" class="or auth-or">{{ t('local.or') }}</div>
+      <p v-if="firstAccount" class="first auth-hint">{{ t('local.firstHint') }}</p>
+      <div v-if="error" class="error auth-error" role="alert"><CircleAlert :size="16" aria-hidden="true" /><span>{{ error }}</span></div>
 
-      <form v-if="mode === 'login'" class="stack" @submit.prevent="login">
-        <UiInput v-model="email" type="email" autocomplete="username" :placeholder="t('local.email')" />
-        <UiInput v-model="password" type="password" autocomplete="current-password" :placeholder="t('local.password')" />
+      <form v-if="mode === 'login'" class="stack auth-form" @submit.prevent="login">
+        <UiInput v-model="email" type="email" autocomplete="username" :placeholder="t('local.email')" :aria-label="t('local.email')" />
+        <UiInput v-model="password" type="password" autocomplete="current-password" :placeholder="t('local.password')" :aria-label="t('local.password')" />
         <UiButton type="submit" variant="primary" block :icon="LogIn" :loading="busy" :disabled="!email || !password">{{ t('auth.login') }}</UiButton>
-        <div class="links">
-          <button type="button" class="link" @click="mode = 'forgot'">{{ t('local.forgot') }}</button>
-          <button v-if="config.signup === 'open'" type="button" class="link" @click="mode = 'register'">{{ t('local.createAccount') }}</button>
+        <div class="links auth-links">
+          <button type="button" class="link auth-link" @click="mode = 'forgot'">{{ t('local.forgot') }}</button>
+          <button v-if="config.signup === 'open'" type="button" class="link auth-link" @click="mode = 'register'">{{ t('local.createAccount') }}</button>
         </div>
       </form>
 
-      <form v-else-if="mode === 'totp'" class="stack" @submit.prevent="sendCode">
-        <p class="faint">{{ t('local.totpPrompt') }}</p>
-        <UiInput v-model="code" autocomplete="one-time-code" :placeholder="t('local.code')" autofocus />
+      <form v-else-if="mode === 'totp'" class="stack auth-form" @submit.prevent="sendCode">
+        <p class="auth-hint">{{ t('local.totpPrompt') }}</p>
+        <UiInput v-model="code" autocomplete="one-time-code" :placeholder="t('local.code')" :aria-label="t('local.code')" class="mono" autofocus />
         <UiButton type="submit" variant="primary" block :loading="busy" :disabled="code.replace(/[\s-]/g, '').length < 6">{{ t('local.verify') }}</UiButton>
       </form>
 
       <AuthTotpEnrol v-else-if="mode === 'enrol'" @done="go" />
 
-      <form v-else-if="mode === 'register'" class="stack" @submit.prevent="register">
-        <h2 v-if="firstAccount">{{ t('local.firstTitle') }}</h2>
-        <UiInput v-model="name" autocomplete="name" :placeholder="t('local.name')" />
-        <UiInput v-model="email" type="email" autocomplete="username" :placeholder="t('local.email')" />
-        <UiInput v-model="password" type="password" autocomplete="new-password" :placeholder="t('local.password')" />
-        <p class="faint small">{{ t('local.passwordHint') }}</p>
+      <form v-else-if="mode === 'register'" class="stack auth-form" @submit.prevent="register">
+        <h2 v-if="firstAccount" class="auth-title">{{ t('local.firstTitle') }}</h2>
+        <UiInput v-model="name" autocomplete="name" :placeholder="t('local.name')" :aria-label="t('local.name')" />
+        <UiInput v-model="email" type="email" autocomplete="username" :placeholder="t('local.email')" :aria-label="t('local.email')" />
+        <UiInput v-model="password" type="password" autocomplete="new-password" :placeholder="t('local.password')" :aria-label="t('local.password')" />
+        <p class="small auth-hint">{{ t('local.passwordHint') }}</p>
         <template v-if="firstAccount">
-          <UiInput v-model="setupCode" autocomplete="off" placeholder="XXXX-XXXX" />
-          <p class="faint small">{{ t('local.setupCodeHint') }}</p>
+          <UiInput v-model="setupCode" autocomplete="off" placeholder="XXXX-XXXX" class="mono" :aria-label="t('local.setupCodeHint')" />
+          <p class="small auth-hint">{{ t('local.setupCodeHint') }}</p>
         </template>
         <UiButton type="submit" variant="primary" block :loading="busy" :disabled="!email || !password || (firstAccount && !setupCode)">{{ t('local.createAccount') }}</UiButton>
-        <button v-if="!firstAccount" type="button" class="link" @click="back">{{ t('local.backToSignIn') }}</button>
+        <button v-if="!firstAccount" type="button" class="link auth-link back" @click="back">{{ t('local.backToSignIn') }}</button>
       </form>
 
-      <form v-else-if="mode === 'forgot'" class="stack" @submit.prevent="forgot">
-        <p class="faint">{{ t('local.forgotHint') }}</p>
-        <UiInput v-model="email" type="email" autocomplete="username" :placeholder="t('local.email')" />
+      <form v-else-if="mode === 'forgot'" class="stack auth-form" @submit.prevent="forgot">
+        <p class="auth-hint">{{ t('local.forgotHint') }}</p>
+        <UiInput v-model="email" type="email" autocomplete="username" :placeholder="t('local.email')" :aria-label="t('local.email')" />
         <UiButton type="submit" variant="primary" block :loading="busy" :disabled="!email">{{ t('local.sendLink') }}</UiButton>
-        <button type="button" class="link" @click="back">{{ t('local.backToSignIn') }}</button>
+        <button type="button" class="link auth-link back" @click="back">{{ t('local.backToSignIn') }}</button>
       </form>
 
-      <form v-else-if="mode === 'reset'" class="stack" @submit.prevent="reset">
-        <h2>{{ t('local.resetTitle') }}</h2>
-        <UiInput v-model="password" type="password" autocomplete="new-password" :placeholder="t('local.newPassword')" />
-        <p class="faint small">{{ t('local.passwordHint') }}</p>
+      <form v-else-if="mode === 'reset'" class="stack auth-form" @submit.prevent="reset">
+        <h2 class="auth-title">{{ t('local.resetTitle') }}</h2>
+        <UiInput v-model="password" type="password" autocomplete="new-password" :placeholder="t('local.newPassword')" :aria-label="t('local.newPassword')" />
+        <p class="small auth-hint">{{ t('local.passwordHint') }}</p>
         <UiButton type="submit" variant="primary" block :loading="busy" :disabled="!password">{{ t('local.resetSubmit') }}</UiButton>
       </form>
 
-      <form v-else-if="mode === 'invite'" class="stack" @submit.prevent="accept">
-        <h2>{{ t('local.inviteTitle') }}</h2>
-        <p class="faint">{{ email }}</p>
-        <UiInput v-model="name" autocomplete="name" :placeholder="t('local.name')" />
-        <UiInput v-model="password" type="password" autocomplete="new-password" :placeholder="t('local.password')" />
-        <p class="faint small">{{ t('local.passwordHint') }}</p>
+      <form v-else-if="mode === 'invite'" class="stack auth-form" @submit.prevent="accept">
+        <h2 class="auth-title">{{ t('local.inviteTitle') }}</h2>
+        <p class="auth-hint">{{ email }}</p>
+        <UiInput v-model="name" autocomplete="name" :placeholder="t('local.name')" :aria-label="t('local.name')" />
+        <UiInput v-model="password" type="password" autocomplete="new-password" :placeholder="t('local.password')" :aria-label="t('local.password')" />
+        <p class="small auth-hint">{{ t('local.passwordHint') }}</p>
         <UiButton type="submit" variant="primary" block :loading="busy" :disabled="!password">{{ t('local.inviteSubmit') }}</UiButton>
       </form>
 
-      <div v-else class="stack">
+      <div v-else class="stack auth-message" role="status">
         <p>{{ message }}</p>
         <UiButton block @click="back">{{ t('local.backToSignIn') }}</UiButton>
       </div>
@@ -157,18 +157,23 @@ const firstAccount = computed(() => config.value.first_account && mode.value ===
 </template>
 
 <style scoped>
-.local { margin-top: 12px; text-align: left; display: flex; flex-direction: column; gap: 10px; }
-.stack { display: flex; flex-direction: column; gap: 8px; }
-h2 { margin: 0; font-size: 16px; font-weight: 600; font-family: var(--font-display); }
+.local { margin-top: 12px; text-align: left; display: flex; flex-direction: column; gap: 12px; }
+.stack { display: flex; flex-direction: column; gap: 10px; }
+h2 { margin: 0 0 2px; font-size: 20px; line-height: 1.2; font-weight: 600; letter-spacing: -0.01em; font-family: var(--font-display); color: var(--text); text-wrap: balance; }
 p { margin: 0; }
+.auth-hint { color: var(--text-2); font-size: var(--fs-md); line-height: 1.5; max-width: 60ch; }
 .small { font-size: var(--fs-sm); }
 .first { text-align: center; }
-.or { display: flex; align-items: center; gap: 10px; font-size: var(--fs-sm); color: var(--text-3); }
+.mono, .mono :deep(input) { font-family: var(--font-mono); letter-spacing: .06em; }
+.or { display: flex; align-items: center; gap: 10px; font-size: var(--fs-sm); color: var(--text-2); }
 .or::before, .or::after { content: ''; flex: 1; height: 1px; background: var(--border); }
-.toggle, .link { background: none; border: 0; padding: 0; color: var(--accent); cursor: pointer; font: inherit; font-size: var(--fs-md); text-align: center; }
+.toggle, .link { background: none; border: 0; padding: 4px 2px; color: var(--accent-text); cursor: pointer; font: inherit; font-size: var(--fs-md); text-align: center; border-radius: var(--r-xs); transition: color var(--dur-fast, 120ms) var(--ease, ease); }
 .toggle { align-self: center; }
-.link:hover, .toggle:hover { text-decoration: underline; }
-.link:focus-visible, .toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: var(--r-xs); }
-.links { display: flex; justify-content: space-between; }
-.error { padding: 8px 10px; border-radius: var(--r-md); background: var(--red-soft); color: var(--red); font-size: var(--fs-md); }
+.link:hover, .toggle:hover { text-decoration: underline; text-underline-offset: 3px; }
+.link:focus-visible, .toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.links { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding-top: 10px; border-top: 1px solid var(--border); }
+.link.back { align-self: center; color: var(--text-2); }
+.error { display: flex; align-items: flex-start; gap: 8px; padding: 10px 12px; border-radius: var(--r-md); background: var(--red-soft); border: 1px solid var(--red); color: var(--text); font-size: var(--fs-md); line-height: 1.4; }
+.error svg { flex: none; margin-top: 1px; color: var(--red); }
+@media (prefers-reduced-motion: reduce) { .toggle, .link { transition: none; } }
 </style>
