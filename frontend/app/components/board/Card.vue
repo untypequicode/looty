@@ -25,6 +25,7 @@ const route = useRoute()
 const personalMark = computed(() => !!props.task.private_to && !boards.data.value?.find((b) => b.id === route.params.board)?.private_to)
 const { user } = useAuth()
 const { formatDate, locale } = useI18n()
+const dueRel = useDueRel()
 
 const due = computed(() => {
   if (!props.task.due_date) return null
@@ -37,6 +38,7 @@ const due = computed(() => {
   const weekday = d.toLocaleDateString(locale.value, { weekday: 'short' }).replace('.', '')
   return { label: formatDate(d), tone, weekday, day: String(d.getDate()) }
 })
+const rel = computed(() => dueRel(props.task.due_date, props.task.is_completed, allWontDo.value))
 const subDone = computed(() => props.subtasks.filter((s) => s.is_completed).length)
 const myWontDo = computed(() => props.task.is_per_person && !!user.value && !!props.task.wont_do?.includes(user.value.id))
 const myValidation = computed(() => props.task.is_per_person && !!user.value && props.task.validations.includes(user.value.id) && !myWontDo.value)
@@ -53,6 +55,7 @@ const validationText = computed(() => {
   <article
     class="card"
     :class="{ focused, done: task.is_completed }"
+    :data-status="allWontDo ? 'cancelled' : task.is_completed ? 'done' : undefined"
     :data-task-id="task.id"
     tabindex="-1"
     @click="emit('open', task)"
@@ -83,12 +86,13 @@ const validationText = computed(() => {
         />
       </span>
     </div>
-    <div v-if="task.priority || task.labels.length || due || subtasks.length || validationText || personalMark" class="card-meta">
+    <div v-if="task.priority || task.labels.length || due || rel || subtasks.length || validationText || personalMark" class="card-meta">
       <span v-if="personalMark" class="chip icon-only" :title="$t('personalItem.title')"><LockKeyhole :size="12" /></span>
       <span v-if="task.priority" class="chip icon-only" :title="$t(`priority.${task.priority}`)"><TaskPriorityIcon :priority="task.priority" :size="13" /></span>
       <span v-for="l in task.labels.slice(0, 3)" :key="l.id" class="chip label" :style="{ '--label': l.color }"><span class="dot" :style="{ background: l.color }" />{{ l.name }}</span>
       <span v-if="task.labels.length > 3" class="chip">+{{ task.labels.length - 3 }}</span>
-      <span v-if="due" :key="due.label" class="chip due" :class="due.tone" :title="due.label" :data-weekday="due.weekday" :data-day="due.day"><CalendarDays :size="12" />{{ due.label }}<Repeat v-if="task.repeat" :size="11" :aria-label="$t('taskRepeat.label')" /></span>
+      <span v-if="due" :key="due.label" class="chip due" :class="due.tone" :title="due.label" :data-weekday="due.weekday" :data-day="due.day"><CalendarDays :size="12" /><UiFlap :text="due.label" /><Repeat v-if="task.repeat" :size="11" :aria-label="$t('taskRepeat.label')" /></span>
+      <span v-if="rel" class="due-rel" :data-rel="rel.kind">{{ rel.text }}</span>
       <span v-if="subtasks.length" class="chip" :class="{ complete: subDone === subtasks.length }"><ListTree :size="12" />{{ subDone }}/{{ subtasks.length }}</span>
       <span v-if="task.is_per_person && task.assignees.length" class="card-seals" aria-hidden="true"><i v-for="a in task.assignees" :key="a" :class="{ on: task.validations.includes(a) && !task.wont_do?.includes(a) }" /></span>
       <span v-if="validationText" class="chip chip-validation" :title="$t('task.perPerson')"><Users :size="12" />{{ validationText }}</span>
@@ -165,6 +169,7 @@ const validationText = computed(() => {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+.due-rel { display: none; }
 .chip.icon-only { padding: 0 4px; }
 .chip.label { border-radius: var(--r-full); }
 .chip .dot { width: 7px; height: 7px; border-radius: 50%; flex: none; }

@@ -1,6 +1,7 @@
 export default {
   attachments: { title: 'Attachments', drop: 'Drop files here or click to upload', deleteTitle: 'Delete this attachment?' },
   board: {
+    dueRel: { today: 'Today', late: 'Late', done: 'Done', cancelled: 'Void', in: 'D-{n}' },
     addColumn: 'Add column', addTask: 'Add task', columnName: 'Column name', display: 'Display',
     automations: 'Automations', settings: 'Board settings', exportCsv: 'Export as CSV', doneColumn: '“Done” column',
     doneColumnHint: 'Completed tasks are moved there automatically, and go back to their column when reopened.',
