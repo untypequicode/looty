@@ -4,6 +4,27 @@
   "releases": [
     {
       "platform": "web",
+      "version": "0.77.0",
+      "date": "2026-12-07",
+      "title": {
+        "en": "Calendar, mail and documents follow each theme's design",
+        "fr": "Calendrier, mail et documents suivent le design de chaque thème"
+      },
+      "notes": {
+        "en": [
+          "Calendar: event cards outlined in their calendar colour, one-line all-day events and a clearer current day in every theme.",
+          "Mail: full-width rows, a neutral selection and each theme's own selection mark (seal, line bar, highlighter…).",
+          "Documents: calm callouts, a plain meta line, and title fixes in Riso, Surligneur and Grille."
+        ],
+        "fr": [
+          "Calendrier : événements bordés de la couleur de leur agenda, journées entières sur une ligne et jour courant plus lisible dans chaque thème.",
+          "Mail : lignes pleine largeur, sélection neutre et repère de sélection propre à chaque thème (sceau, barre de ligne, surligneur…).",
+          "Documents : encadrés plus calmes, ligne d’informations simple, et titres corrigés dans Riso, Surligneur et Grille."
+        ]
+      }
+    },
+    {
+      "platform": "web",
       "version": "0.76.0",
       "date": "2026-12-07",
       "title": {
