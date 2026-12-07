@@ -1,0 +1,49 @@
+/* Écran Mail : fidélité aux maquettes (docs/design/simulator.html, pMail), les dix thèmes.
+   Liste : lignes pleine largeur séparées par un filet, sélection neutre (--bg-active) ;
+   chaque thème garde un seul repère de sélection (filet latéral, surlignage, etc.).
+   Volet de lecture : titre en police d'affichage, sans majuscules ni teinte d'encre. */
+
+:root[data-look] .l-rows { padding: 0 0 6px; }
+:root[data-look] .m-row {
+  border-radius: 0;
+  border-bottom: 1px solid var(--border);
+  padding: 12px 16px 12px 18px;
+  box-shadow: none;
+}
+:root[data-look] .m-row.on,
+:root[data-look] .m-row.checked {
+  background: var(--bg-active);
+  box-shadow: none;
+  animation: none;
+}
+:root[data-look] .m-row.unread::before { left: 6px; top: 20px; }
+:root[data-look] .r-subject { text-transform: none; }
+
+/* Repère de sélection propre à chaque thème */
+:root[data-look='sumi'] .m-row.on,
+:root[data-look='sumi'] .m-row.checked { box-shadow: inset 2px 0 0 var(--sumi-seal); }
+:root[data-look='grille'] .m-row.on { box-shadow: inset 2px 0 0 var(--text); }
+:root[data-look='metro'] .m-row.on { box-shadow: inset 3px 0 0 var(--metro-l2); }
+:root[data-look='riso'] .m-row.on { box-shadow: inset 2px 0 0 var(--riso-pink); }
+:root[data-look='departs'] .m-row.on { box-shadow: inset 3px 0 0 var(--dep-amber); }
+:root[data-look='tampon'] .m-row.on { box-shadow: inset 2px 0 0 var(--tampon-red); }
+:root[data-look='surligneur'] .m-row.on .m-subject {
+  background-image: linear-gradient(100deg, transparent 0 1%, var(--hl-yellow) 2% 97%, transparent 99%);
+  background-size: 100% 78%; background-position: 0 70%; background-repeat: no-repeat;
+  color: var(--text); flex: 0 1 auto;
+}
+
+/* Titre du message : comme dans les maquettes, encre normale */
+:root[data-look='riso'] .r-subject { color: var(--text); }
+:root[data-look='surligneur'] .r-subject { font-style: normal; }
+/* Graisse et approche du titre : celles des maquettes (--h-w / --h-ls) */
+:root[data-look='nocturne'] .r-subject { font-weight: 650; letter-spacing: -0.035em; }
+:root[data-look='sumi'] .r-subject { font-weight: 600; letter-spacing: -0.01em; }
+:root[data-look='grille'] .r-subject { font-weight: 600; letter-spacing: -0.045em; }
+:root[data-look='metro'] .r-subject { font-weight: 800; letter-spacing: -0.025em; }
+:root[data-look='cocon'] .r-subject { font-weight: 700; letter-spacing: -0.03em; }
+:root[data-look='riso'] .r-subject { font-weight: 800; letter-spacing: -0.035em; }
+:root[data-look='surligneur'] .r-subject { font-weight: 500; letter-spacing: -0.02em; }
+:root[data-look='departs'] .r-subject { font-weight: 800; letter-spacing: 0.005em; }
+:root[data-look='tampon'] .r-subject { font-weight: 700; letter-spacing: -0.025em; }
+:root[data-look='cocon'] .m-row.on, :root[data-look='cocon'] .m-row.checked { background: var(--bg-hover); }
