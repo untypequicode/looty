@@ -89,13 +89,18 @@ async function submit() {
 <style scoped>
 .mv { display: flex; flex-direction: column; gap: 8px; }
 .mv-label { font-size: var(--fs-sm); font-weight: 500; color: var(--text-2); margin-top: 4px; }
-.mv-spaces { display: flex; flex-direction: column; gap: 2px; max-height: 240px; overflow-y: auto; }
-.mv-space { display: flex; align-items: center; gap: 10px; height: 36px; padding: 0 10px; border-radius: var(--r-sm); text-align: left; border: 1px solid transparent; }
+/* Espaces : rangées à filet dans une carte calme. */
+.mv-spaces { display: flex; flex-direction: column; max-height: 240px; overflow-y: auto; border: 1px solid var(--border); border-radius: var(--r-md); background: var(--bg-card); }
+.mv-space { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 8px 16px; text-align: left; color: var(--text); font-size: var(--fs-md); transition: background var(--dur-fast); }
+.mv-space + .mv-space { border-top: 1px solid var(--border); }
 .mv-space:hover { background: var(--bg-hover); }
-.mv-space.on { background: var(--accent-soft); border-color: color-mix(in srgb, var(--accent) 35%, transparent); }
+.mv-space.on { background: var(--bg-selected, var(--accent-soft)); }
+.mv-space:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--border-focus); }
+.mv-spaces > .faint { margin: 0; padding: 12px 16px; color: var(--text-2); }
 .mv-name { flex: 1; }
-.mv-check { color: var(--accent); }
-.mv-logo { width: 20px; height: 20px; border-radius: 5px; flex: none; display: grid; place-items: center; font-size: 11px; font-weight: 700; color: var(--text-on-accent); background: linear-gradient(135deg, var(--accent), var(--purple)); }
-.mv-select { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; height: 34px; padding: 0 10px; border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--bg-input); }
-.mv-note { font-size: var(--fs-sm); margin: 6px 0 0; }
+.mv-check { color: var(--accent-text); }
+.mv-logo { width: 20px; height: 20px; border-radius: 5px; flex: none; display: grid; place-items: center; font-size: 11px; font-weight: 700; color: var(--text-on-accent); background: var(--accent); }
+.mv-select { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; height: 32px; padding: 0 10px; border: 1px solid var(--border-strong); border-radius: var(--r-sm); background: var(--bg-input); color: var(--text); }
+.mv-select:focus-visible { outline: none; border-color: var(--border-focus); box-shadow: 0 0 0 3px var(--accent-soft); }
+.mv-note { font-size: var(--fs-sm); margin: 6px 0 0; color: var(--text-2); }
 </style>

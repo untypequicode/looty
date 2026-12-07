@@ -547,7 +547,7 @@ function onFocusIn(e: FocusEvent) {
 .grp { display: flex; flex-direction: column; align-items: center; flex: none; position: relative; }
 .grp-tools { display: flex; align-items: center; gap: 1px; }
 .tb.bar .grp + .grp { margin-left: 9px; }
-.tb.bar .grp + .grp::before { content: ''; position: absolute; left: -5px; top: 50%; width: 1px; height: 18px; margin-top: -9px; background: var(--border-strong); }
+.tb.bar .grp + .grp::before { content: ''; position: absolute; left: -5px; top: 50%; width: 1px; height: 18px; margin-top: -9px; background: var(--border); }
 .spacer { flex: 1; }
 .tb :deep(.popover-ref), .tb :deep(.tt-ref) { flex: none; }
 
@@ -574,11 +574,12 @@ function onFocusIn(e: FocusEvent) {
 .glyph { position: relative; display: inline-grid; place-items: center; }
 .glyph .bar { position: absolute; left: 1px; right: 1px; bottom: -3px; height: 3px; border-radius: 2px; }
 .link-row { display: flex; align-items: center; gap: 6px; padding: 0 4px 0 10px; height: 34px; }
-.link-row input { flex: 1; min-width: 0; border: none; outline: none; background: transparent; }
+.link-row input { flex: 1; min-width: 0; border: none; outline: none; background: transparent; color: var(--text); }
+.link-row input::placeholder { color: var(--text-3); }
 .link-row button { width: 28px; height: 28px; display: grid; place-items: center; border-radius: var(--r-sm); color: var(--text-2); }
 .link-row button:hover { background: var(--bg-hover); color: var(--text); }
 .link-results { border-top: 1px solid var(--border); padding: 4px; display: flex; flex-direction: column; }
-.link-results button { display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 8px; border-radius: var(--r-sm); text-align: left; }
+.link-results button { display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 8px; border-radius: var(--r-sm); text-align: left; color: var(--text); }
 .link-results button:hover { background: var(--bg-hover); }
 
 /* Ruban : onglets en haut, groupes légendés en dessous, boutons plus grands. */
@@ -601,7 +602,7 @@ function onFocusIn(e: FocusEvent) {
 .tb.ribbon .tb-btn { --bh: 38px; }
 .tb.ribbon.comfy .tb-btn { --bh: 42px; }
 .tb.ribbon .tb-btn { padding: 0 6px; }
-.grp-label { font-size: 11px; line-height: 1; color: var(--text-3); padding-top: 4px; white-space: nowrap; }
+.grp-label { font-size: var(--fs-xs); line-height: 1; color: var(--text-2); padding-top: 4px; white-space: nowrap; }
 .tb.ribbon.collapsed .tb-body { display: none; }
 .tb.ribbon.collapsed.peek .tb-body { display: flex; position: absolute; left: 0; right: 0; top: 100%; background: var(--bg-elevated); border-radius: var(--r-md); box-shadow: var(--shadow-md); margin-top: 4px; z-index: 2; }
 .tb.ribbon.collapsed.bottom.peek .tb-body { top: auto; bottom: 100%; margin: 0 0 4px; }
@@ -616,11 +617,11 @@ function onFocusIn(e: FocusEvent) {
 .tb.nolabels .tb-label { display: none; }
 
 /* Animation (option, désactivée par défaut si le système demande moins de mouvement) : uniquement opacité et transform. */
-.tb.anim { transition: opacity 0.22s ease, transform 0.22s ease; animation: tb-in 0.24s ease-out both; }
+.tb.anim { transition: opacity var(--dur) var(--ease), transform var(--dur) var(--ease); animation: tb-in var(--dur) var(--ease-out) both; }
 .tb.anim.bottom { --from: 12px; }
 .tb.anim.top { --from: -8px; }
 @keyframes tb-in { from { opacity: 0; transform: translateY(var(--from, 0)); } to { opacity: 1; transform: none; } }
-.tb.anim .grp { animation: grp-in 0.2s ease-out both; }
+.tb.anim .grp { animation: grp-in var(--dur) var(--ease-out) both; }
 @keyframes grp-in { from { opacity: 0; transform: scale(0.96); } to { opacity: 1; transform: none; } }
 /* Pendant la frappe (la survol et le focus annulent tout) */
 .tb.shrunk { transform: scale(0.9); }

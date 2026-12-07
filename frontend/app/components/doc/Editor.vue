@@ -354,11 +354,13 @@ defineExpose({ editor, scrollToAnchor, getHTML: () => editor.value?.getHTML() ??
 </template>
 
 <style scoped>
-.doc-offline-note { margin: 0 0 16px; padding: 8px 12px; border-radius: var(--r-md); background: var(--bg-code); color: var(--text-2); font-size: var(--fs-sm); }
+.doc-offline-note { margin: 0 0 20px; padding: 10px 16px; border: 1px solid var(--border); border-radius: var(--r-md); background: var(--bg-card); color: var(--text-2); font-size: var(--fs-sm); }
 .doc-editor { position: relative; }
 .embed-ask { display: flex; gap: 6px; padding: 8px; }
-.embed-ask input { flex: 1; min-width: 0; height: 28px; padding: 0 8px; border-radius: var(--r-sm); border: 1px solid var(--border-strong); background: var(--bg-input); outline: none; }
-.embed-hint { margin: 0; padding: 0 10px 10px; font-size: var(--fs-xs); color: var(--text-3); }
+.embed-ask input { flex: 1; min-width: 0; height: 28px; padding: 0 10px; border-radius: var(--r-sm); border: 1px solid var(--border-strong); background: var(--bg-input); color: var(--text); outline: none; transition: border-color var(--dur-fast), box-shadow var(--dur-fast); }
+.embed-ask input::placeholder { color: var(--text-3); }
+.embed-ask input:focus { border-color: var(--border-focus); box-shadow: 0 0 0 3px var(--accent-soft); }
+.embed-hint { margin: 0; padding: 0 10px 10px; font-size: var(--fs-xs); color: var(--text-2); }
 .doc-loading { display: flex; flex-direction: column; gap: 14px; padding: 8px 0; }
 .doc-editor :deep(.ProseMirror) { outline: none; min-height: 50vh; padding-bottom: 30vh; }
 .doc-editor :deep(.ProseMirror .is-empty:not([data-placeholder=''])::before) {
@@ -378,10 +380,10 @@ defineExpose({ editor, scrollToAnchor, getHTML: () => editor.value?.getHTML() ??
 </style>
 
 <style>
-/* Curseurs des collaborateurs */
+/* Curseurs des collaborateurs : la couleur est celle de la personne (contenu), le texte reste blanc dessus. */
 .collaboration-carets__caret { position: relative; margin: 0 -1px; border-left: 1.5px solid; border-right: none; pointer-events: none; word-break: normal; }
 .collaboration-carets__label {
-  position: absolute; top: -1.45em; left: -1.5px; padding: 1px 6px; border-radius: 4px 4px 4px 0;
-  font-size: 11px; font-weight: 600; line-height: 1.4; color: #fff; white-space: nowrap; user-select: none; font-style: normal;
+  position: absolute; top: -1.45em; left: -1.5px; padding: 1px 6px; border-radius: var(--r-xs) var(--r-xs) var(--r-xs) 0;
+  font-family: var(--font); font-size: 11px; font-weight: 600; line-height: 1.4; color: #fff; white-space: nowrap; user-select: none; font-style: normal;
 }
 </style>
