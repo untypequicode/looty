@@ -220,6 +220,91 @@
 :root[data-look='tampon'] .btn-primary { background: var(--tampon-red); color: var(--tampon-red-ink); box-shadow: none; text-transform: none; }
 :root[data-look='tampon'] .btn-primary:hover:not(:disabled) { background: color-mix(in srgb, var(--tampon-red) 86%, var(--text)); }
 
+/* ---------------------------------------------------------------- Signature sur les écrans redessinés */
+/* Têtes de section en petites capitales espacées (accueil, listes, agenda, tâche, réglages, pages). */
+:root[data-look='tampon'] .spanel-h h2,
+:root[data-look='tampon'] .mt-group-title,
+:root[data-look='tampon'] .lv-name,
+:root[data-look='tampon'] .ag-day h3,
+:root[data-look='tampon'] .tp-section-title,
+:root[data-look='tampon'] .ss-title,
+:root[data-look='tampon'] .gh-sech,
+:root[data-look='tampon'] .ma-section,
+:root[data-look='tampon'] .rail-head,
+:root[data-look='tampon'] .pj-tree-head {
+  font-family: var(--font);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+:root[data-look='tampon'] .mo-head span { font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; font-size: 11px; }
+:root[data-look='tampon'] .ag-day h3.today { color: var(--tampon-red); }
+:root[data-look='tampon'] .mt-group-title.red { color: var(--tampon-red); }
+
+/* Heures, dates, compteurs et chiffres : Courier carbone ; le retard passe au rouge. */
+:root[data-look='tampon'] .stime,
+:root[data-look='tampon'] .sh-time,
+:root[data-look='tampon'] .wk-hour,
+:root[data-look='tampon'] .lv-due,
+:root[data-look='tampon'] .lv-count,
+:root[data-look='tampon'] .tp-count,
+:root[data-look='tampon'] .bb-count,
+:root[data-look='tampon'] .poll-count,
+:root[data-look='tampon'] .cd-count,
+:root[data-look='tampon'] .pl-score,
+:root[data-look='tampon'] .find-count,
+:root[data-look='tampon'] .tl-count {
+  font-family: var(--font-mono);
+  font-weight: 700;
+  color: var(--tampon-carbon);
+}
+:root[data-look='tampon'] .mo-num { font-family: var(--font-mono); font-weight: 700; }
+:root[data-look='tampon'] .mo-cell.today .mo-num { background: var(--tampon-red); color: var(--tampon-red-ink); border-radius: var(--r-xs); }
+:root[data-look='tampon'] .doc-meta { font-family: var(--font-mono); font-size: var(--fs-xs); letter-spacing: 0.02em; }
+:root[data-look='tampon'] .srow.late .stime,
+:root[data-look='tampon'] .srow.late .smeta,
+:root[data-look='tampon'] .lv-due.overdue { color: var(--tampon-red); }
+:root[data-look='tampon'] .srow.soon .sdue,
+:root[data-look='tampon'] .lv-due.soon { color: var(--tampon-carbon); }
+:root[data-look='tampon'] .wk-now { color: var(--tampon-red); }
+
+/* Coupons : cadre net, angles vifs, perforation en pointillés plutôt que bordure pleine. */
+:root[data-look='tampon'] .spanel-h { border-bottom: 1px dashed var(--border-strong); }
+:root[data-look='tampon'] .chip.filled { border-radius: var(--r-xs); }
+:root[data-look='tampon'] .chip.task.done { text-decoration: none; color: var(--text-3); }
+:root[data-look='tampon'] .prose .callout { border-style: dashed; }
+:root[data-look='tampon'] .prose .callout-info,
+:root[data-look='tampon'] .prose .callout-tip { --c-ink: var(--tampon-carbon); }
+:root[data-look='tampon'] .prose .callout-warning { --c-ink: var(--tampon-ochre); }
+:root[data-look='tampon'] .cm-thread.focus { border-color: var(--tampon-carbon); box-shadow: 0 0 0 1px var(--tampon-carbon); }
+:root[data-look='tampon'] .cm-thread.resolved { border-style: dashed; }
+:root[data-look='tampon'] .m-row.on,
+:root[data-look='tampon'] .m-row.checked { background: var(--bg-selected); }
+:root[data-look='tampon'] .m-row.unread::before { background: var(--tampon-red); border-radius: 1px; }
+:root[data-look='tampon'] .r-att { border-radius: var(--r-xs); font-family: var(--font-mono); font-size: var(--fs-xs); }
+:root[data-look='tampon'] .toc-item.active { color: var(--tampon-carbon); }
+:root[data-look='tampon'] .poll-opt.on { background: var(--bg-selected); }
+:root[data-look='tampon'] .poll-opt.on .poll-mark { border-color: var(--tampon-carbon); background: var(--tampon-carbon); }
+:root[data-look='tampon'] .poll-mark.dot { border-radius: var(--r-xs); }
+
+/* Validation de la tâche (panneau, sous-tâches, mes tâches, agenda du document) : le même tampon que sur le tableau. */
+:root[data-look='tampon'] .tp-check,
+:root[data-look='tampon'] .tp-ck,
+:root[data-look='tampon'] .mt-check,
+:root[data-look='tampon'] .ag-check { border-radius: var(--r-xs); }
+:root[data-look='tampon'] .tp-check:hover:not(:disabled),
+:root[data-look='tampon'] .tp-ck:hover:not(:disabled),
+:root[data-look='tampon'] .mt-check:hover { border-color: var(--tampon-carbon); color: var(--tampon-carbon); }
+:root[data-look='tampon'] .tp-check.on,
+:root[data-look='tampon'] .tp-ck.on {
+  background: transparent;
+  border: 2px solid var(--tampon-carbon);
+  color: var(--tampon-carbon);
+  transform: rotate(-8deg);
+}
+:root[data-look='tampon'] .tp-check.partial { border-color: var(--tampon-carbon); color: var(--tampon-carbon); }
+
 /* ---------------------------------------------------------------- Mouvement : le tampon tombe */
 @keyframes tampon-land {
   0% { transform: scale(1.4) rotate(-22deg); opacity: 0; }
@@ -228,7 +313,9 @@
 }
 @media (prefers-reduced-motion: no-preference) {
   :root[data-look='tampon'] .card-check.on:focus,
-  :root[data-look='tampon'] .card-check.wont:focus {
+  :root[data-look='tampon'] .card-check.wont:focus,
+  :root[data-look='tampon'] .tp-check.on:focus,
+  :root[data-look='tampon'] .tp-ck.on:focus {
     animation: tampon-land 220ms var(--ease-out) both;
   }
 }
