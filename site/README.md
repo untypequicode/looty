@@ -18,6 +18,9 @@ Deux morceaux, tous deux très légers :
 | URL | Contenu |
 |---|---|
 | `/`, `/fr/` | Présentation, téléchargements |
+| `/features/`, `/fr/features/` | Fonctionnalités, domaine par domaine (tableaux, mes tâches, documents, agenda, mail, projets, équipes, hors ligne) |
+| `/themes/`, `/fr/themes/`, `/themes/<id>/`, `/fr/themes/<id>/` | Galerie des dix thèmes (aperçus HTML vivants) et une page par thème, entièrement dans ce thème ; voir « Thèmes du site » |
+| `/site-theme.js` | Thème et accent par défaut du site (`SITE_DEFAULT_THEME`, `SITE_DEFAULT_ACCENT`), lu par l'en-tête de chaque page avant l'affichage |
 | `/install/`, `/fr/install/` | Générateur de configuration (zip Docker Compose ou NixOS, commande `install.sh`), dans le navigateur, sans appel au serveur (`docs/adr/0005-install-generator-runs-in-the-browser.md`). Il embarque `deploy/templates/` et `deploy/generate.mjs` : l'image se construit donc depuis la racine du dépôt (`docker build -f site/Dockerfile .`). `node scripts/check-seo.mjs` (dans `web/`, après `npm run build`) vérifie titre, description, canonical, hreflang, Open Graph, JSON-LD et plan du site de chaque page. |
 | `/docs/`, `/fr/docs/` | Documentation (Starlight : recherche Pagefind, mode sombre) |
 | `/sitemap.xml`, `/robots.txt` | Plan du site (accueil, générateur, documentation, deux langues, `lastmod`) et règles pour les robots |
@@ -96,4 +99,25 @@ artefact du workflow. Le composant `src/components/Clip.astro` les affiche sur l
 lecture si le mouvement est réduit, et rien de rendu quand les fichiers manquent.
 
 Variables du serveur : `PORT` (8080), `WEB_DIR`, `DATA_DIR`, `UPLOAD_TOKEN`, `SITE_URL` (adresse publique ; sinon
-déduite de l'en-tête `Host` / `X-Forwarded-*`).
+déduite de l'en-tête `Host` / `X-Forwarded-*`), `SITE_DEFAULT_THEME` (thème du site pour qui n'a rien choisi, `nocturne` par défaut) et
+`SITE_DEFAULT_ACCENT` (couleur d'accent, `indigo` par défaut). Ces deux dernières sont lues au démarrage, **sans reconstruire les pages** : voir ci-dessous.
+
+## Thèmes du site
+
+Le site porte les mêmes thèmes que l'application (nocturne, sumi, grille, metro, cocon, riso, surligneur, departs, tampon, graphite),
+en clair et en sombre, avec les mêmes jetons (`--bg`, `--text`, `--accent`, `--font`, `--font-display`…) : toute la feuille de style du
+site s'en sert, donc tout le site change avec le thème.
+
+- **Une seule source** : `web/src/themeCss.ts` lit, à la construction, `frontend/app/assets/css/tokens.css`, `themes.css` et `themes/<id>.css`
+  et n'en garde que les blocs de jetons (pas les règles des écrans de l'application, qui entreraient en collision avec les classes du
+  site). Rien n'est copié à la main ; l'image se construit depuis la racine du dépôt (`site/Dockerfile` copie `frontend/app/assets/css/`).
+  Les sélecteurs de l'application ne visent que `<html>` : les aperçus de la galerie reprennent donc les mêmes jetons sur un conteneur `.pv[data-pv="<id>"]`.
+- **Polices** : paquets `@fontsource` (aucun CDN), chargées par thème à l'affichage (`web/src/scripts/themeFonts.ts`, imports dynamiques) ;
+  la galerie charge celles des dix thèmes, une page de thème seulement la sienne.
+- **Choix du visiteur** : menu « Thème » de l'en-tête (dix thèmes, clair, sombre, système), enregistré dans `localStorage` (`looty-site-appearance`)
+  et appliqué avant le premier affichage sur `<html data-look data-accent>` et la classe `light`. Les pages `/themes/<id>/` portent leur thème quel que soit ce choix.
+- **Défaut du serveur** : `/site-theme.js` (une ligne : `window.LOOTY_SITE={theme:…,accent:…}`) est fabriqué par `site/server` d'après
+  `SITE_DEFAULT_THEME` et `SITE_DEFAULT_ACCENT` ; le script de l'en-tête le lit avant la peinture, donc pas de flash et pas de nouvelle construction.
+  Valeurs possibles : thèmes ci-dessus ; accents `theme` (couleur du thème), `indigo`, `orange`, `bleu`, `vert`, `jaune`, `noir`.
+  Une valeur inconnue est signalée dans le journal et remplacée par la valeur intégrée, jamais une erreur. Un visiteur qui choisit un thème
+  garde ce choix (avec la couleur du thème) ; sans choix, il voit le défaut du serveur.

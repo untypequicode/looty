@@ -2,13 +2,20 @@
 import '@fontsource-variable/inter'
 import interLatin from '@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url'
 import '../styles/global.css'
+import '../styles/pages.css'
 import Icon from '../components/Icon.astro'
 import { t, REPO, type Lang } from '../i18n'
+import { pg } from '../i18n-pages'
+import { THEME_IDS, rootThemeCss, previewThemeCss, palette, type ThemeId } from '../themeCss'
+import { themeName } from '../themes'
 // `alternates` : l'adresse de la même page dans chaque langue (hreflang) ; `crumbs` : fil d'Ariane [nom, adresse] (BreadcrumbList) ;
 // `home` : page d'accueil, qui porte la fiche du logiciel et de l'organisation (JSON-LD).
-interface Props { lang: Lang; title?: string; description?: string; noindex?: boolean; alternates?: { en: string; fr: string }; crumbs?: [string, string][]; home?: boolean }
-const { lang, title, description, noindex = false, alternates = { en: '/', fr: '/fr/' }, crumbs = [], home = false } = Astro.props
+// `look` : page entièrement dans ce thème (pages /themes/<id>/), quel que soit le choix du visiteur.
+// `previews` : la page contient des aperçus d'application (jetons par thème) ; `allFonts` : elle a besoin des polices de tous les thèmes.
+interface Props { lang: Lang; title?: string; description?: string; noindex?: boolean; alternates?: { en: string; fr: string }; crumbs?: [string, string][]; home?: boolean; look?: ThemeId; previews?: boolean; allFonts?: boolean }
+const { lang, title, description, noindex = false, alternates = { en: '/', fr: '/fr/' }, crumbs = [], home = false, look, previews = false, allFonts = false } = Astro.props
 const l = t[lang]
+const m = pg[lang].menu
 const base = l.homeHref
 // Adresses absolues (aperçus des réseaux sociaux, moteurs de recherche) : `site` d'astro.config.mjs.
 const site = Astro.site ?? new URL('https://looty.untypequicode.fr')
@@ -44,9 +51,15 @@ if (crumbs.length) {
   graph.push({ '@type': 'BreadcrumbList', itemListElement: [[l.nav.home, base], ...crumbs].map(([name, path], i) => ({ '@type': 'ListItem', position: i + 1, name, item: abs(path) })) })
 }
 const ld = JSON.stringify({ '@context': 'https://schema.org', '@graph': graph })
+// Jetons de thème : ceux de l'application, lus dans frontend/app/assets/css (voir themeCss.ts).
+const themeCss = rootThemeCss() + (previews ? '\n' + previewThemeCss() : '')
+const other = alternates[l.other.code as Lang]
+const nav = [
+  [l.nav.features, `${base}features/`], [l.nav.themes, `${base}themes/`], [l.nav.apps, `${base}#apps`], [l.nav.host, `${base}#host`], [l.nav.docs, `${base}docs/`],
+]
 ---
 <!doctype html>
-<html lang={lang}>
+<html lang={lang} data-look="nocturne" data-accent="indigo" data-force-look={look}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -68,7 +81,7 @@ const ld = JSON.stringify({ '@context': 'https://schema.org', '@graph': graph })
     <meta name="twitter:title" content={pageTitle} />
     <meta name="twitter:description" content={pageDescription} />
     <meta name="twitter:image" content={abs(`/og-${lang}.png`)} />
-    <meta name="theme-color" content="#0b0b0d" />
+    <meta name="theme-color" content="#0c0d10" />
     <link rel="preload" href={interLatin} as="font" type="font/woff2" crossorigin />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
@@ -76,37 +89,74 @@ const ld = JSON.stringify({ '@context': 'https://schema.org', '@graph': graph })
     {!noindex && <link rel="alternate" hreflang="fr" href={abs(alternates.fr)} />}
     {!noindex && <link rel="alternate" hreflang="x-default" href={abs(alternates.en)} />}
     <script type="application/ld+json" set:html={ld} />
-    <script is:inline>
-      // Thème : celui choisi ici, sinon celui du système (sombre par défaut, comme l'application). Avant l'affichage : pas de flash.
-      try { var s = localStorage.getItem('looty-site-theme'); document.documentElement.dataset.theme = s || (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'); } catch (e) {}
-      document.querySelector('meta[name="theme-color"]').content = document.documentElement.dataset.theme === 'light' ? '#fcfcfd' : '#0b0b0d';
+    <style is:inline set:html={themeCss}></style>
+    <!-- Thème et accent par défaut (SITE_DEFAULT_THEME / SITE_DEFAULT_ACCENT) : petit script du serveur, lu avant le premier affichage. -->
+    <script is:inline src="/site-theme.js"></script>
+    <script is:inline define:vars={{ themes: THEME_IDS }}>
+      // Apparence : choix du visiteur (navigateur) sinon défaut du serveur ; thème, accent et classe « light » posés avant l'affichage, sans flash.
+      (function () {
+        var d = document.documentElement, S = window.LOOTY_SITE || {}, KEY = 'looty-site-appearance';
+        var ok = function (v) { return themes.indexOf(v) >= 0; };
+        function stored() { try { return JSON.parse(localStorage.getItem(KEY) || 'null') || {}; } catch (e) { return {}; } }
+        function apply() {
+          var s = stored(), look = ok(S.theme) ? S.theme : 'nocturne', accent = S.accent || 'indigo', mode = 'system';
+          if (ok(s.look)) { look = s.look; accent = 'theme'; }
+          if (s.mode === 'light' || s.mode === 'dark' || s.mode === 'system') mode = s.mode;
+          // Ancien réglage (clair ou sombre seulement).
+          else try { var old = localStorage.getItem('looty-site-theme'); if (old === 'light' || old === 'dark') mode = old; } catch (e) {}
+          // Page d'un thème : entièrement dans ce thème, avec ses propres couleurs.
+          if (ok(d.dataset.forceLook)) { look = d.dataset.forceLook; accent = 'theme'; }
+          d.dataset.look = look; d.dataset.accent = accent; d.dataset.mode = mode;
+          d.classList.toggle('light', mode === 'light' || (mode === 'system' && matchMedia('(prefers-color-scheme: light)').matches));
+        }
+        window.lootyApply = apply;
+        // Enregistre un choix (thème et/ou mode) dans ce navigateur, puis l'applique.
+        window.lootySave = function (patch) {
+          var s = stored(); for (var k in patch) s[k] = patch[k];
+          try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) {}
+          apply();
+          if (patch.look) document.dispatchEvent(new CustomEvent('looty-look', { detail: patch.look }));
+        };
+        apply();
+      })();
     </script>
   </head>
-  <body>
+  <body data-all-fonts={allFonts ? '' : undefined}>
     <a class="skip" href="#main">{l.skip}</a>
     <header class="top">
       <div class="wrap">
         <a class="brand" href={base}><img src="/favicon.svg" alt="" width="28" height="28" />Looty</a>
         <nav class="nav" aria-label={l.menu}>
-          <a class="link" href={`${base}#features`}>{l.nav.features}</a>
-          <a class="link" href={`${base}#apps`}>{l.nav.apps}</a>
-          <a class="link" href={`${base}#host`}>{l.nav.host}</a>
-          <a class="link" href={`${base}docs/`}>{l.nav.docs}</a>
+          {nav.map(([label, href]) => <a class="link" href={href}>{label}</a>)}
         </nav>
         <div class="tools">
-          <a class="icon-btn lang" href={l.other.href} hreflang={l.other.code} lang={l.other.code} title={l.other.name} aria-label={`${l.other.label} ${l.other.name}`}>{l.other.label}</a>
-          <button class="icon-btn" id="theme" type="button" aria-label={l.theme} title={l.theme}>
-            <span class="only-dark"><Icon name="sun" size={17} /></span><span class="only-light"><Icon name="moon" size={17} /></span>
-          </button>
+          <a class="icon-btn lang" href={other} hreflang={l.other.code} lang={l.other.code} title={l.other.name} aria-label={`${l.other.label} ${l.other.name}`}>{l.other.label}</a>
+          <details class="thm" id="thm">
+            <summary aria-label={`${m.label}`} title={m.label}><Icon name="palette" size={17} /><span class="lbl">{m.button}</span></summary>
+            <div class="thm-panel">
+              <p class="thm-h">{m.themes}</p>
+              <div class="thm-list" role="group" aria-label={m.themes}>
+                {THEME_IDS.map((id) => (
+                  <button type="button" class="thm-i" data-look={id} aria-pressed="false">
+                    <span class="dots" aria-hidden="true">{palette(id).map((c) => <i style={`--c:${c}`}></i>)}</span>{themeName(id, lang)}
+                  </button>
+                ))}
+              </div>
+              <p class="thm-h">{m.mode}</p>
+              <div class="thm-modes" role="group" aria-label={m.mode}>
+                <button type="button" data-mode="system" aria-pressed="false">{m.system}</button>
+                <button type="button" data-mode="light" aria-pressed="false">{m.light}</button>
+                <button type="button" data-mode="dark" aria-pressed="false">{m.dark}</button>
+              </div>
+              <p class="thm-note">{m.note}</p>
+            </div>
+          </details>
           <a class="icon-btn hide-sm" href={REPO} aria-label="GitHub" title="GitHub"><Icon name="github" size={17} /></a>
           <a class="btn primary sm" href={`${base}#download`}>{l.nav.download}</a>
           <details class="menu">
             <summary class="icon-btn" aria-label={l.menu} title={l.menu}><Icon name="menu" size={18} /></summary>
             <div class="menu-panel">
-              <a href={`${base}#features`}>{l.nav.features}</a>
-              <a href={`${base}#apps`}>{l.nav.apps}</a>
-              <a href={`${base}#host`}>{l.nav.host}</a>
-              <a href={`${base}docs/`}>{l.nav.docs}</a>
+              {nav.map(([label, href]) => <a href={href}>{label}</a>)}
               <a href={`${base}#download`}>{l.nav.download}</a>
               <a href={REPO}>GitHub</a>
             </div>
@@ -119,20 +169,41 @@ const ld = JSON.stringify({ '@context': 'https://schema.org', '@graph': graph })
       <div class="wrap">
         <div><a class="brand" href={base}><img src="/favicon.svg" alt="" width="24" height="24" />Looty</a><p style="margin:12px 0 0;max-width:300px">{l.footer.tag}</p></div>
         <div class="cols">
-          <div><h4>{l.footer.product}</h4><a href={`${base}#features`}>{l.nav.features}</a><a href={`${base}#apps`}>{l.nav.apps}</a><a href={`${base}#download`}>{l.nav.download}</a><a href={`${base}docs/`}>{l.nav.docs}</a><a href={`${base}install/`}>{l.footer.install}</a><a href={`${base}docs/faq/`}>{l.footer.faq}</a><a href={`${base}docs/compare/`}>{l.footer.compare}</a></div>
+          <div><h4>{l.footer.product}</h4><a href={`${base}features/`}>{l.nav.features}</a><a href={`${base}themes/`}>{l.nav.themes}</a><a href={`${base}#apps`}>{l.nav.apps}</a><a href={`${base}#download`}>{l.nav.download}</a><a href={`${base}docs/`}>{l.nav.docs}</a><a href={`${base}install/`}>{l.footer.install}</a><a href={`${base}docs/faq/`}>{l.footer.faq}</a><a href={`${base}docs/compare/`}>{l.footer.compare}</a></div>
           <div><h4>{l.footer.project}</h4><a href={REPO}>{l.footer.source}</a><a href={`${REPO}/releases`}>{l.footer.releases}</a><a href={`${REPO}/issues`}>{l.footer.issues}</a><a href={`${REPO}/blob/main/LICENSE`}>{l.footer.license}</a></div>
-          <div><h4>{l.footer.language}</h4><a href="/" lang="en">English</a><a href="/fr/" lang="fr">Français</a></div>
+          <div><h4>{l.footer.language}</h4><a href={alternates.en} hreflang="en" lang="en">English</a><a href={alternates.fr} hreflang="fr" lang="fr">Français</a></div>
         </div>
       </div>
     </footer>
     <script is:inline define:vars={{ copy: l.copy, copied: l.copied }}>
       var root = document.documentElement, meta = document.querySelector('meta[name="theme-color"]');
-      document.getElementById('theme').addEventListener('click', function () {
-        var next = root.dataset.theme === 'light' ? 'dark' : 'light';
-        root.dataset.theme = next;
-        meta.content = next === 'light' ? '#fcfcfd' : '#0b0b0d';
-        try { localStorage.setItem('looty-site-theme', next); } catch (e) {}
+      // Couleur de la barre du navigateur : le fond du thème affiché.
+      function paint() { var c = getComputedStyle(root).getPropertyValue('--bg').trim(); if (c) meta.content = c; }
+      // Menu « Thème » : l'état affiché suit le thème et le mode appliqués.
+      var thm = document.getElementById('thm');
+      function chosenLook() { try { return (JSON.parse(localStorage.getItem('looty-site-appearance') || '{}') || {}).look; } catch (e) { return undefined; } }
+      function sync() {
+        // Sur la page d'un thème, la page porte ce thème : le menu montre le choix du visiteur (ou le défaut), pas celui de la page.
+        var shown = root.dataset.forceLook ? (chosenLook() || (window.LOOTY_SITE || {}).theme || 'nocturne') : root.dataset.look;
+        thm.querySelectorAll('[data-look]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.look === shown)); });
+        thm.querySelectorAll('[data-mode]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.mode === root.dataset.mode)); });
+        document.querySelectorAll('[data-use-theme]').forEach(function (b) { b.setAttribute('aria-pressed', String(chosenLook() === b.dataset.useTheme)); });
+        paint();
+      }
+      thm.addEventListener('click', function (e) {
+        var b = e.target.closest('button'); if (!b) return;
+        if (b.dataset.look) window.lootySave({ look: b.dataset.look });
+        else if (b.dataset.mode) window.lootySave({ mode: b.dataset.mode });
+        sync();
       });
+      document.querySelectorAll('[data-use-theme]').forEach(function (b) {
+        b.addEventListener('click', function () { window.lootySave({ look: b.dataset.useTheme }); sync(); });
+      });
+      // Le menu se referme avec Échap (le focus revient au bouton) et d'un clic ailleurs.
+      thm.addEventListener('keydown', function (e) { if (e.key === 'Escape' && thm.open) { thm.open = false; thm.querySelector('summary').focus(); } });
+      document.addEventListener('click', function (e) { if (thm.open && !thm.contains(e.target)) thm.open = false; });
+      matchMedia('(prefers-color-scheme: light)').addEventListener('change', function () { window.lootyApply(); sync(); });
+      sync();
       // Menu mobile : refermé après un choix ou un clic ailleurs.
       var menu = document.querySelector('details.menu');
       menu.addEventListener('click', function (e) { if (e.target.closest('a')) menu.open = false; });
@@ -148,5 +219,6 @@ const ld = JSON.stringify({ '@context': 'https://schema.org', '@graph': graph })
         pre.appendChild(b);
       });
     </script>
+    <script>import '../scripts/themeFonts'</script>
   </body>
 </html>

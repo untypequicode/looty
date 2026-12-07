@@ -5,10 +5,10 @@ name: Site
 on:
   push:
     branches: [main]
-    paths: ['site/**', 'deploy/**', 'docs/env-vars.json', '.github/workflows/site.yml']
+    paths: ['site/**', 'deploy/**', 'frontend/app/assets/css/**', 'docs/env-vars.json', '.github/workflows/site.yml']
     tags: ['site-v*']
   pull_request:
-    paths: ['site/**', 'deploy/**', 'docs/env-vars.json', '.github/workflows/site.yml']
+    paths: ['site/**', 'deploy/**', 'frontend/app/assets/css/**', 'docs/env-vars.json', '.github/workflows/site.yml']
   workflow_dispatch:
 
 permissions:
@@ -44,6 +44,8 @@ jobs:
           # La documentation (Starlight) et son index de recherche ; les liens internes sont vérifiés pendant le build.
           test -f dist/docs/index.html && test -f dist/fr/docs/index.html && test -d dist/pagefind
           test -f dist/install/index.html && test -f dist/fr/install/index.html
+          test -f dist/features/index.html && test -f dist/fr/features/index.html
+          test -f dist/themes/index.html && test -f dist/fr/themes/index.html && test -f dist/themes/sumi/index.html && test -f dist/fr/themes/graphite/index.html
           # Titre, description, canonical, hreflang, Open Graph, JSON-LD et plan du site de chaque page ; pas d'appel réseau dans le générateur.
           node scripts/check-seo.mjs
       - name: Home layout (no overflow, no squeezed column, no console error)

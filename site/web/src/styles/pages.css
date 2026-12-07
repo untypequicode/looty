@@ -1,0 +1,96 @@
+/* Refonte du site : sélecteur de thème, accueil enrichi, fonctionnalités, galerie et pages de thème.
+   Uniquement des jetons de l'application (--bg, --text, --accent, --font, --r-*) : tout change avec le thème. */
+
+/* Menu « Thème » de l'en-tête */
+.thm { position: relative; }
+.thm summary { list-style: none; cursor: pointer; display: inline-flex; align-items: center; gap: 7px; height: 34px; padding: 0 12px; border-radius: var(--r-md); border: 1px solid var(--border); color: var(--text-2); font-size: 13.5px; font-weight: 600; }
+.thm summary::-webkit-details-marker { display: none; }
+.thm summary:hover, .thm[open] summary { color: var(--text); border-color: var(--border-strong); background: var(--accent-soft); }
+.thm-panel { position: absolute; right: 0; top: calc(100% + 8px); z-index: 30; width: min(300px, calc(100vw - 32px)); padding: 12px; background: var(--bg-elevated); color: var(--text); border: 1px solid var(--border-strong); border-radius: var(--r-lg); box-shadow: var(--shadow-lg); }
+.thm-h { margin: 0 0 6px; padding: 0 4px; color: var(--text-2); font-size: 12px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; }
+.thm-list { display: grid; gap: 2px; margin-bottom: 12px; max-height: 52vh; overflow: auto; }
+.thm-i { display: flex; align-items: center; gap: 10px; width: 100%; padding: 7px 8px; border: 0; border-radius: var(--r-md); background: none; color: var(--text); font: 500 14px var(--font); text-align: left; cursor: pointer; }
+.thm-i:hover { background: var(--bg-hover); }
+.thm-i[aria-pressed=true] { background: var(--bg-selected); font-weight: 650; }
+.thm-i[aria-pressed=true]::after { content: ''; margin-left: auto; width: 14px; height: 14px; background: var(--link); -webkit-mask: var(--tick) center/14px no-repeat; mask: var(--tick) center/14px no-repeat; }
+:root { --tick: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12.5 4.5 4.5L19 7.5'/%3E%3C/svg%3E"); }
+.dots { display: inline-flex; flex: none; }
+.dots i { width: 14px; height: 14px; margin-left: -4px; border-radius: 50%; background: var(--c); border: 1px solid var(--border-strong); box-shadow: 0 0 0 1.5px var(--bg-elevated); }
+.dots i:first-child { margin-left: 0; }
+.thm-modes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 3px; border-radius: var(--r-md); background: var(--bg-hover); }
+.thm-modes button { height: 30px; border: 0; border-radius: var(--r-sm); background: none; color: var(--text-2); font: 600 13px var(--font); cursor: pointer; }
+.thm-modes button[aria-pressed=true] { background: var(--bg-card); color: var(--text); box-shadow: var(--shadow-card); }
+.thm-note { margin: 10px 4px 0; color: var(--text-2); font-size: 12px; }
+@media (max-width: 520px) { .thm .lbl { display: none; } .thm summary { padding: 0 9px; } }
+.menu-panel .sep { height: 1px; margin: 4px 6px; background: var(--border); }
+
+/* Sections en tête de page */
+.page-hero { padding: 72px 0 40px; }
+.page-hero h1 { text-align: left; margin: 12px 0 14px; max-width: 860px; font-size: clamp(32px, 5vw, 52px); }
+.page-hero .lead { text-align: left; margin: 0 0 8px; max-width: 760px; }
+.alt { background: var(--bg-2); border-block: 1px solid var(--border); }
+.tight { padding: 56px 0; }
+
+/* Accueil : à qui s'adresse Looty, thèmes, appareils */
+.who .grid { margin-top: 32px; }
+.teaser { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 48px; align-items: center; }
+@media (max-width: 900px) { .teaser { grid-template-columns: minmax(0, 1fr); gap: 28px; } }
+.tdotsrow { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin: 0 0 22px; padding: 0; list-style: none; }
+.tdotsrow a { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border: 1px solid var(--border); border-radius: var(--r-md); background: var(--bg-card); color: var(--text); font-weight: 600; font-size: 14px; }
+.tdotsrow a:hover { border-color: var(--border-strong); background: var(--bg-card-2); text-decoration: none; }
+.more-link { margin: 28px 0 0; }
+
+/* Fonctionnalités */
+.chap { display: flex; flex-wrap: wrap; gap: 8px; margin: 26px 0 0; padding: 0; list-style: none; }
+.chap a { display: inline-block; padding: 6px 14px; border: 1px solid var(--border-2); border-radius: var(--r-full); background: var(--bg-card); color: var(--text); font-size: 14px; font-weight: 500; }
+.chap a:hover { border-color: var(--accent); text-decoration: none; }
+.fsec { padding: 72px 0; }
+.fsec h2 { font-size: clamp(26px, 3.4vw, 36px); }
+.fsec .row { padding: 0; }
+.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-top: 28px; }
+.facts .card:hover { transform: none; }
+.facts h3 { margin-bottom: 6px; }
+.offline-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; margin-top: 8px; }
+.offline-grid .card:hover { transform: none; }
+.dev { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 56px; align-items: center; }
+.dev .phone { transform: none; width: min(230px, 70vw); margin-inline: auto; }
+@media (max-width: 900px) { .dev { grid-template-columns: minmax(0, 1fr); gap: 28px; } }
+.only-text { max-width: 760px; }
+
+/* Galerie des thèmes */
+.tgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 22px; margin: 0; padding: 0; list-style: none; }
+.tcard { display: grid; gap: 14px; align-content: start; }
+.tcard .meta { display: grid; gap: 6px; }
+.tcard h2, .tcard h3 { margin: 0; font-size: 20px; }
+.tcard p { margin: 0; color: var(--text-2); font-size: 14.5px; }
+.tcard .go { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; font-size: 14px; }
+.tcard .cover { position: relative; }
+/* Toute la carte mène au thème : le lien du titre s'étend sur elle. */
+.tcard h2 a::after, .tcard h3 a::after { content: ''; position: absolute; inset: 0; }
+.tcard { position: relative; }
+.tcard:focus-within .cover .pv { outline: 2px solid var(--accent); outline-offset: 3px; }
+.tcard h2 a, .tcard h3 a, .tcard h2 a:hover, .tcard h3 a:hover { color: var(--text); text-decoration: none; }
+.tcard h2 a:hover, .tcard h3 a:hover { text-decoration: none; }
+.tcard:hover .cover .pv { border-color: var(--accent); }
+.tcard:has(a:focus-visible) a:focus-visible { outline: none; }
+
+/* Page d'un thème */
+.thero { padding: 56px 0 28px; }
+.crumb { display: inline-flex; align-items: center; gap: 6px; margin-bottom: 18px; color: var(--text-2); font-size: 14px; font-weight: 500; }
+.thero h1 { text-align: left; margin: 0 0 12px; max-width: 800px; font-size: clamp(40px, 7vw, 76px); }
+.thero .lead { text-align: left; margin: 0 0 22px; max-width: 720px; }
+.tspec { display: flex; flex-wrap: wrap; gap: 10px 22px; align-items: center; margin: 0 0 26px; padding: 0; list-style: none; color: var(--text-2); font-size: 14.5px; }
+.tspec li { display: inline-flex; align-items: center; gap: 8px; }
+.tspec .dots i { width: 20px; height: 20px; box-shadow: 0 0 0 2px var(--bg); }
+.tspec b { color: var(--text); font-weight: 600; }
+.use-theme[aria-pressed=true] .when-off, .use-theme[aria-pressed=false] .when-on { display: none; }
+.tbig { margin-top: 8px; }
+.tsig { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 22px; }
+.tsig h2 { font-size: 24px; margin-bottom: 8px; }
+.tsig p { margin: 0 0 10px; color: var(--text-2); }
+.tnav { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; padding: 40px 0 72px; }
+.tnav a { display: grid; gap: 2px; padding: 16px 18px; border: 1px solid var(--border-2); border-radius: var(--r-lg); background: var(--bg-card); color: var(--text); font-weight: 650; font-size: 18px; }
+.tnav a:hover { border-color: var(--accent); text-decoration: none; }
+.tnav small { color: var(--text-2); font-size: 13px; font-weight: 500; display: inline-flex; align-items: center; gap: 6px; }
+.tnav a:last-child { text-align: right; } .tnav a:last-child small { justify-content: flex-end; }
+@media (max-width: 480px) { .tnav { grid-template-columns: 1fr; } .tnav a:last-child { text-align: left; } .tnav a:last-child small { justify-content: flex-start; } }

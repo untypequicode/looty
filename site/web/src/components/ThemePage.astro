@@ -1,0 +1,70 @@
+---
+// Page d'un thème : toute la page porte ce thème (Base `look`), avec description, palette, polices, signature et mouvement.
+import Base from '../layouts/Base.astro'
+import Icon from './Icon.astro'
+import ThemePreview from './ThemePreview.astro'
+import { t, DEMO, type Lang } from '../i18n'
+import { pg, fmt } from '../i18n-pages'
+import { THEME_IDS, palette, type ThemeId } from '../themeCss'
+import { THEME_INFO, themeName } from '../themes'
+interface Props { lang: Lang; id: ThemeId }
+const { lang, id } = Astro.props
+const l = t[lang]
+const m = pg[lang].themes
+const base = l.homeHref
+const info = THEME_INFO[id]
+const name = themeName(id, lang)
+const i = THEME_IDS.indexOf(id)
+const prev = THEME_IDS[(i + THEME_IDS.length - 1) % THEME_IDS.length]
+const next = THEME_IDS[(i + 1) % THEME_IDS.length]
+const path = (lg: Lang) => `${lg === 'fr' ? '/fr' : ''}/themes/${id}/`
+---
+<Base lang={lang} title={fmt(m.pageTitle, { name })} description={fmt(m.pageDescription, { name, line: info[lang].line })} alternates={{ en: path('en'), fr: path('fr') }} crumbs={[[l.nav.themes, `${base}themes/`], [name, path(lang)]]} look={id} previews>
+  <main id="main">
+    <section class="thero">
+      <div class="wrap">
+        <a class="crumb" href={`${base}themes/`}><Icon name="arrow-left" size={16} />{m.all}</a>
+        <h1>{name}</h1>
+        <p class="lead">{info[lang].line}</p>
+        <ul class="tspec">
+          <li><span class="dots" aria-hidden="true">{palette(id).map((c) => <i style={`--c:${c}`}></i>)}</span><b>{m.palette}</b></li>
+          <li><Icon name="doc" size={17} /><span><b>{m.fonts}</b>{lang === "fr" ? " :" : ":"} {info.fonts.join(', ')}</span></li>
+          <li><Icon name="sun" size={17} /><span>{m.modes}</span></li>
+        </ul>
+        <p class="acts">
+          <button class="btn primary use-theme" type="button" data-use-theme={id} aria-pressed="false">
+            <Icon name="palette" size={17} /><span class="when-off">{m.use}</span><span class="when-on">{m.used}</span>
+          </button>
+          <a class="btn" href={`${base}#download`}><Icon name="download" size={17} />{l.nav.download}</a>
+          <a class="btn" href={DEMO}><Icon name="play" size={17} />{l.hero.cta}</a>
+        </p>
+      </div>
+    </section>
+
+    <section class="tbig" style="padding:24px 0 64px">
+      <div class="wrap"><ThemePreview id={id} lang={lang} big /></div>
+    </section>
+
+    <section class="alt tight">
+      <div class="wrap tsig">
+        <div>
+          <h2>{m.signature}</h2>
+          <p>{info[lang].signature}</p>
+          <p>{m.signatureMore}</p>
+        </div>
+        <div>
+          <h2>{m.motion}</h2>
+          <p>{info[lang].motion}</p>
+          <p>{m.where} <a href={`${base}docs/use/features/themes/`}>{m.docs}</a>.</p>
+        </div>
+      </div>
+    </section>
+
+    <div class="wrap">
+      <nav class="tnav" aria-label={m.theme}>
+        <a href={`${base}themes/${prev}/`} rel="prev"><small><Icon name="arrow-left" size={15} />{m.prev}</small>{themeName(prev, lang)}</a>
+        <a href={`${base}themes/${next}/`} rel="next"><small>{m.next}<Icon name="arrow-right" size={15} /></small>{themeName(next, lang)}</a>
+      </nav>
+    </div>
+  </main>
+</Base>

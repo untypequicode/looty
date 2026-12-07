@@ -1,0 +1,7 @@
+---
+import ThemePage from '../../../components/ThemePage.astro'
+import { THEME_IDS } from '../../../themeCss'
+export const getStaticPaths = () => THEME_IDS.map((id) => ({ params: { id } }))
+const { id } = Astro.params
+---
+<ThemePage lang="fr" id={id as (typeof THEME_IDS)[number]} />

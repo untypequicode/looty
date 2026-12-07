@@ -9,6 +9,9 @@ services:
       SITE_URL: https://${SITE_DOMAIN:?domaine du site, ex. looty.untypequicode.fr}
       # Jeton des dépôts de fichiers de l'intégration continue : le même que le secret GitHub SITE_UPLOAD_TOKEN.
       UPLOAD_TOKEN: ${SITE_UPLOAD_TOKEN:?jeton secret (openssl rand -hex 32)}
+      # Thème et accent proposés aux visiteurs qui n'ont rien choisi (vide = nocturne / indigo).
+      SITE_DEFAULT_THEME: ${SITE_DEFAULT_THEME:-}
+      SITE_DEFAULT_ACCENT: ${SITE_DEFAULT_ACCENT:-}
     volumes:
       - site_data:/data
     read_only: true

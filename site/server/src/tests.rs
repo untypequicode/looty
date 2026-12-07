@@ -7,7 +7,7 @@ fn cfg(dir: &std::path::Path) -> Config {
     std::fs::create_dir_all(dir.join("web")).unwrap();
     std::fs::write(dir.join("web/index.html"), "<h1>Looty</h1>").unwrap();
     std::fs::write(dir.join("web/404.html"), "<h1>404</h1>").unwrap();
-    Config { web: dir.join("web"), data: dir.join("data"), token: Some("secret".into()), site_url: None }
+    Config { web: dir.join("web"), data: dir.join("data"), token: Some("secret".into()), site_url: None, appearance: Appearance::default() }
 }
 
 fn tmp() -> std::path::PathBuf {
@@ -139,4 +139,38 @@ async fn fdroid_repository_upload_and_serving() {
     // _ls : l'intégration continue retire les anciens fichiers du dossier.
     let ls = Request::builder().uri("/_ls/fdroid/repo").header("authorization", "Bearer secret").body(Body::empty()).unwrap();
     assert_eq!(call(&app, ls).await.2, "[\"index-v1.json\"]");
+}
+
+#[test]
+fn appearance_defaults_and_fallbacks() {
+    assert_eq!(Appearance::from_values(None, None), Appearance { theme: "nocturne".into(), accent: "indigo".into() });
+    assert_eq!(Appearance::from_values(Some("Sumi"), Some(" ORANGE ")), Appearance { theme: "sumi".into(), accent: "orange".into() });
+    assert_eq!(Appearance::from_values(Some("theme-inconnu"), Some("rose")), Appearance::default());
+    // Chaque thème et chaque accent connus sont acceptés tels quels.
+    for th in THEMES {
+        assert_eq!(Appearance::from_values(Some(th), Some("theme")).theme, th);
+    }
+    for ac in ACCENTS {
+        assert_eq!(Appearance::from_values(None, Some(ac)).accent, ac);
+    }
+}
+
+#[tokio::test]
+async fn site_theme_script_carries_the_defaults() {
+    let d = tmp();
+    let mut c = cfg(&d);
+    c.appearance = Appearance::from_values(Some("tampon"), Some("noir"));
+    let app = app(c);
+    let (s, h, body) = call(&app, Request::builder().uri("/site-theme.js").body(Body::empty()).unwrap()).await;
+    assert_eq!(s, StatusCode::OK);
+    assert!(h[header::CONTENT_TYPE].to_str().unwrap().starts_with("text/javascript"));
+    assert_eq!(body.trim(), r#"window.LOOTY_SITE={theme:"tampon",accent:"noir"};"#);
+    // Sans réglage : les valeurs intégrées.
+    let app = app_default(&d);
+    let (_, _, body) = call(&app, Request::builder().uri("/site-theme.js").body(Body::empty()).unwrap()).await;
+    assert!(body.contains(r#"theme:"nocturne",accent:"indigo""#));
+}
+
+fn app_default(d: &std::path::Path) -> Router {
+    app(cfg(d))
 }

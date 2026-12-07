@@ -5,7 +5,7 @@ export const DEMO = 'https://demo.looty.untypequicode.fr'
 const en = {
   title: 'Looty: self-hosted tasks, documents and calendar for your team',
   description: 'Looty is a free, open source and self-hosted task manager and workspace: kanban boards, collaborative documents, a CalDAV calendar, your mailbox and projects. An alternative to Notion and Trello, with Android, Linux and Windows apps that work offline.',
-  nav: { home: 'Home', features: 'Features', apps: 'Apps', host: 'Self-host', docs: 'Docs', download: 'Download' },
+  nav: { home: 'Home', features: 'Features', themes: 'Themes', apps: 'Apps', host: 'Self-host', docs: 'Docs', download: 'Download' },
   hero: {
     eyebrow: 'Free and open source', eyebrow2: 'self-hosted',
     pre: 'Run your team’s work in', em: 'one calm place', post: '.',
@@ -98,7 +98,7 @@ const en = {
 const fr: typeof en = {
   title: 'Looty : tâches, documents et agenda auto-hébergés pour votre équipe',
   description: 'Looty est un gestionnaire de tâches et un espace de travail libre, open source et auto-hébergé : tableaux kanban, documents collaboratifs, agenda CalDAV, boîte mail et projets. Une alternative à Notion et Trello, avec des applications Android, Linux et Windows qui fonctionnent hors ligne.',
-  nav: { home: 'Accueil', features: 'Fonctionnalités', apps: 'Applications', host: 'Héberger', docs: 'Documentation', download: 'Télécharger' },
+  nav: { home: 'Accueil', features: 'Fonctionnalités', themes: 'Thèmes', apps: 'Applications', host: 'Héberger', docs: 'Documentation', download: 'Télécharger' },
   hero: {
     eyebrow: 'Libre et open source', eyebrow2: 'auto-hébergé',
     pre: 'Le travail de votre équipe dans', em: 'un seul endroit calme', post: '.',

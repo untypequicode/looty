@@ -5,9 +5,13 @@ import Shot from './Shot.astro'
 import Clip from './Clip.astro'
 import Phone from './Phone.astro'
 import { t, REPO, DEMO, type Lang } from '../i18n'
+import { pg } from '../i18n-pages'
+import { THEME_IDS, palette } from '../themeCss'
+import { themeName } from '../themes'
 interface Props { lang: Lang }
 const { lang } = Astro.props
 const l = t[lang]
+const p = pg[lang]
 const phones = ['home', 'tasks', 'doc', 'board']
 const platforms = [['android', 'phone'], ['linux', 'monitor'], ['windows', 'monitor']] as const
 const strings = JSON.stringify({ version: l.dl.version, released: l.dl.released, checksum: l.dl.checksum, missing: l.dl.missing, recommended: l.recommended, lang, repo: REPO })
@@ -50,6 +54,16 @@ const crops: Record<string, number> = { board: 0.4, calendar: 0.5 }
       </div>
     </section>
 
+    <section id="who" class="who" aria-labelledby="who-h">
+      <div class="wrap center">
+        <p class="kicker">{p.who.kicker}</p>
+        <h2 id="who-h">{p.who.h}</h2>
+        <div class="grid" style="text-align:left">
+          {p.who.cards.map(([icon, name, text]) => <div class="card"><span class="ico"><Icon name={icon as 'users'} /></span><h3>{name}</h3><p>{text}</p></div>)}
+        </div>
+      </div>
+    </section>
+
     <section id="features">
       <div class="wrap">
         {l.show.map((s) => (
@@ -79,6 +93,21 @@ const crops: Record<string, number> = { board: 0.4, calendar: 0.5 }
         <div class="grid">
           {l.features.map(([icon, name, text]) => <div class="card"><span class="ico"><Icon name={icon} /></span><h3>{name}</h3><p>{text}</p></div>)}
         </div>
+        <p class="center more-link"><a class="btn primary" href={`${l.homeHref}features/`}>{p.featuresCta}<Icon name="arrow-right" size={16} /></a></p>
+      </div>
+    </section>
+
+    <section id="themes" class="alt">
+      <div class="wrap teaser">
+        <div>
+          <p class="kicker">{p.teaser.kicker}</p>
+          <h2>{p.teaser.h}</h2>
+          <p class="sub">{p.teaser.p}</p>
+          <p class="acts" style="margin-top:22px"><a class="btn primary" href={`${l.homeHref}themes/`}><Icon name="palette" size={17} />{p.teaser.cta}</a></p>
+        </div>
+        <ul class="tdotsrow">
+          {THEME_IDS.map((id) => <li><a href={`${l.homeHref}themes/${id}/`}><span class="dots" aria-hidden="true">{palette(id).map((c) => <i style={`--c:${c}`}></i>)}</span>{themeName(id, lang)}</a></li>)}
+        </ul>
       </div>
     </section>
 
@@ -87,10 +116,11 @@ const crops: Record<string, number> = { board: 0.4, calendar: 0.5 }
         <p class="kicker">{l.apps.kicker}</p>
         <h2>{l.apps.h}</h2>
         <p class="sub">{l.apps.p}</p>
-        <div class="phones">{phones.map((p, i) => <Phone name={p} lang={lang} alt={l.apps.caps[i]} caption={l.apps.caps[i]} />)}</div>
+        <div class="phones">{phones.map((ph, i) => <Phone name={ph} lang={lang} alt={l.apps.caps[i]} />)}</div>
         <div class="platforms" style="text-align:left">
           {l.apps.cards.map(([icon, name, text]) => <div class="card"><span class="ico"><Icon name={icon} /></span><h3>{name}</h3><p>{text}</p></div>)}
         </div>
+        <p class="more-link"><a class="btn" href={`${l.homeHref}features/#offline`}>{p.devices.cta}<Icon name="arrow-right" size={16} /></a></p>
       </div>
     </section>
 
