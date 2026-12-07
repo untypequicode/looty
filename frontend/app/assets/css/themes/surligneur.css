@@ -22,7 +22,7 @@
   --bg-overlay: rgba(5, 6, 8, 0.62);
   --bg-card: #1c1d20;
   --bg-card-hover: #222326;
-  --bg-column: rgba(255, 255, 255, 0.025);
+  --bg-column: transparent;
   --bg-code: #212225;
 
   --border: #2c2d31;
@@ -83,7 +83,7 @@
   --bg-overlay: rgba(20, 22, 30, 0.28);
   --bg-card: #ffffff;
   --bg-card-hover: #f8f8fa;
-  --bg-column: #f3f4f6;
+  --bg-column: transparent;
   --bg-code: #f1f2f5;
 
   --border: #e1e2e8;
@@ -401,3 +401,50 @@
   :root[data-look='surligneur'] .card.done .card-title,
   :root[data-look='surligneur'] .prose .callout > p { animation: none; }
 }
+
+/* ---------------------------------------------------------------- Maquette : colonnes à plat, étiquettes en aplat, coche au trait */
+:root[data-look='surligneur'] .card .chip { border: 0; padding: 0; height: auto; }
+:root[data-look='surligneur'] .card .chip.label {
+  padding: 1px 7px;
+  border-radius: var(--r-xs);
+  background: var(--hl-blue);
+  color: var(--text);
+  font-weight: 600;
+}
+:root[data-look='surligneur'] .card .chip.label .dot { display: none; }
+:root[data-look='surligneur'] .card .chip.soon,
+:root[data-look='surligneur'] .card .chip.overdue { padding: 0 0.3em; }
+:root[data-look='surligneur'] .card-check.on { background: none; border-color: var(--text-3); color: var(--text); }
+
+/* ---------------------------------------------------------------- Onglets : le surligneur sur l'onglet actif */
+/* Pas de boîte : un titre sur la page, et le trait de surligneur derrière l'onglet actif (rose pour le volet latéral). */
+:root[data-look='surligneur'] .tabbar-top { gap: 8px; border-bottom: 1px solid var(--border); }
+:root[data-look='surligneur'] .tabbar-top .tab.tab {
+  height: 28px;
+  padding: 0 4px 0 8px;
+  border-radius: var(--r-xs);
+  background: transparent;
+  box-shadow: none;
+  color: var(--text-2);
+  font-size: 13px;
+  font-weight: 500;
+}
+:root[data-look='surligneur'] .tabbar-top .tab.tab:hover { background: none; color: var(--text); text-decoration: underline dotted; text-underline-offset: 4px; }
+:root[data-look='surligneur'] .tabbar-top .tab.tab.active,
+:root[data-look='surligneur'] .tabbar-top .tab.tab.side { background: none; box-shadow: none; color: var(--text); font-weight: 600; }
+:root[data-look='surligneur'] .tabbar-top .tab.tab.active .tab-label,
+:root[data-look='surligneur'] .tabbar-top .tab.tab.side .tab-label {
+  --hl: var(--hl-yellow);
+  background-image: linear-gradient(100deg, transparent 0 1%, var(--hl) 2% 97%, transparent 99%);
+  background-size: 100% 78%;
+  background-position: 0 70%;
+  background-repeat: no-repeat;
+  border-radius: 0.4em 0.15em 0.45em 0.2em;
+  padding: 0 0.3em;
+  margin: 0 -0.3em;
+}
+:root[data-look='surligneur'] .tabbar-top .tab.tab.side .tab-label { --hl: var(--hl-pink); }
+:root[data-look='surligneur'] .tabbar-top .tab.tab .tab-close { color: var(--text-3); }
+:root[data-look='surligneur'] .tabbar-top .split-btn[aria-pressed='true'] { background: var(--hl-yellow); color: var(--text); }
+:root[data-look='surligneur'] .tabbar-top .tab.tab.active .tab-label, :root[data-look='surligneur'] .tabbar-top .tab.tab.side .tab-label { flex: 0 1 auto; }
+:root[data-look='surligneur'] .tabbar-top .tab.tab.active .tab-close, :root[data-look='surligneur'] .tabbar-top .tab.tab.side .tab-close { margin-left: auto; }
