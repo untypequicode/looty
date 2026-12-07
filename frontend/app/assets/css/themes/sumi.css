@@ -221,12 +221,51 @@
 }
 
 /* ------------------------------------------------- Bloc date de l'agenda (cartes) */
-/* Jour de la semaine en petit, numéro en grand ; la date complète reste dans le texte
- * (lu par les lecteurs d'écran) et dans l'infobulle. */
-:root[data-look='sumi'] .chip.due { font-size: 0; gap: 4px; padding: 1px 6px; align-items: baseline; }
-:root[data-look='sumi'] .chip.due > svg:first-child { display: none; }
-:root[data-look='sumi'] .chip.due::before { content: attr(data-weekday); font: 500 9.5px/1 var(--font-mono); letter-spacing: 0.1em; text-transform: uppercase; }
-:root[data-look='sumi'] .chip.due::after { content: attr(data-day); font: 600 14px/1 var(--font-display); }
+/* Colonne à droite de la carte : jour en petit, numéro en grand ; retard = bloc plein vermillon,
+ * proche = ocre, terminé = estompé. L'échéance en puce est masquée (le bloc la remplace). */
+:root[data-look='sumi'] .card:has(.card-dblock) { padding-right: 58px; min-height: 64px; }
+:root[data-look='sumi'] .card .chip.due { display: none; }
+:root[data-look='sumi'] .card .card-dblock {
+  position: absolute; top: 0; right: 0; bottom: 0; width: 46px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  border-left: 1px solid var(--border); font-family: var(--font-mono); color: var(--text-2);
+}
+:root[data-look='sumi'] .card .card-dblock small { font-size: 9.5px; letter-spacing: 0.12em; text-transform: uppercase; }
+:root[data-look='sumi'] .card .card-dblock b { font: 600 19px/1 var(--font-display); color: var(--text); }
+:root[data-look='sumi'] .card .card-dblock.soon,
+:root[data-look='sumi'] .card .card-dblock.soon b { color: var(--sumi-ochre); }
+:root[data-look='sumi'] .card .card-dblock.overdue { background: var(--sumi-seal); border-left-color: var(--sumi-seal); border-radius: 0 var(--r-md) var(--r-md) 0; color: var(--sumi-seal-ink); }
+:root[data-look='sumi'] .card .card-dblock.overdue b { color: var(--sumi-seal-ink); }
+:root[data-look='sumi'] .card.done .card-dblock b { color: var(--text-3); }
+
+/* Terminé : titre barré. Validation par personne : un sceau rond par assigné (plein = validé). */
+:root[data-look='sumi'] .card.done .card-title { text-decoration: line-through; text-decoration-thickness: 1px; }
+:root[data-look='sumi'] .card .chip-validation { display: none; }
+:root[data-look='sumi'] .card .card-seals { display: inline-flex; gap: 3px; align-items: center; }
+:root[data-look='sumi'] .card .card-seals i { width: 13px; height: 13px; border-radius: 50%; border: 1.5px solid var(--sumi-seal); }
+:root[data-look='sumi'] .card .card-seals i.on { background: var(--sumi-seal); }
+
+/* Étiquettes : pastille à angle vif, sur fond doux. */
+:root[data-look='sumi'] .card .chip.label { border-radius: var(--r-xs); background: var(--bg-hover); border-color: transparent; }
+
+/* ------------------------------------------------- Onglets : intercalaires d'agenda */
+/* Languette à angles vifs, filet d'encre ; l'onglet actif est relié à la page, marqué d'un trait vermillon. */
+:root[data-look='sumi'] .tabbar-top { padding: 6px 8px 0; align-items: flex-end; border-bottom: 0; gap: 6px; }
+:root[data-look='sumi'] .tabbar-top .tabs-scroll { align-self: stretch; align-items: flex-end; gap: 3px; padding: 0 2px; box-shadow: inset 0 -1px 0 var(--border-strong); }
+:root[data-look='sumi'] .tabbar-top > button,
+:root[data-look='sumi'] .tabbar-top > span { margin-bottom: 3px; }
+:root[data-look='sumi'] .tab.tab {
+  height: 30px; padding: 0 6px 0 11px; gap: 7px; max-width: 190px;
+  border-radius: var(--r-md) var(--r-md) 0 0; border: 1px solid var(--border-strong); border-bottom: 0;
+  background: color-mix(in srgb, var(--bg-sidebar) 55%, var(--border));
+  color: var(--text-2); box-shadow: inset 0 -1px 0 var(--border-strong);
+  font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.04em; text-transform: uppercase;
+}
+:root[data-look='sumi'] .tab.tab:hover { background: var(--bg-elevated); color: var(--text); }
+:root[data-look='sumi'] .tab.tab.active { background: var(--bg); color: var(--text); font-weight: 500; box-shadow: inset 0 2px 0 var(--sumi-seal); height: 31px; }
+:root[data-look='sumi'] .tab.tab.side { background: var(--bg); color: var(--text); box-shadow: inset 0 2px 0 var(--sumi-ink-blue); height: 31px; }
+:root[data-look='sumi'] .tab.tab .tab-close { border-radius: var(--r-xs); }
+:root[data-look='sumi'] .tab.tab .tab-close:hover { background: var(--sumi-seal); color: var(--sumi-seal-ink); }
 
 /* ================================================================ Écrans redesignés */
 /* Même grammaire partout : titres en mincho, dates et compteurs en DM Mono, vermillon réservé au retard,
