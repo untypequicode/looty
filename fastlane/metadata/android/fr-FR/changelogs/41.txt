@@ -1,0 +1,2 @@
+• L’astérisque de l’icône est plus petit et tient bien dans le masque du lanceur, comme les autres apps.
+• Les icônes thématiques (monochromes) prennent la même taille.

@@ -1,0 +1,2 @@
+• The asterisk in the app icon is smaller and sits well inside the launcher mask, like other apps.
+• Themed (monochrome) icons use the same size.
