@@ -207,6 +207,94 @@
 :root[data-look='grille'] .card.focused { box-shadow: inset 0 0 0 1px var(--text), 0 0 0 1px var(--text); }
 :root[data-look='grille'] .lv-row.focused { box-shadow: inset 0 0 0 1px var(--text); }
 
+/* Écrans suivants : la même grammaire, avec retenue. Filet noir de 2 px en tête de bloc, titres en capitales
+   espacées, angles droits, repères carrés. Aucune couleur en dur : l'accent suit l'espace. */
+:root[data-look='grille'] {
+  --gr-rule: 2px solid var(--text);
+}
+
+/* Accueil */
+:root[data-look='grille'] .spanel { border-top: var(--gr-rule); }
+:root[data-look='grille'] .spanel-h h2,
+:root[data-look='grille'] .mt-group-title,
+:root[data-look='grille'] .lv-name,
+:root[data-look='grille'] .toc-title {
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-size: var(--fs-xs);
+  font-weight: 600;
+}
+:root[data-look='grille'] .stime { color: var(--text); font-weight: 600; letter-spacing: -0.02em; }
+:root[data-look='grille'] .sdot,
+:root[data-look='grille'] .mt-dot,
+:root[data-look='grille'] .ag-bar { border-radius: 0; }
+:root[data-look='grille'] .srow.late .stime,
+:root[data-look='grille'] .srow.late .smeta { font-weight: 700; }
+
+/* Calendrier */
+:root[data-look='grille'] .wk-head,
+:root[data-look='grille'] .mo-head { border-bottom: var(--gr-rule); }
+:root[data-look='grille'] .wk-day b,
+:root[data-look='grille'] .mo-num { letter-spacing: -0.04em; }
+:root[data-look='grille'] .wk-day.today b,
+:root[data-look='grille'] .mo-cell.today .mo-num { border-radius: 0; background: var(--accent); color: var(--text-on-accent); }
+:root[data-look='grille'] .wk-day.today,
+:root[data-look='grille'] .wk-cell.today,
+:root[data-look='grille'] .wk-col.today,
+:root[data-look='grille'] .mo-cell.today { background: transparent; }
+:root[data-look='grille'] .wk-day.today { color: var(--text); font-weight: 700; }
+:root[data-look='grille'] .mo-head span { text-transform: uppercase; letter-spacing: 0.08em; font-size: var(--fs-xs); }
+:root[data-look='grille'] .wk-now::before { border-radius: 0; }
+:root[data-look='grille'] .wk-ev { border-radius: 0; }
+:root[data-look='grille'] .ag-day h3 {
+  border-top: var(--gr-rule);
+  padding-top: 8px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-size: var(--fs-xs);
+  color: var(--text);
+}
+:root[data-look='grille'] .ag-day h3.today { color: var(--accent-text); }
+:root[data-look='grille'] .ag-time { color: var(--text); font-family: var(--font-mono); }
+:root[data-look='grille'] .chip.filled { border-radius: var(--r-sm); }
+
+/* Listes et mes tâches */
+:root[data-look='grille'] .mt-group-title { border-top: var(--gr-rule); margin-top: 12px; padding-top: 8px; }
+:root[data-look='grille'] .mt-label,
+:root[data-look='grille'] .mt-col { border-radius: var(--r-sm); }
+:root[data-look='grille'] .mt-check { border-radius: 0; }
+:root[data-look='grille'] .mt-due { color: var(--text); font-family: var(--font-mono); }
+
+/* Documents */
+:root[data-look='grille'] .doc-title { letter-spacing: -0.045em; font-weight: 600; line-height: 1.02; }
+:root[data-look='grille'] .doc-meta { font-family: var(--font-mono); text-transform: uppercase; letter-spacing: 0.06em; font-size: var(--fs-xs); }
+:root[data-look='grille'] .toc-title { border-top: var(--gr-rule); padding-top: 8px; color: var(--text); }
+:root[data-look='grille'] .prose .callout {
+  border-radius: 0;
+  background: transparent;
+  border: 1px solid var(--border-strong);
+  border-left: 4px solid var(--c-ink);
+}
+:root[data-look='grille'] .cm-thread { border-radius: var(--r-sm); border-top: var(--gr-rule); }
+:root[data-look='grille'] .cm-thread.focus { border-color: var(--text); box-shadow: 0 0 0 1px var(--text); }
+
+/* Courrier */
+:root[data-look='grille'] .m-row { border-radius: 0; }
+:root[data-look='grille'] .m-row.unread::before { border-radius: 0; }
+:root[data-look='grille'] .m-row.on { background: var(--bg-active); box-shadow: inset 2px 0 0 var(--text); }
+:root[data-look='grille'] .m-row.unread .r-subject { font-weight: 700; }
+:root[data-look='grille'] .r-subject { letter-spacing: -0.02em; }
+:root[data-look='grille'] .r-att { border-radius: var(--r-sm); }
+
+/* Réglages */
+:root[data-look='grille'] .ss-card { border-top: var(--gr-rule); }
+:root[data-look='grille'] .ss.danger .ss-card { border-top-color: var(--red); }
+:root[data-look='grille'] .ss-title { text-transform: uppercase; letter-spacing: 0.08em; font-size: var(--fs-sm); font-weight: 600; }
+
+/* Entrée et pages publiques */
+:root[data-look='grille'] .entry-title { letter-spacing: -0.045em; font-weight: 600; line-height: 1; }
+:root[data-look='grille'] .entry-card { border-top: var(--gr-rule); }
+
 /* Mouvement : le compteur change, le chiffre glisse et apparaît. Nécessite un :key sur le compteur. */
 @keyframes grille-tick {
   from { transform: translateY(-7px); opacity: 0; }
