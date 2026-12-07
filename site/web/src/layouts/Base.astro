@@ -3,11 +3,11 @@ import '../styles/fonts'
 import interLatin from '@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url'
 import '../styles/global.css'
 import '../styles/pages.css'
+import '../styles/theme-menu.css'
 import Icon from '../components/Icon.astro'
+import ThemeMenu from '../components/ThemeMenu.astro'
 import { t, REPO, type Lang } from '../i18n'
-import { pg } from '../i18n-pages'
-import { THEME_IDS, rootThemeCss, previewThemeCss, palette, type ThemeId } from '../themeCss'
-import { themeName } from '../themes'
+import { THEME_IDS, rootThemeCss, previewThemeCss, type ThemeId } from '../themeCss'
 // `alternates` : l'adresse de la même page dans chaque langue (hreflang) ; `crumbs` : fil d'Ariane [nom, adresse] (BreadcrumbList) ;
 // `home` : page d'accueil, qui porte la fiche du logiciel et de l'organisation (JSON-LD).
 // `look` : page entièrement dans ce thème (pages /themes/<id>/), quel que soit le choix du visiteur.
@@ -15,7 +15,6 @@ import { themeName } from '../themes'
 interface Props { lang: Lang; title?: string; description?: string; noindex?: boolean; alternates?: { en: string; fr: string }; crumbs?: [string, string][]; home?: boolean; look?: ThemeId; previews?: boolean; allFonts?: boolean }
 const { lang, title, description, noindex = false, alternates = { en: '/', fr: '/fr/' }, crumbs = [], home = false, look, previews = false, allFonts = false } = Astro.props
 const l = t[lang]
-const m = pg[lang].menu
 const base = l.homeHref
 // Adresses absolues (aperçus des réseaux sociaux, moteurs de recherche) : `site` d'astro.config.mjs.
 const site = Astro.site ?? new URL('https://looty.untypequicode.fr')
@@ -130,26 +129,7 @@ const nav = [
         </nav>
         <div class="tools">
           <a class="icon-btn lang" href={other} hreflang={l.other.code} lang={l.other.code} title={l.other.name} aria-label={`${l.other.label} ${l.other.name}`}>{l.other.label}</a>
-          <details class="thm" id="thm">
-            <summary aria-label={`${m.label}`} title={m.label}><Icon name="palette" size={17} /><span class="lbl">{m.button}</span></summary>
-            <div class="thm-panel">
-              <p class="thm-h">{m.themes}</p>
-              <div class="thm-list" role="group" aria-label={m.themes}>
-                {THEME_IDS.map((id) => (
-                  <button type="button" class="thm-i" data-look={id} aria-pressed="false">
-                    <span class="dots" aria-hidden="true">{palette(id).map((c) => <i style={`--c:${c}`}></i>)}</span>{themeName(id, lang)}
-                  </button>
-                ))}
-              </div>
-              <p class="thm-h">{m.mode}</p>
-              <div class="thm-modes" role="group" aria-label={m.mode}>
-                <button type="button" data-mode="system" aria-pressed="false">{m.system}</button>
-                <button type="button" data-mode="light" aria-pressed="false">{m.light}</button>
-                <button type="button" data-mode="dark" aria-pressed="false">{m.dark}</button>
-              </div>
-              <p class="thm-note">{m.note}</p>
-            </div>
-          </details>
+          <ThemeMenu lang={lang} />
           <a class="icon-btn hide-sm" href={REPO} aria-label="GitHub" title="GitHub"><Icon name="github" size={17} /></a>
           <a class="btn primary sm" href={`${base}#download`}>{l.nav.download}</a>
           <details class="menu">

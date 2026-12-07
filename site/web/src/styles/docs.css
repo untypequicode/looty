@@ -1,29 +1,95 @@
-/* Documentation (Starlight) : couleurs et police du site. */
+/* Documentation (Starlight) : mêmes jetons, polices et menu « Thème » que le reste du site.
+   Les jetons de l'application (--bg, --text, --accent…) sont injectés par DocsThemeProvider.astro ; ici on y raccorde les variables de Starlight.
+   Les jetons suivent le thème et le mode choisis : un seul bloc suffit pour le clair et le sombre. */
 :root {
-  --sl-font: 'Inter Variable', 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  --sl-color-accent-low: #1d1d4a; --sl-color-accent: #5e6ad2; --sl-color-accent-high: #a5a4ff;
-  --sl-color-bg: #0b0b0d; --sl-color-bg-nav: #0b0b0d; --sl-color-bg-sidebar: #0e0e11;
+  /* Alias du site (voir global.css), utilisés par le menu « Thème ». */
+  --link: color-mix(in srgb, var(--accent-text) 82%, var(--text));
+  --bg-2: var(--bg-column);
+  --bg-card-2: var(--bg-card-hover);
+  --border-2: var(--border-strong);
+
+  --sl-font: var(--font);
+  --sl-font-mono: var(--font-mono);
+  --sl-color-white: var(--text);
+  --sl-color-gray-1: var(--text);
+  --sl-color-gray-2: var(--text-2);
+  --sl-color-gray-3: var(--text-2);
+  --sl-color-gray-4: var(--text-3);
+  --sl-color-gray-5: var(--border-strong);
+  --sl-color-gray-6: var(--bg-card);
+  --sl-color-black: var(--bg);
+  --sl-color-text: var(--text);
+  --sl-color-bg: var(--bg);
+  --sl-color-bg-nav: var(--bg);
+  --sl-color-bg-sidebar: var(--bg);
+  --sl-color-bg-inline-code: var(--bg-hover);
+  --sl-color-hairline: var(--border);
+  --sl-color-hairline-light: var(--border-strong);
+  --sl-color-hairline-shade: var(--border);
+  --sl-color-accent-low: var(--accent-soft);
+  --sl-color-accent: var(--accent);
+  --sl-color-accent-high: var(--link);
+  --sl-color-text-accent: var(--link);
+  --sl-color-bg-accent: var(--accent);
+  --sl-color-text-invert: var(--text-on-accent);
+  --sl-shadow-sm: var(--shadow-card);
+  --sl-shadow-md: var(--shadow-card);
+  --sl-shadow-lg: var(--shadow-lg);
+  /* Encadrés : couleurs d'état du thème. Le violet de Starlight devient l'accent. */
+  --sl-color-blue-low: color-mix(in srgb, var(--blue) 14%, var(--bg-card));
+  --sl-color-blue: var(--blue);
+  --sl-color-blue-high: color-mix(in srgb, var(--blue) 55%, var(--text));
+  --sl-color-purple-low: var(--accent-soft);
+  --sl-color-purple: var(--accent);
+  --sl-color-purple-high: var(--link);
+  --sl-color-orange-low: color-mix(in srgb, var(--orange) 14%, var(--bg-card));
+  --sl-color-orange: var(--orange);
+  --sl-color-orange-high: color-mix(in srgb, var(--orange) 55%, var(--text));
+  --sl-color-red-low: color-mix(in srgb, var(--red) 14%, var(--bg-card));
+  --sl-color-red: var(--red);
+  --sl-color-red-high: color-mix(in srgb, var(--red) 55%, var(--text));
+  --sl-color-green-low: color-mix(in srgb, var(--green) 14%, var(--bg-card));
+  --sl-color-green: var(--green);
+  --sl-color-green-high: color-mix(in srgb, var(--green) 55%, var(--text));
+  /* Blocs de code : cartes calmes. */
+  --ec-brdRad: var(--r-md);
+  --ec-brdCol: var(--border);
+  --ec-codeFontFml: var(--font-mono);
 }
-:root[data-theme='light'] {
-  --sl-color-accent-low: #dcdffa; --sl-color-accent: #4f5bc4; --sl-color-accent-high: #2f3a94;
-  --sl-color-bg: #fcfcfd; --sl-color-bg-nav: #fcfcfd; --sl-color-bg-sidebar: #f5f5f7;
-}
+/* Titres dans la police d'affichage du thème. */
+h1, h2, h3, h4, .site-title { font-family: var(--font-display); }
+h1 { letter-spacing: -.025em; }
+/* En-tête et barre latérale : traits fins, pas d'ombre. */
+header.header { border-bottom: 1px solid var(--border); }
+.sidebar-pane { border-inline-end: 1px solid var(--border); }
+/* Menu « Thème » dans l'en-tête de la documentation. */
+.thm { z-index: 40; }
+.thm summary { height: 34px; }
+.thm-panel { color: var(--text); font-family: var(--font); line-height: 1.4; }
+.thm-panel p { margin: 0 0 6px; }
+.thm-panel .thm-note { margin: 10px 4px 0; }
+.thm-i, .thm-modes button { margin: 0; }
+@media (max-width: 49.99rem) { .thm-panel { position: fixed; right: 12px; left: auto; top: calc(var(--sl-nav-height, 56px) + 6px); } }
 .paths { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1rem; margin: 1.5rem 0; }
-.paths a { display: block; padding: 1.2rem; border: 1px solid var(--sl-color-hairline); border-radius: .75rem; text-decoration: none; background: var(--sl-color-bg-sidebar); }
-.paths a:hover { border-color: var(--sl-color-accent); }
-.paths strong { display: block; font-size: var(--sl-text-lg); color: var(--sl-color-white); margin-bottom: .3rem; }
+.paths a { display: block; padding: 1.2rem; border: 1px solid var(--sl-color-hairline); border-radius: var(--r-md); text-decoration: none; background: var(--bg-card); box-shadow: var(--shadow-card); }
+.paths a:hover { border-color: var(--accent); background: var(--bg-card-hover); }
+.paths strong { display: block; font-family: var(--font-display); font-size: var(--sl-text-lg); color: var(--sl-color-white); margin-bottom: .3rem; }
 .paths span { color: var(--sl-color-gray-2); font-size: var(--sl-text-sm); }
 /* Captures : la variante qui correspond au thème. */
-.shot { width: 100%; height: auto; border-radius: .6rem; border: 1px solid var(--sl-color-hairline); margin: 1rem 0; }
+.shot { width: 100%; height: auto; border-radius: var(--r-md); border: 1px solid var(--border); box-shadow: var(--shadow-card); margin: 1rem 0; }
 :root[data-theme='light'] .shot-dark, :root:not([data-theme='light']) .shot-light { display: none; }
 
 /* Mini-vidéos (<Clip>) : variante claire ou sombre selon le thème de la documentation. */
 .clip .only-dark, .clip .only-light { display: none; }
 :root:not([data-theme='light']) .clip .only-dark { display: block; }
 :root[data-theme='light'] .clip .only-light { display: block; }
-.clip { margin: 1.2rem 0; border: 1px solid var(--sl-color-hairline); border-radius: 10px; overflow: hidden; }
+.clip { margin: 1.2rem 0; border: 1px solid var(--border); border-radius: var(--r-md); overflow: hidden; box-shadow: var(--shadow-card); }
 .clip figcaption { padding: .4rem .8rem; font-size: .8rem; color: var(--sl-color-gray-3); }
 
 /* Premier rendu allégé : le pied de page
    n'est mis en page qu'à l'approche (content-visibility). Pas sur le contenu, le menu ni la table des matières : décalages de mise en page. */
 main footer { content-visibility: auto; contain-intrinsic-size: auto 400px; }
+
+/* Encadrés : cadre complet et teinte (pas de liseré latéral), icône en tête. */
+.starlight-aside { border: 1px solid color-mix(in srgb, var(--sl-color-asides-text-accent) 40%, var(--border)); border-inline-start-width: 1px; border-radius: var(--r-md); }
+.paths a { border-color: var(--border); }
