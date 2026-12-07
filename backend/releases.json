@@ -4,6 +4,48 @@
   "releases": [
     {
       "platform": "web",
+      "version": "0.72.0",
+      "date": "2026-12-07",
+      "title": {
+        "en": "Redesigned components: editor, rich text, code and viewer",
+        "fr": "Composants redessinés : éditeur, texte riche, code et visionneuse"
+      },
+      "notes": {
+        "en": [
+          "Documents, the editor, rich text, code blocks and the file viewer follow the new design in all ten themes.",
+          "Buttons, fields, menus and other controls now share one style in every theme.",
+          "Clearer focus rings and better text contrast, with colours taken from the theme."
+        ],
+        "fr": [
+          "Les documents, l’éditeur, le texte riche, les blocs de code et la visionneuse de fichiers suivent le nouveau design dans les dix thèmes.",
+          "Les boutons, champs, menus et autres contrôles partagent un même style dans tous les thèmes.",
+          "Anneaux de focus plus nets et meilleur contraste du texte, avec des couleurs issues du thème."
+        ]
+      }
+    },
+    {
+      "platform": "android",
+      "version": "0.34.0",
+      "date": "2026-12-07",
+      "title": {
+        "en": "Android: home, tasks, board, calendar, documents and mail redesigned",
+        "fr": "Android : accueil, tâches, tableau, calendrier, documents et mail redessinés"
+      },
+      "notes": {
+        "en": [
+          "Home, tasks, task detail, quick add and the board follow the new design.",
+          "Setup, sharing, widgets and notifications use the new look.",
+          "Calendar, documents and mail are redesigned in every theme."
+        ],
+        "fr": [
+          "L’accueil, les tâches, le détail d’une tâche, l’ajout rapide et le tableau suivent le nouveau design.",
+          "La configuration, le partage, les widgets et les notifications adoptent le nouveau style.",
+          "Le calendrier, les documents et le mail sont redessinés dans tous les thèmes."
+        ]
+      }
+    },
+    {
+      "platform": "web",
       "version": "0.71.0",
       "date": "2026-12-07",
       "title": {
