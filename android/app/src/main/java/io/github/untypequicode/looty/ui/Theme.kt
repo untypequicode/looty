@@ -12,7 +12,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.sp
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.staticCompositionLocalOf
 import io.github.untypequicode.looty.ui.Appearance.Level
 
 /**
@@ -129,6 +136,48 @@ fun lootyShapes(theme: String): Shapes {
     )
 }
 
+/** Police des heures, compteurs et identifiants du thème (`--font-mono` du web) ; lue par [monoStyle]. */
+val LocalMonoFamily = staticCompositionLocalOf<FontFamily> { FontFamily.Monospace }
+
+/** Style de titre d'un thème : famille, graisse, chasse (em) et taille de grand titre d'écran (`--display`, `--ph-w`, `--ph-fs` du mock-up). */
+private class DisplaySpec(val family: FontFamily, val weight: Int, val tracking: Float = 0f, val size: Int = 26)
+
+private fun displaySpec(theme: String) = when (theme) {
+    "sumi" -> DisplaySpec(FontFamily.Serif, 600, size = 28)
+    "surligneur" -> DisplaySpec(FontFamily.Serif, 600, size = 30)
+    "grille" -> DisplaySpec(FontFamily.SansSerif, 600, -0.01f, 30)
+    "metro" -> DisplaySpec(FontFamily.SansSerif, 800)
+    // Départs : police condensée sur le web, ici la police système en gras avec la même chasse.
+    "departs" -> DisplaySpec(FontFamily.SansSerif, 800, 0.03f, 32)
+    "nocturne", "graphite" -> DisplaySpec(FontFamily.SansSerif, 650, -0.01f)
+    else -> DisplaySpec(FontFamily.SansSerif, 700, -0.01f)
+}
+
+/** Police mono d'un thème : celle du web quand Android a un équivalent (Cocon n'a pas de mono : la police du texte). */
+fun lootyMono(theme: String): FontFamily = if (theme == "cocon") FontFamily.SansSerif else FontFamily.Monospace
+
+/**
+ * Typographie d'un thème : les titres (grand titre d'écran, titres de panneau et d'application) prennent le style « display »
+ * du thème, le reste garde le style Material par défaut.
+ */
+fun lootyTypography(theme: String): Typography {
+    val d = displaySpec(theme)
+    val base = Typography()
+    fun TextStyle.display(size: Int, weight: Int = d.weight) = copy(
+        fontFamily = d.family, fontWeight = FontWeight(weight), fontSize = size.sp, lineHeight = (size * 1.2f).sp, letterSpacing = d.tracking.em,
+    )
+    return base.copy(
+        displayLarge = base.displayLarge.display(d.size + 24), displayMedium = base.displayMedium.display(d.size + 16), displaySmall = base.displaySmall.display(d.size + 10),
+        headlineLarge = base.headlineLarge.display(d.size + 6), headlineMedium = base.headlineMedium.display(d.size + 2), headlineSmall = base.headlineSmall.display(d.size),
+        titleLarge = base.titleLarge.display(20, minOf(d.weight, 700)),
+    )
+}
+
+/** Style des heures, compteurs et identifiants : police mono du thème, chiffres de largeur fixe. Prend la taille de [base]. */
+@Composable
+fun monoStyle(base: TextStyle = MaterialTheme.typography.labelMedium): TextStyle =
+    base.copy(fontFamily = LocalMonoFamily.current, fontFeatureSettings = "tnum")
+
 /** Material 3 Expressive : thème Looty résolu (thème, accent, clair/sombre), ou couleurs du téléphone (Android 12+) si la personne le choisit. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -149,5 +198,9 @@ fun LootyTheme(content: @Composable () -> Unit) {
             androidx.core.view.WindowCompat.getInsetsController(w, view).apply { isAppearanceLightStatusBars = !dark; isAppearanceLightNavigationBars = !dark }
         }
     }
-    MaterialExpressiveTheme(colorScheme = scheme, motionScheme = MotionScheme.expressive(), shapes = shapes, typography = Typography(), content = content)
+    val typography = if (phone) Typography() else remember(look) { lootyTypography(look) }
+    val mono = if (phone) FontFamily.Monospace else lootyMono(look)
+    CompositionLocalProvider(LocalMonoFamily provides mono) {
+        MaterialExpressiveTheme(colorScheme = scheme, motionScheme = MotionScheme.expressive(), shapes = shapes, typography = typography, content = content)
+    }
 }
