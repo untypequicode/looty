@@ -38,18 +38,18 @@ const editable = new Compartment()
 let view: EditorView | null = null
 
 const theme = EditorView.theme({
-  '&': { height: '100%', fontSize: '13px', backgroundColor: 'var(--bg)', color: 'var(--text)' },
+  '&': { height: '100%', fontSize: 'var(--fs-md)', backgroundColor: 'var(--bg)', color: 'var(--text)' },
   '.cm-scroller': { fontFamily: 'var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace)', lineHeight: '1.55' },
-  '.cm-gutters': { backgroundColor: 'var(--bg)', color: 'var(--text-3)', border: 'none' },
+  '.cm-gutters': { backgroundColor: 'var(--bg)', color: 'var(--text-2)', border: 'none' },
   '.cm-activeLineGutter': { backgroundColor: 'var(--bg-hover)' },
   '.cm-activeLine': { backgroundColor: 'color-mix(in srgb, var(--bg-hover) 60%, transparent)' },
   '&.cm-focused': { outline: 'none' },
   '.cm-selectionBackground': { backgroundColor: 'var(--selection-bg-inactive) !important' },
   '&.cm-focused .cm-selectionBackground, ::selection': { backgroundColor: 'var(--selection-bg) !important' },
   '.cm-cursor': { borderLeftColor: 'var(--text)' },
-  '.cm-tooltip': { backgroundColor: 'var(--bg-elevated)', border: '1px solid var(--border)', borderRadius: '6px' },
+  '.cm-tooltip': { backgroundColor: 'var(--bg-elevated)', border: '1px solid var(--border)', borderRadius: 'var(--r-sm)', boxShadow: 'var(--shadow-lg)' },
   '.cm-tooltip-autocomplete ul li[aria-selected]': { backgroundColor: 'var(--accent-soft)', color: 'var(--text)' },
-  '.cm-ySelectionInfo': { fontFamily: 'var(--font)', fontSize: '10.5px', padding: '1px 4px', borderRadius: '3px', opacity: '1', top: '-1.4em' },
+  '.cm-ySelectionInfo': { fontFamily: 'var(--font)', fontSize: 'var(--fs-xs)', padding: '1px 4px', borderRadius: 'var(--r-xs)', opacity: '1', top: '-1.4em' },
 })
 
 onMounted(() => {

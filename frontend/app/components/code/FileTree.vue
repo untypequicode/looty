@@ -90,6 +90,7 @@ function onDrop(e: DragEvent, n: TreeNode) {
 .ft-more { width: 20px; height: 20px; display: grid; place-items: center; border-radius: var(--r-sm); color: var(--text-3); opacity: 0; flex: none; }
 .ft-row:hover .ft-more, .ft-more.open, .ft-more:focus-visible { opacity: 1; }
 .ft-more:hover { background: var(--bg-active); color: var(--text); }
+.ft-more:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--border-focus); color: var(--text); }
 @media (hover: none) { .ft-more { opacity: 1; } }
 .ft-row:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--border-focus); }
 </style>
