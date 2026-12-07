@@ -101,3 +101,11 @@
 :root[data-look='nocturne'] .ag-row.done .ag-check { color: var(--accent-text); }
 /* Repère courant : entrée active du sommaire du document */
 :root[data-look='nocturne'] .toc-item.active { color: var(--accent-text); }
+/* --------------------------------------------------- Graphite : précision neutre */
+/* Aucune signature ni mouvement propre : le standard des outils de travail. La seule marque
+ * du thème est la précision : chiffres à chasse fixe pour les heures, dates et compteurs, de sorte
+ * que les colonnes de chiffres s'alignent sur tous les écrans. L'accent (--accent) reste le bleu
+ * du thème et suit un accent choisi. */
+:root[data-look='graphite'] :is(
+  .stime, .smeta, .sdue, .col-count, .lv-count, .mt-due, .wk-day b, .mo-num, .ag-day h3, .ag-day h4, .doc-meta, .r-att
+) { font-variant-numeric: tabular-nums; }
