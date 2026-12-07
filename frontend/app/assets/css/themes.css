@@ -129,3 +129,11 @@
 :root[data-look='graphite'] .tabbar-top .tab.tab.active { color: var(--text); border-bottom-color: var(--accent); background: transparent; }
 :root[data-look='graphite'] .tabbar-top .tab.tab.side { background: var(--bg-hover); color: var(--text); border-bottom-color: var(--text-3); box-shadow: none; }
 :root[data-look='graphite'] .tabbar-top .tab.tab.active .tab-icon { color: var(--accent-text); }
+
+/* Nocturne : onglets au plus près de la maquette (contrôle segmenté, étiquettes à pastille) : bord net, actif en relief
+   avec icône d'accent, inactifs en retrait. Même forme qu'avant, juste plus lisible. */
+:root[data-look='nocturne'] .tabbar-top .tab.tab { border-radius: var(--r-md); font-weight: 500; box-shadow: 0 0 0 1px transparent; }
+:root[data-look='nocturne'] .tabbar-top .tab.tab:not(.active):not(.side) { color: var(--text-3); }
+:root[data-look='nocturne'] .tabbar-top .tab.tab:not(.active):not(.side):hover { color: var(--text); }
+:root[data-look='nocturne'] .tabbar-top .tab.tab.active { box-shadow: 0 0 0 1px var(--border-strong), var(--shadow-sm); }
+:root[data-look='nocturne'] .tabbar-top .tab.tab.active .tab-icon { color: var(--accent-text); }
