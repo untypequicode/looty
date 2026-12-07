@@ -4,6 +4,27 @@
   "releases": [
     {
       "platform": "web",
+      "version": "0.75.0",
+      "date": "2026-12-07",
+      "title": {
+        "en": "Redesigned entry, public and tool pages, with every theme's signature",
+        "fr": "Pages d’entrée, publiques et d’outils redessinées, avec la signature de chaque thème"
+      },
+      "notes": {
+        "en": [
+          "The entry and public pages and the tool pages follow the new design.",
+          "All ten themes (Nocturne, Sumi, Grille, Métro, Cocon, Riso, Surligneur, Départs, Tampon, Graphite) now carry their signature across the redesigned screens.",
+          "Visual-pass fixes: demo lock, appearance picker, duplicate Theme label, error page and more."
+        ],
+        "fr": [
+          "Les pages d’entrée et publiques ainsi que les pages d’outils suivent le nouveau design.",
+          "Les dix thèmes (Nocturne, Sumi, Grille, Métro, Cocon, Riso, Surligneur, Départs, Tampon, Graphite) portent désormais leur signature sur tous les écrans redessinés.",
+          "Corrections de la passe visuelle : verrou de la démo, sélecteur d’apparence, libellé Thème en double, page d’erreur et autres."
+        ]
+      }
+    },
+    {
+      "platform": "web",
       "version": "0.74.0",
       "date": "2026-12-07",
       "title": {
