@@ -45,3 +45,7 @@ async function fallback() {
     <p v-else-if="config" class="muted">{{ t('tunnel.disabled') }}</p>
   </UiDialog>
 </template>
+
+<style scoped>
+.muted { margin: 0; padding: 10px 16px; border: 1px solid var(--border); border-radius: var(--r-md); background: var(--bg-card); color: var(--text-2); font-size: var(--fs-md); }
+</style>
