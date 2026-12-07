@@ -41,7 +41,7 @@ useHead({ title: () => t('study.title') })
         <UiInput v-model="q" :icon="Search" size="sm" :placeholder="t('study.filter')" class="st-search" />
         <UiSegmented v-model="kind" :options="[{ value: 'all', label: t('study.allKinds') }, ...STUDY_KINDS.map((k) => ({ value: k, label: t(`study.kinds.${k}`) }))]" />
       </div>
-      <div v-if="isLoading" class="st-center"><UiSpinner /></div>
+      <div v-if="isLoading" class="st-list" role="status" :aria-label="t('common.loading')"><div v-for="i in 5" :key="i" class="skeleton st-skel" /></div>
       <UiEmpty v-else-if="!list.length" :icon="BookCheck" :title="data?.length ? t('study.noMatch') : t('study.empty')" :description="data?.length ? '' : t('study.emptyHint')">
         <UiButton v-if="canCreate && !data?.length" variant="primary" :icon="Plus" @click="openStudyCreate(wsId, { personal: !can.editDocs })">{{ t('study.new') }}</UiButton>
       </UiEmpty>
@@ -70,7 +70,7 @@ useHead({ title: () => t('study.title') })
 .st-page-title { margin: 0 auto 16px; font-family: var(--font-display); font-size: 32px; line-height: 1.1; font-weight: 650; letter-spacing: -0.02em; color: var(--text); }
 .st-bar { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; flex-wrap: wrap; }
 .st-search { max-width: 280px; }
-.st-center { display: grid; place-items: center; padding: 40px; }
+.st-skel { height: 44px; border-radius: 0; border-top: 1px solid var(--border); }
 .st-list { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--r-md); box-shadow: var(--shadow-card); overflow: hidden; }
 .st-row { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 16px; border-top: 1px solid var(--border); transition: background var(--dur-fast); }
 .st-row:first-child { border-top: 0; }

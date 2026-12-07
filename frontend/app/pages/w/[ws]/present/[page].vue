@@ -48,6 +48,7 @@ const back = () => navigateTo(`/w/${wsId.value}/doc/${pageId}`)
 </template>
 
 <style scoped>
-.pw { position: fixed; inset: 0; background: #111318; color: #f2f3f5; display: grid; place-items: center; }
-.pw-msg { margin: 0; }
+.pw { position: fixed; inset: 0; background: var(--bg); color: var(--text); display: grid; place-items: center; }
+.pw-msg { margin: 0; font-family: var(--font-display); font-size: 18px; color: var(--text-2); }
+.pw-msg[role="alert"] { color: var(--text); }
 </style>

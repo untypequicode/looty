@@ -277,7 +277,7 @@ useHead({ title: () => t('moodle.title') })
       </template>
     </AppPageHeader>
 
-    <div v-if="isLoading" class="md-center"><UiSpinner /></div>
+    <div v-if="isLoading" class="md-body" role="status" :aria-label="t('common.loading')"><div class="skeleton" style="height: 36px; width: 240px" /><div class="skeleton" style="height: 220px" /></div>
 
     <!-- Pas encore configuré pour l'espace -->
     <div v-else-if="!overview?.url" class="md-center">
@@ -362,6 +362,10 @@ useHead({ title: () => t('moodle.title') })
       </div>
       <MoodleCourse v-if="courseId" :ws="wsId" :course-id="courseId" :course="courses.byId(courseId)" @back="openCourse(null)" @open="openSite" />
       <template v-else>
+      <div class="md-head">
+        <h1 class="md-title">{{ conn?.site_name || t('moodle.title') }}</h1>
+        <span class="md-who muted">{{ conn!.full_name }}</span>
+      </div>
       <div class="md-tabs">
         <UiSegmented v-model="tab" size="md" :options="[
           { value: 'overview', label: t('moodle.tabs.overview') },
@@ -369,7 +373,6 @@ useHead({ title: () => t('moodle.title') })
           { value: 'notifications', label: notifs.data.value?.unread ? `${t('moodle.tabs.notifications')} · ${notifs.data.value.unread}` : t('moodle.tabs.notifications') },
           ...(site?.frameable && !isDesktop ? [{ value: 'site' as const, label: t('moodle.tabs.site') }] : []),
         ]" />
-        <span class="md-who muted">{{ conn!.full_name }}</span>
         <UiMenu v-if="tab === 'overview'" v-model:open="addOpen" :items="addItems" placement="bottom-end">
           <UiButton size="sm" :icon="Plus">{{ t('moodle.board.add') }}</UiButton>
         </UiMenu>
@@ -438,7 +441,7 @@ useHead({ title: () => t('moodle.title') })
 .md-center { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 24px; }
 .md-card { width: 100%; max-width: 380px; display: flex; flex-direction: column; gap: 10px; padding: 24px; border-radius: var(--r-md); background: var(--bg-card); border: 1px solid var(--border); box-shadow: var(--shadow-card); text-align: center; }
 .md-card.wide { max-width: 480px; text-align: left; }
-.md-card h2 { margin: 0; font-size: 17px; }
+.md-card h2 { margin: 0; font-family: var(--font-display); font-size: 20px; font-weight: 600; }
 .md-card p { margin: 0; }
 .md-hero { color: var(--accent); align-self: center; }
 .md-card.wide .md-hero, .md-logo { align-self: flex-start; }
@@ -446,7 +449,7 @@ useHead({ title: () => t('moodle.title') })
 .md-wait { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: var(--r-md); background: var(--bg-hover); font-size: var(--fs-sm); color: var(--text-2); }
 .md-other { align-self: flex-start; font-size: var(--fs-sm); color: var(--text-3); text-decoration: underline; }
 .md-other:hover { color: var(--text); }
-.md-site { flex: 1; min-height: 520px; display: flex; border-radius: var(--r-md); border: 1px solid var(--border); overflow: hidden; box-shadow: var(--shadow-card); background: #fff; }
+.md-site { flex: 1; min-height: 520px; display: flex; border-radius: var(--r-md); border: 1px solid var(--border); overflow: hidden; box-shadow: var(--shadow-card); color-scheme: light; background: Canvas; }
 .md-site iframe { flex: 1; border: 0; width: 100%; }
 .md-logo { max-height: 36px; max-width: 180px; object-fit: contain; }
 .muted { color: var(--text-3); }
@@ -459,14 +462,17 @@ useHead({ title: () => t('moodle.title') })
 .md-step-text b { color: var(--text); font-weight: 600; }
 .md-paste { display: flex; gap: 6px; }
 .md-paste > :first-child { flex: 1; }
-.md-body { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 12px 20px 20px; gap: 12px; overflow-y: auto; }
+.md-body { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 28px 40px 40px; gap: 16px; overflow-y: auto; }
 .md-banner { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: var(--r-md); background: color-mix(in srgb, var(--red) 12%, transparent); color: var(--red); font-size: var(--fs-sm); }
 .md-banner span { flex: 1; }
 .md-banner.warn { background: color-mix(in srgb, var(--orange) 14%, transparent); color: var(--text); }
 .md-banner.info { background: color-mix(in srgb, var(--accent) 10%, transparent); color: var(--text-2); }
 .md-cancel { align-self: flex-start; }
 .md-tabs { display: flex; align-items: center; gap: 12px; }
-.md-who { margin-left: auto; font-size: var(--fs-sm); }
+.md-head { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.md-title { margin: 0; font-family: var(--font-display); font-size: 32px; line-height: 1.1; font-weight: 650; letter-spacing: -0.02em; color: var(--text); }
+.md-who { font-size: var(--fs-sm); }
+.md-tabs > :last-child:not(:first-child) { margin-left: auto; }
 .md-empty { padding: 12px 0; margin: 0; font-size: var(--fs-sm); }
 .md-msgs { flex: 1; min-height: 420px; display: grid; grid-template-columns: 300px 1fr; border-radius: var(--r-md); background: var(--bg-card); border: 1px solid var(--border); box-shadow: var(--shadow-card); overflow: hidden; }
 .cv-list { border-right: 1px solid var(--border); overflow-y: auto; padding: 6px; }
@@ -504,9 +510,9 @@ useHead({ title: () => t('moodle.title') })
 .nt-text { font-size: var(--fs-sm); color: var(--text-3); }
 .nt time { font-family: var(--font-mono); font-size: var(--fs-xs); color: var(--text-3); flex: none; }
 @media (max-width: 767px) {
-  .md-body { padding: 10px 12px 16px; }
+  .md-body { padding: 18px 14px 24px; }
   .md-msgs { grid-template-columns: 1fr; }
   .md-msgs.reading .cv-list, .md-msgs:not(.reading) .cv-thread { display: none; }
-  .md-who { display: none; }
+  .md-title { font-size: 26px; }
 }
 </style>
