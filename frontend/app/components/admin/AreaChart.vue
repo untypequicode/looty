@@ -76,4 +76,5 @@ const tipLeft = computed(() => (hover.value === null ? 0 : (x(hover.value) / W) 
 .ac-tip.flip { transform: translateX(calc(-100% - 12px)); }
 .ac-tip-day { color: var(--text-2); font-size: var(--fs-xs); text-transform: capitalize; margin-bottom: 2px; }
 .ac-swatch { display: inline-block; width: 10px; height: 2px; background: var(--series); vertical-align: middle; margin-right: 4px; }
-.ac-tip-val { font-family: var(--font-mono); margin-left: 4px; }\n</style>
+.ac-tip-val { font-family: var(--font-mono); margin-left: 4px; }
+</style>

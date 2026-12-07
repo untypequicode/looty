@@ -46,4 +46,5 @@ const hover = ref<{ d: number; h: number } | null>(null)
 .hm-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 8px; font-size: var(--fs-sm); color: var(--text-2); min-height: 20px; }
 .hm-legend { display: inline-flex; align-items: center; gap: 2px; font-family: var(--font-mono); font-size: 11px; color: var(--text-2); }
 .hm-legend i { width: 14px; height: 10px; border-radius: var(--r-xs); }
-.hm-num { font-family: var(--font-mono); }\n</style>
+.hm-num { font-family: var(--font-mono); }
+</style>
