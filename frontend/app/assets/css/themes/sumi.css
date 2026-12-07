@@ -254,18 +254,18 @@
 :root[data-look='sumi'] .tabbar-top .tabs-scroll { align-self: stretch; align-items: flex-end; gap: 3px; padding: 0 2px; box-shadow: inset 0 -1px 0 var(--border-strong); }
 :root[data-look='sumi'] .tabbar-top > button,
 :root[data-look='sumi'] .tabbar-top > span { margin-bottom: 3px; }
-:root[data-look='sumi'] .tab.tab {
+:root[data-look='sumi'] .tabbar-top .tab {
   height: 30px; padding: 0 6px 0 11px; gap: 7px; max-width: 190px;
   border-radius: var(--r-md) var(--r-md) 0 0; border: 1px solid var(--border-strong); border-bottom: 0;
   background: color-mix(in srgb, var(--bg-sidebar) 55%, var(--border));
   color: var(--text-2); box-shadow: inset 0 -1px 0 var(--border-strong);
   font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.04em; text-transform: uppercase;
 }
-:root[data-look='sumi'] .tab.tab:hover { background: var(--bg-elevated); color: var(--text); }
-:root[data-look='sumi'] .tab.tab.active { background: var(--bg); color: var(--text); font-weight: 500; box-shadow: inset 0 2px 0 var(--sumi-seal); height: 31px; }
-:root[data-look='sumi'] .tab.tab.side { background: var(--bg); color: var(--text); box-shadow: inset 0 2px 0 var(--sumi-ink-blue); height: 31px; }
-:root[data-look='sumi'] .tab.tab .tab-close { border-radius: var(--r-xs); }
-:root[data-look='sumi'] .tab.tab .tab-close:hover { background: var(--sumi-seal); color: var(--sumi-seal-ink); }
+:root[data-look='sumi'] .tabbar-top .tab:hover { background: var(--bg-elevated); color: var(--text); }
+:root[data-look='sumi'] .tabbar-top .tab.active { background: var(--bg); color: var(--text); font-weight: 500; box-shadow: inset 0 2px 0 var(--sumi-seal); height: 31px; }
+:root[data-look='sumi'] .tabbar-top .tab.side { background: var(--bg); color: var(--text); box-shadow: inset 0 2px 0 var(--sumi-ink-blue); height: 31px; }
+:root[data-look='sumi'] .tabbar-top .tab .tab-close { border-radius: var(--r-xs); }
+:root[data-look='sumi'] .tabbar-top .tab .tab-close:hover { background: var(--sumi-seal); color: var(--sumi-seal-ink); }
 
 /* ================================================================ Écrans redesignés */
 /* Même grammaire partout : titres en mincho, dates et compteurs en DM Mono, vermillon réservé au retard,
