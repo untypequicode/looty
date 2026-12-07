@@ -13,7 +13,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.untypequicode.looty.AppState
@@ -70,7 +73,7 @@ fun MoodleDashboard(state: AppState, open: (String?) -> Unit, goTo: (Int) -> Uni
         when {
             list == null && error != null -> EmptyState(Icons.Outlined.CloudOff, error!!)
             list == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { LoadingIndicatorCompat() }
-            else -> LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(12.dp, 4.dp, 12.dp, 32.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            else -> LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp, 4.dp, 16.dp, 96.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 items(panels, key = { it.i }) { p ->
                     val seeAll = when (p.kind) { "deadlines" -> TAB_DEADLINES; "courses" -> TAB_COURSES; "messages" -> TAB_MESSAGES; "notifications" -> TAB_NOTIFICATIONS; else -> null }
                     val title = p.title?.takeIf { it.isNotBlank() } ?: when (p.kind) {
@@ -82,22 +85,20 @@ fun MoodleDashboard(state: AppState, open: (String?) -> Unit, goTo: (Int) -> Uni
                         "course" -> book.byId(p.course)?.let { book.nameOf(it) }.orEmpty()
                         else -> stringResource(R.string.crs_sort_progress)
                     }
-                    ElevatedCard(Modifier.fillMaxWidth()) {
-                        Row(Modifier.padding(start = 16.dp, end = 4.dp, top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            if (seeAll != null) TextButton(onClick = { goTo(seeAll) }) { Text(stringResource(R.string.dash_see_all)) }
-                        }
+                    val icon = when (p.kind) { "deadlines" -> Icons.Outlined.Assignment; "courses" -> Icons.Outlined.School; "messages" -> Icons.Outlined.Forum; "notifications" -> Icons.Outlined.Notifications; "folder" -> Icons.Outlined.Folder; "course" -> Icons.Outlined.School; else -> Icons.Outlined.Checklist }
+                    val colors = MaterialTheme.colorScheme
+                    LootySurface(Modifier.fillMaxWidth()) {
+                        PanelHeader(icon, title, action = if (seeAll != null) stringResource(R.string.dash_see_all) else null, onAction = if (seeAll != null) { { goTo(seeAll) } } else null)
                         when (p.kind) {
                             "deadlines" -> {
                                 val shown = deadlines.filter { p.opts?.includeHidden == true || it.course_id !in hiddenIds }.take(5)
-                                if (shown.isEmpty()) Nothing(R.string.moodle_no_deadlines)
+                                if (shown.isEmpty()) PanelEmpty(stringResource(R.string.moodle_no_deadlines))
                                 shown.forEach { d ->
-                                    ListItem(
-                                        headlineContent = { Text(d.name.orEmpty(), maxLines = 2, overflow = TextOverflow.Ellipsis) },
-                                        supportingContent = { Text(listOfNotNull(d.course, d.due?.let { mailFullDate(it) }).joinToString(" · "), color = if (d.overdue) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant) },
-                                        leadingContent = { Icon(if (d.module == "quiz") Icons.Outlined.Quiz else Icons.Outlined.Assignment, null, tint = if (d.overdue) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary) },
-                                        colors = ListItemDefaults.colors(containerColor = androidx.compose.ui.graphics.Color.Transparent),
-                                        modifier = Modifier.clickable { open(d.url) },
+                                    LootyRow(
+                                        d.name.orEmpty(), onClick = { open(d.url) }, late = d.overdue,
+                                        supporting = listOfNotNull(d.course, d.due?.let { mailFullDate(it) }).joinToString(" · ").ifEmpty { null },
+                                        leading = { Icon(if (d.module == "quiz") Icons.Outlined.Quiz else Icons.Outlined.Assignment, null, Modifier.size(20.dp), tint = if (d.overdue) colors.error else colors.onSurfaceVariant) },
+                                        trailing = d.action?.let { { Text(it, style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant) } },
                                     )
                                 }
                             }
@@ -106,62 +107,60 @@ fun MoodleDashboard(state: AppState, open: (String?) -> Unit, goTo: (Int) -> Uni
                                 val filter = if (scope2 != null) "all" else p.opts?.filter ?: "progress"
                                 val shown = book.courses.filter { matches(it, filter, now) && (scope2 == null || book.folderOf(it.id) in scope2) }
                                     .sortedByDescending { it.lastaccess ?: 0L }.take(6)
-                                if (shown.isEmpty()) Nothing(R.string.moodle_no_courses)
+                                if (shown.isEmpty()) PanelEmpty(stringResource(R.string.moodle_no_courses))
                                 shown.forEach { c -> CourseRow(c, book, onClick = { onCourse(c.id, book.nameOf(c)) }, onMenu = null, compact = true) }
                             }
                             "course" -> {
                                 val c = book.byId(p.course)
-                                if (c == null) Nothing(R.string.dash_pick_course) else CourseRow(c, book, onClick = { onCourse(c.id, book.nameOf(c)) }, onMenu = null)
+                                if (c == null) PanelEmpty(stringResource(R.string.dash_pick_course)) else CourseRow(c, book, onClick = { onCourse(c.id, book.nameOf(c)) }, onMenu = null)
                             }
                             "progress" -> {
                                 val shown = book.courses.filter { !it.hidden && it.progress != null }.sortedBy { it.progress }.take(6)
-                                if (shown.isEmpty()) Nothing(R.string.moodle_no_courses)
+                                if (shown.isEmpty()) PanelEmpty(stringResource(R.string.moodle_no_courses))
                                 shown.forEach { c ->
-                                    ListItem(
-                                        headlineContent = { Text(book.nameOf(c), maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                                        supportingContent = { LinearProgressIndicator({ ((c.progress ?: 0.0) / 100).toFloat().coerceIn(0f, 1f) }, Modifier.fillMaxWidth().padding(top = 4.dp)) },
-                                        trailingContent = { Text("${(c.progress ?: 0.0).toInt()} %", style = MaterialTheme.typography.labelMedium) },
-                                        colors = ListItemDefaults.colors(containerColor = androidx.compose.ui.graphics.Color.Transparent),
-                                        modifier = Modifier.clickable { onCourse(c.id, book.nameOf(c)) },
-                                    )
+                                    Column {
+                                        HorizontalDivider(color = colors.outlineVariant)
+                                        Column(Modifier.fillMaxWidth().clickable { onCourse(c.id, book.nameOf(c)) }.padding(horizontal = 16.dp, vertical = 10.dp)) {
+                                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                                Text(book.nameOf(c), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                                Text("${(c.progress ?: 0.0).toInt()} %", style = monoStyle(), color = colors.onSurfaceVariant)
+                                            }
+                                            Spacer(Modifier.height(8.dp))
+                                            LinearProgressIndicator(
+                                                progress = { ((c.progress ?: 0.0) / 100).toFloat().coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth().height(4.dp),
+                                                color = colors.primary, trackColor = colors.surfaceVariant, gapSize = 0.dp, drawStopIndicator = {},
+                                            )
+                                        }
+                                    }
                                 }
                             }
                             "messages" -> {
                                 val shown = conversations.take(3)
-                                if (shown.isEmpty()) Nothing(R.string.moodle_no_messages)
+                                if (shown.isEmpty()) PanelEmpty(stringResource(R.string.moodle_no_messages))
                                 shown.forEach { c ->
-                                    ListItem(
-                                        headlineContent = { Text(c.name, fontWeight = if (c.unread > 0) FontWeight.Bold else null, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                                        supportingContent = { Text(c.last_text.orEmpty(), maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                                        leadingContent = { Avatar(c.name, 36.dp) },
-                                        trailingContent = { if (c.unread > 0) Badge { Text("${c.unread}") } },
-                                        colors = ListItemDefaults.colors(containerColor = androidx.compose.ui.graphics.Color.Transparent),
-                                        modifier = Modifier.clickable { onConversation(c.id, c.name) },
+                                    LootyRow(
+                                        buildAnnotatedString { withStyle(SpanStyle(fontWeight = if (c.unread > 0) FontWeight.SemiBold else FontWeight.Normal)) { append(c.name) } },
+                                        onClick = { onConversation(c.id, c.name) }, supporting = c.last_text?.ifEmpty { null },
+                                        meta = if (c.unread > 0) c.unread.toString() else null,
+                                        leading = { Avatar(c.name, 28.dp) },
                                     )
                                 }
                             }
                             "notifications" -> {
                                 val shown = notifs.take(3)
-                                if (shown.isEmpty()) Nothing(R.string.inbox_empty)
+                                if (shown.isEmpty()) PanelEmpty(stringResource(R.string.inbox_empty))
                                 shown.forEach { n ->
-                                    ListItem(
-                                        headlineContent = { Text(n.subject.orEmpty(), fontWeight = if (!n.read) FontWeight.Bold else null, maxLines = 2, overflow = TextOverflow.Ellipsis) },
-                                        leadingContent = { Icon(Icons.Outlined.Notifications, null, tint = if (n.read) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary) },
-                                        colors = ListItemDefaults.colors(containerColor = androidx.compose.ui.graphics.Color.Transparent),
-                                        modifier = Modifier.clickable(enabled = n.url != null) { open(n.url) },
+                                    LootyRow(
+                                        buildAnnotatedString { withStyle(SpanStyle(fontWeight = if (!n.read) FontWeight.SemiBold else FontWeight.Normal)) { append(n.subject.orEmpty()) } },
+                                        onClick = if (n.url != null) { { open(n.url) } } else null,
+                                        leading = { Icon(Icons.Outlined.Notifications, null, Modifier.size(20.dp), tint = if (n.read) colors.onSurfaceVariant else colors.primary) },
                                     )
                                 }
                             }
                         }
-                        Spacer(Modifier.height(4.dp))
                     }
                 }
             }
         }
     }
-}
-
-@Composable
-private fun Nothing(text: Int) {
-    Text(stringResource(text), Modifier.padding(16.dp, 4.dp, 16.dp, 12.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }

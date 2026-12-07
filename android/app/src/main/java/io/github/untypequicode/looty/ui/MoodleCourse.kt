@@ -6,9 +6,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -79,45 +78,45 @@ fun MoodleCourseScreen(state: AppState, id: Long, name: String, onBack: () -> Un
     }
 
     Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            TopAppBar(
-                title = { Text(name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back)) } },
+            LootyDetailBar(
+                "Moodle", onBack = onBack,
                 actions = { IconButton(onClick = { openMoodleSite(state, ctx, course?.url) }) { Icon(Icons.Outlined.OpenInBrowser, stringResource(R.string.moodle_open_on_site)) } },
             )
         },
     ) { padding ->
         Column(Modifier.padding(padding).fillMaxSize()) {
-            if (downloading != null) LinearProgressIndicator(Modifier.fillMaxWidth())
+            if (downloading != null) LinearProgressIndicator(Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.primary, trackColor = MaterialTheme.colorScheme.surfaceVariant)
             when {
                 error != null && course == null -> EmptyState(Icons.Outlined.CloudOff, error!!)
                 course == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { LoadingIndicatorCompat() }
                 course!!.sections.isEmpty() -> EmptyState(Icons.Outlined.School, stringResource(R.string.moodle_course_empty))
-                else -> LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
+                else -> LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 96.dp)) {
+                    item(key = "title") { PageHeading(name) }
                     course!!.sections.forEach { s ->
                         item(key = "s${s.id}") {
-                            Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp)) {
-                                s.name?.takeIf { it.isNotBlank() }?.let { Text(it, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary) }
-                                if (s.summary.isNotBlank()) HtmlBlocks(state, s.summary, Modifier.padding(top = 4.dp))
+                            Column {
+                                val label = s.name?.takeIf { it.isNotBlank() }
+                                if (label != null) SectionHeader(label, count = s.modules.count { it.type != "label" })
+                                if (s.summary.isNotBlank()) HtmlBlocks(state, s.summary, Modifier.padding(horizontal = 20.dp, vertical = 4.dp))
                             }
                         }
-                        items(s.modules, key = { "m${it.id}" }) { m ->
+                        itemsIndexed(s.modules, key = { _, m -> "m${m.id}" }) { i, m ->
                             if (m.type == "label") {
-                                HtmlBlocks(state, m.description, Modifier.padding(horizontal = 16.dp, vertical = 6.dp))
+                                HtmlBlocks(state, m.description, Modifier.padding(horizontal = 20.dp, vertical = 6.dp))
                             } else {
-                                ListItem(
-                                    headlineContent = { Text(m.name, maxLines = 2, overflow = TextOverflow.Ellipsis) },
-                                    supportingContent = {
-                                        val date = m.dates.lastOrNull()?.let { d -> d.time?.let { listOfNotNull(d.label, mailFullDate(it)).joinToString(" ") } }
-                                        Text(listOfNotNull(if (m.type in INLINE || m.type == "url") m.type_name else stringResource(R.string.moodle_on_site), date).joinToString(" · "), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                val c = MaterialTheme.colorScheme
+                                val date = m.dates.lastOrNull()?.let { d -> d.time?.let { listOfNotNull(d.label, mailFullDate(it)).joinToString(" ") } }
+                                LootyRow(
+                                    m.name, divider = i > 0, onClick = { tap(m) },
+                                    supporting = listOfNotNull(if (m.type in INLINE || m.type == "url") m.type_name else stringResource(R.string.moodle_on_site), date).joinToString(" · "),
+                                    leading = { Icon(moduleIcon(m.type), null, Modifier.size(20.dp), tint = c.onSurfaceVariant) },
+                                    trailing = when (m.done) {
+                                        true -> { { Icon(Icons.Outlined.CheckCircle, null, Modifier.size(20.dp), tint = c.primary) } }
+                                        false -> { { Icon(Icons.Outlined.RadioButtonUnchecked, null, Modifier.size(20.dp), tint = c.onSurfaceVariant) } }
+                                        null -> if (m.type in INLINE) null else { { Icon(Icons.Outlined.OpenInNew, null, Modifier.size(18.dp), tint = c.onSurfaceVariant) } }
                                     },
-                                    leadingContent = { Icon(moduleIcon(m.type), null, tint = MaterialTheme.colorScheme.primary) },
-                                    trailingContent = when (m.done) {
-                                        true -> { { Icon(Icons.Outlined.CheckCircle, null, tint = MaterialTheme.colorScheme.primary) } }
-                                        false -> { { Icon(Icons.Outlined.RadioButtonUnchecked, null, tint = MaterialTheme.colorScheme.onSurfaceVariant) } }
-                                        null -> if (m.type in INLINE) null else { { Icon(Icons.Outlined.OpenInNew, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant) } }
-                                    },
-                                    modifier = Modifier.clickable { tap(m) },
                                 )
                             }
                         }
@@ -144,7 +143,7 @@ private fun ModuleSheet(state: AppState, courseId: Long, m: MoodleModule, onFile
     ModalBottomSheet(onDismissRequest = onDismiss) {
         NoNavScrim()
         LazyColumn(Modifier.fillMaxWidth().navigationBarsPadding(), contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            item { Text(m.name, style = MaterialTheme.typography.titleLarge) }
+            item { Text(displayCase(m.name), style = MaterialTheme.typography.headlineSmall) }
             if (m.description.isNotBlank()) item { HtmlBlocks(state, m.description) }
             error?.let { e -> item { Text(e, color = MaterialTheme.colorScheme.error) } }
             m.files.filter { it.html }.forEach { f ->
@@ -158,8 +157,8 @@ private fun ModuleSheet(state: AppState, courseId: Long, m: MoodleModule, onFile
                 if (a == null) LinearProgressIndicator(Modifier.fillMaxWidth()) else Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (a.intro.isNotBlank()) HtmlBlocks(state, a.intro)
                     @Composable fun row(label: Int, value: String, strong: Boolean = false) = Row {
-                        Text(stringResource(label), Modifier.width(110.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Text(value, fontWeight = if (strong) FontWeight.SemiBold else null)
+                        Text(stringResource(label), Modifier.width(110.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(value, style = monoStyle(MaterialTheme.typography.bodyMedium), fontWeight = if (strong) FontWeight.SemiBold else null)
                     }
                     a.due?.let { row(R.string.moodle_due, mailFullDate(it)) }
                     a.cutoff?.let { row(R.string.moodle_cutoff, mailFullDate(it)) }
@@ -173,7 +172,7 @@ private fun ModuleSheet(state: AppState, courseId: Long, m: MoodleModule, onFile
                     }
                     a.grading?.let { g -> row(R.string.moodle_grading, stringResource(if (g == "graded") R.string.moodle_graded else R.string.moodle_notgraded)) }
                     a.grade?.let { row(R.string.moodle_grade, it, strong = true) }
-                    if (a.attachments.isNotEmpty()) Text(stringResource(R.string.moodle_attachments), style = MaterialTheme.typography.labelLarge)
+                    if (a.attachments.isNotEmpty()) SheetLabel(stringResource(R.string.moodle_attachments), Modifier.padding(start = 0.dp, top = 8.dp))
                     a.attachments.forEach { f ->
                         FileRow(f.name, f.size) { onFile(MoodleFile(name = f.name, size = f.size, mime = f.mime, url = f.url)) }
                     }
@@ -188,12 +187,12 @@ private fun ModuleSheet(state: AppState, courseId: Long, m: MoodleModule, onFile
 
 @Composable
 private fun FileRow(name: String, size: Long, onClick: () -> Unit) {
-    Surface(shape = RoundedCornerShape(10.dp), tonalElevation = 2.dp, modifier = Modifier.fillMaxWidth().clickable(onClick = onClick)) {
+    LootySurface(Modifier.fillMaxWidth(), onClick = onClick) {
         Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Outlined.InsertDriveFile, null, tint = MaterialTheme.colorScheme.primary)
+            Icon(Icons.Outlined.InsertDriveFile, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(Modifier.width(10.dp))
             Text(name, Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(android.text.format.Formatter.formatShortFileSize(LocalContext.current, size), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(android.text.format.Formatter.formatShortFileSize(LocalContext.current, size), style = monoStyle(MaterialTheme.typography.labelMedium), color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
