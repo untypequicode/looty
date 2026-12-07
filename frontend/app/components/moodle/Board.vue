@@ -51,7 +51,7 @@ function menuOf(p: BoardPanel): MenuItem[] {
 </script>
 
 <template>
-  <AppPanelGrid class="mb" :items="panels" @change="move">
+  <AppPanelGrid class="mb moodle-board" :items="panels" @change="move">
     <template #default="{ item: p, stacked }">
       <AppGridPanel
         :title="titleOf(p)"
@@ -93,10 +93,14 @@ function menuOf(p: BoardPanel): MenuItem[] {
 </template>
 
 <style scoped>
-.mb :deep(.mp-empty) { padding: 12px 0; margin: 0; font-size: var(--fs-sm); color: var(--text-3); }
-.mb :deep(.mp-err) { color: var(--red); font-size: var(--fs-sm); margin: 0; }
-.mb :deep(.mp-small) { font-size: var(--fs-sm); color: var(--text-3); margin: 4px 0 0; }
-.mb-pick { display: flex; flex-direction: column; gap: 2px; }
-.mb-course { display: flex; align-items: center; gap: 8px; padding: 5px 4px; border-radius: var(--r-md); text-align: left; color: var(--text); font-size: var(--fs-sm); }
+/* Panneaux Moodle : lignes fines pleine largeur (16px), états vides sobres. */
+.mb :deep(.mp-list) { margin: 0 -12px -10px; }
+.mb :deep(.mp-load) { display: grid; gap: 8px; padding: 4px 16px 10px; }
+.mb :deep(.mp-empty) { margin: 0; padding: 14px 16px; border-top: 1px solid var(--border); font-size: var(--fs-md); color: var(--text-3); }
+.mb :deep(.mp-err) { margin: 0; padding: 14px 16px; border-top: 1px solid var(--border); color: var(--red); font-size: var(--fs-md); }
+.mb :deep(.mp-small) { font-size: var(--fs-sm); color: var(--text-3); margin: 0; padding: 10px 16px; border-top: 1px solid var(--border); }
+.mb-pick { display: flex; flex-direction: column; margin: 0 -12px -10px; }
+.mb-course { display: flex; align-items: center; gap: 10px; padding: 10px 16px; border-top: 1px solid var(--border); text-align: left; color: var(--text); font-size: var(--fs-md); }
 .mb-course:hover { background: var(--bg-hover); }
+.mb-course:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 </style>

@@ -26,7 +26,7 @@ function onDrop() { over.value = false; emit('drop') }
 
 <template>
   <div
-    class="ci" :class="[view, { over, hidden: course.hidden }]" :draggable="draggable" :style="{ '--accent': accent }"
+    class="ci moodle-course-item" :class="[view, { over, hidden: course.hidden }]" :draggable="draggable" :style="{ '--accent': accent }"
     @dragstart="(e) => { e.dataTransfer?.setData('text/plain', String(course.id)); emit('dragstart') }" @dragend="emit('dragend')"
     @dragover.prevent="over = true" @dragleave="over = false" @drop.prevent.stop="onDrop"
   >
@@ -56,35 +56,37 @@ function onDrop() { over.value = false; emit('drop') }
 
 <style scoped>
 .ci { position: relative; border-radius: var(--r-md); }
-.ci.over { outline: 2px dashed var(--accent-color, var(--border-strong)); outline-offset: -2px; }
+.ci.over { outline: 2px dashed var(--border-strong); outline-offset: -2px; }
 .ci.hidden { opacity: 0.6; }
 .ci-main { display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--text); min-width: 0; }
 .ci-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.ci-name { display: flex; align-items: center; gap: 4px; font-weight: 500; }
+.ci-name { display: flex; align-items: center; gap: 4px; font-weight: 600; }
 .ci-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
-.ci-hid { color: var(--text-3); flex: none; }
-.ci-cat { font-size: var(--fs-xs); color: var(--text-3); }
-.ci-tools { position: absolute; top: 4px; right: 4px; display: flex; align-items: center; gap: 2px; opacity: 0; transition: opacity var(--dur-fast); }
+.ci-hid { color: var(--text-2); flex: none; }
+.ci-cat { font-size: var(--fs-sm); color: var(--text-2); }
+.ci-tools { position: absolute; top: 4px; right: 8px; display: flex; align-items: center; gap: 2px; opacity: 0; transition: opacity var(--dur-fast); }
 .ci:hover .ci-tools, .ci-tools.on, .ci:focus-within .ci-tools { opacity: 1; }
 @media (pointer: coarse) { .ci-tools { opacity: 1; } }
-.ci-star { display: grid; place-items: center; width: 24px; height: 24px; border-radius: var(--r-sm); color: var(--text-3); }
+.ci-star { display: grid; place-items: center; width: 24px; height: 24px; border-radius: var(--r-sm); color: var(--text-2); }
+.ci-star:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .ci-star:hover { background: var(--bg-hover); }
 .ci-star.on { color: var(--yellow); }
 .ci-star.on :deep(svg) { fill: currentColor; }
 
-.ci.list .ci-main, .ci.compact .ci-main { padding: 6px 60px 6px 6px; border-radius: var(--r-md); }
+.ci.list, .ci.compact { border-radius: 0; border-top: 1px solid var(--border); }
+.ci.list .ci-main, .ci.compact .ci-main { padding: 10px 64px 10px 16px; border-radius: 0; }
 .ci.list:hover, .ci.compact:hover { background: var(--bg-hover); }
 .ci.list .ci-tools, .ci.compact .ci-tools { top: 50%; transform: translateY(-50%); }
-.ci.compact .ci-main { padding-block: 3px; gap: 8px; }
-.ci.compact { font-size: var(--fs-sm); }
+.ci.compact .ci-main { padding-block: 6px; gap: 8px; }
+.ci.compact { font-size: var(--fs-md); }
 
 .ci.cards { border: 1px solid var(--border); background: var(--bg-card); box-shadow: var(--shadow-card); overflow: hidden; }
-.ci.cards:hover { border-color: var(--text-3); }
-.ci-main:focus-visible { outline: 2px solid var(--accent-color, var(--text)); outline-offset: 2px; border-radius: var(--r-md); }
+.ci.cards:hover { border-color: var(--border-strong); }
+.ci-main:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; border-radius: var(--r-md); }
 .ci.cards .ci-main { flex-direction: column; align-items: stretch; gap: 0; }
-.ci-cover { height: 72px; display: grid; place-items: center; background: color-mix(in srgb, var(--accent) 14%, var(--bg-panel)); overflow: hidden; }
+.ci-cover { height: 72px; display: grid; place-items: center; background: color-mix(in srgb, var(--accent) 14%, var(--bg-card)); overflow: hidden; }
 .ci-cover img { width: 100%; height: 100%; object-fit: cover; }
 .ci.cards .ci-body { padding: 8px 10px 10px; }
 .ci.cards .ci-text { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; }
-.ci.cards .ci-tools { background: color-mix(in srgb, var(--bg-panel) 85%, transparent); border-radius: var(--r-md); }
+.ci.cards .ci-tools { background: color-mix(in srgb, var(--bg-card) 85%, transparent); border-radius: var(--r-md); }
 </style>

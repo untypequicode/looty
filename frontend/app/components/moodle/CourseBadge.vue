@@ -25,9 +25,9 @@ const style = computed(() => {
 </script>
 
 <template>
-  <span class="cb" :style="style">{{ label }}</span>
+  <span class="cb moodle-badge" :style="style">{{ label }}</span>
 </template>
 
 <style scoped>
-.cb { border-radius: var(--r-md); display: grid; place-items: center; font-weight: 700; flex: none; }
+.cb { border-radius: var(--r-sm); display: grid; place-items: center; font-family: var(--font-mono); font-weight: 600; letter-spacing: 0.02em; flex: none; }
 </style>
