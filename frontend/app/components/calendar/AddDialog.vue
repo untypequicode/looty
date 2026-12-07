@@ -114,20 +114,21 @@ async function save() {
 
 <style scoped>
 .ca { display: flex; flex-direction: column; gap: 8px; }
-.ca-label { font-size: var(--fs-sm); color: var(--text-3); font-weight: 500; margin-top: 6px; }
-.ca-hint { margin: 0; color: var(--text-3); font-size: var(--fs-sm); }
+.ca-label { font-size: var(--fs-sm); color: var(--text-2); font-weight: 500; margin-top: 6px; }
+.ca-hint { margin: 0; color: var(--text-2); font-size: var(--fs-sm); }
 .ca-kinds { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.ca-kind { display: flex; gap: 10px; align-items: flex-start; text-align: left; padding: 10px 12px; border-radius: var(--r-md); box-shadow: inset 0 0 0 1px var(--border-strong); color: var(--text-2); }
+.ca-kind { display: flex; gap: 10px; align-items: flex-start; text-align: left; padding: 12px 16px; border-radius: var(--r-md); box-shadow: inset 0 0 0 1px var(--border-strong); color: var(--text-2); }
 .ca-kind.on { box-shadow: inset 0 0 0 1.5px var(--accent); background: var(--accent-soft); color: var(--text); }
 .ca-kind span { display: flex; flex-direction: column; gap: 2px; }
-.ca-kind small { color: var(--text-3); font-size: var(--fs-sm); line-height: 1.35; }
+.ca-kind small { color: var(--text-2); font-size: var(--fs-sm); line-height: 1.35; }
 .ca-row { display: flex; gap: 8px; align-items: center; }
 .ca-row > :first-child { flex: 1; }
 .ca-colors { display: flex; gap: 4px; flex-wrap: wrap; max-width: 150px; }
 .sw { width: 16px; height: 16px; border-radius: 50%; }
 .sw.on { box-shadow: 0 0 0 2px var(--bg-elevated), 0 0 0 3.5px var(--text); }
-.ca-found { display: flex; flex-direction: column; gap: 2px; max-height: 140px; overflow-y: auto; }
-.ca-cal { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: var(--r-sm); text-align: left; }
+.ca-found { display: flex; flex-direction: column; max-height: 160px; overflow-y: auto; border: 1px solid var(--border); border-radius: var(--r-md); }
+.ca-cal { display: flex; align-items: center; gap: 8px; padding: 10px 16px; text-align: left; }
+.ca-cal + .ca-cal { border-top: 1px solid var(--border); }
 .ca-cal:hover, .ca-cal.on { background: var(--bg-hover); }
 .ca-cal svg { margin-left: auto; color: var(--accent); }
 .dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }

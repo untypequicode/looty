@@ -47,5 +47,5 @@ const page = (id: string) => (pages.data.value ?? []).find((p) => p.id === id)
 .ed { margin: 4px 0 0; white-space: pre-wrap; word-break: break-word; font-size: var(--fs-sm); color: var(--text-2); }
 .ed a { color: var(--accent); }
 .ed-page { display: inline-flex; align-items: center; gap: 3px; padding: 0 4px; border-radius: 4px; background: var(--accent-soft); font-weight: 500; }
-.ed-page.missing { color: var(--text-3); background: var(--bg-code); text-decoration: line-through; }
+.ed-page.missing { color: var(--text-2); background: var(--bg-code); text-decoration: line-through; }
 </style>
