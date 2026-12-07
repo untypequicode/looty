@@ -61,7 +61,8 @@ const fileName = (p: string) => p.split('/').pop() ?? p
 .pv-bar { display: flex; align-items: center; gap: 8px; padding-bottom: 8px; border-bottom: 1px solid color-mix(in srgb, var(--r-text, var(--text)) 10%, transparent); }
 .pv-ic { color: var(--r-muted, var(--text-3)); flex: none; }
 .pv-name { font-size: var(--fs-sm); color: var(--r-muted, var(--text-3)); font-family: var(--font-mono, monospace); }
-.pv-select { height: 28px; max-width: 60%; padding: 0 8px; border-radius: var(--r-sm); border: 1px solid var(--border-strong); background: var(--bg-input); color: inherit; font-size: var(--fs-sm); }
+.pv-select { height: 28px; max-width: 60%; padding: 0 8px; border-radius: var(--r-sm); border: 1px solid var(--border-strong); background: var(--bg-input); color: inherit; font-family: var(--font-mono); font-size: var(--fs-sm); }
+.pv-select:focus-visible { outline: none; border-color: var(--border-focus); box-shadow: 0 0 0 3px var(--accent-soft); }
 .pv-space { flex: 1; }
-.pv-loading { display: grid; place-items: center; padding: 40px; }
+.pv-loading { display: grid; place-items: center; padding: 48px; }
 </style>

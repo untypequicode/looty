@@ -134,13 +134,14 @@ async function save() {
 
 <style scoped>
 .ma { display: flex; flex-direction: column; gap: 8px; }
-.ma-label { font-size: var(--fs-sm); color: var(--text-3); font-weight: 500; margin-top: 6px; }
-.ma-hint { margin: 0; color: var(--text-3); font-size: var(--fs-sm); }
+.ma-label { font-size: var(--fs-sm); color: var(--text-2); font-weight: 500; margin-top: 6px; }
+.ma-hint { margin: 0; color: var(--text-2); font-size: var(--fs-sm); }
 .ma-row { display: flex; gap: 8px; }
 .ma-row > :first-child { flex: 1; }
-.ma-port { width: 90px; flex: none; }
+.ma-port { width: 90px; flex: none; font-family: var(--font-mono); }
 .ma-switch { display: flex; align-items: center; gap: 10px; margin-top: 8px; cursor: pointer; }
-.ma-section { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border); font-weight: 600; }
+.ma-section { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border); font-family: var(--font-display); font-size: var(--fs-md); font-weight: var(--h-w, 600); }
+.ma-sig:focus { outline: none; border-color: var(--border-focus); box-shadow: 0 0 0 3px var(--accent-soft); }
 .ma-sig { width: 100%; resize: vertical; padding: 6px 10px; border-radius: var(--r-sm); border: 1px solid var(--border-strong); background: var(--bg-input); color: var(--text); font: inherit; font-size: var(--fs-sm); }
 .ma-err { margin: 4px 0 0; color: var(--red); font-size: var(--fs-sm); }
 </style>

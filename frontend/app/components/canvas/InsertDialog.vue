@@ -118,11 +118,13 @@ const tabs = computed(() => [
 
 <style scoped>
 .ci { display: flex; flex-direction: column; gap: 10px; }
-.ci-list { height: 340px; overflow-y: auto; display: flex; flex-direction: column; gap: 2px; margin: 0 -6px; }
-.ci-row { display: flex; align-items: center; gap: 10px; padding: 7px 8px; border-radius: var(--r-md); text-align: left; color: var(--text); }
+.ci-list { height: 340px; overflow-y: auto; display: flex; flex-direction: column; border: 1px solid var(--border); border-radius: var(--r-md); background: var(--bg-card); }
+.ci-row { display: flex; align-items: center; gap: 10px; padding: 10px 16px; text-align: left; color: var(--text); }
+.ci-row + .ci-row { border-top: 1px solid var(--border); }
 .ci-row:hover { background: var(--bg-hover); }
+.ci-row:focus-visible { outline: 2px solid var(--border-focus); outline-offset: -2px; }
 .ci-row.on { background: var(--accent-soft); }
-.ci-ic { flex: none; width: 26px; height: 26px; display: grid; place-items: center; border-radius: 7px; background: var(--bg-hover); color: var(--text-2); }
+.ci-ic { flex: none; width: 26px; height: 26px; display: grid; place-items: center; border-radius: var(--r-sm); background: var(--bg-hover); color: var(--text-2); }
 .ci-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .ci-text small { color: var(--text-2); font-size: var(--fs-sm); }
 .ci-tick { flex: none; width: 16px; height: 16px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--border-strong); }

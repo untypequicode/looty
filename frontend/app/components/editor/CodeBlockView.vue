@@ -39,10 +39,12 @@ async function copy() {
 .code-node { position: relative; margin: 0.8em 0; }
 .code-node pre { margin: 0 !important; padding-top: 34px !important; }
 .code-bar { position: absolute; top: 6px; left: 8px; right: 8px; display: flex; justify-content: space-between; align-items: center; z-index: 1; }
-.code-lang { display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 6px; border-radius: var(--r-xs); font-size: var(--fs-xs); color: var(--text-3); font-family: var(--font-mono); }
+.code-lang { font-weight: 500; display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 6px; border-radius: var(--r-xs); font-size: var(--fs-xs); color: var(--text-3); font-family: var(--font-mono); }
 .code-lang:not(.static):hover { background: var(--bg-hover); color: var(--text); }
 .code-copy { width: 24px; height: 24px; display: grid; place-items: center; border-radius: var(--r-xs); color: var(--text-3); opacity: 0; transition: opacity var(--dur-fast); }
 .code-node:hover .code-copy { opacity: 1; }
 .code-copy:hover { background: var(--bg-hover); color: var(--text); }
 .ok { color: var(--green); }
+.code-lang:focus-visible, .code-copy:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--border-focus); color: var(--text); }
+.code-node:focus-within .code-copy { opacity: 1; }
 </style>

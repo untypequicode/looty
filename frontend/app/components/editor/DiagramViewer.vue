@@ -85,7 +85,7 @@ function onUp() { drag = null }
 .dv { position: fixed; inset: 0; z-index: 2500; display: flex; flex-direction: column; background: var(--bg); }
 .dv-bar { display: flex; align-items: center; gap: 4px; height: 44px; padding: 0 10px 0 16px; border-bottom: 1px solid var(--border); background: var(--bg-panel); }
 .dv-title { font-size: var(--fs-sm); font-weight: 600; color: var(--text-2); }
-.dv-pct { min-width: 48px; text-align: center; font-size: var(--fs-xs); color: var(--text-3); font-variant-numeric: tabular-nums; }
+.dv-pct { min-width: 48px; text-align: center; font-size: var(--fs-xs); font-family: var(--font-mono); color: var(--text-2); font-variant-numeric: tabular-nums; }
 .dv-stage { position: relative; flex: 1; overflow: hidden; cursor: grab; touch-action: none; }
 .dv-stage:active { cursor: grabbing; }
 .dv-content { position: absolute; left: 0; top: 0; transform-origin: 0 0; }

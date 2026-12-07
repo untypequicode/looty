@@ -83,14 +83,15 @@ defineExpose({ focus: () => input.value?.focus(), flush: () => text.value.trim()
 
 <style scoped>
 .rc { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; min-height: 34px; padding: 3px 0; border-bottom: 1px solid var(--border); cursor: text; }
-.rc-label { color: var(--text-3); font-size: var(--fs-sm); min-width: 34px; }
-.rc-chip { display: inline-flex; align-items: center; gap: 3px; height: 22px; padding: 0 4px 0 8px; border-radius: var(--r-full); background: var(--bg-hover); font-size: var(--fs-sm); max-width: 260px; }
+.rc-label { color: var(--text-2); font-size: var(--fs-sm); min-width: 34px; }
+.rc-chip { display: inline-flex; align-items: center; gap: 3px; height: 22px; padding: 0 4px 0 8px; border-radius: var(--r-full); background: var(--bg-hover); border: 1px solid var(--border); font-size: var(--fs-sm); max-width: 260px; }
 .rc-chip.bad { background: color-mix(in srgb, var(--red) 14%, transparent); color: var(--red); }
-.rc-chip button { width: 16px; height: 16px; display: grid; place-items: center; border-radius: 50%; color: var(--text-3); }
+.rc-chip button { width: 16px; height: 16px; display: grid; place-items: center; border-radius: 50%; color: var(--text-2); }
 .rc-chip button:hover { background: var(--bg-active); color: var(--text); }
 .rc-input { flex: 1; min-width: 120px; border: 0; outline: none; background: transparent; color: var(--text); font: inherit; height: 24px; }
-.rc-sugg { position: absolute; top: 100%; left: 30px; right: 0; z-index: 30; margin: 2px 0 0; padding: 4px; list-style: none; background: var(--bg-elevated); border-radius: var(--r-md); box-shadow: var(--shadow-lg); max-height: 240px; overflow-y: auto; }
-.rc-sugg li { display: flex; align-items: center; gap: 8px; padding: 5px 8px; border-radius: var(--r-sm); cursor: pointer; font-size: var(--fs-sm); }
+.rc-sugg { border: 1px solid var(--border); position: absolute; top: 100%; left: 30px; right: 0; z-index: 30; margin: 2px 0 0; padding: 4px; list-style: none; background: var(--bg-elevated); border-radius: var(--r-md); box-shadow: var(--shadow-lg); max-height: 240px; overflow-y: auto; }
+.rc-sugg li { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: var(--r-sm); cursor: pointer; font-size: var(--fs-sm); }
 .rc-sugg li.on { background: var(--bg-hover); }
-.rc-addr { color: var(--text-3); }
+.rc-addr { color: var(--text-2); font-family: var(--font-mono); font-size: 12px; }
+.rc-chip button:focus-visible { outline: 2px solid var(--border-focus); outline-offset: 1px; }
 </style>

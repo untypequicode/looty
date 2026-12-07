@@ -76,4 +76,6 @@ function startResize(e: PointerEvent, side: 'left' | 'right') {
 .img-tools button, .img-tools a { width: 26px; height: 26px; display: grid; place-items: center; border-radius: var(--r-sm); color: var(--text-2); }
 .img-tools button:hover, .img-tools a:hover { background: var(--bg-hover); color: var(--text); }
 .img-tools .on { color: var(--accent-text); background: var(--accent-soft); }
+.img-tools button:focus-visible, .img-tools a:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--border-focus); color: var(--text); }
+.img-tools:focus-within { opacity: 1; }
 </style>

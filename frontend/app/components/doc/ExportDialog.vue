@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Download, FileJson, FileText, FileCode2, Printer } from 'lucide-vue-next'
+import { Check, Download, FileJson, FileText, FileCode2, Printer } from 'lucide-vue-next'
 import type { Page } from '~/types'
 import { useWorkspace } from '~/composables/useWorkspace'
 import { useAuth } from '~/composables/useAuth'
@@ -81,22 +81,26 @@ async function run() {
   <UiDialog v-model:open="open" :title="page ? t('transfer.exportPage') : t('transfer.exportWorkspace')" :description="t('transfer.exportHint')" :width="500" :closable="!busy">
     <div class="tf">
       <div class="tf-label">{{ t('transfer.format') }}</div>
-      <div class="tf-choices">
-        <button class="tf-choice" :class="{ on: format === 'json' }" @click="format = 'json'">
+      <div class="tf-choices" role="radiogroup" :aria-label="t('transfer.format')">
+        <button class="tf-choice" :class="{ on: format === 'json' }" role="radio" :aria-checked="format === 'json'" @click="format = 'json'">
           <FileJson :size="18" />
           <span><b>Outline JSON</b><small>{{ t('transfer.jsonHint') }}</small></span>
+          <Check v-if="format === 'json'" :size="15" class="tf-check" />
         </button>
-        <button class="tf-choice" :class="{ on: format === 'markdown' }" @click="format = 'markdown'">
+        <button class="tf-choice" :class="{ on: format === 'markdown' }" role="radio" :aria-checked="format === 'markdown'" @click="format = 'markdown'">
           <FileText :size="18" />
           <span><b>Markdown</b><small>{{ t('transfer.markdownHint') }}</small></span>
+          <Check v-if="format === 'markdown'" :size="15" class="tf-check" />
         </button>
-        <button class="tf-choice" :class="{ on: format === 'html' }" @click="format = 'html'">
+        <button class="tf-choice" :class="{ on: format === 'html' }" role="radio" :aria-checked="format === 'html'" @click="format = 'html'">
           <FileCode2 :size="18" />
           <span><b>HTML</b><small>{{ t('exportFormats.htmlHint') }}</small></span>
+          <Check v-if="format === 'html'" :size="15" class="tf-check" />
         </button>
-        <button class="tf-choice" :class="{ on: format === 'pdf' }" @click="format = 'pdf'">
+        <button class="tf-choice" :class="{ on: format === 'pdf' }" role="radio" :aria-checked="format === 'pdf'" @click="format = 'pdf'">
           <Printer :size="18" />
           <span><b>PDF</b><small>{{ t('exportFormats.pdfHint') }}</small></span>
+          <Check v-if="format === 'pdf'" :size="15" class="tf-check" />
         </button>
       </div>
 
@@ -121,15 +125,21 @@ async function run() {
 
 <style scoped>
 .tf { display: flex; flex-direction: column; gap: 10px; }
-.tf-label { font-size: var(--fs-sm); color: var(--text-3); font-weight: 500; margin-top: 4px; }
-.tf-choices { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.tf-choice { display: flex; gap: 10px; align-items: flex-start; text-align: left; padding: 12px; border-radius: var(--r-md); box-shadow: inset 0 0 0 1px var(--border-strong); color: var(--text-2); transition: box-shadow var(--dur-fast), background var(--dur-fast); }
+.tf-label { font-size: var(--fs-sm); color: var(--text-2); font-weight: 500; margin-top: 4px; }
+/* Formats : rangées à filet dans une carte calme, comme les autres dialogues. */
+.tf-choices { display: flex; flex-direction: column; border: 1px solid var(--border); border-radius: var(--r-md); background: var(--bg-card); overflow: hidden; }
+.tf-choice { display: flex; gap: 12px; align-items: center; text-align: left; padding: 10px 16px; color: var(--text); transition: background var(--dur-fast); }
+.tf-choice + .tf-choice { border-top: 1px solid var(--border); }
+.tf-choice > svg:first-child { color: var(--text-2); flex: none; }
 .tf-choice:hover { background: var(--bg-hover); }
-.tf-choice.on { box-shadow: inset 0 0 0 1.5px var(--accent); background: var(--accent-soft, var(--bg-active)); color: var(--text); }
-.tf-choice span { display: flex; flex-direction: column; gap: 2px; }
-.tf-choice small { color: var(--text-3); font-size: var(--fs-sm); line-height: 1.35; }
-.tf-summary { margin: 4px 0 0; color: var(--text-3); font-size: var(--fs-sm); }
+.tf-choice.on { background: var(--bg-selected, var(--accent-soft)); }
+.tf-choice.on > svg:first-child { color: var(--accent-text); }
+.tf-choice:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--border-focus); }
+.tf-choice span { flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.tf-choice b { font-weight: 600; font-size: var(--fs-md); }
+.tf-choice small { color: var(--text-2); font-size: var(--fs-sm); line-height: 1.35; }
+.tf-check { color: var(--accent-text); flex: none; }
+.tf-summary { margin: 4px 0 0; color: var(--text-2); font-size: var(--fs-sm); }
 .tf-bar { height: 4px; border-radius: 2px; background: var(--bg-active); overflow: hidden; }
 .tf-bar div { height: 100%; background: var(--accent); transition: width var(--dur) var(--ease-out); }
-@media (max-width: 639px) { .tf-choices { grid-template-columns: 1fr; } }
 </style>

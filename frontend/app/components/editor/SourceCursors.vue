@@ -19,10 +19,10 @@ defineProps<{ carets: SourceCaret[] }>()
 <style scoped>
 .sc { position: absolute; inset: 0; pointer-events: none; z-index: 3; }
 .sc-sel { position: absolute; border-radius: 2px; background: color-mix(in srgb, var(--cc) 28%, transparent); }
-.sc-caret { position: absolute; width: 2px; margin-left: -1px; background: var(--cc); transition: left 80ms linear, top 80ms linear; }
+.sc-caret { position: absolute; width: 2px; margin-left: -1px; background: var(--cc); transition: left var(--dur-fast) linear, top var(--dur-fast) linear; }
 .sc-name {
   position: absolute; left: -1px; bottom: 100%; padding: 0 5px; border-radius: 3px 3px 3px 0; white-space: nowrap;
-  background: var(--cc); color: #fff; font: 600 10px/15px var(--font-sans, system-ui, sans-serif); font-style: normal;
+  background: var(--cc); color: #fff; font: 600 10px/15px var(--font); font-style: normal;
 }
 .sc-name.below { bottom: auto; top: 100%; border-radius: 0 3px 3px 3px; }
 </style>

@@ -327,4 +327,5 @@ watch(() => [props.selected, props.search], schedule)
 <style scoped>
 .fg { position: relative; width: 100%; height: 100%; overflow: hidden; touch-action: none; }
 canvas { display: block; cursor: grab; }
+canvas:focus-visible { outline: 2px solid var(--border-focus); outline-offset: -2px; }
 </style>

@@ -80,7 +80,7 @@ function onDrop(e: DragEvent, n: TreeNode) {
 .ft-row:hover { background: var(--bg-hover); }
 .ft-row.on { background: var(--bg-active, var(--bg-hover)); color: var(--text); font-weight: 500; }
 .ft-row.drop { background: var(--accent-soft); outline: 1px dashed var(--accent); }
-.ft-caret, .ft-caret-space { width: 12px; flex: none; color: var(--text-3); transition: transform .12s; }
+.ft-caret, .ft-caret-space { width: 12px; flex: none; color: var(--text-3); transition: transform var(--dur-fast); }
 .ft-caret.open { transform: rotate(90deg); }
 .ft-icon { flex: none; color: var(--text-3); }
 .ft-icon.dir { color: var(--yellow); }
@@ -91,4 +91,5 @@ function onDrop(e: DragEvent, n: TreeNode) {
 .ft-row:hover .ft-more, .ft-more.open, .ft-more:focus-visible { opacity: 1; }
 .ft-more:hover { background: var(--bg-active); color: var(--text); }
 @media (hover: none) { .ft-more { opacity: 1; } }
+.ft-row:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--border-focus); }
 </style>

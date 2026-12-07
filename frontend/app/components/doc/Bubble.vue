@@ -171,6 +171,7 @@ const isInternal = computed(() => (props.editor.getAttributes('link').href ?? ''
   background: var(--bg-elevated);
   border-radius: var(--r-md);
   box-shadow: var(--shadow-lg);
+  font-size: var(--fs-md);
 }
 .bubble > button, .bubble .b-open, .b-type {
   height: 28px;
@@ -186,14 +187,16 @@ const isInternal = computed(() => (props.editor.getAttributes('link').href ?? ''
 .b-type { padding: 0 6px; }
 .bubble > button:hover, .b-open:hover, .b-type:hover { background: var(--bg-hover); color: var(--text); }
 .bubble > button.on { color: var(--accent-text); background: var(--accent-soft); }
+.bubble button:focus-visible, .b-open:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--border-focus); }
 .bubble > button.danger:hover { color: var(--red); background: var(--red-soft); }
-.sep { width: 1px; height: 18px; background: var(--border-strong); margin: 0 3px; }
+.sep { width: 1px; height: 18px; background: var(--border); margin: 0 3px; }
 .link-edit { width: 320px; }
 .link-row { display: flex; align-items: center; gap: 6px; padding: 0 4px 0 8px; height: 30px; }
-.link-row input { flex: 1; border: none; outline: none; background: transparent; min-width: 0; }
+.link-row input { flex: 1; border: none; outline: none; background: transparent; min-width: 0; color: var(--text); }
+.link-row input::placeholder { color: var(--text-3); }
 .link-row button { width: 26px; height: 26px; display: grid; place-items: center; border-radius: var(--r-sm); color: var(--text-2); }
 .link-row button:hover { background: var(--bg-hover); color: var(--text); }
 .link-results { border-top: 1px solid var(--border); padding: 4px; display: flex; flex-direction: column; }
-.link-results button { display: flex; align-items: center; gap: 8px; height: 30px; padding: 0 8px; border-radius: var(--r-sm); text-align: left; }
+.link-results button { display: flex; align-items: center; gap: 8px; height: 30px; padding: 0 8px; border-radius: var(--r-sm); text-align: left; color: var(--text); font-size: var(--fs-md); }
 .link-results button.active { background: var(--bg-active); }
 </style>
