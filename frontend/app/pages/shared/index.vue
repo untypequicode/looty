@@ -21,7 +21,7 @@ useHead({ title: () => t('shared.title') })
       <h1><Share2 :size="18" /> {{ t('shared.title') }}</h1>
       <UiButton class="sh-refresh" variant="ghost" size="sm" :icon="RefreshCw" :loading="isFetching" :aria-label="t('shared.refresh')" @click="refetch()" />
     </header>
-    <p class="faint">{{ t('shared.hint') }}</p>
+    <p class="sh-hint">{{ t('shared.hint') }}</p>
     <UiInput v-model="query" :icon="Search" size="sm" :placeholder="t('shared.searchPlaceholder')" :aria-label="t('shared.searchPlaceholder')" class="sh-search" />
     <div v-if="isLoading" class="sh-empty"><UiSpinner /></div>
     <UiEmpty v-else-if="!data?.length" :icon="Share2" :title="t('shared.empty')" :description="t('shared.requestAccessHint')" />
@@ -46,11 +46,13 @@ useHead({ title: () => t('shared.title') })
 
 <style scoped>
 .sh { max-width: 760px; margin: 0 auto; padding: 40px 24px 80px; }
-.sh-head { display: flex; align-items: center; gap: 8px; }
+.sh-head { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
+.sh-head h1 svg { color: var(--text-2); }
 .sh-refresh { margin-left: auto; }
+.sh-hint { margin: 0; color: var(--text-2); font-size: var(--fs-md); }
 .sh-search { margin-top: 12px; }
 h1 { display: flex; align-items: center; gap: 8px; margin: 0; font-family: var(--font-display); font-size: var(--fs-xl); font-weight: 600; letter-spacing: -0.02em; }
-.sh-group { margin-top: 20px; background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--r-lg); box-shadow: var(--shadow-card); overflow: hidden; }
+.sh-group { margin-top: 20px; background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--r-md); box-shadow: var(--shadow-card); overflow: hidden; }
 h2 { font-size: 16px; font-weight: 600; font-family: var(--font-display); color: var(--text); margin: 0; padding: 14px 16px 10px; }
 .sh-item { display: flex; align-items: center; gap: 10px; padding: 10px 16px; border-top: 1px solid var(--border); }
 .sh-item:hover { background: var(--bg-hover); }

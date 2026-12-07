@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { useQueryClient } from '@tanstack/vue-query'
-import gsap from 'gsap'
 import type { Workspace } from '~/types'
 import { api } from '~/composables/api'
 import { links, wsKeys } from '~/composables/useWorkspace'
@@ -14,7 +13,6 @@ const { t } = useI18n()
 const ready = ref(false)
 const name = ref('')
 const creating = ref(false)
-const card = ref<HTMLElement | null>(null)
 const { data: shared } = useSharedPages()
 
 onMounted(async () => {
@@ -26,8 +24,6 @@ onMounted(async () => {
   const target = list.find((w) => w.id === last) ?? list.find((w) => !w.personal) ?? list[0]
   if (target) return navigateTo(links.home(target.id), { replace: true })
   ready.value = true
-  await nextTick()
-  if (card.value) gsap.fromTo(card.value.children, { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.5, stagger: 0.06, ease: 'power3.out' })
 })
 
 // Sans espace partagé : on peut commencer seul, dans son espace perso.
@@ -51,34 +47,31 @@ async function create() {
 </script>
 
 <template>
-  <div class="onboard">
-    <div v-if="!ready" class="center"><UiSpinner :size="20" /></div>
-    <div v-else ref="card" class="card">
-      <AuthBrand class="brand" />
-      <h1>{{ t('onboarding.welcome', { name: user?.name?.split(' ')[0] ?? '' }) }}</h1>
-      <p class="muted">{{ t('onboarding.subtitle') }}</p>
-      <form class="form" @submit.prevent="create">
-        <label class="field-label">{{ t('workspace.name') }}</label>
-        <UiInput v-model="name" :placeholder="t('workspace.namePlaceholder')" size="lg" autofocus />
-        <UiButton type="submit" variant="primary" size="lg" block :loading="creating" :disabled="!name.trim()">{{ t('workspace.create') }}</UiButton>
-      </form>
-      <UiButton variant="ghost" block @click="startPersonal">{{ t('personal.start') }}</UiButton>
-      <p class="faint hint">{{ t('onboarding.inviteHint') }}</p>
+  <div v-if="!ready" class="onboard-wait"><UiSpinner :size="20" /></div>
+  <AuthShell v-else :width="420" class="onboard">
+    <h1 class="entry-title">{{ t('onboarding.welcome', { name: user?.name?.split(' ')[0] ?? '' }) }}</h1>
+    <p class="entry-sub">{{ t('onboarding.subtitle') }}</p>
+    <form class="form" @submit.prevent="create">
+      <label class="field-label" for="onboard-name">{{ t('workspace.name') }}</label>
+      <UiInput id="onboard-name" v-model="name" :placeholder="t('workspace.namePlaceholder')" size="lg" autofocus />
+      <UiButton type="submit" variant="primary" size="lg" block :loading="creating" :disabled="!name.trim()">{{ t('workspace.create') }}</UiButton>
+    </form>
+    <UiButton variant="ghost" block @click="startPersonal">{{ t('personal.start') }}</UiButton>
+    <p class="faint onboard-hint">{{ t('onboarding.inviteHint') }}</p>
+    <div class="onboard-foot">
       <NuxtLink v-if="shared?.length" to="/shared" class="shared-link">{{ t('shared.link', { n: shared.length }) }}</NuxtLink>
-      <button class="faint logout" @click="logout">{{ t('auth.logout') }}</button>
+      <button class="onboard-logout" @click="logout">{{ t('auth.logout') }}</button>
     </div>
-  </div>
+  </AuthShell>
 </template>
 
 <style scoped>
-.onboard { min-height: 100dvh; display: grid; place-items: center; padding: 24px; background: var(--bg); }
-.center { display: grid; place-items: center; }
-.shared-link { display: inline-block; margin-top: 12px; color: var(--accent-text); font-weight: 500; }
-.card { width: 100%; max-width: 420px; text-align: left; background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--r-lg); box-shadow: var(--shadow-card); padding: 28px; }
-.brand { margin-bottom: 24px; }
-h1 { margin: 0; font-size: var(--fs-xl); font-weight: 600; letter-spacing: -0.02em; font-family: var(--font-display); }
-.muted { margin: 6px 0 24px; color: var(--text-2); }
+.onboard-wait { min-height: 100dvh; display: grid; place-items: center; background: var(--bg); }
 .form { display: flex; flex-direction: column; gap: 12px; margin-bottom: 8px; }
-.hint { margin-top: 20px; font-size: var(--fs-sm); line-height: 1.5; }
-.logout { margin-top: 12px; font-size: var(--fs-sm); text-decoration: underline; }
+.onboard-hint { margin: 16px 0 0; font-size: var(--fs-sm); line-height: 1.5; text-align: center; }
+.onboard-foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--border); font-size: var(--fs-sm); }
+.shared-link { color: var(--accent-text); font-weight: 500; }
+.shared-link:hover, .onboard-logout:hover { text-decoration: underline; text-underline-offset: 3px; }
+.onboard-logout { margin-left: auto; background: none; border: 0; padding: 4px 2px; color: var(--text-2); cursor: pointer; font: inherit; border-radius: var(--r-xs); }
+.shared-link:focus-visible, .onboard-logout:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 </style>

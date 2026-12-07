@@ -34,7 +34,12 @@ useHead({ title: () => (page.value ? `${page.value.icon ? `${page.value.icon} ` 
   <SlidesPublicSlides v-if="page?.default_view === 'slides'" :token="String(route.params.token)" :title="page.title" :state="page.slides_state ?? null" />
   <DocReader v-else :page="page" :error="missing" :current-id="String(route.params.token)" storage="local" crumb="Looty" :project="project">
     <template #error>
+      <AuthBrand class="pub-brand" />
       <UiEmpty :icon="FileQuestion" :title="t('public.notFound')" :description="t('public.notFoundHint')" />
     </template>
   </DocReader>
 </template>
+
+<style scoped>
+.pub-brand { justify-content: center; margin-top: 48px; }
+</style>

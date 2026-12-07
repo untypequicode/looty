@@ -61,11 +61,9 @@ definePageMeta({ layout: false })
 </script>
 
 <template>
-  <div class="setup">
-    <div class="card">
-      <AuthBrand class="brand" />
-      <h1>{{ t('setup.title') }}</h1>
-      <p class="muted">{{ t('setup.subtitle') }}</p>
+  <AuthShell :width="720" top class="setup">
+      <h1 class="entry-title">{{ t('setup.title') }}</h1>
+      <p class="entry-sub">{{ t('setup.subtitle') }}</p>
       <ol class="dots"><li v-for="(s, i) in STEPS" :key="s" :class="{ on: i === index, done: i < index }"><Check v-if="i < index" :size="13" /><template v-else>{{ i + 1 }}</template></li></ol>
 
       <section v-if="step === 'signin'" class="step">
@@ -122,17 +120,11 @@ definePageMeta({ layout: false })
         <UiButton variant="ghost" :loading="finishing" @click="finish('home')">{{ t('setup.skip') }}</UiButton>
         <UiButton variant="primary" :icon-right="ChevronRight" @click="next">{{ t('setup.next') }}</UiButton>
       </div>
-    </div>
-  </div>
+  </AuthShell>
 </template>
 
 <style scoped>
-.setup { min-height: 100dvh; display: grid; place-items: start center; padding: 48px 20px; background: var(--bg); }
-.card { width: 100%; max-width: 720px; background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--r-lg); box-shadow: var(--shadow-card); padding: 28px; }
-.brand { margin-bottom: 20px; }
-h1 { margin: 0; font-size: var(--fs-xl); font-weight: 600; letter-spacing: -0.02em; font-family: var(--font-display); }
-.muted { margin: 6px 0 20px; color: var(--text-2); }
-.dots { display: flex; gap: 8px; list-style: none; padding: 0 0 20px; margin: 0 0 24px; border-bottom: 1px solid var(--border); }
+.dots { display: flex; justify-content: center; gap: 8px; list-style: none; padding: 0 0 20px; margin: 0 0 24px; border-bottom: 1px solid var(--border); }
 .dots li { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-family: var(--font-mono); background: var(--bg-hover); color: var(--text-2); }
 .dots li.on { background: var(--accent); color: var(--text-on-accent); }
 .dots li.done { background: var(--accent-soft); color: var(--accent-text); }
@@ -146,5 +138,4 @@ h1 { margin: 0; font-size: var(--fs-xl); font-weight: 600; letter-spacing: -0.02
 .link code { flex: 1; overflow-wrap: anywhere; font-family: var(--font-mono); font-size: var(--fs-sm); padding: 6px 8px; border-radius: var(--r-sm); background: var(--bg-hover); }
 .nav { display: flex; gap: 8px; margin-top: 28px; padding-top: 16px; border-top: 1px solid var(--border); align-items: center; }
 .grow { flex: 1; }
-@media (max-width: 640px) { .card { padding: 20px; } }
 </style>

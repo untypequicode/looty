@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useQuery } from '@tanstack/vue-query'
+import { FlaskConical } from 'lucide-vue-next'
 import { api } from '~/composables/api'
 import { useAuth } from '~/composables/useAuth'
 import { useDemo } from '~/composables/useDemo'
@@ -29,7 +30,7 @@ async function switchTo(e: Event) {
 
 <template>
   <div v-if="isDemo" class="demo-banner" role="note">
-    <span>{{ t('demo.banner') }}</span>
+    <span class="demo-text"><FlaskConical :size="14" aria-hidden="true" />{{ t('demo.banner') }}</span>
     <select v-if="cast?.length" :value="current" :aria-label="t('demo.switch')" @change="switchTo">
       <option v-for="c in cast" :key="c.key" :value="c.key">{{ c.name }} · {{ t(`demo.roles.${c.role}`) }}</option>
     </select>
@@ -38,13 +39,16 @@ async function switchTo(e: Event) {
 </template>
 
 <style scoped>
+/* Barre calme en jetons (pas de dégradé). Classes stables : .demo-banner, .demo-text. */
 .demo-banner {
   --demo-banner-h: 32px;
   display: flex; gap: 12px; justify-content: center; align-items: center; height: var(--demo-banner-h); overflow: hidden; white-space: nowrap;
-  padding: 0 12px; background: var(--bg-elevated); color: var(--text-2); border-bottom: 1px solid var(--border);
+  padding: 0 12px; background: var(--bg-card); color: var(--text-2); border-bottom: 1px solid var(--border);
   font-size: var(--fs-sm); text-align: center;
 }
-.demo-banner a { color: var(--accent-text); font-weight: 500; text-decoration: underline; }
+.demo-text { display: inline-flex; align-items: center; gap: 6px; overflow: hidden; text-overflow: ellipsis; }
+.demo-text svg { flex: none; color: var(--text-2); }
+.demo-banner a { flex: none; color: var(--accent-text); font-weight: 500; text-decoration: underline; }
 .demo-banner a:focus-visible, .demo-banner select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.demo-banner select { background: var(--bg-input); color: var(--text); border: 1px solid var(--border); border-radius: var(--r-md); padding: 2px 6px; font: inherit; }
+.demo-banner select { flex: none; max-width: 40vw; cursor: pointer; background: var(--bg-input); color: var(--text); border: 1px solid var(--border); border-radius: var(--r-md); padding: 2px 6px; font: inherit; }
 </style>

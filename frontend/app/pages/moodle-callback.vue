@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { AlertCircle, CheckCircle2 } from 'lucide-vue-next'
 import { api, errorMessage } from '~/composables/api'
 import { useI18n } from '~/composables/useI18n'
 
@@ -38,15 +39,25 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div class="cb">
-    <p v-if="error" class="cb-err">{{ error }}</p>
-    <p v-else-if="done">{{ t('moodle.callbackDone') }}</p>
-    <p v-else><UiSpinner :size="16" /> {{ t('moodle.callbackWorking') }}</p>
-  </div>
+  <AuthShell :width="380" class="cb" aria-live="polite">
+    <template v-if="error">
+      <AlertCircle :size="28" class="cb-icon cb-icon-err" />
+      <p class="entry-sub cb-text">{{ error }}</p>
+    </template>
+    <template v-else-if="done">
+      <CheckCircle2 :size="28" class="cb-icon cb-icon-ok" />
+      <p class="entry-sub cb-text">{{ t('moodle.callbackDone') }}</p>
+    </template>
+    <template v-else>
+      <UiSpinner :size="22" class="cb-icon" />
+      <p class="entry-sub cb-text">{{ t('moodle.callbackWorking') }}</p>
+    </template>
+  </AuthShell>
 </template>
 
 <style scoped>
-.cb { min-height: 100dvh; display: grid; place-items: center; background: var(--bg); color: var(--text-2); }
-.cb p { display: flex; align-items: center; gap: 8px; }
-.cb-err { color: var(--red); }
+.cb-icon { align-self: center; margin-bottom: 12px; color: var(--text-2); }
+.cb-icon-err { color: var(--red); }
+.cb-icon-ok { color: var(--green); }
+.cb-text { margin: 0; }
 </style>

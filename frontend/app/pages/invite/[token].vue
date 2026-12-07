@@ -34,30 +34,21 @@ async function join() {
 </script>
 
 <template>
-  <div class="invite">
-    <div class="card">
-      <template v-if="invalid">
-        <UiEmpty :icon="Users" :title="t('invite.invalid')" :description="t('invite.invalidHint')">
-          <UiButton to="/">{{ t('common.backHome') }}</UiButton>
-        </UiEmpty>
-      </template>
-      <template v-else-if="invite">
-        <AuthBrand class="brand" />
-        <p class="faint">{{ t('invite.youreInvited') }}</p>
-        <h1>{{ invite.workspace_name }}</h1>
-        <p class="muted">{{ t('invite.details', { count: invite.member_count, role: t(`roles.${invite.role}`) }) }}</p>
-        <UiButton v-if="invite.already_member" variant="primary" size="lg" block :to="links.home(invite.workspace_id)">{{ t('invite.open') }}</UiButton>
-        <UiButton v-else variant="primary" size="lg" block :loading="joining" @click="join">{{ t('invite.join') }}</UiButton>
-      </template>
-      <div v-else class="skeleton" style="height: 180px" />
-    </div>
-  </div>
+  <AuthShell :width="400" :brand="!invalid" class="invite">
+    <UiEmpty v-if="invalid" :icon="Users" :title="t('invite.invalid')" :description="t('invite.invalidHint')">
+      <UiButton variant="primary" to="/">{{ t('common.backHome') }}</UiButton>
+    </UiEmpty>
+    <template v-else-if="invite">
+      <p class="invite-lead">{{ t('invite.youreInvited') }}</p>
+      <h1 class="entry-title">{{ invite.workspace_name }}</h1>
+      <p class="entry-sub">{{ t('invite.details', { count: invite.member_count, role: t(`roles.${invite.role}`) }) }}</p>
+      <UiButton v-if="invite.already_member" variant="primary" size="lg" block :to="links.home(invite.workspace_id)">{{ t('invite.open') }}</UiButton>
+      <UiButton v-else variant="primary" size="lg" block :loading="joining" @click="join">{{ t('invite.join') }}</UiButton>
+    </template>
+    <div v-else class="skeleton" style="height: 160px" />
+  </AuthShell>
 </template>
 
 <style scoped>
-.invite { min-height: 100dvh; display: grid; place-items: center; padding: 24px; background: var(--bg); }
-.card { width: 100%; max-width: 400px; background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--r-lg); box-shadow: var(--shadow-card); padding: 28px; }
-.brand { margin-bottom: 24px; }
-h1 { margin: 4px 0 6px; font-size: var(--fs-xl); font-weight: 600; letter-spacing: -0.02em; font-family: var(--font-display); }
-.muted { margin: 0 0 24px; color: var(--text-2); }
+.invite-lead { margin: 0 0 6px; text-align: center; color: var(--text-2); font-size: var(--fs-md); }
 </style>
