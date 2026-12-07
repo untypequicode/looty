@@ -148,6 +148,56 @@
 }
 :root:not(.light)[data-look='cocon'] .sb-item.active { box-shadow: 0 0 0 1px var(--border-strong); }
 
+/* ---------------------------------------------------------------- Écrans redesignés */
+/* Surfaces : grands rayons ; en clair la carte blanche se détache par l'ombre douce, sans trait. */
+:root[data-look='cocon'] .spanel,
+:root[data-look='cocon'] .ss-card,
+:root[data-look='cocon'] .cm-thread { border-radius: var(--r-lg); }
+:root.light[data-look='cocon'] .spanel,
+:root.light[data-look='cocon'] .ss-card { border-color: transparent; }
+:root[data-look='cocon'] .spanel-h,
+:root[data-look='cocon'] .ss-title,
+:root[data-look='cocon'] .ag-title { font-weight: 700; letter-spacing: -0.02em; }
+:root[data-look='cocon'] .doc-title { font-weight: 700; letter-spacing: -0.03em; }
+
+/* Accueil et listes : heures et échéances grises en chiffres tabulaires (le retard seul est rouge). */
+:root[data-look='cocon'] .stime,
+:root[data-look='cocon'] .lv-due,
+:root[data-look='cocon'] .mt-due { font-family: var(--font); font-weight: 600; font-variant-numeric: tabular-nums; }
+:root[data-look='cocon'] .lv-label,
+:root[data-look='cocon'] .mt-label { background: var(--bg-hover); color: var(--text-2); border-color: transparent; font-weight: 600; }
+
+/* Calendrier : le jour courant est la seule pastille d'accent ; événements et cellules arrondis. */
+:root[data-look='cocon'] .wk-ev { border-radius: var(--r-md); }
+:root[data-look='cocon'] .mo-num { border-radius: var(--r-full); font-weight: 700; }
+:root[data-look='cocon'] .mo-cell.today { background: transparent; }
+:root[data-look='cocon'] .ag-item { border-radius: var(--r-md); }
+:root[data-look='cocon'] .ag-day { font-weight: 700; }
+:root[data-look='cocon'] .chip.filled { border-radius: var(--r-full); font-weight: 600; }
+
+/* Documents : encadrés neutres (la couleur est pour les liens et les actions), sommaire en pastille. */
+:root[data-look='cocon'] .prose .callout { --c-ink: var(--text-2); background: var(--bg-hover); border-color: transparent; border-radius: var(--r-lg); }
+:root[data-look='cocon'] .toc-item { border-radius: var(--r-full); }
+:root[data-look='cocon'] .toc-item.active { background: var(--bg-active); box-shadow: 0 1px 2px rgba(31, 30, 28, 0.08); }
+:root:not(.light)[data-look='cocon'] .toc-item.active { box-shadow: 0 0 0 1px var(--border-strong); }
+
+/* Courrier : la ligne choisie est la même pastille blanche que la navigation ; la pièce jointe reste grise. */
+:root[data-look='cocon'] .m-row { border-radius: var(--r-lg); }
+:root[data-look='cocon'] .m-row.on { background: var(--bg-active); box-shadow: 0 1px 2px rgba(31, 30, 28, 0.08), 0 2px 8px rgba(31, 30, 28, 0.05); }
+:root:not(.light)[data-look='cocon'] .m-row.on { box-shadow: 0 0 0 1px var(--border-strong); }
+:root[data-look='cocon'] .r-subject { font-weight: 700; letter-spacing: -0.01em; }
+:root[data-look='cocon'] .r-att { color: var(--text-2); }
+
+/* Commutateurs : l'option active est cette même pastille. */
+:root[data-look='cocon'] .seg,
+:root[data-look='cocon'] .seg-btn { border-radius: var(--r-full); }
+:root[data-look='cocon'] .seg-btn { font-weight: 600; }
+:root[data-look='cocon'] .seg-btn.active { background: var(--bg-active); box-shadow: 0 1px 2px rgba(31, 30, 28, 0.1); }
+:root:not(.light)[data-look='cocon'] .seg-btn.active { box-shadow: 0 0 0 1px var(--border-strong); }
+
+/* Case « Mes tâches » : le cercle prend l'accent, c'est une action. */
+:root[data-look='cocon'] .mt-check { color: var(--accent); }
+
 /* Mouvement : pression souple, la case ou le bouton s'enfonce puis revient avec un léger rebond. */
 :root[data-look='cocon'] .btn {
   transition:
@@ -162,11 +212,24 @@
     background var(--dur-fast),
     border-color var(--dur-fast);
 }
+:root[data-look='cocon'] .mt-check,
+:root[data-look='cocon'] .seg-btn {
+  transition:
+    transform 220ms cubic-bezier(0.3, 1.25, 0.6, 1),
+    background var(--dur-fast),
+    color var(--dur-fast);
+}
 :root[data-look='cocon'] .btn:active:not(:disabled),
-:root[data-look='cocon'] .card-check:active { transform: scale(0.94); }
+:root[data-look='cocon'] .card-check:active,
+:root[data-look='cocon'] .mt-check:active,
+:root[data-look='cocon'] .seg-btn:active { transform: scale(0.94); }
 @media (prefers-reduced-motion: reduce) {
   :root[data-look='cocon'] .btn,
-  :root[data-look='cocon'] .card-check { transition: none; }
+  :root[data-look='cocon'] .card-check,
+  :root[data-look='cocon'] .mt-check,
+  :root[data-look='cocon'] .seg-btn { transition: none; }
   :root[data-look='cocon'] .btn:active:not(:disabled),
-  :root[data-look='cocon'] .card-check:active { transform: none; }
+  :root[data-look='cocon'] .card-check:active,
+  :root[data-look='cocon'] .mt-check:active,
+  :root[data-look='cocon'] .seg-btn:active { transform: none; }
 }
