@@ -6,7 +6,10 @@ import kotlinx.serialization.json.JsonObject
 
 @Serializable data class User(val id: String, val name: String = "", val email: String = "", val avatar_url: String? = null, val theme: String? = null, val locale: String? = null, val is_super_admin: Boolean = false)
 @Serializable data class Me(val authenticated: Boolean = false, val user: User? = null)
-@Serializable data class Workspace(val id: String, val name: String, val role: String = "member", val personal: Boolean = false)
+@Serializable data class Workspace(val id: String, val name: String, val role: String = "member", val personal: Boolean = false, val theme: String? = null, val accent: String? = null)
+/** Défauts d'apparence de l'instance (`appearance` de GET /api/settings). */
+@Serializable data class PublicAppearance(val theme: String? = null, val accent: String? = null, val mode: String? = null)
+@Serializable data class PublicSettings(val appearance: PublicAppearance? = null)
 @Serializable data class Workspaces(val workspaces: List<Workspace> = emptyList())
 @Serializable data class Member(val user_id: String, val name: String = "", val email: String = "", val avatar_url: String? = null, val role: String = "", val role_id: String? = null, val role_name: String? = null, val role_color: String? = null, val joined_at: String? = null)
 /** Droits du rôle dans l’espace (GET access/me) : none < read < comment < validate < edit < manage. */
