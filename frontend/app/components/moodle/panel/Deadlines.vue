@@ -19,11 +19,11 @@ const soon = (d: string) => new Date(d).getTime() - Date.now() < 2 * 86400_000
 </script>
 
 <template>
-  <div>
-    <div v-if="deadlines.isLoading.value"><div v-for="i in 3" :key="i" class="skeleton" style="height: 52px; margin: 4px 0" /></div>
+  <div class="mp-list moodle-deadlines">
+    <div v-if="deadlines.isLoading.value" class="mp-load"><div v-for="i in 3" :key="i" class="skeleton" style="height: 40px" /></div>
     <p v-else-if="deadlines.error.value" class="mp-err">{{ errorMessage(deadlines.error.value) }}</p>
     <p v-else-if="!list.length" class="mp-empty">{{ t('moodle.noDeadlines') }}</p>
-    <div v-for="d in list" :key="d.id" class="dl" :class="{ overdue: d.overdue, soon: !d.overdue && soon(d.due) }">
+    <div v-for="d in list" :key="d.id" class="dl moodle-deadline" :class="{ overdue: d.overdue, soon: !d.overdue && soon(d.due) }">
       <div class="dl-date"><b>{{ dayFmt(d.due) }}</b><span>{{ timeFmt(d.due) }}</span></div>
       <div class="dl-body">
         <a :href="d.url" target="_blank" rel="noopener" class="dl-name" @click.prevent="emit('open', d.url)">{{ d.name }}</a>
@@ -36,14 +36,16 @@ const soon = (d: string) => new Date(d).getTime() - Date.now() < 2 * 86400_000
 </template>
 
 <style scoped>
-.dl { display: flex; align-items: center; gap: 12px; padding: 8px 6px; border-radius: var(--r-md); }
+.dl { display: flex; align-items: center; gap: 12px; padding: 10px 16px; border-top: 1px solid var(--border); font-size: var(--fs-md); }
 .dl:hover { background: var(--bg-hover); }
-.dl-date { display: flex; flex-direction: column; align-items: center; min-width: 64px; font-size: var(--fs-sm); color: var(--text-2); line-height: 1.25; }
-.dl-date span { color: var(--text-3); font-size: var(--fs-xs); }
-.dl.soon .dl-date b { color: var(--pal-orange); }
+.dl-date { display: flex; flex-direction: column; min-width: 72px; font-family: var(--font-mono); font-size: var(--fs-sm); color: var(--text-2); line-height: 1.3; }
+.dl-date b { font-weight: 600; }
+.dl-date span { color: var(--text-2); }
+.dl.soon .dl-date b { color: var(--orange); }
 .dl.overdue .dl-date b, .dl-late { color: var(--red); }
 .dl-body { flex: 1; min-width: 0; }
-.dl-name { color: var(--text); font-weight: 500; text-decoration: none; }
+.dl-name { color: var(--text); font-weight: 600; text-decoration: none; }
 .dl-name:hover { text-decoration: underline; }
-.dl-meta { font-size: var(--fs-sm); color: var(--text-3); }
+.dl-name:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: var(--r-sm); }
+.dl-meta { font-size: var(--fs-sm); color: var(--text-2); }
 </style>

@@ -21,11 +21,11 @@ const rows = computed(() =>
 </script>
 
 <template>
-  <div>
-    <div v-if="grades.isLoading.value"><div v-for="i in 4" :key="i" class="skeleton" style="height: 28px; margin: 4px 0" /></div>
+  <div class="mp-list moodle-grades-panel">
+    <div v-if="grades.isLoading.value" class="mp-load"><div v-for="i in 4" :key="i" class="skeleton" style="height: 28px" /></div>
     <p v-else-if="grades.error.value" class="mp-err">{{ errorMessage(grades.error.value) }}</p>
     <p v-else-if="!rows.length" class="mp-empty">{{ t('moodle.grades.none') }}</p>
-    <button v-for="r in rows" :key="r.g.course_id" class="gr" @click="emit('course', r.g.course_id)">
+    <button v-for="r in rows" :key="r.g.course_id" class="gr moodle-grade-row" @click="emit('course', r.g.course_id)">
       <MoodleCourseBadge :course="r.course!" :size="22" />
       <span class="gr-name truncate">{{ mc.nameOf(r.course!) }}</span>
       <span v-if="r.g.rank" class="gr-rank">{{ t('moodle.grades.rank', { rank: r.g.rank }) }}</span>
@@ -35,9 +35,10 @@ const rows = computed(() =>
 </template>
 
 <style scoped>
-.gr { width: 100%; display: flex; align-items: center; gap: 8px; padding: 5px 4px; border-radius: var(--r-md); text-align: left; color: var(--text); }
+.gr { width: 100%; display: flex; align-items: center; gap: 10px; padding: 10px 16px; border-top: 1px solid var(--border); text-align: left; color: var(--text); font-size: var(--fs-md); }
 .gr:hover { background: var(--bg-hover); }
-.gr-name { flex: 1; min-width: 0; font-size: var(--fs-sm); }
-.gr-rank { font-size: var(--fs-xs, 11px); color: var(--text-3); }
-.gr-grade { font-variant-numeric: tabular-nums; font-size: var(--fs-sm); }
+.gr:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.gr-name { flex: 1; min-width: 0; }
+.gr-rank { font-family: var(--font-mono); font-size: var(--fs-sm); color: var(--text-2); }
+.gr-grade { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-weight: 600; }
 </style>

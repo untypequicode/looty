@@ -20,7 +20,7 @@ const outOf = (i: { min: number | null; max: number | null }) => (i.max != null 
 </script>
 
 <template>
-  <section class="mc-sec cg">
+  <section class="mc-sec cg moodle-grades">
     <button class="cg-head" :aria-expanded="open" @click="open = !open">
       <GraduationCap :size="16" class="cg-ic" />
       <span class="cg-title">{{ t('moodle.grades.title') }}</span>
@@ -28,9 +28,9 @@ const outOf = (i: { min: number | null; max: number | null }) => (i.max != null 
       <ChevronRight :size="15" class="cg-chev" :class="{ open }" />
     </button>
     <div v-if="open" class="cg-body">
-      <div v-if="isLoading"><div v-for="i in 3" :key="i" class="skeleton" style="height: 24px; margin: 4px 0" /></div>
-      <p v-else-if="error" class="md-err">{{ errorMessage(error) }}</p>
-      <p v-else-if="!data?.items.some((i) => i.grade)" class="muted">{{ t('moodle.grades.noneInCourse') }}</p>
+      <div v-if="isLoading" class="cg-load"><div v-for="i in 3" :key="i" class="skeleton" style="height: 24px" /></div>
+      <p v-else-if="error" class="cg-msg cg-err">{{ errorMessage(error) }}</p>
+      <p v-else-if="!data?.items.some((i) => i.grade)" class="cg-msg">{{ t('moodle.grades.noneInCourse') }}</p>
       <template v-else>
         <div v-for="i in data!.items" :key="i.id" class="cg-item" :class="{ cat: i.type === 'category' }">
           <div class="cg-row">
@@ -48,22 +48,26 @@ const outOf = (i: { min: number | null; max: number | null }) => (i.max != null 
 </template>
 
 <style scoped>
-.cg { padding: 4px 10px; }
-.cg-head { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 4px; text-align: left; border-radius: var(--r-sm); }
+.mc-sec.cg { padding: 0; overflow: hidden; }
+.cg-head { display: flex; align-items: center; gap: 8px; width: 100%; padding: 12px 16px; text-align: left; }
 .cg-head:hover { background: var(--bg-hover); }
-.cg-ic { color: var(--text-3); flex: none; }
-.cg-title { flex: 1; font-weight: 600; }
-.cg-total { font-variant-numeric: tabular-nums; }
+.cg-head:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.cg-ic { color: var(--text-2); flex: none; }
+.cg-title { flex: 1; font-family: var(--font-display); font-size: 16px; font-weight: 600; }
+.cg-total { font-family: var(--font-mono); font-size: var(--fs-md); font-weight: 600; font-variant-numeric: tabular-nums; }
 .cg-chev { color: var(--text-3); transition: transform var(--dur-fast); }
 .cg-chev.open { transform: rotate(90deg); }
-.cg-body { padding: 2px 4px 8px; }
-.cg-item { padding: 6px 0; border-top: 1px solid var(--border); }
+.cg-load { display: grid; gap: 8px; padding: 4px 16px 12px; }
+.cg-msg { margin: 0; padding: 12px 16px; border-top: 1px solid var(--border); font-size: var(--fs-md); color: var(--text-3); }
+.cg-err { color: var(--red); }
+.cg-item { padding: 10px 16px; border-top: 1px solid var(--border); }
 .cg-item.cat .cg-name { font-weight: 600; }
-.cg-row { display: flex; align-items: center; gap: 10px; font-size: var(--fs-sm); }
+.cg-row { display: flex; align-items: center; gap: 12px; font-size: var(--fs-md); }
 .cg-name { flex: 1; min-width: 0; }
-.cg-date, .cg-pct { color: var(--text-3); font-size: var(--fs-xs, 11px); }
-.cg-grade { font-variant-numeric: tabular-nums; min-width: 64px; text-align: right; }
-.cg-max { color: var(--text-3); font-weight: 400; }
+.cg-date, .cg-pct { font-family: var(--font-mono); color: var(--text-2); font-size: var(--fs-sm); white-space: nowrap; }
+.cg-grade { font-family: var(--font-mono); font-variant-numeric: tabular-nums; min-width: 64px; text-align: right; }
+.cg-max { color: var(--text-2); font-weight: 400; }
 .cg-feedback { margin-top: 4px; font-size: var(--fs-sm); color: var(--text-2); }
 .cg-feedback :deep(p) { margin: 0; }
+@media (prefers-reduced-motion: reduce) { .cg-chev { transition: none; } }
 </style>

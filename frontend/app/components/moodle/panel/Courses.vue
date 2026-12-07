@@ -206,7 +206,7 @@ const canDrag = computed(() => o.value.group === 'folders' || o.value.sort === '
 </script>
 
 <template>
-  <div class="cp">
+  <div class="cp moodle-courses">
     <div class="cp-bar">
       <UiInput v-model="search" size="sm" :icon="Search" :placeholder="t('moodle.crs.search')" class="cp-search" />
       <UiSegmented :model-value="o.view" :options="VIEWS" @update:model-value="(v: CoursesView) => setOpt({ view: v })" />
@@ -218,13 +218,13 @@ const canDrag = computed(() => o.value.group === 'folders' || o.value.sort === '
       </UiTooltip>
     </div>
 
-    <div v-if="mc.query.isLoading.value"><div v-for="i in 4" :key="i" class="skeleton" style="height: 44px; margin: 4px 0" /></div>
+    <div v-if="mc.query.isLoading.value" class="mp-load"><div v-for="i in 4" :key="i" class="skeleton" style="height: 44px" /></div>
     <p v-else-if="mc.query.error.value" class="mp-err">{{ errorMessage(mc.query.error.value) }}</p>
     <p v-else-if="!mc.all.value.length" class="mp-empty">{{ t('moodle.noCourses') }}</p>
     <p v-else-if="!shown.length && !sections.some((s) => s.folder)" class="mp-empty">{{ search ? t('moodle.crs.noMatch') : t(`moodle.crs.empty.${o.filter}`) }}</p>
 
     <template v-if="mc.all.value.length">
-      <section v-for="s in sections" :key="s.key" class="cp-sec" :style="{ marginLeft: `${s.depth * 14}px` }">
+      <section v-for="s in sections" :key="s.key" class="cp-sec moodle-course-group" :style="{ marginLeft: `${s.depth * 14}px` }">
         <header
           v-if="s.header" class="cp-sec-head" :class="{ drop: s.drop && dragged != null }"
           @dragover="s.drop && $event.preventDefault()" @drop.prevent="s.drop && dropOnFolder(s.folder?.id ?? null)"
@@ -254,16 +254,19 @@ const canDrag = computed(() => o.value.group === 'folders' || o.value.sort === '
 </template>
 
 <style scoped>
-.cp-bar { display: flex; align-items: center; gap: 6px; position: sticky; top: 0; z-index: 2; background: var(--bg-panel); padding: 2px 0 8px; }
+.cp { margin: 0 -12px -10px; }
+.cp-bar { display: flex; align-items: center; gap: 6px; position: sticky; top: 0; z-index: 2; background: var(--bg-card); padding: 2px 16px 10px; }
 .cp-search { flex: 1; min-width: 80px; }
 .cp-sec + .cp-sec { margin-top: 6px; }
-.cp-sec-head { display: flex; align-items: center; gap: 4px; border-radius: var(--r-md); }
+.cp-sec-head { display: flex; align-items: center; gap: 4px; padding-right: 12px; border-top: 1px solid var(--border); }
 .cp-sec-head.drop { outline: 2px dashed var(--border-strong); outline-offset: -2px; }
-.cp-toggle { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; padding: 6px 4px; font-weight: 600; font-size: var(--fs-sm); color: var(--text-2); text-align: left; }
-.cp-toggle small { color: var(--text-3); font-weight: 400; }
-.cp-chev { transition: transform var(--dur-fast); flex: none; }
+.cp-toggle { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; padding: 10px 16px; font-weight: 600; font-size: var(--fs-md); color: var(--text); text-align: left; }
+.cp-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.cp-toggle small { font-family: var(--font-mono); color: var(--text-2); font-weight: 400; font-size: var(--fs-sm); }
+.cp-chev { transition: transform var(--dur-fast); flex: none; color: var(--text-2); }
 .cp-chev.open { transform: rotate(90deg); }
-.cp-items.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; padding: 4px 0 8px; }
+.cp-items.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; padding: 4px 16px 12px; }
 .cp-items.list, .cp-items.compact { display: flex; flex-direction: column; }
-.cp-empty-folder { grid-column: 1 / -1; margin: 2px 0 6px 22px; font-size: var(--fs-sm); color: var(--text-3); }
+.cp-empty-folder { grid-column: 1 / -1; margin: 0; padding: 10px 16px 10px 38px; border-top: 1px solid var(--border); font-size: var(--fs-md); color: var(--text-3); }
+@media (prefers-reduced-motion: reduce) { .cp-chev { transition: none; } }
 </style>

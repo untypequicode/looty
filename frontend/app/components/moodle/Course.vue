@@ -98,7 +98,7 @@ function onContentClick(e: MouseEvent) {
 </script>
 
 <template>
-  <div class="mc" :class="{ embedded }">
+  <div class="mc moodle-course" :class="{ embedded }">
     <header v-if="!embedded" class="mc-head">
       <UiButton size="sm" variant="ghost" :icon="ArrowLeft" @click="emit('back')">{{ t('moodle.course.back') }}</UiButton>
       <h2 class="truncate">{{ course ? mcs.nameOf(course) : '' }}</h2>
@@ -106,14 +106,14 @@ function onContentClick(e: MouseEvent) {
       <UiButton size="sm" :icon="ExternalLink" @click="emit('open', data?.url ?? course?.url ?? '')">{{ t('moodle.course.openOnSite') }}</UiButton>
     </header>
 
-    <div v-if="isLoading" class="mc-center"><UiSpinner /><span class="muted">{{ t('moodle.course.loading') }}</span></div>
-    <p v-else-if="error" class="md-err">{{ errorMessage(error) }}</p>
-    <p v-else-if="!data?.sections.length" class="muted mc-center">{{ t('moodle.course.empty') }}</p>
+    <div v-if="isLoading" class="mc-load"><div v-for="i in 4" :key="i" class="skeleton" style="height: 40px" /></div>
+    <p v-else-if="error" class="mc-msg mc-err">{{ errorMessage(error) }}</p>
+    <p v-else-if="!data?.sections.length" class="mc-msg">{{ t('moodle.course.empty') }}</p>
 
     <MoodleCourseGrades v-if="!isLoading && !error" :ws="ws" :course-id="courseId" />
 
     <!-- eslint-disable vue/no-v-html : HTML nettoyé côté serveur -->
-    <section v-for="s in data?.sections ?? []" :key="s.id" class="mc-sec">
+    <section v-for="s in data?.sections ?? []" :key="s.id" class="mc-sec moodle-section">
       <h3 v-if="s.name">{{ s.name }}</h3>
       <div v-if="s.summary.trim()" class="mc-html" @click="onContentClick" v-html="s.summary" />
       <div v-for="m in s.modules" :key="m.id" class="mc-mod" :class="{ label: m.type === 'label', open: open.has(m.id) }">
@@ -186,30 +186,34 @@ function onContentClick(e: MouseEvent) {
 .mc { display: flex; flex-direction: column; gap: 14px; }
 .mc-head { display: flex; align-items: center; gap: 10px; }
 .mc-head h2 { flex: 1; min-width: 0; margin: 0; font-family: var(--font-display); font-size: 24px; font-weight: 650; letter-spacing: -0.01em; }
-.mc.embedded { gap: 10px; }
-.mc.embedded .mc-sec { padding: 8px 10px; }
-.mc-center { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 40px 0; }
-.mc-sec { border: 1px solid var(--border); border-radius: var(--r-md); padding: 12px 16px; background: var(--bg-card); box-shadow: var(--shadow-card); }
-.mc-sec h3 { margin: 0 0 8px; font-family: var(--font-display); font-size: 16px; font-weight: 600; }
-.mc-mod + .mc-mod { border-top: 1px solid var(--border); }
-.mc-mod.label { padding: 6px 4px; }
-.mc-rowwrap { display: flex; align-items: center; gap: 2px; }
+.mc.embedded { gap: 10px; margin: 0 -12px -10px; }
+.mc.embedded .mc-sec { border: 0; border-top: 1px solid var(--border); border-radius: 0; box-shadow: none; background: none; }
+.mc-load { display: grid; gap: 8px; padding: 4px 0; }
+.mc-msg { margin: 0; padding: 14px 16px; border: 1px solid var(--border); border-radius: var(--r-md); background: var(--bg-card); font-size: var(--fs-md); color: var(--text-3); }
+.mc-err { color: var(--red); }
+.mc-sec { border: 1px solid var(--border); border-radius: var(--r-md); padding: 12px 0 4px; background: var(--bg-card); box-shadow: var(--shadow-card); overflow: hidden; }
+.mc-sec > h3, .mc-sec > .mc-html { margin-inline: 16px; }
+.mc-sec h3 { margin: 0 16px 8px; font-family: var(--font-display); font-size: 16px; font-weight: 600; }
+.mc-mod { border-top: 1px solid var(--border); }
+.mc-mod.label { padding: 10px 16px; }
+.mc-rowwrap { display: flex; align-items: center; gap: 2px; padding-right: 10px; }
 .mc-rowwrap .mc-row { flex: 1; min-width: 0; }
 .mc-filerow { display: flex; align-items: center; gap: 2px; }
 .mc-filerow .mc-file { flex: 1; min-width: 0; }
-.mc-ai { display: grid; place-items: center; flex: none; width: 26px; height: 26px; border-radius: var(--r-sm); color: var(--text-3); }
-.mc-ai:hover { background: var(--bg-hover); color: var(--accent); }
-.mc-row { display: flex; align-items: center; gap: 10px; width: 100%; padding: 9px 4px; text-align: left; border-radius: var(--r-sm); }
+.mc-ai { display: grid; place-items: center; flex: none; width: 26px; height: 26px; border-radius: var(--r-sm); color: var(--text-2); }
+.mc-ai:hover { background: var(--bg-hover); color: var(--accent-text); }
+.mc-ai:focus-visible, .mc-row:focus-visible, .mc-file:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.mc-row { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 16px; text-align: left; font-size: var(--fs-md); }
 .mc-row:hover { background: var(--bg-hover); }
-.mc-ic { color: var(--accent); flex: none; }
+.mc-ic { color: var(--text-2); flex: none; }
 .mc-name { flex: 1; min-width: 0; font-weight: 500; }
 .mc-date { font-family: var(--font-mono); font-size: var(--fs-sm); color: var(--text-2); white-space: nowrap; }
-.mc-done { color: var(--text-3); display: grid; }
+.mc-done { color: var(--text-2); display: grid; }
 .mc-done :deep(.lucide-circle-check) { color: var(--green); }
-.mc-kind { font-size: var(--fs-sm); color: var(--text-3); white-space: nowrap; }
-.mc-chev { color: var(--text-3); flex: none; transition: transform var(--dur-fast); }
+.mc-kind { font-size: var(--fs-sm); color: var(--text-2); white-space: nowrap; }
+.mc-chev { color: var(--text-2); flex: none; transition: transform var(--dur-fast); }
 .mc-mod.open .mc-chev { transform: rotate(90deg); }
-.mc-body { padding: 4px 4px 14px 30px; display: flex; flex-direction: column; gap: 10px; }
+.mc-body { padding: 4px 16px 14px 42px; display: flex; flex-direction: column; gap: 10px; }
 .mc-html { line-height: 1.55; overflow-wrap: anywhere; }
 .mc-html :deep(img) { max-width: 100%; height: auto; border-radius: var(--r-sm); }
 .mc-html :deep(table) { border-collapse: collapse; }
@@ -218,13 +222,14 @@ function onContentClick(e: MouseEvent) {
 .mc-files { display: flex; flex-direction: column; gap: 2px; }
 .mc-file { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: var(--r-sm); text-align: left; }
 .mc-file:hover { background: var(--bg-hover); }
-.mc-file small { color: var(--text-3); margin-left: auto; white-space: nowrap; }
-.mc-dl { color: var(--text-3); display: grid; padding: 2px; }
+.mc-file small { font-family: var(--font-mono); color: var(--text-2); margin-left: auto; white-space: nowrap; }
+.mc-dl { color: var(--text-2); display: grid; padding: 2px; }
 .mc-assign { display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
 .mc-assign dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; margin: 0; font-size: var(--fs-sm); }
-.mc-assign dt { color: var(--text-3); }
-.mc-assign dd { margin: 0; }
+.mc-assign dt { color: var(--text-2); }
+.mc-assign dd { margin: 0; font-family: var(--font-mono); }
 .st-submitted { color: var(--green); font-weight: 600; }
 .st-draft, .st-new { color: var(--orange); font-weight: 600; }
-@media (max-width: 639px) { .mc-kind, .mc-date { display: none; } .mc-body { padding-left: 8px; } }
+@media (prefers-reduced-motion: reduce) { .mc-chev { transition: none; } }
+@media (max-width: 639px) { .mc-kind, .mc-date { display: none; } .mc-body { padding-left: 16px; } }
 </style>

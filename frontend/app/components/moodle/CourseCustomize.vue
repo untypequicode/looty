@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { Ban } from 'lucide-vue-next'
 import { useI18n } from '~/composables/useI18n'
 import type { MoodleCourse } from '~/composables/useMoodle'
 import { COURSE_COLORS, type CourseCustom } from '~/composables/useMoodleCourses'
@@ -17,7 +18,7 @@ function reset() { emit('save', {}); open.value = false }
 
 <template>
   <UiDialog v-model:open="open" :title="t('moodle.crs.customize')" :description="course?.fullname" :width="420">
-    <div class="cz">
+    <div class="cz moodle-customize">
       <label class="cz-field">
         <span>{{ t('moodle.crs.shortName') }}</span>
         <UiInput v-model="draft.short" :placeholder="course?.shortname || course?.fullname" maxlength="40" />
@@ -25,7 +26,7 @@ function reset() { emit('save', {}); open.value = false }
       <div class="cz-field">
         <span>{{ t('moodle.crs.color') }}</span>
         <div class="cz-colors">
-          <button class="cz-none" :class="{ on: !draft.color }" :aria-label="t('common.none')" @click="draft.color = ''">∅</button>
+          <button class="cz-none" :class="{ on: !draft.color }" :aria-label="t('common.none')" @click="draft.color = ''"><Ban :size="14" /></button>
           <button
             v-for="c in COURSE_COLORS" :key="c" class="cz-color" :class="{ on: draft.color === c }" :style="{ background: c }" :aria-label="c" @click="draft.color = c"
           />
@@ -53,10 +54,13 @@ function reset() { emit('save', {}); open.value = false }
 .cz { display: flex; flex-direction: column; gap: 14px; }
 .cz-field { display: flex; flex-direction: column; gap: 6px; font-size: var(--fs-sm); color: var(--text-2); }
 .cz-colors { display: flex; gap: 8px; flex-wrap: wrap; }
-.cz-color, .cz-none { width: 26px; height: 26px; border-radius: 50%; border: 2px solid transparent; display: grid; place-items: center; color: var(--text-3); }
+.cz-color, .cz-none { width: 28px; height: 28px; border-radius: 50%; border: 2px solid transparent; display: grid; place-items: center; color: var(--text-3); transition: transform var(--dur-fast) var(--ease); }
+.cz-color:hover, .cz-none:hover { transform: scale(1.08); }
+.cz-color:focus-visible, .cz-none:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .cz-color, .cz-none { transition: none; } .cz-color:hover, .cz-none:hover { transform: none; } }
 .cz-none { border-color: var(--border); }
-.cz-color.on, .cz-none.on { border-color: var(--text); box-shadow: 0 0 0 2px var(--bg-panel) inset; }
-.cz-preview { display: flex; align-items: center; gap: 12px; color: var(--text-3); }
+.cz-color.on, .cz-none.on { border-color: var(--text); box-shadow: 0 0 0 2px var(--bg-card) inset; }
+.cz-preview { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--r-md); color: var(--text-2); }
 .cz-actions { display: flex; align-items: center; gap: 8px; }
 .grow { flex: 1; }
 </style>
