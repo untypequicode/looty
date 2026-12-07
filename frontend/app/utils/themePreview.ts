@@ -16,6 +16,6 @@ export const THEME_PREVIEW: Record<ThemeId, { dark: PreviewColours; light: Previ
   riso: { dark: ['#10131b', '#1e3577', '#171b26', '#eef0ea', '#ff4fa3'], light: ['#f4f5f0', '#2b4c9b', '#ffffff', '#18213e', '#ff3f98'] },
   surligneur: { dark: ['#151618', '#1a1b1e', '#1c1d20', '#e8e8e4', '#f1e35c'], light: ['#fbfbfd', '#f1f2f5', '#ffffff', '#1b1d21', '#1b1d21'] },
   departs: { dark: ['#0e0f11', '#08090a', '#16171a', '#edede8', '#ffb21e'], light: ['#ecece8', '#141518', '#ffffff', '#141518', '#141518'] },
-  tampon: { dark: ['#0a1020', '#0f1b36', '#141d33', '#e6eaf4', '#ff5c63'], light: ['#f5f6fa', '#13244a', '#ffffff', '#0f1a33', '#d2252c'] },
+  tampon: { dark: ['#0a1020', '#0f1b36', '#141d33', '#e6eaf4', '#ff5c63'], light: ['#e8ebf1', '#13244a', '#ffffff', '#0f1a33', '#d2252c'] },
   graphite: { dark: ['#0e0e10', '#131316', '#16161a', '#ededef', '#2563eb'], light: ['#ffffff', '#f7f7f8', '#ffffff', '#18181b', '#2563eb'] },
 }

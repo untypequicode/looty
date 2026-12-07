@@ -36,13 +36,17 @@ const due = computed(() => {
   const tone = props.task.is_completed ? '' : day < today ? 'overdue' : day - today <= 2 * 86400000 ? 'soon' : ''
   // Jour de la semaine et numéro : repris par certains thèmes (bloc date de Sumi).
   const weekday = d.toLocaleDateString(locale.value, { weekday: 'short' }).replace('.', '')
-  return { label: formatDate(d), tone, weekday, day: String(d.getDate()) }
+  const month = d.toLocaleDateString(locale.value, { month: 'short' }).replace('.', '')
+  return { label: formatDate(d), tone, weekday, day: String(d.getDate()), month }
 })
 const rel = computed(() => dueRel(props.task.due_date, props.task.is_completed, allWontDo.value))
 const subDone = computed(() => props.subtasks.filter((s) => s.is_completed).length)
 const myWontDo = computed(() => props.task.is_per_person && !!user.value && !!props.task.wont_do?.includes(user.value.id))
 const myValidation = computed(() => props.task.is_per_person && !!user.value && props.task.validations.includes(user.value.id) && !myWontDo.value)
 const allWontDo = computed(() => props.task.is_per_person && props.task.assignees.length > 0 && props.task.assignees.every((a) => props.task.wont_do?.includes(a)))
+// État lisible par les thèmes (tampon, palette) : « done », « cancelled » ou rien ; masqué par défaut.
+const status = computed(() => (allWontDo.value ? 'cancelled' : props.task.is_completed ? 'done' : undefined))
+const stampText = computed(() => (status.value === 'done' ? 'task.stampDone' : status.value === 'cancelled' ? 'task.stampCancelled' : due.value?.tone === 'overdue' ? 'task.stampLate' : null))
 const validationText = computed(() => {
   if (!props.task.is_per_person) return null
   const total = props.task.assignees.length || 1
@@ -55,12 +59,14 @@ const validationText = computed(() => {
   <article
     class="card"
     :class="{ focused, done: task.is_completed }"
-    :data-status="allWontDo ? 'cancelled' : task.is_completed ? 'done' : undefined"
     :data-task-id="task.id"
+    :data-status="status"
+    :data-overdue="due?.tone === 'overdue' ? '' : undefined"
     tabindex="-1"
     @click="emit('open', task)"
     @contextmenu.prevent="emit('menu', task, $event)"
   >
+    <span v-if="task.labels.length" class="card-tag" aria-hidden="true" :style="{ '--tag-c': task.labels[0]!.color }">{{ task.labels[0]!.name }}</span>
     <div class="card-head">
       <button
         v-if="canValidate ?? canWrite"
@@ -95,10 +101,13 @@ const validationText = computed(() => {
       <span v-if="rel" class="due-rel" :data-rel="rel.kind">{{ rel.text }}</span>
       <span v-if="subtasks.length" class="chip" :class="{ complete: subDone === subtasks.length }"><ListTree :size="12" />{{ subDone }}/{{ subtasks.length }}</span>
       <span v-if="task.is_per_person && task.assignees.length" class="card-seals" aria-hidden="true"><i v-for="a in task.assignees" :key="a" :class="{ on: task.validations.includes(a) && !task.wont_do?.includes(a) }" /></span>
-      <span v-if="validationText" class="chip chip-validation" :title="$t('task.perPerson')"><Users :size="12" />{{ validationText }}</span>
+      <span v-if="validationText" class="chip chip-validation visa" :title="$t('task.perPerson')"><Users :size="12" />{{ validationText }}</span>
     </div>
     <!-- Bloc date propre à certains thèmes (Sumi), masqué par défaut. -->
     <span v-if="due" class="card-dblock" :class="due.tone" aria-hidden="true"><small>{{ due.weekday }}</small><b>{{ due.day }}</b></span>
+    <!-- Talon et tampon propres à Tampon, masqués par défaut. -->
+    <span v-if="due" class="card-stub" aria-hidden="true"><b>{{ due.day }}</b><small>{{ due.month }}</small></span>
+    <span v-if="stampText" class="card-stamp" aria-hidden="true">{{ $t(stampText) }}</span>
   </article>
 </template>
 
@@ -148,7 +157,7 @@ const validationText = computed(() => {
 .card-check.on { background: var(--accent); border-color: var(--accent); }
 .card-check.partial { border-color: var(--accent); color: var(--accent); border-style: dashed; }
 .card-check.wont { border-color: var(--text-3); color: var(--text-3); border-style: dotted; }
-.card-dblock, .card-seals { display: none; }
+.card-dblock, .card-seals, .card-tag, .card-stub, .card-stamp { display: none; }
 .card-avatars { display: flex; flex: none; }
 .card-avatars > * + * { margin-left: -5px; }
 .card-avatars .validated { box-shadow: 0 0 0 2px var(--green); }
