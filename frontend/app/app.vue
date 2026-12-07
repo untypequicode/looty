@@ -11,7 +11,7 @@ useHead(() => ({
     const name = settings.value?.app_name || 'Looty'
     return chunk ? `${chunk} · ${name}` : name
   },
-  // Favicon de l’instance (réglage admin), sinon l’étoile de Looty.
+  // Favicon de l’instance (réglage admin), sinon l’astérisque de Looty.
   link: [settings.value?.favicon_url ? { rel: 'icon', href: settings.value.favicon_url } : { rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' }],
   script:
     settings.value?.umami_website_id && settings.value?.umami_script_url

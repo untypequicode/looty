@@ -1,14 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Petite icône de la barre d'état : l'étoile de Looty (monochrome). -->
+<!-- Petite icône de la barre d'état : l'astérisque de Looty (monochrome). -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="24dp"
-    android:height="24dp"
-    android:viewportWidth="24"
-    android:viewportHeight="24">
-    <path
-        android:fillColor="#FFFFFFFF"
-        android:strokeColor="#FFFFFFFF"
-        android:strokeWidth="1.6"
-        android:strokeLineJoin="round"
-        android:pathData="M12.00,5.20L13.94,9.93L19.04,10.31L15.14,13.62L16.35,18.59L12.00,15.90L7.65,18.59L8.86,13.62L4.96,10.31L10.06,9.93z" />
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="24" android:viewportHeight="24">
+    <group android:pivotX="12" android:pivotY="12" android:rotation="0">
+        <path android:pathData="M12,12V3.76" android:strokeColor="#FFFFFFFF" android:strokeWidth="3.5" android:strokeLineCap="round" />
+    </group>
+    <group android:pivotX="12" android:pivotY="12" android:rotation="72">
+        <path android:pathData="M12,12V3.76" android:strokeColor="#FFFFFFFF" android:strokeWidth="3.5" android:strokeLineCap="round" />
+    </group>
+    <group android:pivotX="12" android:pivotY="12" android:rotation="144">
+        <path android:pathData="M12,12V3.76" android:strokeColor="#FFFFFFFF" android:strokeWidth="3.5" android:strokeLineCap="round" />
+    </group>
+    <group android:pivotX="12" android:pivotY="12" android:rotation="216">
+        <path android:pathData="M12,12V3.76" android:strokeColor="#FFFFFFFF" android:strokeWidth="3.5" android:strokeLineCap="round" />
+    </group>
+    <group android:pivotX="12" android:pivotY="12" android:rotation="288">
+        <path android:pathData="M12,12V3.76" android:strokeColor="#FFFFFFFF" android:strokeWidth="3.5" android:strokeLineCap="round" />
+    </group>
 </vector>
