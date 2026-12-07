@@ -46,6 +46,7 @@
     <string name="view_all">View all</string>
     <string name="all_day">All day</string>
     <string name="today">Today</string>
+    <string name="recent_docs">Recent documents</string>
     <string name="tomorrow">Tomorrow</string>
     <string name="tasks_mine">Mine to do</string>
     <string name="tasks_all">All pending</string>

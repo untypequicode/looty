@@ -45,6 +45,7 @@
     <string name="view_all">Tout voir</string>
     <string name="all_day">Journée</string>
     <string name="today">Aujourd’hui</string>
+    <string name="recent_docs">Documents récents</string>
     <string name="tomorrow">Demain</string>
     <string name="tasks_mine">À faire par moi</string>
     <string name="tasks_all">Tout ce qui est en cours</string>
