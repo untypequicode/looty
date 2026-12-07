@@ -73,13 +73,8 @@ const themes = computed(() => [
 
 <template>
   <SettingsSection :title="t('settings.prefs.appearance')">
-    <SettingsRow :label="t('settings.theme')" :hint="t('settings.prefs.themeHint')" stacked>
-      <div class="themes">
-        <button v-for="th in themes" :key="th.value" class="theme" :class="{ on: mode === th.value }" @click="onTheme(th.value)">
-          <span class="preview" :class="th.value"><span /><span /><span /></span>
-          <span class="theme-label"><component :is="th.icon" :size="14" /> {{ th.label }}</span>
-        </button>
-      </div>
+    <SettingsRow :label="t('settings.theme')" :hint="t('settings.prefs.themeHint')">
+      <UiSegmented :model-value="mode" size="md" :options="themes" @update:model-value="(v) => onTheme(v as ThemeMode)" />
     </SettingsRow>
     <SettingsRow :label="t('appearance.themeTitle')" :hint="wsId ? t('appearance.memberHint') : t('appearance.noWorkspace')" stacked>
       <SettingsAppearancePicker
@@ -133,19 +128,6 @@ const themes = computed(() => [
 </template>
 
 <style scoped>
-.themes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
-.theme { border-radius: var(--r-md); padding: 6px; box-shadow: 0 0 0 1px var(--border-strong); text-align: left; transition: box-shadow var(--dur-fast); }
-.theme.on { box-shadow: 0 0 0 2px var(--accent); }
-.preview { display: grid; grid-template-columns: 30% 1fr; grid-template-rows: 1fr 1fr; gap: 4px; height: 64px; padding: 6px; border-radius: var(--r-sm); }
-.preview span { border-radius: 3px; }
-.preview span:first-child { grid-row: span 2; }
-.preview.light { background: #f5f5f7; }
-.preview.light span { background: #fff; box-shadow: 0 0 0 1px #e4e4e8; }
-.preview.dark { background: #0e0e11; }
-.preview.dark span { background: #18181c; box-shadow: 0 0 0 1px #26262c; }
-.preview.system { background: linear-gradient(135deg, #f5f5f7 50%, #0e0e11 50%); }
-.preview.system span { background: rgba(127, 127, 140, 0.35); }
-.theme-label { display: flex; align-items: center; gap: 6px; margin-top: 8px; font-weight: 500; font-size: var(--fs-sm); }
 .ok { color: var(--green); font-weight: 500; }
 .tz-select { height: 28px; min-width: 200px; padding: 0 10px; border-radius: var(--r-sm); border: 1px solid var(--border-strong); font-size: var(--fs-sm); background: var(--bg-input); text-align: left; }
 </style>

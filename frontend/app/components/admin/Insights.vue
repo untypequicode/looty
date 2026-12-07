@@ -128,11 +128,11 @@ const showTable = ref(false)
 .ins-bar { display: flex; justify-content: flex-end; }
 .ins-loading { display: grid; place-items: center; padding: 48px; }
 .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 10px; }
-.tile { padding: 12px 14px; border-radius: var(--r-lg); background: var(--bg-panel); box-shadow: var(--shadow-card); }
+.tile { padding: 12px 14px; border-radius: var(--r-md); background: var(--bg-card); border: 1px solid var(--border); box-shadow: var(--shadow-card); }
 .tile-head { display: flex; align-items: center; gap: 6px; font-size: var(--fs-sm); color: var(--text-2); }
 .tile-value { font-size: 26px; font-weight: 600; letter-spacing: -.02em; margin-top: 6px; color: var(--text); }
 .tile-sub { font-size: var(--fs-xs); color: var(--text-3); margin-top: 2px; }
-.card { padding: 12px 16px 16px; border-radius: var(--r-lg); background: var(--bg-panel); box-shadow: var(--shadow-card); min-width: 0; }
+.card { padding: 12px 16px 16px; border-radius: var(--r-lg); background: var(--bg-card); border: 1px solid var(--border); box-shadow: var(--shadow-card); min-width: 0; }
 .card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
 .card-head h3 { margin: 0; font-size: var(--fs-md); font-weight: 600; }
 .card-actions { display: flex; align-items: center; gap: 6px; }

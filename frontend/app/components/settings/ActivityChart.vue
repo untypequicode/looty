@@ -96,7 +96,7 @@ const tip = computed(() => (hover.value == null ? null : { ...props.data[hover.v
 .ln { stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; fill: none; }
 .ln.s1 { stroke: var(--series-1); }
 .ln.s2 { stroke: var(--series-2); stroke-dasharray: 5 4; }
-.dot { stroke: var(--bg-panel); stroke-width: 2; }
+.dot { stroke: var(--bg-card); stroke-width: 2; }
 .dot.s1 { fill: var(--series-1); }
 .dot.s2 { fill: var(--series-2); }
 .cross { stroke: var(--text-4); stroke-width: 1; }
@@ -111,5 +111,5 @@ const tip = computed(() => (hover.value == null ? null : { ...props.data[hover.v
 .table-wrap { max-height: 260px; overflow-y: auto; }
 table { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); }
 th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--border); }
-th { color: var(--text-3); font-weight: 500; position: sticky; top: 0; background: var(--bg-panel); }
+th { color: var(--text-3); font-weight: 500; position: sticky; top: 0; background: var(--bg-card); }
 </style>

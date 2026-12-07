@@ -85,14 +85,14 @@ useHead({ title: () => `${t(section.value.title)} · ${t('nav.settings')}` })
 
 <template>
   <div ref="root" class="settings-page">
-    <h1>{{ t(section.title) }}</h1>
+    <h1 class="settings-title">{{ t(section.title) }}</h1>
     <AppDemoLock v-if="allowed" :when="DEMO_LOCKED.has(key)"><component :is="section.comp" :key="key" /></AppDemoLock>
     <UiEmpty v-else :icon="ShieldAlert" :title="t('errors.forbidden')" />
   </div>
 </template>
 
 <style scoped>
-.settings-page { max-width: 920px; margin: 0 auto; padding: 48px 32px 96px; }
-h1 { margin: 0 0 28px; font-family: var(--font-display); font-size: 24px; font-weight: 600; letter-spacing: -0.02em; }
-@media (max-width: 639px) { .settings-page { padding: 24px 14px 64px; } h1 { font-size: 20px; } }
+.settings-page { max-width: 920px; margin: 0 auto; padding: 40px 32px 96px; }
+h1 { margin: 0 0 24px; font-family: var(--font-display); font-size: 28px; font-weight: 600; letter-spacing: -0.02em; line-height: 1.15; }
+@media (max-width: 639px) { .settings-page { padding: 24px 14px 64px; } h1 { font-size: 22px; } }
 </style>
