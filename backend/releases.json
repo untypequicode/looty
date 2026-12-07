@@ -4,6 +4,27 @@
   "releases": [
     {
       "platform": "web",
+      "version": "0.74.0",
+      "date": "2026-12-07",
+      "title": {
+        "en": "Redesigned Moodle, study, slides, notebooks and projects",
+        "fr": "Moodle, révisions, diapositives, notebooks et projets redessinés"
+      },
+      "notes": {
+        "en": [
+          "Moodle panels, study cards and quizzes, slides and the presenter view follow the new design in all ten themes.",
+          "Notebooks, LaTeX projects and the assistant use calm cards, hairline rows and mono numbers.",
+          "Administration insights, sign-in, two-step setup, polls and the guest home are redesigned too."
+        ],
+        "fr": [
+          "Les panneaux Moodle, les fiches et quiz de révision, les diapositives et la vue présentateur suivent le nouveau design dans les dix thèmes.",
+          "Les notebooks, les projets LaTeX et l’assistant utilisent des cartes sobres, des lignes fines et des chiffres en police mono.",
+          "Les statistiques d’administration, la connexion, la double authentification, les sondages et l’accueil invité sont aussi redessinés."
+        ]
+      }
+    },
+    {
+      "platform": "web",
       "version": "0.73.0",
       "date": "2026-12-07",
       "title": {
