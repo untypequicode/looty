@@ -10,7 +10,12 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CornerSize
+import androidx.compose.ui.res.painterResource
+import io.github.untypequicode.looty.ui.LootySurface
+import io.github.untypequicode.looty.ui.displayCase
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
@@ -146,13 +151,17 @@ private fun ShareSheet(state: AppState, subject: String, text: String, uris: Lis
         }
     }
 
-    ModalBottomSheet(onDismissRequest = onClose, sheetState = sheet) {
+    ModalBottomSheet(onDismissRequest = onClose, sheetState = sheet, containerColor = MaterialTheme.colorScheme.surface, shape = MaterialTheme.shapes.extraLarge.copy(bottomStart = CornerSize(0.dp), bottomEnd = CornerSize(0.dp))) {
         NoNavScrim()
         Column(Modifier.padding(horizontal = 20.dp).padding(bottom = 24.dp).imePadding().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            Text(stringResource(R.string.share_title), style = MaterialTheme.typography.titleLarge)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Image(painterResource(R.drawable.ic_logo_mark), contentDescription = null, modifier = Modifier.size(28.dp))
+                Spacer(Modifier.width(12.dp))
+                Text(displayCase(stringResource(R.string.share_title)), style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onSurface)
+            }
             // Ouvrir la page ne demande ni droits ni réseau : proposé en premier dans tous les cas
             // (déconnecté, l'app demande la connexion puis ouvre la page).
-            if (onOpen != null) Button(onClick = onOpen, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.share_open_page)) }
+            if (onOpen != null) Button(onClick = onOpen, shape = MaterialTheme.shapes.medium, modifier = Modifier.fillMaxWidth().height(48.dp)) { Text(stringResource(R.string.share_open_page)) }
             when (state.session) {
                 is Session.NeedLogin, is Session.NeedServer -> {
                     Text(stringResource(R.string.share_sign_in), color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -177,12 +186,12 @@ private fun ShareSheet(state: AppState, subject: String, text: String, uris: Lis
                         }
                         OutlinedTextField(
                             value = title, onValueChange = { title = it }, label = { Text(stringResource(if (asDoc) R.string.doc_title else R.string.task_title)) },
-                            singleLine = true, modifier = Modifier.fillMaxWidth().focusRequester(focus),
+                            singleLine = true, shape = MaterialTheme.shapes.medium, modifier = Modifier.fillMaxWidth().focusRequester(focus),
                             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done), keyboardActions = KeyboardActions(onDone = { submit() }),
                         )
                         if (!asDoc) ExposedDropdownMenuBox(expanded = boardMenu, onExpandedChange = { boardMenu = it }) {
                             OutlinedTextField(
-                                value = state.boards.firstOrNull { it.id == boardId }?.name ?: "", onValueChange = {}, readOnly = true,
+                                value = state.boards.firstOrNull { it.id == boardId }?.name ?: "", onValueChange = {}, readOnly = true, shape = MaterialTheme.shapes.medium,
                                 label = { Text(stringResource(R.string.board)) }, trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(boardMenu) },
                                 modifier = Modifier.fillMaxWidth().menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable),
                             )

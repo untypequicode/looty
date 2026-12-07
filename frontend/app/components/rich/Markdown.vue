@@ -66,22 +66,23 @@ async function copySource() {
 .rich > :deep(:last-child) { margin-bottom: 0; }
 .rich :deep(p) { margin: 0 0 8px; }
 .rich :deep(ul), .rich :deep(ol) { margin: 0 0 8px; padding-left: 22px; }
-.rich :deep(h1), .rich :deep(h2), .rich :deep(h3), .rich :deep(h4), .rich :deep(h5), .rich :deep(h6) { margin: 10px 0 4px; font-size: 1.05em; }
-.rich :deep(a) { color: var(--accent); }
+.rich :deep(h1), .rich :deep(h2), .rich :deep(h3), .rich :deep(h4), .rich :deep(h5), .rich :deep(h6) { margin: 10px 0 4px; font-size: 1.05em; font-family: var(--font-display); font-weight: 600; }
+.rich :deep(a) { color: var(--accent-text); }
+.rich :deep(a:focus-visible) { outline: none; box-shadow: 0 0 0 2px var(--border-focus); border-radius: 2px; }
 .rich :deep(pre) { overflow-x: auto; margin: 0 0 8px; padding: 8px 10px; border-radius: var(--r-sm); background: var(--bg-code, var(--bg-elevated)); font-size: var(--fs-xs); }
 .rich :deep(code) { font-family: var(--font-mono); font-size: 0.92em; }
 .rich :deep(:not(pre) > code) { padding: 0 4px; border-radius: 3px; background: var(--bg-code, var(--bg-hover)); }
 .rich :deep(table) { display: block; max-width: 100%; overflow-x: auto; border-collapse: collapse; margin: 0 0 8px; font-size: var(--fs-sm); }
-.rich :deep(th), .rich :deep(td) { border: 1px solid var(--border); padding: 3px 8px; }
+.rich :deep(th), .rich :deep(td) { border: 1px solid var(--border); padding: 4px 10px; }
 .rich :deep(th) { background: var(--bg-hover); text-align: left; }
-.rich :deep(blockquote) { margin: 0 0 8px; padding-left: 10px; border-left: 3px solid var(--border-strong, var(--border)); color: var(--text-2); }
+.rich :deep(blockquote) { margin: 0 0 8px; padding: 2px 0 2px 12px; border-left: 2px solid var(--border-strong); color: var(--text-2); }
 .rich :deep(.katex-display) { overflow-x: auto; overflow-y: hidden; margin: 6px 0; }
-.rich :deep(.callout) { margin: 0 0 8px; padding: 8px 12px; border-radius: var(--r-md); border-left: 3px solid var(--c-line, var(--border-strong)); background: var(--c-bg); }
+.rich :deep(.callout) { margin: 0 0 8px; padding: 8px 12px; border-radius: var(--r-md); border: 1px solid color-mix(in srgb, var(--c-line, var(--border-strong)) 28%, transparent); background: var(--c-bg); }
 .rich :deep(.callout > :last-child) { margin-bottom: 0; }
 .rich :deep(.callout-info) { --c-bg: color-mix(in srgb, var(--blue) 10%, transparent); --c-line: var(--blue); }
 .rich :deep(.callout-success) { --c-bg: color-mix(in srgb, var(--green) 12%, transparent); --c-line: var(--green); }
 .rich :deep(.callout-warning) { --c-bg: color-mix(in srgb, var(--orange) 13%, transparent); --c-line: var(--orange); }
-.rich :deep(.callout-tip) { --c-bg: color-mix(in srgb, var(--purple) 12%, transparent); --c-line: var(--purple); }
+.rich :deep(.callout-tip) { --c-bg: color-mix(in srgb, var(--accent) 10%, transparent); --c-line: var(--accent); }
 .rich :deep(.rich-check) { display: inline-block; vertical-align: -2px; width: 14px; height: 14px; margin-right: 4px; border: 1.5px solid var(--border-strong, var(--text-3)); border-radius: 3px; position: relative; }
 .rich :deep(.rich-check[aria-checked='true']) { background: var(--accent); border-color: var(--accent); }
 .rich :deep(.rich-check[aria-checked='true'])::after { content: ''; position: absolute; left: 3.5px; top: 0.5px; width: 4px; height: 8px; border: solid var(--accent-text); border-width: 0 2px 2px 0; transform: rotate(45deg); }

@@ -44,7 +44,7 @@ const { t } = useI18n()
 
 <style scoped>
 .pal { display: flex; flex-direction: column; gap: 10px; padding: 10px; width: 240px; }
-h4 { margin: 0 0 6px; font-size: var(--fs-xs); font-weight: 600; color: var(--text-3); text-transform: uppercase; letter-spacing: 0.04em; }
+h4 { margin: 0 0 6px; font-size: var(--fs-sm); font-weight: 500; color: var(--text-2); }
 .grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; }
 .row { display: flex; gap: 4px; margin-bottom: 6px; padding-bottom: 6px; border-bottom: 1px solid var(--border); }
 .sw {
@@ -53,9 +53,10 @@ h4 { margin: 0 0 6px; font-size: var(--fs-xs); font-weight: 600; color: var(--te
 }
 .sw.bgc { color: var(--text); }
 .sw.none { color: var(--text-2); background: transparent; box-shadow: inset 0 0 0 1px var(--border-strong); }
-.sw:hover { transform: translateY(-1px); box-shadow: inset 0 0 0 1px var(--border-strong); }
+.sw:hover { box-shadow: inset 0 0 0 1px var(--border-strong); }
 .sw:focus-visible { outline: 2px solid var(--border-focus); outline-offset: 1px; }
 .sw.on { box-shadow: inset 0 0 0 2px var(--accent); }
+.sw:active { transform: scale(0.94); }
 @media (pointer: coarse) { .sw { height: 40px; min-width: 40px; } .pal { width: 280px; } }
 @media (prefers-reduced-motion: reduce) { .sw { transition: none; } }
 </style>

@@ -301,10 +301,10 @@ useHead({ title: () => t('drive.title') })
 
 <style scoped>
 .dv { display: flex; flex-direction: column; height: 100%; min-height: 0; position: relative; }
-.dv-kw-hint { margin-top: 10px; color: var(--text-3); font-size: var(--fs-sm); }
-.dv-search { display: flex; align-items: center; gap: 6px; height: 30px; padding: 0 8px; border-radius: var(--r-md); background: var(--bg-input); border: 1px solid var(--border); color: var(--text-3); width: 220px; }
+.dv-kw-hint { margin-top: 10px; color: var(--text-2); font-size: var(--fs-sm); }
+.dv-search { display: flex; align-items: center; gap: 6px; height: 30px; padding: 0 8px; border-radius: var(--r-md); background: var(--bg-input); border: 1px solid var(--border); color: var(--text-2); width: 220px; }
 .dv-search input { flex: 1; min-width: 0; border: 0; outline: none; background: transparent; color: var(--text); font: inherit; font-size: var(--fs-sm); }
-.dv-search button { display: grid; place-items: center; color: var(--text-3); }
+.dv-search button { display: grid; place-items: center; color: var(--text-2); }
 .dv-body { flex: 1; overflow-y: auto; padding: 24px 24px 48px; }
 .page-title { margin: 0 0 12px; font-family: var(--font-display); font-size: 32px; line-height: 1.1; font-weight: 650; letter-spacing: -0.02em; color: var(--text); }
 .spanel { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--r-md); box-shadow: var(--shadow-card); overflow: hidden; }
@@ -337,9 +337,10 @@ useHead({ title: () => t('drive.title') })
 .dv-exp { display: inline-flex; align-items: center; gap: 4px; color: var(--text-2); white-space: nowrap; }
 .dv-exp.soon { color: var(--red); }
 .dv-act { width: 36px; }
-.dv-more { width: 26px; height: 26px; display: grid; place-items: center; border-radius: var(--r-sm); color: var(--text-3); }
+.dv-more:focus-visible { outline: 2px solid var(--border-focus); outline-offset: 1px; }
+.dv-more { width: 26px; height: 26px; display: grid; place-items: center; border-radius: var(--r-sm); color: var(--text-2); }
 .dv-more:hover { background: var(--bg-active); color: var(--text); }
-.dv-empty { color: var(--text-3); text-align: center; padding: 24px; }
+.dv-empty { color: var(--text-2); text-align: center; padding: 24px; }
 .dv-empty-actions { display: flex; gap: 8px; }
 .faint { color: var(--text-2); }
 .dv-drop { position: absolute; inset: 8px; z-index: 30; border: 2px dashed var(--accent); border-radius: var(--r-lg); background: color-mix(in srgb, var(--accent) 8%, var(--bg) 80%); display: flex; align-items: center; justify-content: center; gap: 10px; font-weight: 500; color: var(--accent-text); pointer-events: none; }

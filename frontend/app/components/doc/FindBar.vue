@@ -37,7 +37,7 @@ useLayer(open, () => (open.value = false))
     <div v-if="open" class="find">
       <Search :size="14" class="faint" />
       <input ref="input" v-model="term" :placeholder="$t('editor.findPlaceholder')" @keydown.enter.exact.prevent="go(1)" @keydown.shift.enter.prevent="go(-1)" />
-      <span class="count tabular">{{ state?.matches.length ? `${state.index + 1}/${state.matches.length}` : term ? '0' : '' }}</span>
+      <span class="find-count tabular">{{ state?.matches.length ? `${state.index + 1}/${state.matches.length}` : term ? '0' : '' }}</span>
       <button :disabled="!state?.matches.length" @click="go(-1)"><ChevronUp :size="14" /></button>
       <button :disabled="!state?.matches.length" @click="go(1)"><ChevronDown :size="14" /></button>
       <button @click="open = false"><X :size="14" /></button>
@@ -60,9 +60,11 @@ useLayer(open, () => (open.value = false))
   background: var(--bg-elevated);
   box-shadow: var(--shadow-lg);
 }
-.find input { width: 200px; border: none; outline: none; background: transparent; }
-.count { font-size: var(--fs-sm); color: var(--text-3); min-width: 36px; text-align: right; }
+.find input { width: 200px; border: none; outline: none; background: transparent; color: var(--text); font-size: var(--fs-md); }
+.find input::placeholder { color: var(--text-3); }
+.find-count { font-family: var(--font-mono); font-size: var(--fs-xs); color: var(--text-2); min-width: 36px; text-align: right; }
 .find button { width: 26px; height: 26px; display: grid; place-items: center; border-radius: var(--r-sm); color: var(--text-2); }
 .find button:hover:not(:disabled) { background: var(--bg-hover); color: var(--text); }
 .find button:disabled { opacity: 0.4; }
+.find button:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--border-focus); }
 </style>
