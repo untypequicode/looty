@@ -68,7 +68,7 @@ function dueTone(tk: Task) {
           <span class="lv-title truncate">{{ tk.title }}</span>
           <span v-if="subCount.get(tk.id)" class="lv-sub"><ListTree :size="12" />{{ subCount.get(tk.id)![0] }}/{{ subCount.get(tk.id)![1] }}</span>
           <span class="lv-labels">
-            <span v-for="l in tk.labels.slice(0, 3)" :key="l.id" class="lv-label"><span class="dot" :style="{ background: l.color }" />{{ l.name }}</span>
+            <span v-for="l in tk.labels.slice(0, 3)" :key="l.id" class="lv-label" :style="{ '--label': l.color }"><span class="dot" :style="{ background: l.color }" />{{ l.name }}</span>
           </span>
           <span class="lv-due" :class="dueTone(tk)">{{ tk.due_date ? formatDate(tk.due_date) : '' }}<Repeat v-if="tk.repeat" :size="11" class="lv-repeat" :aria-label="$t('taskRepeat.label')" /></span>
           <span class="lv-assignees">

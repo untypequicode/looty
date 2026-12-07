@@ -258,7 +258,7 @@ async function onRootDrop(e: DragEvent) {
           </button>
           <button v-if="canManageBoards" class="sb-section-add" :aria-label="t('board.new')" @click="createBoardOpen = true"><Plus :size="14" /></button>
         </div>
-        <div v-show="!sectionsCollapsed.boards" class="sb-group">
+        <div v-show="!sectionsCollapsed.boards" class="sb-group sb-boards">
           <template v-for="b in boards.data.value ?? []" :key="b.id">
             <div v-if="renamingBoard === b.id" class="sb-rename-row">
               <Kanban :size="15" class="faint" />

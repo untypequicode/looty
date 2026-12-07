@@ -86,7 +86,7 @@ const validationText = computed(() => {
     <div v-if="task.priority || task.labels.length || due || subtasks.length || validationText || personalMark" class="card-meta">
       <span v-if="personalMark" class="chip icon-only" :title="$t('personalItem.title')"><LockKeyhole :size="12" /></span>
       <span v-if="task.priority" class="chip icon-only" :title="$t(`priority.${task.priority}`)"><TaskPriorityIcon :priority="task.priority" :size="13" /></span>
-      <span v-for="l in task.labels.slice(0, 3)" :key="l.id" class="chip label"><span class="dot" :style="{ background: l.color }" />{{ l.name }}</span>
+      <span v-for="l in task.labels.slice(0, 3)" :key="l.id" class="chip label" :style="{ '--label': l.color }"><span class="dot" :style="{ background: l.color }" />{{ l.name }}</span>
       <span v-if="task.labels.length > 3" class="chip">+{{ task.labels.length - 3 }}</span>
       <span v-if="due" :key="due.label" class="chip due" :class="due.tone" :title="due.label" :data-weekday="due.weekday" :data-day="due.day"><CalendarDays :size="12" />{{ due.label }}<Repeat v-if="task.repeat" :size="11" :aria-label="$t('taskRepeat.label')" /></span>
       <span v-if="subtasks.length" class="chip" :class="{ complete: subDone === subtasks.length }"><ListTree :size="12" />{{ subDone }}/{{ subtasks.length }}</span>
