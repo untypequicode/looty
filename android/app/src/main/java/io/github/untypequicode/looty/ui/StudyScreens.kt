@@ -41,7 +41,6 @@ private fun kindIcon(kind: String) = when (kind) {
     StudyKind.FLASHCARDS -> Icons.Outlined.Style
     else -> Icons.Outlined.Description
 }
-
 /** Mes entraînements (espace courant en premier, puis les autres espaces dont l'espace personnel). */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -51,30 +50,35 @@ fun StudyListScreen(state: AppState, onBack: () -> Unit, onOpen: (String) -> Uni
     val names = s?.workspaces.orEmpty().associate { it.id to it.name }
     val sets = state.studySets.data
     Scaffold(
-        topBar = { TopAppBar(title = { Text(stringResource(R.string.study_title)) }, navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back)) } }) },
+        containerColor = MaterialTheme.colorScheme.background,
+        topBar = { LootyTopBar(stringResource(R.string.study_title), onBack = onBack) },
     ) { padding ->
         PullToRefreshBox(isRefreshing = state.studySets.loading && sets != null, onRefresh = { state.loadStudySets() }, modifier = Modifier.padding(padding).fillMaxSize()) {
             when {
                 sets == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    if (state.studySets.error != null) Text(stringResource(R.string.error_generic)) else LoadingIndicatorCompat()
+                    if (state.studySets.error != null) Text(stringResource(R.string.error_generic), color = MaterialTheme.colorScheme.onSurfaceVariant) else LoadingIndicatorCompat()
                 }
                 sets.isEmpty() -> EmptyState(Icons.Outlined.Checklist, stringResource(R.string.study_empty))
                 else -> {
                     val groups = sets.groupBy { it.workspace_id }.entries.sortedBy { if (it.key == s?.workspaceId) 0 else 1 }
-                    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
+                    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 96.dp)) {
                         groups.forEach { (ws, list) ->
-                            if (groups.size > 1) item(key = "h$ws") { SectionTitle(names[ws].orEmpty()) }
-                            items(list, key = { it.id }) { set ->
-                                ListItem(
-                                    headlineContent = { Text(set.title.ifBlank { stringResource(R.string.untitled) }) },
-                                    supportingContent = {
-                                        val score = if (set.last_score != null && set.last_max != null) " · " + stringResource(R.string.study_last_score, set.last_score, set.last_max) else ""
-                                        Text(stringResource(kindLabel(set.kind)) + " · " + pluralStringResource(R.plurals.study_items, set.item_count, set.item_count) + score)
-                                    },
-                                    leadingContent = { Icon(kindIcon(set.kind), null) },
-                                    trailingContent = { if (set.private_to != null) Icon(Icons.Outlined.Lock, stringResource(R.string.study_personal), Modifier.size(16.dp)) },
-                                    modifier = Modifier.clickable { onOpen(set.id) },
-                                )
+                            item(key = "g$ws") {
+                                Column {
+                                    if (groups.size > 1) SectionHeader(names[ws].orEmpty(), count = list.size)
+                                    else Spacer(Modifier.height(8.dp))
+                                    LootySurface(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+                                        list.forEachIndexed { i, set ->
+                                            LootyRow(
+                                                set.title.ifBlank { stringResource(R.string.untitled) }, divider = i > 0, onClick = { onOpen(set.id) },
+                                                supporting = stringResource(kindLabel(set.kind)) + " · " + pluralStringResource(R.plurals.study_items, set.item_count, set.item_count),
+                                                meta = if (set.last_score != null && set.last_max != null) stringResource(R.string.study_last_score, set.last_score, set.last_max) else null,
+                                                leading = { Icon(kindIcon(set.kind), null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant) },
+                                                trailing = if (set.private_to != null) { { Icon(Icons.Outlined.Lock, stringResource(R.string.study_personal), Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant) } } else null,
+                                            )
+                                        }
+                                    }
+                                }
                             }
                         }
                     }
@@ -98,23 +102,24 @@ fun StudyScreen(state: AppState, id: String, onBack: () -> Unit) {
     }
     val cur = set
     Scaffold(
-        topBar = { TopAppBar(title = { Text(cur?.title?.ifBlank { null } ?: stringResource(R.string.study_title), maxLines = 1) }, navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back)) } }) },
+        containerColor = MaterialTheme.colorScheme.background,
+        topBar = { LootyTopBar(cur?.title?.ifBlank { null } ?: stringResource(R.string.study_title), onBack = onBack) },
     ) { padding ->
         Column(Modifier.padding(padding).fillMaxSize()) {
             if (cur == null) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    if (!loaded) LoadingIndicatorCompat() else Text(stringResource(R.string.study_not_found), Modifier.padding(24.dp))
+                    if (!loaded) LoadingIndicatorCompat() else Text(stringResource(R.string.study_not_found), Modifier.padding(24.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             } else {
                 val scored = !StudyKind.isCards(cur.kind)
-                if (scored) TabRow(selectedTabIndex = tab) {
-                    Tab(selected = tab == 0, onClick = { tab = 0 }, text = { Text(stringResource(R.string.study_tab_practice)) })
-                    Tab(selected = tab == 1, onClick = { tab = 1 }, text = { Text(stringResource(R.string.study_tab_history)) })
+                if (scored) Row(Modifier.padding(horizontal = 16.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    LootyChip(stringResource(R.string.study_tab_practice), selected = tab == 0, onClick = { tab = 0 })
+                    LootyChip(stringResource(R.string.study_tab_history), selected = tab == 1, onClick = { tab = 1 })
                 }
-                Text(stringResource(R.string.study_privacy_note), Modifier.padding(horizontal = 16.dp, vertical = 6.dp), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
+                Text(stringResource(R.string.study_privacy_note), Modifier.padding(horizontal = 20.dp, vertical = 6.dp), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Box(Modifier.weight(1f)) {
                     when {
-                        cur.items.isEmpty() -> Text(stringResource(R.string.study_no_items), Modifier.padding(24.dp))
+                        cur.items.isEmpty() -> Text(stringResource(R.string.study_no_items), Modifier.padding(24.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
                         scored && tab == 1 -> StudyHistory(state, cur, links)
                         cur.kind == StudyKind.SUMMARY -> StudySummaryView(state, cur, links)
                         cur.kind == StudyKind.FLASHCARDS -> StudyFlashcards(state, cur, links)
@@ -132,18 +137,28 @@ private fun LinksSection(links: List<StudyLink>) {
     if (links.isEmpty()) return
     val opener = LocalOpener.current
     Column {
-        SectionTitle(stringResource(R.string.study_links))
-        links.forEach { l ->
-            val icon = when (l.target_kind) { "page" -> Icons.Outlined.Description; "task" -> Icons.Outlined.TaskAlt; "board" -> Icons.Outlined.ViewKanban; "event" -> Icons.Outlined.Event; else -> Icons.Outlined.Code }
-            ListItem(
-                headlineContent = { Text(l.title) }, leadingContent = { Icon(icon, null) },
-                modifier = Modifier.clickable {
-                    when (l.target_kind) { "page" -> opener.route("doc/${l.target_id}"); "task" -> opener.task(l.target_id); "board" -> opener.board(l.target_id); "project" -> opener.route("project/${l.target_id}"); "event" -> opener.route("calendar") }
-                },
-            )
+        SectionHeader(stringResource(R.string.study_links), count = links.size)
+        LootySurface(Modifier.fillMaxWidth()) {
+            links.forEachIndexed { i, l ->
+                val icon = when (l.target_kind) { "page" -> Icons.Outlined.Description; "task" -> Icons.Outlined.TaskAlt; "board" -> Icons.Outlined.ViewKanban; "event" -> Icons.Outlined.Event; else -> Icons.Outlined.Code }
+                LootyRow(
+                    l.title, divider = i > 0, leading = { Icon(icon, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant) },
+                    onClick = {
+                        when (l.target_kind) { "page" -> opener.route("doc/${l.target_id}"); "task" -> opener.task(l.target_id); "board" -> opener.board(l.target_id); "project" -> opener.route("project/${l.target_id}"); "event" -> opener.route("calendar") }
+                    },
+                )
+            }
         }
     }
 }
+
+/** Barre de progression discrète (4 dp, piste calme), comme celle des tableaux de l'accueil. */
+@Composable
+private fun QuietBar(progress: Float, modifier: Modifier = Modifier) =
+    LinearProgressIndicator(
+        progress = { progress }, modifier = modifier.fillMaxWidth().height(4.dp),
+        color = MaterialTheme.colorScheme.primary, trackColor = MaterialTheme.colorScheme.surfaceVariant, gapSize = 0.dp, drawStopIndicator = {},
+    )
 
 /** QCM et questionnaires : réponses, correction (serveur, ou locale hors ligne), score. */
 @Composable
@@ -156,21 +171,24 @@ private fun StudyPlayer(state: AppState, set: StudySet, links: List<StudyLink>) 
     var busy by remember(set.id) { mutableStateOf(false) }
     var error by remember(set.id) { mutableStateOf<String?>(null) }
     val res = result
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    val colors = MaterialTheme.colorScheme
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 96.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         if (res != null) item(key = "score") {
-            Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)) {
-                Column(Modifier.padding(16.dp)) {
-                    if (res.attempt.max_score > 0) Text(stringResource(R.string.study_score, res.attempt.score, res.attempt.max_score), style = MaterialTheme.typography.titleLarge)
-                    else Text(stringResource(R.string.study_saved_offline))
+            LootySurface(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (res.attempt.max_score > 0) {
+                        Text(stringResource(R.string.study_score, res.attempt.score, res.attempt.max_score), style = monoStyle(MaterialTheme.typography.headlineSmall))
+                        QuietBar(res.attempt.score.toFloat() / res.attempt.max_score)
+                    } else Text(stringResource(R.string.study_saved_offline), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
                 }
             }
         }
         itemsIndexed(set.items, key = { _, q -> q.id }) { i, q ->
             val fix = res?.correction?.firstOrNull { c -> c.item_id == q.id }
             val locked = res != null
-            OutlinedCard(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Row { Text("${i + 1}.  ", style = MaterialTheme.typography.titleSmall); ChatMarkdown(q.prompt) }
+            LootySurface(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row { Text("${i + 1}.  ", style = monoStyle(MaterialTheme.typography.titleSmall), color = colors.onSurfaceVariant); ChatMarkdown(q.prompt) }
                     when (q.type) {
                         "single" -> q.choices.orEmpty().forEach { c ->
                             val on = (answers[q.id] as? JsonPrimitive)?.contentOrNull == c.id
@@ -192,19 +210,20 @@ private fun StudyPlayer(state: AppState, set: StudySet, links: List<StudyLink>) 
                     }
                     if (fix != null) {
                         val expected = StudyLogic.expectedText(q, fix.answer)
+                        HorizontalDivider(color = colors.outlineVariant)
                         when (fix.correct) {
-                            true -> Text("✓ " + stringResource(R.string.study_right), color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge)
-                            false -> Text("✗ " + stringResource(R.string.study_wrong), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.labelLarge)
-                            null -> Text(stringResource(R.string.study_unscored), color = MaterialTheme.colorScheme.outline, style = MaterialTheme.typography.labelLarge)
+                            true -> Text("✓ " + stringResource(R.string.study_right), color = stateColors.green, style = MaterialTheme.typography.labelLarge)
+                            false -> Text("✗ " + stringResource(R.string.study_wrong), color = colors.error, style = MaterialTheme.typography.labelLarge)
+                            null -> Text(stringResource(R.string.study_unscored), color = colors.onSurfaceVariant, style = MaterialTheme.typography.labelLarge)
                         }
-                        if (fix.correct != true && expected.isNotBlank()) { Text(stringResource(R.string.study_expected) + " :", style = MaterialTheme.typography.labelMedium); ChatMarkdown(expected) }
+                        if (fix.correct != true && expected.isNotBlank()) { Text(stringResource(R.string.study_expected) + " :", style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant); ChatMarkdown(expected) }
                         if (fix.explanation.isNotBlank()) ChatMarkdown(fix.explanation)
                     }
                 }
             }
         }
         item(key = "action") {
-            error?.let { Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(bottom = 8.dp)) }
+            error?.let { Text(it, color = colors.error, modifier = Modifier.padding(bottom = 8.dp)) }
             if (res == null) Button(enabled = !busy, onClick = {
                 busy = true; error = null
                 scope.launch {
@@ -227,21 +246,31 @@ private fun StudyHistory(state: AppState, set: StudySet, links: List<StudyLink>)
     val list = attempts
     if (list == null) { Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { LoadingIndicatorCompat() }; return }
     val st = StudyLogic.stats(list)
-    LazyColumn(Modifier.fillMaxSize()) {
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 96.dp)) {
         item {
-            Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
-                Stat(st.count.toString(), stringResource(R.string.study_attempts))
-                Stat("${st.average}%", stringResource(R.string.study_average))
-                Stat("${st.best}%", stringResource(R.string.study_best))
+            LootySurface(Modifier.fillMaxWidth()) {
+                Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
+                    Stat(st.count.toString(), stringResource(R.string.study_attempts))
+                    Stat("${st.average}%", stringResource(R.string.study_average))
+                    Stat("${st.best}%", stringResource(R.string.study_best))
+                }
             }
         }
-        if (list.isEmpty()) item { Text(stringResource(R.string.study_no_attempts), Modifier.padding(horizontal = 16.dp)) }
-        items(list, key = { it.id }) { a ->
-            ListItem(
-                headlineContent = { Text(relativeTime(a.started_at, ctx)) },
-                supportingContent = if (a.pending) { { Text(stringResource(R.string.study_pending)) } } else null,
-                trailingContent = { if (a.max_score > 0) Text("${a.score}/${a.max_score}", style = MaterialTheme.typography.titleMedium) else if (a.pending) Icon(Icons.Outlined.Sync, null) },
-            )
+        item {
+            Column(Modifier.padding(top = 8.dp)) {
+                SectionHeader(stringResource(R.string.study_attempts), count = list.size)
+                LootySurface(Modifier.fillMaxWidth()) {
+                    if (list.isEmpty()) Text(stringResource(R.string.study_no_attempts), Modifier.padding(16.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    list.forEachIndexed { i, a ->
+                        LootyRow(
+                            relativeTime(a.started_at, ctx), divider = i > 0,
+                            supporting = if (a.pending) stringResource(R.string.study_pending) else null,
+                            meta = if (a.max_score > 0) "${a.score}/${a.max_score}" else null,
+                            trailing = if (a.max_score <= 0 && a.pending) { { Icon(Icons.Outlined.Sync, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant) } } else null,
+                        )
+                    }
+                }
+            }
         }
         item { LinksSection(links) }
     }
@@ -250,8 +279,8 @@ private fun StudyHistory(state: AppState, set: StudySet, links: List<StudyLink>)
 @Composable
 private fun Stat(value: String, label: String) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(value, style = MaterialTheme.typography.headlineSmall)
-        Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
+        Text(value, style = monoStyle(MaterialTheme.typography.headlineSmall))
+        Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
@@ -269,13 +298,13 @@ private fun StudyFlashcards(state: AppState, set: StudySet, links: List<StudyLin
     val byItem = states.associateBy { it.item_id }
     val due = set.items.filter { it.id !in done && (all || StudyLogic.isDue(byItem[it.id])) }
     val current = due.firstOrNull()
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        item { Text(stringResource(R.string.study_due_cards, due.size), color = MaterialTheme.colorScheme.outline) }
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 96.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        item { Text(stringResource(R.string.study_due_cards, due.size), style = monoStyle(MaterialTheme.typography.labelLarge), color = MaterialTheme.colorScheme.onSurfaceVariant) }
         if (current != null) {
             item(key = "card" + current.id + flipped) {
-                Card(Modifier.fillMaxWidth().heightIn(min = 180.dp).clickable { flipped = !flipped }) {
+                LootySurface(Modifier.fillMaxWidth().heightIn(min = 180.dp), onClick = { flipped = !flipped }) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(stringResource(if (flipped) R.string.study_back else R.string.study_front), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
+                        Text(stringResource(if (flipped) R.string.study_back else R.string.study_front), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         ChatMarkdown(if (flipped) StudyLogic.back(current) else current.prompt)
                     }
                 }
@@ -296,10 +325,7 @@ private fun StudyFlashcards(state: AppState, set: StudySet, links: List<StudyLin
                 }
             }
         } else item(key = "none") {
-            Column(Modifier.fillMaxWidth().padding(vertical = 24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(stringResource(R.string.study_none_due))
-                OutlinedButton(onClick = { all = true; done = emptySet() }) { Text(stringResource(R.string.study_review_all)) }
-            }
+            EmptyState(Icons.Outlined.CheckCircle, stringResource(R.string.study_none_due), action = stringResource(R.string.study_review_all), onAction = { all = true; done = emptySet() })
         }
         item(key = "links") { LinksSection(links) }
     }
@@ -311,18 +337,20 @@ private fun StudySummaryView(state: AppState, set: StudySet, links: List<StudyLi
     var read by remember(set.id) { mutableStateOf(state.studyRead(set.id)) }
     val list = rememberLazyListState()
     val scope = rememberCoroutineScope()
-    LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    val doneCount = set.items.count { it.id in read }
+    LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 96.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item(key = "toc") {
-            Card(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(12.dp)) {
-                    Text(stringResource(R.string.study_toc), style = MaterialTheme.typography.titleSmall)
-                    set.items.forEachIndexed { i, s ->
-                        Row(Modifier.fillMaxWidth().clickable { scope.launch { list.animateScrollToItem(i + 1) } }.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Icon(if (s.id in read) Icons.Outlined.CheckCircle else Icons.Outlined.Circle, null, Modifier.size(16.dp)); Spacer(Modifier.width(8.dp))
-                            ChatMarkdown(s.prompt)
-                        }
-                    }
-                    Text(stringResource(R.string.study_progress, set.items.count { it.id in read }, set.items.size), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
+            LootySurface(Modifier.fillMaxWidth()) {
+                PanelHeader(Icons.Outlined.Checklist, stringResource(R.string.study_toc))
+                set.items.forEachIndexed { i, s ->
+                    LootyRow(
+                        s.prompt.replace("\n", " "), onClick = { scope.launch { list.animateScrollToItem(i + 1) } },
+                        leading = { Icon(if (s.id in read) Icons.Outlined.CheckCircle else Icons.Outlined.Circle, null, Modifier.size(18.dp), tint = if (s.id in read) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant) },
+                    )
+                }
+                Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(stringResource(R.string.study_progress, doneCount, set.items.size), style = monoStyle(MaterialTheme.typography.labelMedium), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    QuietBar(if (set.items.isEmpty()) 0f else doneCount.toFloat() / set.items.size)
                 }
             }
         }
@@ -334,7 +362,7 @@ private fun StudySummaryView(state: AppState, set: StudySet, links: List<StudyLi
                     Icon(if (s.id in read) Icons.Outlined.CheckCircle else Icons.Outlined.Circle, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp))
                     Text(stringResource(if (s.id in read) R.string.study_read else R.string.study_mark_read))
                 }
-                HorizontalDivider()
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             }
         }
         item(key = "links") { LinksSection(links) }

@@ -20,6 +20,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import io.github.untypequicode.looty.R
 import io.github.untypequicode.looty.widget.AgendaWidgetReceiver
 import io.github.untypequicode.looty.widget.LootyWidgetReceiver
@@ -43,20 +44,22 @@ fun WidgetsScreen(onBack: () -> Unit) {
     val manager = AppWidgetManager.getInstance(ctx)
     val canPin = Build.VERSION.SDK_INT >= 26 && manager.isRequestPinAppWidgetSupported
     Scaffold(
-        topBar = { TopAppBar(title = { Text(stringResource(R.string.widgets_title)) }, navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(R.string.back)) } }) },
+        containerColor = MaterialTheme.colorScheme.background,
+        topBar = { LootyTopBar(stringResource(R.string.widgets_title), onBack = onBack) },
     ) { padding ->
-        LazyColumn(Modifier.padding(padding).fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            item { Text(stringResource(R.string.widgets_hint), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium) }
+        val colors = MaterialTheme.colorScheme
+        LazyColumn(Modifier.padding(padding).fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 96.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            item { Text(stringResource(R.string.widgets_hint), color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(horizontal = 4.dp)) }
             items(ENTRIES) { w ->
-                ElevatedCard(shape = RoundedCornerShape(28.dp)) {
+                LootySurface(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         Image(
                             painterResource(w.preview), null, contentScale = ContentScale.Fit,
-                            modifier = Modifier.fillMaxWidth().heightIn(max = 150.dp).clip(RoundedCornerShape(20.dp)),
+                            modifier = Modifier.fillMaxWidth().heightIn(max = 150.dp).clip(MaterialTheme.shapes.medium),
                         )
                         Column {
-                            Text(stringResource(w.label), style = MaterialTheme.typography.titleMedium)
-                            Text(stringResource(w.hint), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(stringResource(w.label), style = MaterialTheme.typography.titleLarge.copy(fontSize = 16.sp))
+                            Text(stringResource(w.hint), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
                         }
                         if (canPin) FilledTonalButton(
                             onClick = { manager.requestPinAppWidget(ComponentName(ctx, w.receiver), null, null) },
@@ -65,7 +68,7 @@ fun WidgetsScreen(onBack: () -> Unit) {
                     }
                 }
             }
-            if (!canPin) item { Text(stringResource(R.string.widgets_manual), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            if (!canPin) item { Text(stringResource(R.string.widgets_manual), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant, modifier = Modifier.padding(horizontal = 4.dp)) }
         }
     }
 }

@@ -80,28 +80,41 @@ fun CourseBadge(c: MoodleCourse, custom: CourseCustom, size: Int = 40) {
     }
 }
 
-/** Une ligne de cours : pastille, nom, catégorie, progression ; le menu ⋮ ouvre les actions. */
+/**
+ * Une ligne de cours à filet fin : pastille, nom, catégorie, avancement en barre discrète et pourcentage en mono ;
+ * le menu ⋮ ouvre les actions. [divider] trace le filet du haut (false sur la première ligne d'un panneau).
+ */
 @Composable
-fun CourseRow(c: MoodleCourse, book: CourseBook, onClick: () -> Unit, onMenu: (() -> Unit)?, compact: Boolean = false) {
+fun CourseRow(c: MoodleCourse, book: CourseBook, onClick: () -> Unit, onMenu: (() -> Unit)?, compact: Boolean = false, divider: Boolean = true) {
     val custom = book.custom(c.id)
-    ListItem(
-        headlineContent = { Text(book.nameOf(c), maxLines = if (compact) 1 else 2, overflow = TextOverflow.Ellipsis) },
-        supportingContent = if (compact) null else ({
-            Column {
-                Text(listOfNotNull(c.shortname, c.category).joinToString(" · "), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                c.progress?.let { p -> LinearProgressIndicator({ (p / 100).toFloat().coerceIn(0f, 1f) }, Modifier.fillMaxWidth().padding(top = 6.dp)) }
+    val colors = MaterialTheme.colorScheme
+    Column {
+        if (divider) HorizontalDivider(color = colors.outlineVariant)
+        Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(start = 16.dp, end = if (onMenu != null) 4.dp else 16.dp, top = 10.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            CourseBadge(c, custom, if (compact) 32 else 40)
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(book.nameOf(c), style = MaterialTheme.typography.bodyLarge, color = colors.onSurface, maxLines = if (compact) 1 else 2, overflow = TextOverflow.Ellipsis)
+                if (!compact) {
+                    val sub = listOfNotNull(c.shortname, c.category).joinToString(" · ")
+                    if (sub.isNotEmpty()) Text(sub, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    c.progress?.let { p ->
+                        LinearProgressIndicator(
+                            progress = { (p / 100).toFloat().coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp).height(4.dp),
+                            color = colors.primary, trackColor = colors.surfaceVariant, gapSize = 0.dp, drawStopIndicator = {},
+                        )
+                    }
+                }
             }
-        }),
-        leadingContent = { CourseBadge(c, custom, if (compact) 32 else 40) },
-        trailingContent = {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                if (c.favourite) Icon(Icons.Outlined.Star, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
-                if (c.hidden) Icon(Icons.Outlined.VisibilityOff, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                if (onMenu != null) IconButton(onClick = onMenu) { Icon(Icons.Outlined.MoreVert, stringResource(R.string.crs_actions)) }
+            c.progress?.takeIf { !compact }?.let { p ->
+                Spacer(Modifier.width(12.dp))
+                Text("${p.toInt()} %", style = monoStyle(MaterialTheme.typography.labelMedium), color = colors.onSurfaceVariant)
             }
-        },
-        modifier = Modifier.clickable(onClick = onClick),
-    )
+            if (c.favourite) { Spacer(Modifier.width(8.dp)); Icon(Icons.Outlined.Star, null, Modifier.size(16.dp), tint = colors.primary) }
+            if (c.hidden) { Spacer(Modifier.width(8.dp)); Icon(Icons.Outlined.VisibilityOff, null, Modifier.size(16.dp), tint = colors.onSurfaceVariant) }
+            if (onMenu != null) IconButton(onClick = onMenu) { Icon(Icons.Outlined.MoreVert, stringResource(R.string.crs_actions), tint = colors.onSurfaceVariant) }
+        }
+    }
 }
 
 private sealed interface CRow {
@@ -253,11 +266,12 @@ fun CoursesTab(state: AppState, onCourse: (Long, String) -> Unit) {
                     items(rows, key = { r -> when (r) { is CRow.Header -> r.key; is CRow.Item -> "c${r.course.id}"; is CRow.Hint -> "h${r.depth}${r.text}" } }) { r ->
                         when (r) {
                             is CRow.Header -> Row(Modifier.fillMaxWidth().clickable { collapsed = if (r.key in collapsed) collapsed - r.key else collapsed + r.key }
-                                .padding(start = (16 + 16 * r.depth).dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Icon(if (r.key in collapsed) Icons.Outlined.ChevronRight else Icons.Outlined.ExpandMore, null, Modifier.size(20.dp))
-                                Icon(if (group == "folders") Icons.Outlined.Folder else Icons.Outlined.Category, null, Modifier.padding(start = 6.dp).size(18.dp), tint = MaterialTheme.colorScheme.primary)
-                                Text("${r.label}  ·  ${r.count}", Modifier.weight(1f).padding(horizontal = 8.dp, vertical = 12.dp), style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                if (r.folder != null) IconButton(onClick = { folderMenu = r.folder }) { Icon(Icons.Outlined.MoreVert, stringResource(R.string.crs_actions)) }
+                                .padding(start = (12 + 16 * r.depth).dp, end = 4.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Icon(if (r.key in collapsed) Icons.Outlined.ChevronRight else Icons.Outlined.ExpandMore, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Icon(if (group == "folders") Icons.Outlined.Folder else Icons.Outlined.Category, null, Modifier.padding(start = 6.dp).size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text(r.label, Modifier.weight(1f, fill = false).padding(start = 8.dp, top = 8.dp, bottom = 8.dp), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(r.count.toString(), Modifier.padding(start = 8.dp).weight(1f), style = monoStyle(MaterialTheme.typography.labelMedium), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                if (r.folder != null) IconButton(onClick = { folderMenu = r.folder }) { Icon(Icons.Outlined.MoreVert, stringResource(R.string.crs_actions), tint = MaterialTheme.colorScheme.onSurfaceVariant) }
                             }
                             is CRow.Item -> Box(Modifier.padding(start = (16 * r.depth).dp)) {
                                 CourseRow(r.course, book, onClick = { onCourse(r.course.id, book.nameOf(r.course)) }, onMenu = { actions = r.course })
@@ -373,7 +387,7 @@ private fun emptyText(filter: String) = when (filter) {
 
 @Composable
 private fun OptionGroup(title: Int, options: List<Pair<String, Int>>, selected: String, onPick: (String) -> Unit) {
-    Text(stringResource(title), Modifier.padding(start = 24.dp, top = 12.dp, bottom = 4.dp), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+    SheetLabel(stringResource(title), Modifier.padding(start = 4.dp))
     options.forEach { (value, label) ->
         ListItem(
             headlineContent = { Text(stringResource(label)) },

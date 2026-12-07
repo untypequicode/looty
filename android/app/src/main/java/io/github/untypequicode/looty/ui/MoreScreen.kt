@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.outlined.Logout
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
@@ -37,79 +38,88 @@ fun MoreScreen(state: AppState, padding: PaddingValues, onSignedOut: () -> Unit)
     val links: List<Triple<ImageVector, Int, String>> = listOf(
         Triple(Icons.Outlined.AutoAwesome, R.string.whats_new, "whats-new"),
     )
-    LazyColumn(Modifier.padding(padding).fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
+    val colors = MaterialTheme.colorScheme
+    val availableUpdate = ctx.getSharedPreferences("looty", 0).getString("updateAvailable", null)
+    val chevron: @Composable () -> Unit = { Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, Modifier.size(20.dp), tint = colors.onSurfaceVariant) }
+    fun icon(i: ImageVector): @Composable () -> Unit = { Icon(i, null, Modifier.size(20.dp), tint = colors.onSurfaceVariant) }
+    LazyColumn(Modifier.padding(padding).fillMaxSize(), contentPadding = PaddingValues(top = 4.dp, bottom = 96.dp)) {
         item {
-            ListItem(
-                headlineContent = { Text(s.me.name) }, supportingContent = { Text(s.me.email) },
-                leadingContent = { Avatar(s.me.name, 44.dp) },
-            )
+            MorePanel {
+                LootyRow(s.me.name, supporting = s.me.email, divider = false, onClick = { opener.route("settings/profile") }, leading = { Avatar(s.me.name, 44.dp) }, trailing = chevron)
+            }
         }
         if (s.workspaces.size > 1) {
-            item { SectionTitle(stringResource(R.string.workspace)) }
-            items(s.workspaces, key = { it.id }) { w ->
-                ListItem(
-                    headlineContent = { Text(w.name) },
-                    leadingContent = { RadioButton(selected = w.id == ws, onClick = { state.switchWorkspace(w.id) }) },
-                    modifier = Modifier.clickable { state.switchWorkspace(w.id) },
-                )
+            item { SectionHeader(stringResource(R.string.workspace), count = s.workspaces.size) }
+            item {
+                MorePanel {
+                    s.workspaces.forEachIndexed { i, w ->
+                        LootyRow(w.name, divider = i > 0, onClick = { state.switchWorkspace(w.id) }, trailing = { RadioButton(selected = w.id == ws, onClick = null) })
+                    }
+                }
+            }
+        }
+        // Les écrans de l'espace : une rangée par écran, avec le nombre de non lus en mono quand il y en a.
+        item { Spacer(Modifier.height(12.dp)) }
+        item {
+            MorePanel {
+                LootyRow(stringResource(R.string.notifications), divider = false, onClick = { opener.route("notifications") }, leading = icon(Icons.Outlined.Notifications), trailing = chevron)
+                LootyRow(stringResource(R.string.calendar), onClick = { opener.route("calendar") }, leading = icon(Icons.Outlined.CalendarMonth), trailing = chevron)
+                // Annonces de l'espace, avec le nombre de non lues.
+                LootyRow(stringResource(R.string.announcements), onClick = { opener.route("announcements") }, meta = state.unreadAnnouncements.takeIf { it > 0 }?.toString(), leading = icon(Icons.Outlined.Campaign), trailing = chevron)
+                LootyRow(stringResource(R.string.mail), onClick = { opener.route("mail") }, meta = state.mailUnread.takeIf { it > 0 }?.let { if (it > 99) "99+" else it.toString() }, leading = icon(Icons.Outlined.Mail), trailing = chevron)
+                LootyRow("Moodle", onClick = { opener.route("moodle") }, leading = icon(Icons.Outlined.School), trailing = chevron)
+                if (state.wsRole != "guest") LootyRow(stringResource(R.string.study_title), onClick = { opener.route("study") }, leading = icon(Icons.Outlined.Checklist), trailing = chevron)
+                LootyRow(stringResource(R.string.activity), onClick = { opener.route("activity") }, leading = icon(Icons.Outlined.History), trailing = chevron)
+                LootyRow(stringResource(R.string.ai_title), onClick = { opener.route("ai") }, leading = icon(Icons.Outlined.AutoAwesome), trailing = chevron)
+                LootyRow(stringResource(R.string.graph), onClick = { opener.route("graph") }, leading = icon(Icons.Outlined.Hub), trailing = chevron)
+                LootyRow(stringResource(R.string.drive), onClick = { opener.route("drive") }, leading = icon(Icons.Outlined.Cloud), trailing = chevron)
+                LootyRow(stringResource(R.string.projects), onClick = { opener.route("projects") }, leading = icon(Icons.Outlined.Code), trailing = chevron)
+                LootyRow(stringResource(R.string.trash), onClick = { opener.route("trash") }, leading = icon(Icons.Outlined.Delete), trailing = chevron)
             }
         }
         item {
-            ListItem(headlineContent = { Text(stringResource(R.string.notifications)) }, leadingContent = { Icon(Icons.Outlined.Notifications, null) }, modifier = Modifier.clickable { opener.route("notifications") })
-            val availableUpdate = androidx.compose.ui.platform.LocalContext.current.getSharedPreferences("looty", 0).getString("updateAvailable", null)
-            ListItem(
-                headlineContent = { Text(stringResource(R.string.updates)) },
-                supportingContent = { Text(if (availableUpdate != null) stringResource(R.string.update_available_body, availableUpdate) else stringResource(R.string.update_installed, io.github.untypequicode.looty.update.Updater.current)) },
-                leadingContent = { Icon(Icons.Outlined.SystemUpdate, null) },
-                modifier = Modifier.clickable { opener.route("updates") },
-            )
-        }
-        item {
-            ListItem(headlineContent = { Text(stringResource(R.string.calendar)) }, leadingContent = { Icon(Icons.Outlined.CalendarMonth, null) }, modifier = Modifier.clickable { opener.route("calendar") })
-            // Annonces de l'espace, avec le nombre de non lues.
-            ListItem(
-                headlineContent = { Text(stringResource(R.string.announcements)) },
-                leadingContent = { BadgedBox(badge = { if (state.unreadAnnouncements > 0) Badge { Text(state.unreadAnnouncements.toString()) } }) { Icon(Icons.Outlined.Campaign, null) } },
-                modifier = Modifier.clickable { opener.route("announcements") },
-            )
-        }
-        item {
-            ListItem(
-                headlineContent = { Text(stringResource(R.string.mail)) }, leadingContent = { Icon(Icons.Outlined.Mail, null) },
-                trailingContent = { if (state.mailUnread > 0) Badge { Text(if (state.mailUnread > 99) "99+" else state.mailUnread.toString()) } },
-                modifier = Modifier.clickable { opener.route("mail") },
-            )
-        }
-        item { ListItem(headlineContent = { Text(stringResource(R.string.settings)) }, leadingContent = { Icon(Icons.Outlined.Settings, null) }, modifier = Modifier.clickable { opener.route("settings") }) }
-        item { ListItem(headlineContent = { Text("Moodle") }, leadingContent = { Icon(Icons.Outlined.School, null) }, modifier = Modifier.clickable { opener.route("moodle") }) }
-        item { ListItem(headlineContent = { Text(stringResource(R.string.activity)) }, leadingContent = { Icon(Icons.Outlined.History, null) }, modifier = Modifier.clickable { opener.route("activity") }) }
-        item { ListItem(headlineContent = { Text(stringResource(R.string.ai_title)) }, leadingContent = { Icon(Icons.Outlined.AutoAwesome, null) }, modifier = Modifier.clickable { opener.route("ai") }) }
-        if (state.wsRole != "guest") item { ListItem(headlineContent = { Text(stringResource(R.string.study_title)) }, leadingContent = { Icon(Icons.Outlined.Checklist, null) }, modifier = Modifier.clickable { opener.route("study") }) }
-        item { ListItem(headlineContent = { Text(stringResource(R.string.graph)) }, leadingContent = { Icon(Icons.Outlined.Hub, null) }, modifier = Modifier.clickable { opener.route("graph") }) }
-        item { ListItem(headlineContent = { Text(stringResource(R.string.trash)) }, leadingContent = { Icon(Icons.Outlined.Delete, null) }, modifier = Modifier.clickable { opener.route("trash") }) }
-        item { ListItem(headlineContent = { Text(stringResource(R.string.drive)) }, leadingContent = { Icon(Icons.Outlined.Cloud, null) }, modifier = Modifier.clickable { opener.route("drive") }) }
-        item { ListItem(headlineContent = { Text(stringResource(R.string.projects)) }, leadingContent = { Icon(Icons.Outlined.Code, null) }, modifier = Modifier.clickable { opener.route("projects") }) }
-        item {
-            SectionTitle(stringResource(R.string.boards), action = if (state.canManageBoards) { {
-                IconButton(onClick = { newBoard = true }) { Icon(Icons.Outlined.Add, stringResource(R.string.new_board)) }
+            SectionHeader(stringResource(R.string.boards), count = state.boards.size, action = if (state.canManageBoards) { {
+                IconButton(onClick = { newBoard = true }) { Icon(Icons.Outlined.Add, stringResource(R.string.new_board), tint = colors.onSurfaceVariant) }
             } } else null)
         }
-        items(state.boards, key = { "b" + it.id }) { b ->
-            ListItem(headlineContent = { Text(b.name) }, leadingContent = { Icon(Icons.Outlined.ViewKanban, null) }, modifier = Modifier.clickable { opener.board(b.id) })
+        if (state.boards.isNotEmpty()) item {
+            MorePanel {
+                state.boards.forEachIndexed { i, b ->
+                    LootyRow(b.name, divider = i > 0, onClick = { opener.board(b.id) }, leading = icon(Icons.Outlined.ViewKanban), trailing = chevron)
+                }
+            }
         }
-        item { SectionTitle(stringResource(R.string.open_web)) }
-        items(links, key = { it.third }) { (icon, label, screen) ->
-            ListItem(headlineContent = { Text(stringResource(label)) }, leadingContent = { Icon(icon, null) }, modifier = Modifier.clickable { openWeb(ctx, Paths.screen(ws, screen)) })
-        }
-        item { HorizontalDivider(Modifier.padding(vertical = 8.dp)) }
+        item { SectionHeader(stringResource(R.string.open_web)) }
         item {
-            ListItem(headlineContent = { Text(stringResource(R.string.instances_title)) }, supportingContent = { Text(io.github.untypequicode.looty.Instances.active(ctx)?.origin?.substringAfter("://").orEmpty()) }, leadingContent = { Icon(Icons.Outlined.Dns, null) },
-                modifier = Modifier.clickable { opener.route("instances") })
+            MorePanel {
+                links.forEachIndexed { i, (ic, label, screen) ->
+                    LootyRow(stringResource(label), divider = i > 0, onClick = { openWeb(ctx, Paths.screen(ws, screen)) }, leading = icon(ic))
+                }
+            }
         }
+        // L'application elle-même : mises à jour, instances, réglages, déconnexion.
+        item { Spacer(Modifier.height(16.dp)) }
         item {
-            ListItem(headlineContent = { Text(stringResource(R.string.sign_out)) }, leadingContent = { Icon(Icons.AutoMirrored.Outlined.Logout, null) },
-                modifier = Modifier.clickable { state.logout(onSignedOut) })
+            MorePanel {
+                LootyRow(
+                    stringResource(R.string.updates), divider = false, onClick = { opener.route("updates") },
+                    supporting = if (availableUpdate != null) stringResource(R.string.update_available_body, availableUpdate) else stringResource(R.string.update_installed, io.github.untypequicode.looty.update.Updater.current),
+                    leading = icon(Icons.Outlined.SystemUpdate), trailing = chevron,
+                )
+                LootyRow(
+                    stringResource(R.string.instances_title), onClick = { opener.route("instances") },
+                    supporting = io.github.untypequicode.looty.Instances.active(ctx)?.origin?.substringAfter("://").orEmpty().ifEmpty { null },
+                    leading = icon(Icons.Outlined.Dns), trailing = chevron,
+                )
+                LootyRow(stringResource(R.string.settings), onClick = { opener.route("settings") }, leading = icon(Icons.Outlined.Settings), trailing = chevron)
+                LootyRow(stringResource(R.string.sign_out), onClick = { state.logout(onSignedOut) }, leading = { Icon(Icons.AutoMirrored.Outlined.Logout, null, Modifier.size(20.dp), tint = colors.error) })
+            }
         }
-        item { Text(stringResource(R.string.app_version, BuildConfig.VERSION_NAME), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline, modifier = Modifier.padding(20.dp)) }
+        item { Text(stringResource(R.string.app_version, BuildConfig.VERSION_NAME), style = monoStyle(MaterialTheme.typography.labelSmall), color = colors.onSurfaceVariant, modifier = Modifier.padding(20.dp)) }
     }
 }
+
+/** Panneau de l'écran Plus : une [LootySurface] aux marges de l'écran. */
+@Composable
+private fun MorePanel(content: @Composable ColumnScope.() -> Unit) =
+    LootySurface(Modifier.fillMaxWidth().padding(horizontal = 16.dp), content = content)

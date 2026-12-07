@@ -22,7 +22,11 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.outlined.OpenInNew
+import androidx.compose.foundation.border
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
@@ -58,11 +62,26 @@ import kotlinx.serialization.json.putJsonArray
 @Composable
 private fun SettingsScaffold(title: String, onBack: () -> Unit, actions: @Composable RowScope.() -> Unit = {}, fab: @Composable () -> Unit = {}, content: @Composable (PaddingValues) -> Unit) {
     Scaffold(
-        topBar = { TopAppBar(title = { Text(title) }, navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back)) } }, actions = actions) },
+        containerColor = MaterialTheme.colorScheme.background,
+        topBar = { LootyTopBar(title, onBack = onBack, actions = actions) },
         floatingActionButton = fab,
         content = content,
     )
 }
+
+/** Groupe de réglages : une [LootySurface] aux marges de l'écran, lignes à filet fin (libellé et aide à gauche, contrôle à droite). */
+@Composable
+private fun SettingsGroup(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) =
+    LootySurface(modifier.fillMaxWidth().padding(horizontal = 16.dp), content = content)
+
+/** Phrase d'aide sous un groupe de réglages. */
+@Composable
+private fun GroupHint(text: String, modifier: Modifier = Modifier) =
+    Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = modifier.padding(horizontal = 20.dp, vertical = 8.dp))
+
+/** Icône grise en tête d'une ligne de réglage. */
+@Composable
+private fun RowIcon(icon: androidx.compose.ui.graphics.vector.ImageVector) = Icon(icon, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
 
 private val isAdminRole: (String) -> Boolean = { it == "owner" || it == "admin" }
 
@@ -72,39 +91,48 @@ fun SettingsScreen(state: AppState, onBack: () -> Unit, onRoute: (String) -> Uni
     val ctx = LocalContext.current
     val me = state.me
     val admin = isAdminRole(state.wsRole)
+    val chevron: @Composable () -> Unit = { Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant) }
+    val external: @Composable () -> Unit = { Icon(Icons.AutoMirrored.Outlined.OpenInNew, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant) }
+    @Composable
+    fun entry(icon: androidx.compose.ui.graphics.vector.ImageVector, label: Int, hint: Int?, route: String, first: Boolean = false) = LootyRow(
+        stringResource(label), onClick = { onRoute(route) }, supporting = hint?.let { stringResource(it) }, divider = !first,
+        leading = { RowIcon(icon) }, trailing = chevron,
+    )
     SettingsScaffold(stringResource(R.string.settings), onBack) { padding ->
-        LazyColumn(Modifier.padding(padding).fillMaxSize(), contentPadding = PaddingValues(bottom = 32.dp)) {
+        LazyColumn(Modifier.padding(padding).fillMaxSize(), contentPadding = PaddingValues(top = 8.dp, bottom = 96.dp)) {
             item {
-                ListItem(
-                    headlineContent = { Text(me?.name.orEmpty()) }, supportingContent = { Text(me?.email.orEmpty()) },
-                    leadingContent = { UserAvatar(state, me?.name, me?.avatar_url, 48.dp) },
-                    modifier = Modifier.clickable { onRoute("settings/profile") },
-                )
+                SettingsGroup {
+                    LootyRow(
+                        me?.name.orEmpty(), onClick = { onRoute("settings/profile") }, supporting = me?.email.orEmpty(), divider = false,
+                        leading = { UserAvatar(state, me?.name, me?.avatar_url, 44.dp) }, trailing = chevron,
+                    )
+                }
             }
-            item { SectionTitle(stringResource(R.string.settings_account)) }
-            @Composable
-            fun entry(icon: androidx.compose.ui.graphics.vector.ImageVector, label: Int, hint: Int?, route: String) = ListItem(
-                headlineContent = { Text(stringResource(label)) }, supportingContent = hint?.let { { Text(stringResource(it)) } },
-                leadingContent = { Icon(icon, null) }, modifier = Modifier.clickable { onRoute(route) },
-            )
-            item { entry(Icons.Outlined.Person, R.string.settings_profile, null, "settings/profile") }
-            item { entry(Icons.Outlined.Palette, R.string.settings_preferences, R.string.settings_preferences_hint, "settings/preferences") }
-            item { entry(Icons.Outlined.Notifications, R.string.notifications, R.string.settings_notifications_hint, "notifications") }
-            item { entry(Icons.Outlined.Widgets, R.string.widgets_title, R.string.widgets_entry_hint, "widgets") }
-            item { entry(Icons.Outlined.EventRepeat, R.string.settings_calendars, R.string.settings_calendars_hint, "settings/calendars") }
-            item { entry(Icons.Outlined.Lock, R.string.settings_security, R.string.settings_security_hint, "settings/security") }
-            item { SectionTitle(stringResource(R.string.workspace)) }
-            item { entry(Icons.Outlined.Workspaces, R.string.settings_workspace, R.string.settings_workspace_hint, "settings/workspace") }
-            item { entry(Icons.Outlined.Group, R.string.settings_members, null, "settings/members") }
-            if (admin) item {
-                ListItem(headlineContent = { Text(stringResource(R.string.settings_roles)) }, supportingContent = { Text(stringResource(R.string.on_website)) },
-                    leadingContent = { Icon(Icons.Outlined.AdminPanelSettings, null) }, trailingContent = { Icon(Icons.AutoMirrored.Outlined.OpenInNew, null) },
-                    modifier = Modifier.clickable { state.ws?.let { openWeb(ctx, Paths.screen(it, "settings/roles")) } })
+            item { SectionHeader(stringResource(R.string.settings_account)) }
+            item {
+                SettingsGroup {
+                    entry(Icons.Outlined.Person, R.string.settings_profile, null, "settings/profile", first = true)
+                    entry(Icons.Outlined.Palette, R.string.settings_preferences, R.string.settings_preferences_hint, "settings/preferences")
+                    entry(Icons.Outlined.Notifications, R.string.notifications, R.string.settings_notifications_hint, "notifications")
+                    entry(Icons.Outlined.Widgets, R.string.widgets_title, R.string.widgets_entry_hint, "widgets")
+                    entry(Icons.Outlined.EventRepeat, R.string.settings_calendars, R.string.settings_calendars_hint, "settings/calendars")
+                    entry(Icons.Outlined.Lock, R.string.settings_security, R.string.settings_security_hint, "settings/security")
+                }
             }
-            if (me?.is_super_admin == true) item {
-                ListItem(headlineContent = { Text(stringResource(R.string.settings_server_admin)) }, supportingContent = { Text(stringResource(R.string.on_website)) },
-                    leadingContent = { Icon(Icons.Outlined.Dns, null) }, trailingContent = { Icon(Icons.AutoMirrored.Outlined.OpenInNew, null) },
-                    modifier = Modifier.clickable { state.ws?.let { openWeb(ctx, Paths.screen(it, "settings/admin")) } })
+            item { SectionHeader(stringResource(R.string.workspace)) }
+            item {
+                SettingsGroup {
+                    entry(Icons.Outlined.Workspaces, R.string.settings_workspace, R.string.settings_workspace_hint, "settings/workspace", first = true)
+                    entry(Icons.Outlined.Group, R.string.settings_members, null, "settings/members")
+                    if (admin) LootyRow(
+                        stringResource(R.string.settings_roles), supporting = stringResource(R.string.on_website), leading = { RowIcon(Icons.Outlined.AdminPanelSettings) }, trailing = external,
+                        onClick = { state.ws?.let { openWeb(ctx, Paths.screen(it, "settings/roles")) } },
+                    )
+                    if (me?.is_super_admin == true) LootyRow(
+                        stringResource(R.string.settings_server_admin), supporting = stringResource(R.string.on_website), leading = { RowIcon(Icons.Outlined.Dns) }, trailing = external,
+                        onClick = { state.ws?.let { openWeb(ctx, Paths.screen(it, "settings/admin")) } },
+                    )
+                }
             }
         }
     }
@@ -172,33 +200,39 @@ fun PreferencesScreen(state: AppState, onBack: () -> Unit) {
     val locales = if (Build.VERSION.SDK_INT >= 33) ctx.getSystemService(LocaleManager::class.java) else null
     var lang by remember { mutableStateOf(locales?.applicationLocales?.takeIf { !it.isEmpty }?.get(0)?.language ?: "") }
     SettingsScaffold(stringResource(R.string.settings_preferences), onBack) { padding ->
-        Column(Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(stringResource(R.string.appearance_mode), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
-            val themes = listOf("system" to R.string.theme_system, "light" to R.string.theme_light, "dark" to R.string.theme_dark)
-            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                themes.forEachIndexed { i, (m, label) ->
-                    SegmentedButton(selected = theme == m, onClick = { AppTheme.set(ctx, m); state.launch { state.savePreference("theme", m) } },
-                        shape = SegmentedButtonDefaults.itemShape(i, themes.size)) { Text(stringResource(label), maxLines = 1) }
+        Column(Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 96.dp)) {
+            SectionHeader(stringResource(R.string.appearance_mode))
+            SettingsGroup {
+                val themes = listOf("system" to R.string.theme_system, "light" to R.string.theme_light, "dark" to R.string.theme_dark)
+                SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(12.dp)) {
+                    themes.forEachIndexed { i, (m, label) ->
+                        SegmentedButton(selected = theme == m, onClick = { AppTheme.set(ctx, m); state.launch { state.savePreference("theme", m) } },
+                            shape = SegmentedButtonDefaults.itemShape(i, themes.size)) { Text(stringResource(label), maxLines = 1) }
+                    }
                 }
             }
-            Text(stringResource(R.string.theme_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            HorizontalDivider(Modifier.padding(vertical = 8.dp))
+            GroupHint(stringResource(R.string.theme_hint))
             LookSettings(state)
-            HorizontalDivider(Modifier.padding(vertical = 8.dp))
-            Text(stringResource(R.string.language), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
-            if (locales != null) {
-                val langs = listOf("" to R.string.language_system, "en" to R.string.language_en, "fr" to R.string.language_fr)
-                langs.forEach { (code, label) ->
-                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).clickable {
-                        lang = code
-                        // Langue de l'application (Android 13+) ; celle des e-mails suit sur le serveur.
-                        locales.applicationLocales = if (code.isEmpty()) LocaleList.getEmptyLocaleList() else LocaleList.forLanguageTags(code)
-                        val serverLocale = code.ifEmpty { java.util.Locale.getDefault().language.takeIf { it == "fr" } ?: "en" }
-                        state.launch { state.savePreference("locale", serverLocale) }
-                    }, verticalAlignment = Alignment.CenterVertically) { RadioButton(lang == code, null); Spacer(Modifier.width(8.dp)); Text(stringResource(label)) }
-                }
-            } else Text(stringResource(R.string.language_follows_phone), style = MaterialTheme.typography.bodyMedium)
-            Text(stringResource(R.string.language_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            SectionHeader(stringResource(R.string.language))
+            SettingsGroup {
+                if (locales != null) {
+                    val langs = listOf("" to R.string.language_system, "en" to R.string.language_en, "fr" to R.string.language_fr)
+                    langs.forEachIndexed { i, (code, label) ->
+                        LootyRow(
+                            stringResource(label), divider = i > 0,
+                            onClick = {
+                                lang = code
+                                // Langue de l'application (Android 13+) ; celle des e-mails suit sur le serveur.
+                                locales.applicationLocales = if (code.isEmpty()) LocaleList.getEmptyLocaleList() else LocaleList.forLanguageTags(code)
+                                val serverLocale = code.ifEmpty { java.util.Locale.getDefault().language.takeIf { it == "fr" } ?: "en" }
+                                state.launch { state.savePreference("locale", serverLocale) }
+                            },
+                            trailing = { RadioButton(lang == code, null) },
+                        )
+                    }
+                } else Text(stringResource(R.string.language_follows_phone), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(16.dp))
+            }
+            GroupHint(stringResource(R.string.language_hint))
         }
     }
 }
@@ -212,8 +246,42 @@ private val ACCENT_LABELS = mapOf(
     "theme" to R.string.accent_theme, "indigo" to R.string.accent_indigo, "orange" to R.string.accent_orange, "bleu" to R.string.accent_bleu,
     "vert" to R.string.accent_vert, "jaune" to R.string.accent_jaune, "noir" to R.string.accent_noir,
 )
-/** Pastille de chaque accent (sur fond clair), comme sur le site. */
-private val ACCENT_SWATCH = mapOf("indigo" to 0xFF4B4FE3, "orange" to 0xFFFF5A1F, "bleu" to 0xFF1F5BFF, "vert" to 0xFF12A36A, "jaune" to 0xFFFFD60A, "noir" to 0xFF111111)
+
+/** Couleur de la pastille d'un accent dans le mode courant, lue dans le catalogue des thèmes. */
+private fun accentSwatch(id: String, dark: Boolean): Color? =
+    ThemeCatalogue.accents[id]?.let { Color((if (dark) it.second else it.first).accent) }
+
+/**
+ * Aperçu réel d'un thème : un petit écran dessiné avec la palette et les rayons du catalogue (fond, carte, filet, accent,
+ * texte), dans le mode et avec l'accent choisis. [selected] épaissit le contour avec la couleur de l'app.
+ */
+@Composable
+private fun ThemePreview(id: String, accent: String, dark: Boolean, selected: Boolean, label: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val p = remember(id, accent, dark) { Appearance.palette(id, accent, dark) }
+    val r = remember(id) { Appearance.radii(id) }
+    val colors = MaterialTheme.colorScheme
+    val bg = Color(p.bg); val card = Color(p.card); val border = Color(p.border); val text = Color(p.text); val text2 = Color(p.text2); val acc = Color(p.accent)
+    Column(modifier.clip(MaterialTheme.shapes.medium).clickable(onClick = onClick), horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(
+            Modifier.fillMaxWidth().height(72.dp).clip(RoundedCornerShape(r.md.dp)).background(bg)
+                .border(if (selected) 2.dp else 1.dp, if (selected) colors.primary else colors.outlineVariant, RoundedCornerShape(r.md.dp)).padding(8.dp),
+        ) {
+            Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                Box(Modifier.width(30.dp).height(5.dp).clip(RoundedCornerShape(2.dp)).background(text))
+                Column(
+                    Modifier.fillMaxWidth().weight(1f).clip(RoundedCornerShape(r.sm.dp)).background(card).border(1.dp, border, RoundedCornerShape(r.sm.dp)).padding(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    Box(Modifier.fillMaxWidth(0.8f).height(4.dp).clip(RoundedCornerShape(2.dp)).background(text2))
+                    Box(Modifier.fillMaxWidth(0.5f).height(4.dp).clip(RoundedCornerShape(2.dp)).background(border))
+                }
+            }
+            Box(Modifier.align(Alignment.BottomEnd).size(12.dp).clip(RoundedCornerShape(r.sm.dp)).background(acc))
+        }
+        Text(label, style = MaterialTheme.typography.labelMedium, color = if (selected) colors.onSurface else colors.onSurfaceVariant, fontWeight = if (selected) FontWeight.SemiBold else null,
+            maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp, bottom = 2.dp))
+    }
+}
 
 /** Thème et accent de cet espace pour la personne (écrits dans les préférences de l'espace, comme sur le site) et couleurs du téléphone. */
 @OptIn(ExperimentalLayoutApi::class)
@@ -224,31 +292,40 @@ private fun LookSettings(state: AppState) {
     val phoneAvailable = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
     val chosenTheme = member.theme?.takeIf { Appearance.isTheme(it) }
     val chosenAccent = member.accent?.takeIf { Appearance.isAccent(it) }
+    val dark = when (AppTheme.effectiveMode()) { "light" -> false; "dark" -> true; else -> isSystemInDarkTheme() }
     fun save(theme: String?, accent: String?) { state.launch { state.saveAppearance(theme, accent) } }
-    Text(stringResource(R.string.look_title), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        FilterChip(selected = chosenTheme == null, onClick = { save(null, chosenAccent) }, label = { Text(stringResource(R.string.like_workspace)) })
-        Appearance.THEMES.forEach { id ->
-            FilterChip(selected = chosenTheme == id, onClick = { save(id, chosenAccent) }, label = { Text(stringResource(LOOK_LABELS.getValue(id))) })
-        }
-    }
-    Text(stringResource(R.string.accent_title), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        FilterChip(selected = chosenAccent == null, onClick = { save(chosenTheme, null) }, label = { Text(stringResource(R.string.like_workspace)) })
-        Appearance.ACCENTS.forEach { id ->
-            FilterChip(selected = chosenAccent == id, onClick = { save(chosenTheme, id) }, label = { Text(stringResource(ACCENT_LABELS.getValue(id))) },
-                leadingIcon = ACCENT_SWATCH[id]?.let { c -> { Box(Modifier.size(14.dp).clip(CircleShape).background(Color(c))) } })
-        }
-    }
-    Text(stringResource(R.string.look_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    if (phoneAvailable) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text(stringResource(R.string.phone_colors), style = MaterialTheme.typography.bodyLarge)
-                Text(stringResource(R.string.phone_colors_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    // Aperçus : l'accent déjà choisi s'y voit ; sans choix, le thème garde le sien.
+    val previewAccent = chosenAccent ?: "theme"
+    SectionHeader(stringResource(R.string.look_title))
+    SettingsGroup {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            LootyChip(stringResource(R.string.like_workspace), selected = chosenTheme == null, onClick = { save(null, chosenAccent) })
+            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp), maxItemsInEachRow = 3) {
+                Appearance.THEMES.forEach { id ->
+                    ThemePreview(id, previewAccent, dark, chosenTheme == id, stringResource(LOOK_LABELS.getValue(id)), onClick = { save(id, chosenAccent) }, modifier = Modifier.weight(1f))
+                }
+                // Complète la dernière rangée pour garder des aperçus de même largeur.
+                repeat((3 - Appearance.THEMES.size % 3) % 3) { Spacer(Modifier.weight(1f)) }
             }
-            Switch(checked = AppTheme.phoneColors, onCheckedChange = { AppTheme.setPhoneColors(ctx, it) })
         }
+    }
+    SectionHeader(stringResource(R.string.accent_title))
+    SettingsGroup {
+        FlowRow(Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            LootyChip(stringResource(R.string.like_workspace), selected = chosenAccent == null, onClick = { save(chosenTheme, null) })
+            Appearance.ACCENTS.forEach { id ->
+                val swatch = accentSwatch(id, dark)
+                FilterChip(
+                    selected = chosenAccent == id, onClick = { save(chosenTheme, id) }, label = { Text(stringResource(ACCENT_LABELS.getValue(id))) },
+                    shape = CircleShape,
+                    leadingIcon = swatch?.let { c -> { Box(Modifier.size(14.dp).clip(CircleShape).background(c)) } },
+                )
+            }
+        }
+    }
+    GroupHint(stringResource(R.string.look_hint))
+    if (phoneAvailable) SettingsGroup {
+        SwitchRow(stringResource(R.string.phone_colors), AppTheme.phoneColors, { AppTheme.setPhoneColors(ctx, it) }, supporting = stringResource(R.string.phone_colors_hint))
     }
 }
 
@@ -270,35 +347,38 @@ fun NotificationPrefsSection(state: AppState) {
     LaunchedEffect(Unit) { prefs = state.notifPrefs(); devices = state.pushDevices() }
     fun save(body: kotlinx.serialization.json.JsonObject) = state.launch { state.saveNotifPrefs(body)?.let { prefs = it } }
     val p = prefs ?: return
+    val colors = MaterialTheme.colorScheme
     Column {
-        SectionTitle(stringResource(R.string.notif_what))
-        Text(stringResource(R.string.notif_what_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 16.dp))
-        Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 8.dp)) {
-            Spacer(Modifier.weight(1f))
-            if (p.email_available) Text(stringResource(R.string.channel_email), style = MaterialTheme.typography.labelMedium, modifier = Modifier.width(64.dp))
-            Text(stringResource(R.string.channel_push), style = MaterialTheme.typography.labelMedium, modifier = Modifier.width(56.dp))
-        }
-        p.events.forEach { e ->
-            Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(EVENT_LABELS[e.event]?.let { stringResource(it) } ?: e.event, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-                fun send(next: EventPref) = save(buildJsonObject { putJsonArray("events") { add(buildJsonObject { put("event", next.event); put("email", next.email); put("push", next.push) }) } })
-                if (p.email_available) Box(Modifier.width(64.dp)) { Checkbox(e.email, { send(e.copy(email = it)) }, enabled = p.email_enabled) }
-                Box(Modifier.width(56.dp)) { Checkbox(e.push, { send(e.copy(push = it)) }) }
+        SectionHeader(stringResource(R.string.notif_what))
+        SettingsGroup {
+            Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 10.dp, bottom = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                Spacer(Modifier.weight(1f))
+                if (p.email_available) Text(stringResource(R.string.channel_email), style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant, modifier = Modifier.width(64.dp))
+                Text(stringResource(R.string.channel_push), style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant, modifier = Modifier.width(56.dp))
             }
+            p.events.forEach { e ->
+                HorizontalDivider(color = colors.outlineVariant)
+                Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(EVENT_LABELS[e.event]?.let { stringResource(it) } ?: e.event, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+                    fun send(next: EventPref) = save(buildJsonObject { putJsonArray("events") { add(buildJsonObject { put("event", next.event); put("email", next.email); put("push", next.push) }) } })
+                    if (p.email_available) Box(Modifier.width(64.dp)) { Checkbox(e.email, { send(e.copy(email = it)) }, enabled = p.email_enabled) }
+                    Box(Modifier.width(56.dp)) { Checkbox(e.push, { send(e.copy(push = it)) }) }
+                }
+            }
+            if (p.email_available) SwitchRow(stringResource(R.string.notif_email), p.email_enabled, { save(buildJsonObject { put("email_enabled", it) }) }, supporting = p.email, divider = true)
         }
-        if (p.email_available) ListItem(
-            headlineContent = { Text(stringResource(R.string.notif_email)) }, supportingContent = { Text(p.email) },
-            trailingContent = { Switch(p.email_enabled, { save(buildJsonObject { put("email_enabled", it) }) }) },
-        )
+        GroupHint(stringResource(R.string.notif_what_hint))
         devices?.takeIf { it.isNotEmpty() }?.let { list ->
-            SectionTitle(stringResource(R.string.notif_devices))
-            list.forEach { d ->
-                ListItem(
-                    headlineContent = { Text(d.device ?: d.endpoint_host, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                    supportingContent = { Text(listOfNotNull(d.endpoint_host.takeIf { d.device != null }, d.last_used_at?.let { relativeTime(it, ctx) }).joinToString(" · ")) },
-                    leadingContent = { Icon(Icons.Outlined.Devices, null) },
-                    trailingContent = { IconButton(onClick = { state.launch { if (state.removePushDevice(d.id)) devices = state.pushDevices() } }) { Icon(Icons.Outlined.Delete, stringResource(R.string.remove)) } },
-                )
+            SectionHeader(stringResource(R.string.notif_devices), count = list.size)
+            SettingsGroup {
+                list.forEachIndexed { i, d ->
+                    LootyRow(
+                        d.device ?: d.endpoint_host, divider = i > 0,
+                        supporting = listOfNotNull(d.endpoint_host.takeIf { d.device != null }, d.last_used_at?.let { relativeTime(it, ctx) }).joinToString(" · ").ifEmpty { null },
+                        leading = { RowIcon(Icons.Outlined.Devices) },
+                        trailing = { IconButton(onClick = { state.launch { if (state.removePushDevice(d.id)) devices = state.pushDevices() } }) { Icon(Icons.Outlined.Delete, stringResource(R.string.remove), tint = colors.onSurfaceVariant) } },
+                    )
+                }
             }
         }
     }
@@ -321,26 +401,41 @@ fun SecurityScreen(state: AppState, onBack: () -> Unit) {
     fun reload() = state.launch { tokens = state.apiTokens(); ids = state.identities() }
     LaunchedEffect(Unit) { reload() }
     SettingsScaffold(stringResource(R.string.settings_security), onBack) { padding ->
-        LazyColumn(Modifier.padding(padding).fillMaxSize(), contentPadding = PaddingValues(bottom = 32.dp)) {
-            item { SectionTitle(stringResource(R.string.linked_accounts)) }
-            item { Text(stringResource(R.string.linked_accounts_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 16.dp)) }
-            if (ids?.isEmpty() == true) item { Text(stringResource(R.string.none), modifier = Modifier.padding(16.dp)) }
-            items(ids.orEmpty(), key = { "i" + it.provider }) { i ->
-                ListItem(headlineContent = { Text(i.provider_name ?: stringResource(R.string.unknown_provider)) }, supportingContent = { Text(mailFullDate(i.created_at)) },
-                    leadingContent = { Icon(Icons.Outlined.Key, null) },
-                    trailingContent = { if ((ids?.size ?: 0) > 1) TextButton(onClick = { unlink = i }) { Text(stringResource(R.string.unlink)) } })
-            }
+        val colors = MaterialTheme.colorScheme
+        LazyColumn(Modifier.padding(padding).fillMaxSize(), contentPadding = PaddingValues(top = 4.dp, bottom = 96.dp)) {
+            item { SectionHeader(stringResource(R.string.linked_accounts), count = ids?.size) }
             item {
-                SectionTitle(stringResource(R.string.api_tokens), action = { TextButton(onClick = { newToken = true }) { Icon(Icons.Outlined.Add, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(stringResource(R.string.new_token)) } })
+                SettingsGroup {
+                    if (ids?.isEmpty() == true) GroupEmpty(stringResource(R.string.none))
+                    ids.orEmpty().forEachIndexed { n, i ->
+                        LootyRow(
+                            i.provider_name ?: stringResource(R.string.unknown_provider), divider = n > 0, supporting = mailFullDate(i.created_at),
+                            leading = { RowIcon(Icons.Outlined.Key) },
+                            trailing = if ((ids?.size ?: 0) > 1) { { TextButton(onClick = { unlink = i }) { Text(stringResource(R.string.unlink)) } } } else null,
+                        )
+                    }
+                }
             }
-            item { Text(stringResource(R.string.api_tokens_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 16.dp)) }
-            if (tokens?.none { it.scope != "ics" } == true) item { Text(stringResource(R.string.none), modifier = Modifier.padding(16.dp)) }
-            items(tokens.orEmpty().filter { it.scope != "ics" }, key = { "t" + it.id }) { t ->
-                ListItem(headlineContent = { Text(t.name) },
-                    supportingContent = { Text(t.last_used_at?.let { stringResource(R.string.last_used, relativeTime(it, ctx)) } ?: stringResource(R.string.never_used)) },
-                    leadingContent = { Icon(if (t.scope == "caldav") Icons.Outlined.EventRepeat else Icons.Outlined.Token, null) },
-                    trailingContent = { TextButton(onClick = { revoke = t }) { Text(stringResource(R.string.revoke), color = MaterialTheme.colorScheme.error) } })
+            item { GroupHint(stringResource(R.string.linked_accounts_hint)) }
+            item {
+              Column {
+                val list = tokens.orEmpty().filter { it.scope != "ics" }
+                SectionHeader(stringResource(R.string.api_tokens), count = if (tokens == null) null else list.size,
+                    action = { TextButton(onClick = { newToken = true }) { Icon(Icons.Outlined.Add, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(stringResource(R.string.new_token)) } })
+                SettingsGroup {
+                    if (tokens != null && list.isEmpty()) GroupEmpty(stringResource(R.string.none))
+                    list.forEachIndexed { n, t ->
+                        LootyRow(
+                            t.name, divider = n > 0,
+                            supporting = t.last_used_at?.let { stringResource(R.string.last_used, relativeTime(it, ctx)) } ?: stringResource(R.string.never_used),
+                            leading = { RowIcon(if (t.scope == "caldav") Icons.Outlined.EventRepeat else Icons.Outlined.Token) },
+                            trailing = { TextButton(onClick = { revoke = t }) { Text(stringResource(R.string.revoke), color = colors.error) } },
+                        )
+                    }
+                }
+              }
             }
+            item { GroupHint(stringResource(R.string.api_tokens_hint)) }
         }
     }
     if (newToken) NameDialog(stringResource(R.string.new_token), stringResource(R.string.token_name), "", onDismiss = { newToken = false }) { n ->
@@ -396,49 +491,59 @@ fun WorkspaceSettingsScreen(state: AppState, onBack: () -> Unit, onLeft: () -> U
         }
     }
     SettingsScaffold(stringResource(R.string.settings_workspace), onBack) { padding ->
-        Column(Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            OutlinedTextField(name, { name = it }, singleLine = true, enabled = admin, label = { Text(stringResource(R.string.workspace_name)) }, modifier = Modifier.fillMaxWidth(),
-                trailingIcon = { if (admin && name.isNotBlank() && name.trim() != wsName) IconButton(onClick = { state.launch { ok(state.renameWorkspace(name)) } }) { Icon(Icons.Outlined.Check, stringResource(R.string.save)) } })
-            Text(stringResource(R.string.your_role, state.access?.role_name ?: role), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            ListItem(colors = sheetItemColors(), headlineContent = { Text(stringResource(R.string.group_tasks)) }, supportingContent = { Text(stringResource(R.string.group_tasks_hint)) },
-                trailingContent = { Switch(state.access?.group_tasks ?: true, { on -> state.launch { state.setGroupTasks(on) } }) })
+        val colors = MaterialTheme.colorScheme
+        Column(Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState()).padding(top = 8.dp, bottom = 96.dp)) {
+            SettingsGroup {
+                OutlinedTextField(name, { name = it }, singleLine = true, enabled = admin, label = { Text(stringResource(R.string.workspace_name)) }, modifier = Modifier.fillMaxWidth().padding(12.dp),
+                    trailingIcon = { if (admin && name.isNotBlank() && name.trim() != wsName) IconButton(onClick = { state.launch { ok(state.renameWorkspace(name)) } }) { Icon(Icons.Outlined.Check, stringResource(R.string.save)) } })
+                LootyRow(stringResource(R.string.your_role, state.access?.role_name ?: role), leading = { RowIcon(Icons.Outlined.Badge) })
+                SwitchRow(stringResource(R.string.group_tasks), state.access?.group_tasks ?: true, { on -> state.launch { state.setGroupTasks(on) } }, supporting = stringResource(R.string.group_tasks_hint), divider = true)
+            }
             if (admin) {
-                HorizontalDivider()
-                Text(stringResource(R.string.trash), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
-                var menu by remember { mutableStateOf(false) }
-                Box {
-                    OutlinedButton(onClick = { menu = true }) { Text(retention?.let { if (it == 0) stringResource(R.string.keep_forever) else androidx.compose.ui.res.pluralStringResource(R.plurals.n_days, it, it) } ?: "…"); Icon(Icons.Filled.ArrowDropDown, null) }
-                    DropdownMenu(menu, { menu = false }) {
-                        listOf(7, 14, 30, 60, 90, 180, 365, 0).forEach { d ->
-                            DropdownMenuItem(text = { Text(if (d == 0) stringResource(R.string.keep_forever) else androidx.compose.ui.res.pluralStringResource(R.plurals.n_days, d, d)) },
-                                leadingIcon = { RadioButton(retention == d, null) }, onClick = { menu = false; state.launch { if (state.setTrashRetention(d)) { retention = d; ok(true) } } })
+                SectionHeader(stringResource(R.string.trash))
+                SettingsGroup {
+                    var menu by remember { mutableStateOf(false) }
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(stringResource(R.string.trash_retention_hint), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+                        Spacer(Modifier.width(12.dp))
+                        Box {
+                            OutlinedButton(onClick = { menu = true }) { Text(retention?.let { if (it == 0) stringResource(R.string.keep_forever) else androidx.compose.ui.res.pluralStringResource(R.plurals.n_days, it, it) } ?: "…"); Icon(Icons.Filled.ArrowDropDown, null) }
+                            DropdownMenu(menu, { menu = false }) {
+                                listOf(7, 14, 30, 60, 90, 180, 365, 0).forEach { d ->
+                                    DropdownMenuItem(text = { Text(if (d == 0) stringResource(R.string.keep_forever) else androidx.compose.ui.res.pluralStringResource(R.plurals.n_days, d, d)) },
+                                        leadingIcon = { RadioButton(retention == d, null) }, onClick = { menu = false; state.launch { if (state.setTrashRetention(d)) { retention = d; ok(true) } } })
+                                }
+                            }
                         }
                     }
                 }
-                Text(stringResource(R.string.trash_retention_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 if (drive != null) {
-                    HorizontalDivider()
-                    Text(stringResource(R.string.drive), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        OutlinedTextField(driveDays, { driveDays = it.filter(Char::isDigit).take(3) }, singleLine = true, label = { Text(stringResource(R.string.drive_max_days)) },
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.weight(1f))
-                        OutlinedTextField(driveQuota, { driveQuota = it.filter(Char::isDigit).take(7) }, singleLine = true, label = { Text(stringResource(R.string.drive_quota_mb)) },
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.weight(1f))
+                    SectionHeader(stringResource(R.string.drive))
+                    SettingsGroup {
+                        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                OutlinedTextField(driveDays, { driveDays = it.filter(Char::isDigit).take(3) }, singleLine = true, label = { Text(stringResource(R.string.drive_max_days)) },
+                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.weight(1f))
+                                OutlinedTextField(driveQuota, { driveQuota = it.filter(Char::isDigit).take(7) }, singleLine = true, label = { Text(stringResource(R.string.drive_quota_mb)) },
+                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.weight(1f))
+                            }
+                            FilledTonalButton(enabled = driveDays.isNotEmpty() && driveQuota.isNotEmpty(), onClick = { state.launch { ok(state.setDriveSettings(driveDays.toInt(), driveQuota.toInt())) } }) { Text(stringResource(R.string.save)) }
+                        }
                     }
-                    OutlinedButton(enabled = driveDays.isNotEmpty() && driveQuota.isNotEmpty(), onClick = { state.launch { ok(state.setDriveSettings(driveDays.toInt(), driveQuota.toInt())) } }) { Text(stringResource(R.string.save)) }
                 }
-                HorizontalDivider()
-                Text("Moodle", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
-                OutlinedTextField(moodleUrl, { moodleUrl = it }, singleLine = true, label = { Text(stringResource(R.string.moodle_address)) }, placeholder = { Text(moodleDefault) },
-                    supportingText = { Text(stringResource(R.string.moodle_address_hint)) }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri), modifier = Modifier.fillMaxWidth())
-                OutlinedButton(onClick = { state.launch { ok(state.setMoodleUrl(moodleUrl.trim().ifEmpty { null })) } }) { Text(stringResource(R.string.save)) }
+                SectionHeader("Moodle")
+                SettingsGroup {
+                    Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        OutlinedTextField(moodleUrl, { moodleUrl = it }, singleLine = true, label = { Text(stringResource(R.string.moodle_address)) }, placeholder = { Text(moodleDefault) },
+                            supportingText = { Text(stringResource(R.string.moodle_address_hint)) }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri), modifier = Modifier.fillMaxWidth())
+                        FilledTonalButton(onClick = { state.launch { ok(state.setMoodleUrl(moodleUrl.trim().ifEmpty { null })) } }) { Text(stringResource(R.string.save)) }
+                    }
+                }
             }
-            HorizontalDivider()
-            OutlinedButton(onClick = { confirm = "leave" }, colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error)) {
-                Icon(Icons.Outlined.Logout, null); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.leave_workspace))
-            }
-            if (role == "owner") OutlinedButton(onClick = { confirm = "delete" }, colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error)) {
-                Icon(Icons.Outlined.DeleteForever, null); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.delete_workspace))
+            Spacer(Modifier.height(16.dp))
+            SettingsGroup {
+                LootyRow(stringResource(R.string.leave_workspace), onClick = { confirm = "leave" }, divider = false, leading = { Icon(Icons.Outlined.Logout, null, Modifier.size(20.dp), tint = colors.error) })
+                if (role == "owner") LootyRow(stringResource(R.string.delete_workspace), onClick = { confirm = "delete" }, leading = { Icon(Icons.Outlined.DeleteForever, null, Modifier.size(20.dp), tint = colors.error) })
             }
         }
     }
@@ -480,40 +585,50 @@ fun MembersScreen(state: AppState, onBack: () -> Unit) {
     SettingsScaffold(stringResource(R.string.settings_members), onBack, fab = {
         if (admin || state.access?.permissions?.invite == true) ExtendedFloatingActionButton(onClick = { adding = true }, icon = { Icon(Icons.Outlined.PersonAdd, null) }, text = { Text(stringResource(R.string.add_people)) })
     }) { padding ->
-        LazyColumn(Modifier.padding(padding).fillMaxSize(), contentPadding = PaddingValues(bottom = 96.dp)) {
-            items(state.members.values.sortedWith(compareBy({ listOf("owner", "admin", "member", "viewer").indexOf(it.role).let { i -> if (i < 0) 9 else i } }, { it.name })), key = { it.user_id }) { m ->
-                var menu by remember { mutableStateOf(false) }
-                ListItem(
-                    headlineContent = { Text(m.name + if (m.user_id == me) " · " + stringResource(R.string.you) else "", maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                    supportingContent = { Text(m.email, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                    leadingContent = { UserAvatar(state, m.name, m.avatar_url, 40.dp) },
-                    trailingContent = {
-                        Box {
-                            val label = m.role_name ?: m.role
-                            if (canChange(m)) {
-                                TextButton(onClick = { menu = true }) { Text(label, maxLines = 1); Icon(Icons.Filled.ArrowDropDown, null) }
-                                DropdownMenu(menu, { menu = false }) {
-                                    assignable.forEach { r ->
-                                        DropdownMenuItem(text = { Text(r.name) }, leadingIcon = { RadioButton(r.id == m.role_id || (m.role_id == null && r.preset == m.role), null) },
-                                            onClick = { menu = false; state.launch { state.setMemberRole(m.user_id, r.id) } })
-                                    }
-                                    HorizontalDivider()
-                                    DropdownMenuItem(text = { Text(stringResource(R.string.remove_from_workspace), color = MaterialTheme.colorScheme.error) }, onClick = { menu = false; removing = m })
+        val colors = MaterialTheme.colorScheme
+        val sorted = state.members.values.sortedWith(compareBy({ listOf("owner", "admin", "member", "viewer").indexOf(it.role).let { i -> if (i < 0) 9 else i } }, { it.name }))
+        LazyColumn(Modifier.padding(padding).fillMaxSize(), contentPadding = PaddingValues(top = 4.dp, bottom = 96.dp)) {
+            item { SectionHeader(stringResource(R.string.settings_members), count = sorted.size) }
+            item {
+                SettingsGroup {
+                    sorted.forEachIndexed { n, m ->
+                        var menu by remember(m.user_id) { mutableStateOf(false) }
+                        LootyRow(
+                            m.name + if (m.user_id == me) " · " + stringResource(R.string.you) else "", divider = n > 0, supporting = m.email,
+                            leading = { UserAvatar(state, m.name, m.avatar_url, 36.dp) },
+                            trailing = {
+                                Box {
+                                    val label = m.role_name ?: m.role
+                                    if (canChange(m)) {
+                                        TextButton(onClick = { menu = true }, colors = ButtonDefaults.textButtonColors(contentColor = colors.onSurfaceVariant)) { Text(label, maxLines = 1); Icon(Icons.Filled.ArrowDropDown, null) }
+                                        DropdownMenu(menu, { menu = false }) {
+                                            assignable.forEach { r ->
+                                                DropdownMenuItem(text = { Text(r.name) }, leadingIcon = { RadioButton(r.id == m.role_id || (m.role_id == null && r.preset == m.role), null) },
+                                                    onClick = { menu = false; state.launch { state.setMemberRole(m.user_id, r.id) } })
+                                            }
+                                            HorizontalDivider()
+                                            DropdownMenuItem(text = { Text(stringResource(R.string.remove_from_workspace), color = colors.error) }, onClick = { menu = false; removing = m })
+                                        }
+                                    } else Text(label, style = MaterialTheme.typography.labelLarge, color = colors.onSurfaceVariant)
                                 }
-                            } else Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                    },
-                )
+                            },
+                        )
+                    }
+                }
             }
             if (invites.isNotEmpty()) {
-                item { SectionTitle(stringResource(R.string.pending_invites)) }
-                items(invites, key = { it.id }) { i ->
-                    ListItem(
-                        headlineContent = { Text(i.role) },
-                        supportingContent = { Text(listOfNotNull(i.created_by_name, i.expires_at?.let { stringResource(R.string.expires_on, mailFullDate(it)) }).joinToString(" · ")) },
-                        leadingContent = { Icon(Icons.Outlined.MailOutline, null) },
-                        trailingContent = { TextButton(onClick = { state.launch { if (state.revokeInvite(i.id)) invites = state.invites().orEmpty() } }) { Text(stringResource(R.string.revoke), color = MaterialTheme.colorScheme.error) } },
-                    )
+                item { SectionHeader(stringResource(R.string.pending_invites), count = invites.size) }
+                item {
+                    SettingsGroup {
+                        invites.forEachIndexed { n, i ->
+                            LootyRow(
+                                i.role, divider = n > 0,
+                                supporting = listOfNotNull(i.created_by_name, i.expires_at?.let { stringResource(R.string.expires_on, mailFullDate(it)) }).joinToString(" · ").ifEmpty { null },
+                                leading = { RowIcon(Icons.Outlined.MailOutline) },
+                                trailing = { TextButton(onClick = { state.launch { if (state.revokeInvite(i.id)) invites = state.invites().orEmpty() } }) { Text(stringResource(R.string.revoke), color = colors.error) } },
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -599,46 +714,52 @@ fun CalendarSyncScreen(state: AppState, onBack: () -> Unit) {
     SettingsScaffold(stringResource(R.string.settings_calendars), onBack, fab = {
         ExtendedFloatingActionButton(onClick = { adding = true }, icon = { Icon(Icons.Outlined.Add, null) }, text = { Text(stringResource(R.string.connect_calendar)) })
     }) { padding ->
-        LazyColumn(Modifier.padding(padding).fillMaxSize(), contentPadding = PaddingValues(bottom = 96.dp)) {
-            item { PhoneCalendarSection(state) }
-            item { Text(stringResource(R.string.caldav_hint), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(16.dp)) }
+        val colors = MaterialTheme.colorScheme
+        LazyColumn(Modifier.padding(padding).fillMaxSize(), contentPadding = PaddingValues(top = 8.dp, bottom = 96.dp)) {
+            item { SettingsGroup { PhoneCalendarSection(state) } }
+            item { GroupHint(stringResource(R.string.caldav_hint)) }
             val l = list
             if (l == null) item { Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(Modifier.size(24.dp)) } }
-            else if (l.isEmpty()) item { EmptyState(Icons.Outlined.EventRepeat, stringResource(R.string.no_caldav)) }
-            items(l.orEmpty(), key = { it.id }) { a ->
-                var menu by remember { mutableStateOf(false) }
-                ListItem(
-                    headlineContent = { Text(a.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                    supportingContent = {
-                        Column {
-                            Text(listOfNotNull(a.calendar_name, androidx.compose.ui.res.pluralStringResource(R.plurals.n_tasks, a.task_count.toInt(), a.task_count.toInt())).joinToString(" · "))
-                            Text(a.last_sync_at?.let { stringResource(R.string.last_sync, relativeTime(it, ctx)) } ?: stringResource(R.string.never_synced), style = MaterialTheme.typography.labelSmall)
-                            a.last_error?.let { Text(if (it.startsWith("caldav_")) errorText(ctx, it) else it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.labelSmall, maxLines = 2) }
-                        }
-                    },
-                    leadingContent = { Box(Modifier.size(14.dp).clip(CircleShape).background(a.calendar_color?.let { labelColor(it) } ?: MaterialTheme.colorScheme.primary)) },
-                    trailingContent = {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Switch(a.enabled, { on -> state.launch { if (state.updateCalDav(a.id, buildJsonObject { put("enabled", on) })) reload() } })
-                            Box {
-                                IconButton(onClick = { menu = true }) { Icon(Icons.Outlined.MoreVert, null) }
-                                DropdownMenu(menu, { menu = false }) {
-                                    DropdownMenuItem(text = { Text(stringResource(R.string.sync_now)) }, leadingIcon = { Icon(Icons.Outlined.Sync, null) }, enabled = syncing == null, onClick = {
-                                        menu = false; syncing = a.id
-                                        state.launch {
-                                            state.syncCalDav(a.id)?.let { r -> Toast.makeText(ctx, res.getString(R.string.sync_report, r.pushed, r.pulled), Toast.LENGTH_LONG).show() }
-                                            syncing = null; reload()
+            else if (l.isEmpty()) item { EmptyState(Icons.Outlined.EventRepeat, stringResource(R.string.no_caldav), action = stringResource(R.string.connect_calendar), onAction = { adding = true }) }
+            else {
+                item { SectionHeader(stringResource(R.string.settings_calendars), count = l.size) }
+                item {
+                    SettingsGroup {
+                        l.forEachIndexed { n, a ->
+                            var menu by remember(a.id) { mutableStateOf(false) }
+                            LootyRow(
+                                a.name, divider = n > 0,
+                                supporting = listOfNotNull(
+                                    a.calendar_name, androidx.compose.ui.res.pluralStringResource(R.plurals.n_tasks, a.task_count.toInt(), a.task_count.toInt()),
+                                    a.last_sync_at?.let { stringResource(R.string.last_sync, relativeTime(it, ctx)) } ?: stringResource(R.string.never_synced),
+                                ).joinToString(" · "),
+                                leading = { Box(Modifier.size(14.dp).clip(CircleShape).background(a.calendar_color?.let { labelColor(it) } ?: colors.primary)) },
+                                trailing = {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Switch(a.enabled, { on -> state.launch { if (state.updateCalDav(a.id, buildJsonObject { put("enabled", on) })) reload() } })
+                                        Box {
+                                            IconButton(onClick = { menu = true }) { Icon(Icons.Outlined.MoreVert, null, tint = colors.onSurfaceVariant) }
+                                            DropdownMenu(menu, { menu = false }) {
+                                                DropdownMenuItem(text = { Text(stringResource(R.string.sync_now)) }, leadingIcon = { Icon(Icons.Outlined.Sync, null) }, enabled = syncing == null, onClick = {
+                                                    menu = false; syncing = a.id
+                                                    state.launch {
+                                                        state.syncCalDav(a.id)?.let { r -> Toast.makeText(ctx, res.getString(R.string.sync_report, r.pushed, r.pulled), Toast.LENGTH_LONG).show() }
+                                                        syncing = null; reload()
+                                                    }
+                                                })
+                                                DropdownMenuItem(text = { Text(stringResource(R.string.include_completed)) }, leadingIcon = { Checkbox(a.include_completed, null) },
+                                                    onClick = { menu = false; state.launch { if (state.updateCalDav(a.id, buildJsonObject { put("include_completed", !a.include_completed) })) reload() } })
+                                                DropdownMenuItem(text = { Text(stringResource(R.string.delete), color = colors.error) }, leadingIcon = { Icon(Icons.Outlined.Delete, null, tint = colors.error) }, onClick = { menu = false; deleting = a })
+                                            }
                                         }
-                                    })
-                                    DropdownMenuItem(text = { Text(stringResource(R.string.include_completed)) }, leadingIcon = { Checkbox(a.include_completed, null) },
-                                        onClick = { menu = false; state.launch { if (state.updateCalDav(a.id, buildJsonObject { put("include_completed", !a.include_completed) })) reload() } })
-                                    DropdownMenuItem(text = { Text(stringResource(R.string.delete), color = MaterialTheme.colorScheme.error) }, leadingIcon = { Icon(Icons.Outlined.Delete, null, tint = MaterialTheme.colorScheme.error) }, onClick = { menu = false; deleting = a })
-                                }
-                            }
+                                    }
+                                },
+                            )
+                            a.last_error?.let { Text(if (it.startsWith("caldav_")) errorText(ctx, it) else it, color = colors.error, style = MaterialTheme.typography.labelSmall, maxLines = 2, modifier = Modifier.padding(start = 42.dp, end = 16.dp, bottom = 8.dp)) }
+                            if (syncing == a.id) LinearProgressIndicator(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), color = colors.primary, trackColor = colors.surfaceVariant)
                         }
-                    },
-                )
-                if (syncing == a.id) LinearProgressIndicator(Modifier.fillMaxWidth().padding(horizontal = 16.dp))
+                    }
+                }
             }
         }
     }
@@ -756,16 +877,16 @@ private fun PhoneCalendarSection(state: AppState) {
             if (!openDavx5 || runCatching { ctx.startActivity(intent) }.isFailure) creds = DavCredentials(server, username, password)
         }
     }
-    ListItem(
-        headlineContent = { Text(stringResource(R.string.phone_calendar_title)) },
-        supportingContent = { Text(stringResource(R.string.phone_calendar_hint)) },
-        leadingContent = { Icon(Icons.Outlined.PhoneAndroid, null) },
-        trailingContent = {
-            if (busy) CircularProgressIndicator(Modifier.size(24.dp))
-            else OutlinedButton(onClick = { if (davx5Installed(ctx)) connect(true) else missing = true }) { Text(stringResource(R.string.phone_calendar_connect)) }
-        },
-    )
-    HorizontalDivider()
+    Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            RowIcon(Icons.Outlined.PhoneAndroid)
+            Spacer(Modifier.width(12.dp))
+            Text(stringResource(R.string.phone_calendar_title), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+        }
+        Text(stringResource(R.string.phone_calendar_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (busy) CircularProgressIndicator(Modifier.size(24.dp))
+        else FilledTonalButton(onClick = { if (davx5Installed(ctx)) connect(true) else missing = true }) { Text(stringResource(R.string.phone_calendar_connect)) }
+    }
     if (missing) {
         AlertDialog(
             onDismissRequest = { missing = false },
@@ -801,3 +922,8 @@ private fun PhoneCalendarSection(state: AppState) {
         )
     }
 }
+
+/** Phrase d'un groupe vide, sans filet du haut (le groupe a déjà son contour). */
+@Composable
+private fun GroupEmpty(text: String) =
+    Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp))

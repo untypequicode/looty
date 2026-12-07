@@ -10,8 +10,8 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -24,9 +24,14 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
@@ -61,15 +66,10 @@ fun MoodleScreen(state: AppState, onBack: () -> Unit, onConversation: (Long, Str
     var reconnecting by remember { mutableStateOf(false) }
 
     Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            TopAppBar(
-                title = {
-                    Column {
-                        Text("Moodle")
-                        conn?.let { Text(listOfNotNull(it.site_name, it.full_name).joinToString(" · "), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis) }
-                    }
-                },
-                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back)) } },
+            LootyTopBar(
+                "Moodle", onBack = onBack,
                 actions = {
                     if (conn != null) {
                         IconButton(onClick = { open(null) }) { Icon(Icons.Outlined.OpenInBrowser, stringResource(R.string.open_moodle)) }
@@ -89,66 +89,70 @@ fun MoodleScreen(state: AppState, onBack: () -> Unit, onConversation: (Long, Str
         snackbarHost = { SnackbarHost(snackbar) },
     ) { padding ->
         Column(Modifier.padding(padding).fillMaxSize()) {
+            conn?.let { c -> Text(listOfNotNull(c.site_name, c.full_name).joinToString(" · "), Modifier.padding(horizontal = 20.dp, vertical = 2.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis) }
             when {
                 overview == null && !failed -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { LoadingIndicatorCompat() }
                 overview == null -> EmptyState(Icons.Outlined.CloudOff, stringResource(R.string.error_generic))
                 conn == null || reconnecting -> MoodleConnect(state, overview!!) { reconnecting = false; reload() }
                 else -> {
-                    if (!conn.autologin && conn.last_error == null) Surface(color = MaterialTheme.colorScheme.secondaryContainer, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth().padding(16.dp, 4.dp)) {
+                    if (!conn.autologin && conn.last_error == null) Surface(color = MaterialTheme.colorScheme.secondaryContainer, shape = MaterialTheme.shapes.medium, modifier = Modifier.fillMaxWidth().padding(16.dp, 4.dp)) {
                         Row(Modifier.padding(start = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                             Text(stringResource(R.string.moodle_autologin_hint), Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSecondaryContainer)
                             TextButton(onClick = { reconnecting = true }) { Text(stringResource(R.string.moodle_reconnect)) }
                         }
                     }
                     conn.last_error?.let { e ->
-                        Surface(color = MaterialTheme.colorScheme.errorContainer, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth().padding(16.dp, 4.dp)) {
+                        Surface(color = MaterialTheme.colorScheme.errorContainer, shape = MaterialTheme.shapes.medium, modifier = Modifier.fillMaxWidth().padding(16.dp, 4.dp)) {
                             Text(if (e.startsWith("moodle_")) errorText(ctx, e) else e, color = MaterialTheme.colorScheme.onErrorContainer, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(12.dp))
                         }
                     }
-                    PrimaryScrollableTabRow(selectedTabIndex = tab, edgePadding = 12.dp) {
+                    Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         listOf(R.string.moodle_dashboard, R.string.moodle_deadlines, R.string.moodle_courses, R.string.moodle_messages, R.string.notifications).forEachIndexed { i, label ->
-                            Tab(selected = tab == i, onClick = { tab = i }, text = { Text(stringResource(label), maxLines = 1) })
+                            LootyChip(stringResource(label), selected = tab == i, onClick = { tab = i })
                         }
                     }
                     when (tab) {
                         0 -> MoodleDashboard(state, open = ::open, goTo = { tab = it }, onCourse = onCourse, onConversation = onConversation)
                         1 -> MoodleList(load = { state.moodleDeadlines() }, empty = R.string.moodle_no_deadlines) { list: List<MoodleDeadline> ->
-                            items(list, key = { it.id }) { d ->
-                                ListItem(
-                                    headlineContent = { Text(d.name.orEmpty(), maxLines = 2, overflow = TextOverflow.Ellipsis) },
-                                    supportingContent = { Text(listOfNotNull(d.course, d.due?.let { mailFullDate(it) }).joinToString(" · "), color = if (d.overdue) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant) },
-                                    leadingContent = { Icon(if (d.module == "quiz") Icons.Outlined.Quiz else Icons.Outlined.Assignment, null, tint = if (d.overdue) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary) },
-                                    trailingContent = d.action?.let { { Text(it, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary) } },
-                                    modifier = Modifier.clickable { open(d.url) },
-                                )
-                            }
+                            item { MoodlePanel(list.size) {
+                                list.forEachIndexed { i, d ->
+                                    val c = MaterialTheme.colorScheme
+                                    LootyRow(
+                                        d.name.orEmpty(), divider = i > 0, onClick = { open(d.url) }, late = d.overdue,
+                                        supporting = listOfNotNull(d.course, d.due?.let { mailFullDate(it) }).joinToString(" · ").ifEmpty { null },
+                                        leading = { Icon(if (d.module == "quiz") Icons.Outlined.Quiz else Icons.Outlined.Assignment, null, Modifier.size(20.dp), tint = if (d.overdue) c.error else c.onSurfaceVariant) },
+                                        trailing = d.action?.let { { Text(it, style = MaterialTheme.typography.labelMedium, color = c.onSurfaceVariant) } },
+                                    )
+                                }
+                            } }
                         }
                         2 -> CoursesTab(state, onCourse)
                         3 -> MoodleList(load = { state.moodleConversations() }, empty = R.string.moodle_no_messages) { list: List<MoodleConversation> ->
-                            items(list, key = { it.id }) { c ->
-                                ListItem(
-                                    headlineContent = { Text(c.name, fontWeight = if (c.unread > 0) FontWeight.Bold else null, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                                    supportingContent = { Text((if (c.last_from_me == true) stringResource(R.string.you_prefix) else "") + c.last_text.orEmpty(), maxLines = 2, overflow = TextOverflow.Ellipsis) },
-                                    leadingContent = { Avatar(c.name, 40.dp) },
-                                    trailingContent = {
-                                        Column(horizontalAlignment = Alignment.End) {
-                                            c.last_time?.let { Text(relativeTime(it, ctx), style = MaterialTheme.typography.labelSmall) }
-                                            if (c.unread > 0) Badge { Text("${c.unread}") }
-                                        }
-                                    },
-                                    modifier = Modifier.clickable { onConversation(c.id, c.name) },
-                                )
-                            }
+                            item { MoodlePanel(list.size) {
+                                list.forEachIndexed { i, c ->
+                                    LootyRow(
+                                        buildAnnotatedString { withStyle(SpanStyle(fontWeight = if (c.unread > 0) FontWeight.SemiBold else FontWeight.Normal)) { append(c.name) } },
+                                        divider = i > 0, onClick = { onConversation(c.id, c.name) },
+                                        supporting = ((if (c.last_from_me == true) stringResource(R.string.you_prefix) else "") + c.last_text.orEmpty()).ifEmpty { null },
+                                        meta = c.last_time?.let { relativeTime(it, ctx) },
+                                        leading = { Avatar(c.name, 36.dp) },
+                                        trailing = if (c.unread > 0) { { Badge { Text("${c.unread}") } } } else null,
+                                    )
+                                }
+                            } }
                         }
                         else -> MoodleList(load = { state.moodleNotifications().map { it.notifications } }, empty = R.string.inbox_empty) { list: List<MoodleNotif> ->
-                            items(list, key = { it.id }) { n ->
-                                ListItem(
-                                    headlineContent = { Text(n.subject.orEmpty(), fontWeight = if (!n.read) FontWeight.Bold else null, maxLines = 2, overflow = TextOverflow.Ellipsis) },
-                                    supportingContent = { Text(listOfNotNull(n.text?.takeIf { it.isNotBlank() }, n.time?.let { relativeTime(it, ctx) }).joinToString("\n"), maxLines = 3, overflow = TextOverflow.Ellipsis) },
-                                    leadingContent = { Icon(Icons.Outlined.Notifications, null, tint = if (n.read) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary) },
-                                    modifier = Modifier.clickable(enabled = n.url != null) { open(n.url) },
-                                )
-                            }
+                            item { MoodlePanel(list.size) {
+                                list.forEachIndexed { i, n ->
+                                    val c = MaterialTheme.colorScheme
+                                    LootyRow(
+                                        buildAnnotatedString { withStyle(SpanStyle(fontWeight = if (!n.read) FontWeight.SemiBold else FontWeight.Normal)) { append(n.subject.orEmpty()) } },
+                                        divider = i > 0, onClick = if (n.url != null) { { open(n.url) } } else null,
+                                        supporting = listOfNotNull(n.text?.takeIf { it.isNotBlank() }, n.time?.let { relativeTime(it, ctx) }).joinToString("\n").ifEmpty { null },
+                                        leading = { Icon(Icons.Outlined.Notifications, null, Modifier.size(20.dp), tint = if (n.read) c.onSurfaceVariant else c.primary) },
+                                    )
+                                }
+                            } }
                         }
                     }
                 }
@@ -180,7 +184,7 @@ private fun <T> MoodleList(load: suspend () -> Result<List<T>>, empty: Int, cont
         when {
             l == null && error != null -> EmptyState(Icons.Outlined.CloudOff, error!!)
             l == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { LoadingIndicatorCompat() }
-            else -> LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 32.dp)) {
+            else -> LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 96.dp)) {
                 if (l.isEmpty()) item { EmptyState(Icons.Outlined.Inbox, stringResource(empty)) }
                 content(l)
             }
@@ -214,7 +218,7 @@ private fun MoodleConnect(state: AppState, overview: MoodleOverview, onConnected
         Text(stringResource(R.string.moodle_connect_title), style = MaterialTheme.typography.headlineSmall)
         Text(stringResource(R.string.moodle_connect_hint, site?.site_name ?: overview.url ?: overview.default_url), color = MaterialTheme.colorScheme.onSurfaceVariant)
         error?.let {
-            Surface(color = MaterialTheme.colorScheme.errorContainer, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth()) {
+            Surface(color = MaterialTheme.colorScheme.errorContainer, shape = MaterialTheme.shapes.medium, modifier = Modifier.fillMaxWidth()) {
                 Text(it, color = MaterialTheme.colorScheme.onErrorContainer, modifier = Modifier.padding(12.dp))
             }
         }
@@ -247,13 +251,12 @@ fun MoodleConversationScreen(state: AppState, id: Long, name: String, onBack: ()
     LaunchedEffect(id) { reload() }
     LaunchedEffect(thread?.messages?.size) { thread?.messages?.size?.takeIf { it > 0 }?.let { list.scrollToItem(it - 1) } }
     Scaffold(
-        topBar = {
-            TopAppBar(title = { Text(name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back)) } })
-        },
+        containerColor = MaterialTheme.colorScheme.background,
+        topBar = { LootyDetailBar(name, onBack = onBack) },
         bottomBar = {
-            Surface(tonalElevation = 3.dp) {
-                Row(Modifier.navigationBarsPadding().imePadding().padding(12.dp, 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            val divider = MaterialTheme.colorScheme.outlineVariant
+            Surface(color = MaterialTheme.colorScheme.background) {
+                Row(Modifier.drawBehind { drawLine(divider, Offset(0f, 0f), Offset(size.width, 0f), 1.dp.toPx()) }.navigationBarsPadding().imePadding().padding(12.dp, 8.dp), verticalAlignment = Alignment.CenterVertically) {
                     OutlinedTextField(text, { text = it }, placeholder = { Text(stringResource(R.string.reply_placeholder)) }, modifier = Modifier.weight(1f), maxLines = 5)
                     Spacer(Modifier.width(8.dp))
                     FilledIconButton(enabled = text.isNotBlank() && !sending, onClick = {
@@ -271,15 +274,21 @@ fun MoodleConversationScreen(state: AppState, id: Long, name: String, onBack: ()
             else -> LazyColumn(Modifier.padding(padding).fillMaxSize(), state = list, contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(t.messages, key = { it.id }) { m ->
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = if (m.mine) Arrangement.End else Arrangement.Start) {
-                        Column(Modifier.widthIn(max = 300.dp).clip(RoundedCornerShape(16.dp))
+                        Column(Modifier.widthIn(max = 300.dp).clip(MaterialTheme.shapes.large)
                             .background(if (m.mine) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh).padding(12.dp)) {
                             if (!m.mine) Text(m.from, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
                             HtmlBlocks(state, m.html)
-                            m.time?.let { Text(relativeTime(it, ctx), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                            m.time?.let { Text(relativeTime(it, ctx), style = monoStyle(MaterialTheme.typography.labelSmall), color = MaterialTheme.colorScheme.onSurfaceVariant) }
                         }
                     }
                 }
             }
         }
     }
+}
+
+/** Panneau d'une liste Moodle : une [LootySurface] qui contient des [LootyRow], sans doublon de carte. */
+@Composable
+private fun MoodlePanel(count: Int, content: @Composable ColumnScope.() -> Unit) {
+    if (count > 0) LootySurface(Modifier.fillMaxWidth(), content = content)
 }

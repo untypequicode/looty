@@ -41,26 +41,29 @@ fun InstancesScreen(onBack: () -> Unit) {
     var busy by remember { mutableStateOf(false) }
 
     Scaffold(
-        topBar = { TopAppBar(title = { Text(stringResource(R.string.instances_title)) }, navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(R.string.back)) } }) },
+        containerColor = MaterialTheme.colorScheme.background,
+        topBar = { LootyTopBar(stringResource(R.string.instances_title), onBack = onBack) },
     ) { padding ->
-        LazyColumn(Modifier.padding(padding).fillMaxSize()) {
-            item { Text(stringResource(R.string.instances_hint), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(20.dp)) }
-            items(instances, key = { it.id }) { i ->
-                val isActive = i.id == active
-                ListItem(
-                    headlineContent = { Text(i.origin.substringAfter("://")) },
-                    supportingContent = { if (isActive) Text(stringResource(R.string.instances_active)) },
-                    leadingContent = { Icon(if (isActive) Icons.Outlined.Check else Icons.Outlined.Dns, null) },
-                    trailingContent = { IconButton(onClick = { removing = i }, enabled = !busy) { Icon(Icons.Outlined.Delete, stringResource(R.string.instances_remove)) } },
-                    modifier = Modifier.clickable(enabled = !isActive && !busy) { Instances.switchTo(ctx, i.id) },
-                )
-            }
+        val colors = MaterialTheme.colorScheme
+        LazyColumn(Modifier.padding(padding).fillMaxSize(), contentPadding = PaddingValues(top = 4.dp, bottom = 96.dp)) {
+            item { Text(stringResource(R.string.instances_hint), color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) }
+            item { SectionHeader(stringResource(R.string.instances_title), count = instances.size) }
             item {
-                ListItem(
-                    headlineContent = { Text(stringResource(R.string.instances_add)) },
-                    leadingContent = { Icon(Icons.Outlined.Add, null) },
-                    modifier = Modifier.clickable { ctx.startActivity(Intent(ctx, SetupActivity::class.java)) },
-                )
+                LootySurface(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+                    instances.forEachIndexed { n, i ->
+                        val isActive = i.id == active
+                        LootyRow(
+                            i.origin.substringAfter("://"), divider = n > 0, onClick = if (!isActive && !busy) { { Instances.switchTo(ctx, i.id) } } else null,
+                            supporting = if (isActive) stringResource(R.string.instances_active) else null,
+                            leading = { Icon(if (isActive) Icons.Outlined.Check else Icons.Outlined.Dns, null, Modifier.size(20.dp), tint = if (isActive) colors.primary else colors.onSurfaceVariant) },
+                            trailing = { IconButton(onClick = { removing = i }, enabled = !busy) { Icon(Icons.Outlined.Delete, stringResource(R.string.instances_remove), tint = colors.onSurfaceVariant) } },
+                        )
+                    }
+                    LootyRow(
+                        stringResource(R.string.instances_add), onClick = { ctx.startActivity(Intent(ctx, SetupActivity::class.java)) },
+                        leading = { Icon(Icons.Outlined.Add, null, Modifier.size(20.dp), tint = colors.onSurfaceVariant) },
+                    )
+                }
             }
         }
     }
