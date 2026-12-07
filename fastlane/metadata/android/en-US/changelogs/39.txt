@@ -1,3 +1,0 @@
-• Home, tasks, task detail, quick add and the board follow the new design.
-• Setup, sharing, widgets and notifications use the new look.
-• Calendar, documents and mail are redesigned in every theme.

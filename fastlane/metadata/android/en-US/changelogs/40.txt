@@ -1,0 +1,3 @@
+• Inbox, notifications, announcements and the trash follow the new design.
+• Drive, projects, the graph and the assistant are redesigned in every theme.
+• Study, Moodle, settings, More, instances and widgets use the new look.
