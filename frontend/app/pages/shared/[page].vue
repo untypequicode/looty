@@ -17,5 +17,5 @@ watch([shared, isFetched], () => {
 </script>
 
 <template>
-  <div style="min-height: 100vh; display: grid; place-items: center"><UiSpinner /></div>
+  <div style="min-height: 100dvh; display: grid; place-items: center; background: var(--bg)"><UiSpinner /></div>
 </template>

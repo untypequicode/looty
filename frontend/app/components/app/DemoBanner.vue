@@ -41,9 +41,10 @@ async function switchTo(e: Event) {
 .demo-banner {
   --demo-banner-h: 32px;
   display: flex; gap: 12px; justify-content: center; align-items: center; height: var(--demo-banner-h); overflow: hidden; white-space: nowrap;
-  padding: 0 12px; background: var(--accent); color: var(--text-on-accent); font-size: var(--fs-sm); text-align: center;
+  padding: 0 12px; background: var(--bg-elevated); color: var(--text-2); border-bottom: 1px solid var(--border);
+  font-size: var(--fs-sm); text-align: center;
 }
-.demo-banner a { color: var(--text-on-accent); font-weight: 600; text-decoration: underline; }
-.demo-banner select { background: rgba(255, 255, 255, .18); color: var(--text-on-accent); border: 0; border-radius: var(--r-md); padding: 2px 6px; font: inherit; }
-.demo-banner option { color: #000; }
+.demo-banner a { color: var(--accent-text); font-weight: 500; text-decoration: underline; }
+.demo-banner a:focus-visible, .demo-banner select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.demo-banner select { background: var(--bg-input); color: var(--text); border: 1px solid var(--border); border-radius: var(--r-md); padding: 2px 6px; font: inherit; }
 </style>

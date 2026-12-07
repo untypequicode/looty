@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { LogIn, Sparkles } from 'lucide-vue-next'
+import { LogIn } from 'lucide-vue-next'
 import gsap from 'gsap'
 import { api, errorMessage } from '~/composables/api'
 import { useI18n, currentLocale } from '~/composables/useI18n'
@@ -73,9 +73,8 @@ useHead({ title: () => t('auth.login') })
 
 <template>
   <div class="login">
-    <div class="glow" />
     <div ref="card" class="card">
-      <div class="logo"><Sparkles :size="22" /></div>
+      <AuthBrand class="brand" />
       <h1>{{ t('auth.title') }}</h1>
       <p class="muted">{{ t('auth.subtitle') }}</p>
       <div v-if="error" class="error">{{ error }}</div>
@@ -83,7 +82,7 @@ useHead({ title: () => t('auth.login') })
         <h2 class="demo-title">{{ t('demo.enter') }}</h2>
         <p class="faint">{{ t('demo.pick') }}</p>
         <button v-for="c in cast ?? []" :key="c.key" class="character" :disabled="!!redirecting" @click="enterDemo(c.key)">
-          <span class="avatar" :style="{ background: `linear-gradient(135deg, ${c.color[0]}, ${c.color[1]})` }">{{ initials(c.name) }}</span>
+          <span class="avatar" :style="{ background: c.color[0] }">{{ initials(c.name) }}</span>
           <span class="who"><strong>{{ c.name }}</strong><small>{{ t(`demo.roles.${c.role}`) }}</small></span>
         </button>
       </div>
@@ -113,35 +112,26 @@ useHead({ title: () => t('auth.login') })
 </template>
 
 <style scoped>
-.login { min-height: 100dvh; display: grid; place-items: center; padding: 24px; position: relative; overflow: hidden; }
-.glow {
-  position: absolute;
-  width: 900px; height: 900px; top: -520px; left: 50%; transform: translateX(-50%);
-  background: radial-gradient(closest-side, var(--accent-soft), transparent);
-  pointer-events: none;
-}
-.card { position: relative; width: 100%; max-width: 360px; text-align: center; }
-.logo {
-  width: 48px; height: 48px; margin: 0 auto 22px; border-radius: 14px;
-  display: grid; place-items: center; color: var(--text-on-accent);
-  background: linear-gradient(135deg, var(--accent), var(--purple));
-  box-shadow: 0 10px 30px var(--accent-soft);
-}
-h1 { margin: 0; font-size: 22px; font-weight: 600; letter-spacing: -0.02em; font-family: var(--font-display); }
-.muted { margin: 8px 0 28px; }
+.login { min-height: 100dvh; display: grid; place-items: center; padding: 24px; background: var(--bg); }
+.card { width: 100%; max-width: 380px; text-align: left; background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--r-lg); box-shadow: var(--shadow-card); padding: 28px; }
+.brand { margin-bottom: 24px; }
+h1 { margin: 0; font-size: var(--fs-xl); font-weight: 600; letter-spacing: -0.02em; font-family: var(--font-display); }
+.muted { margin: 6px 0 22px; color: var(--text-2); }
 .providers { display: flex; flex-direction: column; gap: 8px; }
 .error {
   margin-bottom: 16px; padding: 10px 12px; border-radius: var(--r-md);
   background: var(--red-soft); color: var(--red); font-size: var(--fs-md);
 }
-.demo-title { margin: 0; font-size: var(--fs-lg); font-weight: 600; }
+.demo-title { margin: 0; font-size: 16px; font-weight: 600; font-family: var(--font-display); }
 .character {
   display: flex; align-items: center; gap: 12px; padding: 10px 12px; text-align: left; cursor: pointer;
-  border: 1px solid var(--border); border-radius: var(--r-md); background: var(--bg-elevated, transparent); color: inherit;
+  border: 1px solid var(--border); border-radius: var(--r-md); background: var(--bg-card); color: var(--text);
+  transition: background var(--dur) var(--ease), border-color var(--dur) var(--ease);
 }
-.character:hover:not(:disabled) { border-color: var(--accent); }
+.character:hover:not(:disabled) { background: var(--bg-hover); border-color: var(--border-strong); }
+.character:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .character:disabled { opacity: .6; cursor: default; }
-.character .avatar { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; color: var(--text-on-accent); font-weight: 600; font-size: 13px; }
+.character .avatar { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; color: var(--text-on-accent); font-weight: 600; font-size: 13px; font-family: var(--font-mono); }
 .character .who { display: flex; flex-direction: column; }
-.character small { color: var(--text-muted, inherit); opacity: .7; }
+.character small { color: var(--text-2); }
 </style>

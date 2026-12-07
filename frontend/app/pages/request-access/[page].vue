@@ -48,6 +48,7 @@ useHead({ title: () => t('requestAccess.title') })
   <main class="ra">
     <div v-if="state === 'loading'" class="ra-box"><UiSpinner /></div>
     <section v-else class="ra-box" aria-live="polite">
+      <AuthBrand class="ra-brand" />
       <component :is="state === 'ok' ? CheckCircle2 : state === 'denied' ? XCircle : state === 'pending' ? Send : LockKeyhole" :size="32" class="ra-icon" />
       <template v-if="state === 'none'">
         <h1>{{ t('requestAccess.title') }}</h1>
@@ -75,11 +76,13 @@ useHead({ title: () => t('requestAccess.title') })
 </template>
 
 <style scoped>
-.ra { min-height: 100vh; display: grid; place-items: center; padding: 24px; }
-.ra-box { width: min(440px, 100%); display: flex; flex-direction: column; align-items: stretch; gap: 12px; text-align: center; }
-.ra-icon { align-self: center; color: var(--text-3); }
-h1 { margin: 0; font-family: var(--font-display); font-size: 22px; }
+.ra { min-height: 100dvh; display: grid; place-items: center; padding: 24px; background: var(--bg); }
+.ra-box { width: min(440px, 100%); display: flex; flex-direction: column; align-items: stretch; gap: 12px; background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--r-lg); box-shadow: var(--shadow-card); padding: 28px; }
+.ra-brand { margin-bottom: 8px; }
+.ra-icon { align-self: flex-start; color: var(--text-3); }
+h1 { margin: 0; font-family: var(--font-display); font-size: var(--fs-xl); font-weight: 600; letter-spacing: -0.02em; }
 p { margin: 0; color: var(--text-2); line-height: 1.5; }
-.ra-label { text-align: left; font-size: var(--fs-sm); font-weight: 500; }
-.ra-msg { width: 100%; padding: 8px 10px; border-radius: var(--r-md); border: 1px solid var(--border-strong); background: var(--bg-input); font: inherit; resize: vertical; }
+.ra-label { font-size: var(--fs-sm); font-weight: 500; color: var(--text); }
+.ra-msg { width: 100%; padding: 8px 10px; border-radius: var(--r-md); border: 1px solid var(--border-strong); background: var(--bg-input); color: var(--text); font: inherit; resize: vertical; }
+.ra-msg:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 </style>

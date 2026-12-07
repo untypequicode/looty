@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { useQueryClient } from '@tanstack/vue-query'
-import { Sparkles } from 'lucide-vue-next'
 import gsap from 'gsap'
 import type { Workspace } from '~/types'
 import { api } from '~/composables/api'
@@ -55,7 +54,7 @@ async function create() {
   <div class="onboard">
     <div v-if="!ready" class="center"><UiSpinner :size="20" /></div>
     <div v-else ref="card" class="card">
-      <div class="logo"><Sparkles :size="22" /></div>
+      <AuthBrand class="brand" />
       <h1>{{ t('onboarding.welcome', { name: user?.name?.split(' ')[0] ?? '' }) }}</h1>
       <p class="muted">{{ t('onboarding.subtitle') }}</p>
       <form class="form" @submit.prevent="create">
@@ -72,25 +71,14 @@ async function create() {
 </template>
 
 <style scoped>
-.onboard {
-  min-height: 100dvh;
-  display: grid;
-  place-items: center;
-  padding: 24px;
-  background: radial-gradient(1200px 600px at 50% -10%, var(--accent-soft), transparent 60%), var(--bg);
-}
+.onboard { min-height: 100dvh; display: grid; place-items: center; padding: 24px; background: var(--bg); }
 .center { display: grid; place-items: center; }
-.shared-link { display: inline-block; margin-top: 12px; color: var(--accent); font-weight: 500; }
-.card { width: 100%; max-width: 400px; text-align: center; }
-.logo {
-  width: 48px; height: 48px; margin: 0 auto 20px; border-radius: 14px;
-  display: grid; place-items: center; color: var(--text-on-accent);
-  background: linear-gradient(135deg, var(--accent), var(--purple));
-  box-shadow: 0 10px 30px var(--accent-soft);
-}
-h1 { margin: 0; font-size: 24px; font-weight: 600; letter-spacing: -0.02em; font-family: var(--font-display); }
-.muted { margin: 8px 0 28px; }
-.form { display: flex; flex-direction: column; gap: 12px; text-align: left; }
+.shared-link { display: inline-block; margin-top: 12px; color: var(--accent-text); font-weight: 500; }
+.card { width: 100%; max-width: 420px; text-align: left; background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--r-lg); box-shadow: var(--shadow-card); padding: 28px; }
+.brand { margin-bottom: 24px; }
+h1 { margin: 0; font-size: var(--fs-xl); font-weight: 600; letter-spacing: -0.02em; font-family: var(--font-display); }
+.muted { margin: 6px 0 24px; color: var(--text-2); }
+.form { display: flex; flex-direction: column; gap: 12px; margin-bottom: 8px; }
 .hint { margin-top: 20px; font-size: var(--fs-sm); line-height: 1.5; }
 .logout { margin-top: 12px; font-size: var(--fs-sm); text-decoration: underline; }
 </style>

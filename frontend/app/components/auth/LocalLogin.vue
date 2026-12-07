@@ -159,14 +159,16 @@ const firstAccount = computed(() => config.value.first_account && mode.value ===
 <style scoped>
 .local { margin-top: 12px; text-align: left; display: flex; flex-direction: column; gap: 10px; }
 .stack { display: flex; flex-direction: column; gap: 8px; }
-h2 { margin: 0; font-size: var(--fs-lg); font-weight: 600; }
+h2 { margin: 0; font-size: 16px; font-weight: 600; font-family: var(--font-display); }
 p { margin: 0; }
 .small { font-size: var(--fs-sm); }
 .first { text-align: center; }
-.or { text-align: center; font-size: var(--fs-sm); }
+.or { display: flex; align-items: center; gap: 10px; font-size: var(--fs-sm); color: var(--text-3); }
+.or::before, .or::after { content: ''; flex: 1; height: 1px; background: var(--border); }
 .toggle, .link { background: none; border: 0; padding: 0; color: var(--accent); cursor: pointer; font: inherit; font-size: var(--fs-md); text-align: center; }
 .toggle { align-self: center; }
 .link:hover, .toggle:hover { text-decoration: underline; }
+.link:focus-visible, .toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: var(--r-xs); }
 .links { display: flex; justify-content: space-between; }
 .error { padding: 8px 10px; border-radius: var(--r-md); background: var(--red-soft); color: var(--red); font-size: var(--fs-md); }
 </style>
