@@ -110,7 +110,7 @@ async function revoke() {
 </template>
 
 <style scoped>
-.gc { display: flex; gap: 8px; align-items: flex-start; padding: 10px 12px; border: 1px solid var(--border-strong); border-radius: var(--r-md); background: var(--bg-elevated); max-width: 92%; }
+.gc { display: flex; gap: 8px; align-items: flex-start; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--r-md); background: var(--bg-card); box-shadow: var(--shadow-card); max-width: 92%; }
 .gc.done { align-items: center; border-style: dashed; color: var(--text-3); font-size: var(--fs-sm); }
 .gc-icon { flex: none; margin-top: 3px; color: var(--accent); }
 .gc.done .gc-icon { margin-top: 0; }

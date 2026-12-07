@@ -31,7 +31,7 @@ const uid = useId()
 </template>
 
 <style scoped>
-.sg { border: 1px solid var(--border-strong); border-radius: var(--r-md); background: var(--bg-elevated); padding: 10px 12px; max-width: 92%; display: flex; flex-direction: column; gap: 8px; }
+.sg { border: 1px solid var(--border); border-radius: var(--r-md); background: var(--bg-card); box-shadow: var(--shadow-card); padding: 10px 12px; max-width: 92%; display: flex; flex-direction: column; gap: 8px; }
 .sg-head { display: flex; align-items: center; gap: 6px; font-size: var(--fs-sm); min-width: 0; }
 .sg-icon { flex: none; color: var(--accent); }
 .sg-title { font-weight: 600; flex: none; }

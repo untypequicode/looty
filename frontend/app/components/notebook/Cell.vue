@@ -325,17 +325,17 @@ const hasOutputs = computed(() => props.outputs.length > 0)
 </template>
 
 <style scoped>
-.cell { position: relative; display: grid; grid-template-columns: 62px minmax(0, 1fr); gap: 6px; padding: 4px 8px 4px 0; border-left: 3px solid transparent; border-radius: 0 var(--r-sm) var(--r-sm) 0; }
+.cell { position: relative; display: grid; grid-template-columns: 62px minmax(0, 1fr); gap: 6px; padding: 4px 8px 4px 0; border-radius: var(--r-md); }
 .cell.dropping { box-shadow: inset 0 0 0 2px var(--accent); }
 .cell-md :deep(img) { max-width: 100%; height: auto; }
-.cell.selected { border-left-color: var(--accent); background: color-mix(in srgb, var(--accent-soft) 40%, transparent); }
+.cell.selected { background: color-mix(in srgb, var(--accent-soft) 40%, transparent); }
 .cell-gutter { display: flex; flex-wrap: wrap; justify-content: flex-end; align-content: flex-start; align-items: center; gap: 2px 0; padding: 6px 0 0 0; font-family: var(--font-mono, monospace); font-size: 11px; color: var(--text-3); user-select: none; }
 .cell-run { display: grid; place-items: center; width: 24px; height: 22px; border-radius: var(--r-sm); color: var(--text-2); opacity: .55; }
 .cell:hover .cell-run, .cell.selected .cell-run, .cell.running .cell-run { opacity: 1; }
 .cell-run:hover { background: var(--bg-hover); color: var(--accent); }
 .cell-prompt { width: 100%; padding-right: 4px; text-align: right; }
 .cell-main { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.cell-input { border-radius: var(--r-md); background: var(--bg-panel); box-shadow: inset 0 0 0 1px var(--border); padding: 0 10px; min-width: 0; }
+.cell-input { border-radius: var(--r-md); background: var(--bg-card); box-shadow: inset 0 0 0 1px var(--border); padding: 0 10px; min-width: 0; }
 .cell.selected .cell-input { box-shadow: inset 0 0 0 1.5px var(--border-focus); }
 .cell-input.md { background: transparent; }
 .cell-editor { min-width: 0; }

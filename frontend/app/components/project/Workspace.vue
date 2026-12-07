@@ -508,7 +508,7 @@ if (!props.embedded) useHead({ title: () => project.value?.name ?? t('projects.t
 .pj-mobile-tabs { padding: 6px 10px; border-bottom: 1px solid var(--border); }
 .pj-body { flex: 1; min-height: 0; display: grid; grid-template-columns: 220px minmax(0, 1fr) minmax(0, 1fr); }
 .pj-tree { border-right: 1px solid var(--border); display: flex; flex-direction: column; min-height: 0; background: var(--bg-panel); overflow: hidden; }
-.pj-tree-head { display: flex; align-items: center; gap: 2px; padding: 8px 8px 6px 12px; font-size: var(--fs-xs); font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--text-3); }
+.pj-tree-head { display: flex; align-items: center; gap: 2px; padding: 8px 8px 6px 12px; font-size: var(--fs-xs); font-weight: 600; color: var(--text-3); }
 .pj-tree-head span { flex: 1; }
 .pj-ic { width: 24px; height: 24px; display: grid; place-items: center; border-radius: var(--r-sm); color: var(--text-3); }
 .pj-ic:hover { background: var(--bg-hover); color: var(--text); }

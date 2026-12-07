@@ -13,6 +13,13 @@ await api(`/api/workspaces/${WS}/prefs`, 'PATCH', { dashboard: null })
 await p.goto(`${B}/w/${WS}`, { waitUntil: 'networkidle' }); await p.waitForTimeout(1500)
 ok('default: no forced dialog', (await p.locator('[role=dialog]').count()) === 0)
 await p.screenshot({ path: OUT + 'k4-default.png' })
+// Sans personnalisation : la disposition de la maquette validée (quatre panneaux fixes, pas de grille).
+ok('default: approved layout', (await p.locator('.sim .spanel').count()) === 4 && (await p.locator('.gp-head').count()) === 0)
+// Personnaliser (ajouter un widget) passe à la grille, enregistrée.
+await p.locator('.page-header, header').getByRole('button', { name: /Personnaliser|Customize/ }).first().click(); await p.waitForTimeout(500)
+await p.locator('.hc-row', { hasText: /Favoris|Favorites/ }).first().locator('.hc-toggle').click(); await p.waitForTimeout(1200)
+await p.keyboard.press('Escape'); await p.waitForTimeout(400)
+ok('customize switches to the grid', (await p.locator('.gp-head').count()) > 0 && (await dash())?.saved === true)
 // Déplacer « Documents » par son en-tête
 const head = p.locator('.gp-head', { hasText: /Documents|Docs/ }).first()
 let b = await head.boundingBox()

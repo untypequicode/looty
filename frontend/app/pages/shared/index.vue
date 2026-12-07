@@ -49,17 +49,18 @@ useHead({ title: () => t('shared.title') })
 .sh-head { display: flex; align-items: center; gap: 8px; }
 .sh-refresh { margin-left: auto; }
 .sh-search { margin-top: 12px; }
-h1 { display: flex; align-items: center; gap: 8px; margin: 0; font-family: var(--font-display); font-size: 24px; }
-.sh-group { margin-top: 24px; }
-h2 { font-size: var(--fs-sm); text-transform: uppercase; letter-spacing: .04em; color: var(--text-3); margin: 0 0 6px; }
-.sh-item { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: var(--r-md); }
-.sh-item:hover, .sh-item:focus-visible { background: var(--bg-hover); }
+h1 { display: flex; align-items: center; gap: 8px; margin: 0; font-family: var(--font-display); font-size: var(--fs-xl); font-weight: 600; letter-spacing: -0.02em; }
+.sh-group { margin-top: 20px; background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--r-lg); box-shadow: var(--shadow-card); overflow: hidden; }
+h2 { font-size: 16px; font-weight: 600; font-family: var(--font-display); color: var(--text); margin: 0; padding: 14px 16px 10px; }
+.sh-item { display: flex; align-items: center; gap: 10px; padding: 10px 16px; border-top: 1px solid var(--border); }
+.sh-item:hover { background: var(--bg-hover); }
+.sh-item:focus-visible { background: var(--bg-hover); outline: 2px solid var(--accent); outline-offset: -2px; }
 .sh-icon { width: 20px; display: grid; place-items: center; color: var(--text-3); }
 .sh-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .sh-title { font-weight: 500; }
 .sh-sub { font-size: var(--fs-xs); color: var(--text-3); display: flex; align-items: center; gap: 4px; }
 .sh-role { font-size: var(--fs-xs); padding: 1px 8px; border-radius: var(--r-full); background: var(--bg-active); color: var(--text-2); white-space: nowrap; }
-.sh-time { font-size: var(--fs-sm); color: var(--text-3); white-space: nowrap; }
+.sh-time { font-size: var(--fs-sm); font-family: var(--font-mono); color: var(--text-3); white-space: nowrap; }
 .sh-empty { display: grid; place-items: center; padding: 40px; }
 @media (max-width: 640px) { .sh { padding: 24px 12px 80px; } .sh-time { display: none; } }
 </style>

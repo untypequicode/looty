@@ -29,6 +29,7 @@ import { toast } from '~/composables/useToast'
 import { translate as t } from '~/composables/useI18n'
 
 const { wsId, boards, pages, members, guests, canWriteRole, isGuest, role, workspace } = useWorkspace()
+const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform)
 const isPersonalSpace = computed(() => !!workspace.data.value?.personal)
 const { can } = useAccess(wsId)
 // Documents : le rôle les montre, ou des pages sont partagées individuellement (invités, rôles sans documents).
@@ -188,19 +189,18 @@ async function onRootDrop(e: DragEvent) {
 
 <template>
   <nav class="sidebar" :aria-label="t('nav.main')">
+    <!-- Marque, espace et recherche, comme la maquette validée. -->
     <div class="sb-top">
-      <AppWorkspaceMenu />
+      <NuxtLink :to="links.home(wsId)" class="sb-brand" :aria-label="t('nav.home')"><AppLogoMark :size="22" /><span class="sb-word">Looty</span></NuxtLink>
       <div class="spacer" />
-      <UiTooltip :text="t('nav.search')" shortcut="mod+k">
-        <UiButton variant="ghost" size="sm" :icon="Search" :aria-label="t('nav.search')" @click="commandOpen = true" />
-      </UiTooltip>
-      <UiTooltip v-if="canEditTasks" :text="t('task.new')" shortcut="c">
-        <UiButton variant="ghost" size="sm" :icon="SquarePen" :aria-label="t('task.new')" @click="openCreateTask()" />
-      </UiTooltip>
+      <AppWorkspaceMenu class="sb-ws" />
       <UiTooltip :text="t('nav.collapseSidebar')" shortcut="[">
         <UiButton class="collapse-btn" variant="ghost" size="sm" :icon="PanelLeftClose" @click="sidebarCollapsed = true" />
       </UiTooltip>
     </div>
+    <button class="sb-search" @click="commandOpen = true">
+      <Search :size="14" /><span>{{ t('nav.search') }}</span><kbd>{{ isMac ? '⌘ K' : 'Ctrl K' }}</kbd>
+    </button>
 
     <div class="sb-scroll">
       <div class="sb-group">
@@ -372,16 +372,16 @@ async function onRootDrop(e: DragEvent) {
 }
 .sb-scroll { flex: 1; overflow-y: auto; padding: 4px 8px 12px; }
 .sb-group { display: flex; flex-direction: column; gap: 1px; }
-.sb-section { margin-top: 18px; }
+.sb-section { margin-top: 14px; }
 .sb-section-head {
   display: flex;
   align-items: center;
   width: 100%;
   height: 26px;
-  padding: 0 4px 0 8px;
+  padding: 0 4px 0 9px;
   color: var(--text-3);
-  font-size: var(--fs-sm);
-  font-weight: 500;
+  font-size: 11px;
+  font-weight: 600;
 }
 .sb-section-title, button.sb-section-head { display: flex; align-items: center; gap: 4px; flex: 1; height: 100%; color: inherit; text-align: left; }
 .sb-section-head:hover { color: var(--text-2); }
@@ -460,4 +460,14 @@ async function onRootDrop(e: DragEvent) {
 @media (max-width: 1023px) {
   .collapse-btn { display: none; }
 }
+
+.sb-brand { display: flex; align-items: center; gap: 8px; padding: 2px 4px; border-radius: var(--r-sm); color: var(--text); min-width: 0; }
+.sb-word { font-family: var(--font-display); font-weight: 650; font-size: 16px; letter-spacing: -0.02em; }
+.sb-top :deep(.ws-trigger .ws-logo), .sb-top :deep(.ws-trigger .avatar) { display: none; }
+.sb-top :deep(.ws-trigger) { gap: 4px; padding: 0 6px; color: var(--text-2); max-width: 120px; }
+.sb-top :deep(.ws-name) { font-size: var(--fs-sm); }
+.sb-search { display: flex; align-items: center; gap: 8px; margin: 6px 10px 10px; padding: 0 10px; height: 32px; border-radius: var(--r-md); background: var(--bg-hover); color: var(--text-3); font-size: var(--fs-md); text-align: left; }
+.sb-search:hover { background: var(--bg-active); color: var(--text-2); }
+.sb-search span { flex: 1; }
+.sb-search kbd { font-family: var(--font-mono); font-size: var(--fs-xs); color: var(--text-3); background: none; border: 0; }
 </style>

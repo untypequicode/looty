@@ -19,7 +19,7 @@ interface LegacyWidget { id: WidgetId; size: 'half' | 'full' }
 /** Taille d'un widget ajouté (colonnes × lignes). */
 export const WIDGETS: { id: WidgetId; w: number; h: number }[] = [
   { id: 'greeting', w: 12, h: 3 },
-  { id: 'stats', w: 12, h: 4 },
+  { id: 'stats', w: 12, h: 2 },
   { id: 'classes', w: 12, h: 8 },
   { id: 'announcements', w: 12, h: 6 },
   { id: 'agenda', w: 6, h: 9 },
@@ -53,7 +53,12 @@ function flow(list: { id: WidgetId; w?: number }[]): WidgetConf[] {
   }
   return out
 }
-export const DEFAULT_LAYOUT: WidgetConf[] = flow(['greeting', 'classes', 'stats', 'agenda', 'myTasks', 'docs', 'toApprove', 'boards', 'activity'].map((id) => ({ id: id as WidgetId })))
+export const DEFAULT_LAYOUT: WidgetConf[] = flow([
+  { id: 'greeting' }, { id: 'classes' }, { id: 'stats' },
+  // Deux colonnes calmes (7 + 5) : aujourd'hui et mes tâches à gauche, documents et activité à droite.
+  { id: 'agenda', w: 7 }, { id: 'docs', w: 5 }, { id: 'myTasks', w: 7 }, { id: 'activity', w: 5 },
+  { id: 'toApprove', w: 7 }, { id: 'boards' },
+])
 
 export function useDashboard(wsId: Ref<string>) {
   const { prefs, loaded, update } = useMemberPrefs<{ dashboard?: DashboardPrefs | null }>(wsId)

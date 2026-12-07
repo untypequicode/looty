@@ -54,7 +54,7 @@ defineExpose({ onKeyDown })
 </script>
 
 <template>
-  <div ref="root" class="sg" data-editor-suggestion-open>
+  <div ref="root" class="sg ui-float" data-editor-suggestion-open>
     <template v-if="items.length">
       <template v-for="(g, gi) in grouped" :key="gi">
         <div v-if="g.group" class="sg-group">{{ g.group }}</div>

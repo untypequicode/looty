@@ -185,12 +185,12 @@ function onContentClick(e: MouseEvent) {
 <style scoped>
 .mc { display: flex; flex-direction: column; gap: 14px; }
 .mc-head { display: flex; align-items: center; gap: 10px; }
-.mc-head h2 { flex: 1; min-width: 0; margin: 0; font-size: var(--fs-lg, 17px); }
+.mc-head h2 { flex: 1; min-width: 0; margin: 0; font-family: var(--font-display); font-size: 24px; font-weight: 650; letter-spacing: -0.01em; }
 .mc.embedded { gap: 10px; }
 .mc.embedded .mc-sec { padding: 8px 10px; }
 .mc-center { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 40px 0; }
-.mc-sec { border: 1px solid var(--border); border-radius: var(--r-lg); padding: 12px 14px; background: var(--bg-elevated); }
-.mc-sec h3 { margin: 0 0 8px; font-size: var(--fs-md, 15px); }
+.mc-sec { border: 1px solid var(--border); border-radius: var(--r-md); padding: 12px 16px; background: var(--bg-card); box-shadow: var(--shadow-card); }
+.mc-sec h3 { margin: 0 0 8px; font-family: var(--font-display); font-size: 16px; font-weight: 600; }
 .mc-mod + .mc-mod { border-top: 1px solid var(--border); }
 .mc-mod.label { padding: 6px 4px; }
 .mc-rowwrap { display: flex; align-items: center; gap: 2px; }
@@ -203,7 +203,7 @@ function onContentClick(e: MouseEvent) {
 .mc-row:hover { background: var(--bg-hover); }
 .mc-ic { color: var(--accent); flex: none; }
 .mc-name { flex: 1; min-width: 0; font-weight: 500; }
-.mc-date { font-size: var(--fs-sm); color: var(--text-2); white-space: nowrap; }
+.mc-date { font-family: var(--font-mono); font-size: var(--fs-sm); color: var(--text-2); white-space: nowrap; }
 .mc-done { color: var(--text-3); display: grid; }
 .mc-done :deep(.lucide-circle-check) { color: var(--green); }
 .mc-kind { font-size: var(--fs-sm); color: var(--text-3); white-space: nowrap; }
@@ -214,7 +214,7 @@ function onContentClick(e: MouseEvent) {
 .mc-html :deep(img) { max-width: 100%; height: auto; border-radius: var(--r-sm); }
 .mc-html :deep(table) { border-collapse: collapse; }
 .mc-html :deep(td), .mc-html :deep(th) { border: 1px solid var(--border); padding: 4px 8px; }
-.mc-page { border-left: 3px solid var(--border); padding-left: 12px; }
+.mc-page { padding: 8px 12px; border-radius: var(--r-sm); background: var(--bg-hover); }
 .mc-files { display: flex; flex-direction: column; gap: 2px; }
 .mc-file { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: var(--r-sm); text-align: left; }
 .mc-file:hover { background: var(--bg-hover); }

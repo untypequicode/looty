@@ -164,8 +164,9 @@ watch(() => props.focusId, (id) => {
 .cm { display: flex; flex-direction: column; min-height: 0; height: 100%; }
 .cm-list { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding: 2px 2px 12px; }
 .cm-empty { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 32px 12px; color: var(--text-3); font-size: var(--fs-sm); text-align: center; }
-.cm-thread { padding: 10px 12px; border-radius: var(--r-md); background: var(--bg-card); box-shadow: var(--shadow-card); cursor: default; transition: box-shadow var(--dur-fast); }
-.cm-thread.focus { box-shadow: 0 0 0 1.5px var(--accent), var(--shadow-card); }
+/* Carte de commentaire : bordure fine pleine */
+.cm-thread { padding: 11px 12px; border-radius: var(--r-md); background: var(--bg-card); border: 1px solid var(--border); cursor: default; transition: border-color var(--dur-fast); }
+.cm-thread.focus { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
 .cm-thread.resolved { opacity: .7; }
 .cm-item + .cm-item { margin-top: 10px; }
 .cm-item.reply { padding-left: 14px; border-left: 2px solid var(--border); }

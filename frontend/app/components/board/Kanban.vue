@@ -231,10 +231,10 @@ const sortableOpts = computed(() => ({
   min-height: 0;
   overflow-x: auto;
   overflow-y: hidden;
-  padding: 12px 16px 0;
+  padding: 6px 20px 0;
   scroll-snap-type: x proximity;
 }
-.kanban-cols, .kanban-sortable { display: flex; gap: 12px; height: 100%; align-items: flex-start; }
+.kanban-cols, .kanban-sortable { display: flex; gap: 14px; height: 100%; align-items: flex-start; }
 .kanban-cols { width: max-content; padding-right: 16px; }
 .col {
   flex: none;
@@ -243,6 +243,7 @@ const sortableOpts = computed(() => ({
   display: flex;
   flex-direction: column;
   border-radius: var(--r-lg);
+  padding-top: 6px;
   background: var(--bg-column);
   scroll-snap-align: start;
 }
@@ -250,7 +251,7 @@ const sortableOpts = computed(() => ({
   display: flex;
   align-items: center;
   gap: 8px;
-  height: 40px;
+  height: 32px;
   padding: 0 8px 0 10px;
   flex: none;
 }
@@ -258,8 +259,8 @@ const sortableOpts = computed(() => ({
 .col-handle.grab { cursor: grab; }
 .col-grip { position: absolute; left: -12px; color: var(--text-4); opacity: 0; transition: opacity var(--dur-fast); }
 .col-head:hover .col-grip { opacity: 1; }
-.col-name { font-weight: 600; font-size: var(--fs-md); }
-.col-count { color: var(--text-3); font-size: var(--fs-sm); }
+.col-name { font-family: var(--font-display); font-weight: 600; font-size: 14px; }
+.col-count { color: var(--text-3); font-size: 12px; }
 .col-rename {
   flex: 1; min-width: 0; height: 24px; padding: 0 6px; font-weight: 600;
   border: 1px solid var(--border-focus); border-radius: var(--r-xs); background: var(--bg-input); outline: none;
@@ -270,8 +271,8 @@ const sortableOpts = computed(() => ({
 }
 .col:hover .col-act { opacity: 1; }
 .col-act:hover { background: var(--bg-active); color: var(--text); }
-.col-body { flex: 1; min-height: 0; overflow-y: auto; padding: 0 8px 10px; display: flex; flex-direction: column; gap: 6px; }
-.col-list { display: flex; flex-direction: column; gap: 6px; min-height: 56px; flex: 1 0 auto; }
+.col-body { flex: 1; min-height: 0; overflow-y: auto; padding: 0 8px 8px; display: flex; flex-direction: column; gap: 8px; }
+.col-list { display: flex; flex-direction: column; gap: 8px; min-height: 56px; flex: 1 0 auto; }
 .col-new { background: transparent; }
 .col-new-btn {
   display: flex; align-items: center; gap: 6px; width: 100%; height: 40px; padding: 0 12px;

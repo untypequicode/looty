@@ -71,7 +71,7 @@ const tipLeft = computed(() => (hover.value === null ? 0 : (x(hover.value) / W) 
 .ac-y span { position: absolute; left: 0; transform: translateY(-50%); font-size: 11px; color: var(--text-3); font-variant-numeric: tabular-nums; }
 .ac-x { position: absolute; left: 0; right: 0; bottom: 0; height: 18px; }
 .ac-x span { position: absolute; transform: translateX(-50%); font-size: 11px; color: var(--text-3); white-space: nowrap; }
-.ac-dot { position: absolute; width: 10px; height: 10px; border-radius: 50%; background: var(--series); box-shadow: 0 0 0 2px var(--bg-panel); transform: translate(-50%, -50%); pointer-events: none; }
+.ac-dot { position: absolute; width: 10px; height: 10px; border-radius: 50%; background: var(--series); box-shadow: 0 0 0 2px var(--bg-card); transform: translate(-50%, -50%); pointer-events: none; }
 .ac-tip { position: absolute; top: 0; transform: translateX(12px); padding: 6px 10px; border-radius: var(--r-sm); background: var(--bg-elevated); box-shadow: var(--shadow-md); font-size: var(--fs-sm); color: var(--text); white-space: nowrap; pointer-events: none; z-index: 2; }
 .ac-tip.flip { transform: translateX(calc(-100% - 12px)); }
 .ac-tip-day { color: var(--text-3); font-size: var(--fs-xs); text-transform: capitalize; margin-bottom: 2px; }

@@ -48,7 +48,7 @@ onBeforeUnmount(() => track(false))
     </Transition>
     <div v-if="open" class="dialog-wrap" :style="{ zIndex: z + 1 }" :class="{ top, mobile: isMobile && !top }" @mousedown.self="closable && close()">
       <Transition appear :css="false" @enter="panelMotion.onEnter" @leave="panelMotion.onLeave">
-        <div class="dialog" :style="{ width: `${width}px` }" role="dialog" aria-modal="true">
+        <div class="dialog ui-float" :style="{ width: `${width}px` }" role="dialog" aria-modal="true">
           <header v-if="title || closable" class="dialog-header">
             <div>
               <h2 v-if="title" class="dialog-title">{{ title }}</h2>
@@ -99,7 +99,7 @@ onBeforeUnmount(() => track(false))
   gap: 12px;
   padding: 16px 16px 4px 20px;
 }
-.dialog-title { margin: 0; font-size: var(--fs-lg); font-weight: 600; letter-spacing: -0.01em; }
+.dialog-title { margin: 0; font-family: var(--font-display); font-size: 18px; font-weight: 600; letter-spacing: -0.01em; }
 .dialog-desc { margin: 4px 0 0; color: var(--text-2); font-size: var(--fs-md); }
 .dialog-body { padding: 12px 20px 20px; overflow: auto; }
 .dialog-footer {

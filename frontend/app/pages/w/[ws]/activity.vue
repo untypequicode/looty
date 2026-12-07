@@ -62,10 +62,12 @@ useHead({ title: () => t('feed.title') })
     </AppPageHeader>
     <div class="af">
       <div class="af-inner">
+        <h1 class="page-title">{{ t('feed.title') }}</h1>
         <div v-if="feed.isLoading.value"><div v-for="i in 8" :key="i" class="skeleton" style="height: 40px; margin: 6px 0" /></div>
         <UiEmpty v-else-if="!items.length" :icon="Activity" :title="t('feed.empty')" />
         <section v-for="d in days" :key="d.key" class="af-day">
-          <h3 class="af-day-title">{{ d.label }}</h3>
+          <h2 class="af-day-title">{{ d.label }}</h2>
+          <div class="spanel">
           <component :is="link(i) ? 'NuxtLink' : 'div'" v-for="i in d.items" :key="i.id" :to="link(i) ?? undefined" class="af-row">
             <span class="af-av">
               <UiAvatar :name="member(i.user_id)?.name || i.user_name || '?'" :src="member(i.user_id)?.avatar_url" :size="26" />
@@ -82,6 +84,7 @@ useHead({ title: () => t('feed.title') })
             </span>
             <time class="af-time" :title="relativeTime(i.created_at)">{{ time(i.created_at) }}</time>
           </component>
+          </div>
         </section>
         <div v-if="feed.hasNextPage.value" class="af-more">
           <UiButton size="sm" variant="ghost" :loading="feed.isFetchingNextPage.value" @click="feed.fetchNextPage()">{{ t('feed.more') }}</UiButton>
@@ -92,21 +95,24 @@ useHead({ title: () => t('feed.title') })
 </template>
 
 <style scoped>
-.af { flex: 1; overflow-y: auto; padding: 8px 16px 48px; }
+.af { flex: 1; overflow-y: auto; padding: 24px 24px 48px; }
 .af-inner { max-width: 820px; margin: 0 auto; }
-.af-day { margin-top: 16px; }
-.af-day-title { margin: 0 0 4px; padding: 0 10px; font-size: var(--fs-sm); font-weight: 600; color: var(--text-2); text-transform: capitalize; }
-.af-row { display: flex; align-items: flex-start; gap: 12px; padding: 8px 10px; border-radius: var(--r-md); }
+.page-title { margin: 0 0 8px; font-family: var(--font-display); font-size: 32px; line-height: 1.1; font-weight: 650; letter-spacing: -0.02em; color: var(--text); }
+.af-day { margin-top: 20px; }
+.af-day-title { margin: 0 0 8px; font-family: var(--font-display); font-size: 16px; font-weight: 600; color: var(--text); text-transform: capitalize; }
+.spanel { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--r-md); box-shadow: var(--shadow-card); overflow: hidden; }
+.af-row { display: flex; align-items: flex-start; gap: 12px; padding: 10px 16px; }
+.af-row + .af-row { border-top: 1px solid var(--border); }
 a.af-row:hover { background: var(--bg-hover); }
 .af-av { position: relative; flex: none; }
-.af-kind { position: absolute; right: -3px; bottom: -3px; width: 15px; height: 15px; border-radius: 50%; display: grid; place-items: center; background: var(--bg-elevated); color: var(--text-2); box-shadow: 0 0 0 2px var(--bg); }
+.af-kind { position: absolute; right: -3px; bottom: -3px; width: 15px; height: 15px; border-radius: 50%; display: grid; place-items: center; background: var(--bg-elevated); color: var(--text-2); box-shadow: 0 0 0 2px var(--bg-card); }
 .af-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .af-line { display: flex; flex-wrap: wrap; gap: 0 5px; align-items: baseline; font-size: var(--fs-md); }
-.af-verb { color: var(--text-3); }
+.af-verb { color: var(--text-2); }
 .af-target { font-weight: 500; color: var(--text); }
 .af-emoji { margin-right: 4px; }
 .af-snippet { font-size: var(--fs-sm); color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.af-meta { font-size: var(--fs-sm); color: var(--text-3); }
-.af-time { flex: none; font-size: var(--fs-sm); color: var(--text-3); padding-top: 2px; }
+.af-meta { font-size: var(--fs-sm); color: var(--text-2); }
+.af-time { flex: none; font-family: var(--font-mono); font-size: var(--fs-sm); color: var(--text-2); padding-top: 2px; }
 .af-more { display: flex; justify-content: center; padding: 12px; }
 </style>

@@ -4,7 +4,8 @@
  * (bleu de la palette de référence). Chaque case porte son info-bulle ; légende de la rampe.
  */
 const props = defineProps<{ data: number[][]; days: string[]; label: string; unit: string }>()
-const RAMP = ['#cde2fb', '#9ec5f4', '#6da7ec', '#3987e5', '#256abf', '#184f95', '#0d366b']
+// Rampe d'une seule teinte (--viz-blue) mélangée au fond de carte : suit le thème clair ou sombre.
+const RAMP = [18, 34, 52, 70, 85, 100].map((p) => `color-mix(in srgb, var(--viz-blue) ${p}%, var(--bg-card))`)
 const max = computed(() => Math.max(1, ...props.data.flat()))
 function color(v: number) {
   if (!v) return 'var(--bg-hover)'

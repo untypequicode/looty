@@ -73,10 +73,10 @@ function copyCodes() {
 
 <style scoped>
 .enrol { text-align: left; display: flex; flex-direction: column; gap: 10px; }
-h2 { margin: 0; font-size: var(--fs-lg); font-weight: 600; }
+h2 { margin: 0; font-size: 16px; font-weight: 600; font-family: var(--font-display); }
 p { margin: 0; }
 .stack { display: flex; flex-direction: column; gap: 8px; }
-.secret { font-family: var(--font-mono, monospace); font-size: 16px; letter-spacing: .08em; padding: 10px 12px; border-radius: var(--r-md); background: var(--bg-hover); word-break: break-all; user-select: all; }
+.secret { font-family: var(--font-mono, monospace); font-size: 16px; letter-spacing: .08em; padding: 10px 12px; border-radius: var(--r-md); background: var(--bg-hover); border: 1px solid var(--border); word-break: break-all; user-select: all; }
 .open { text-decoration: underline; }
 .codes { list-style: none; margin: 0; padding: 12px; display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; font-family: var(--font-mono, monospace); border-radius: var(--r-md); background: var(--bg-hover); }
 .error { padding: 8px 10px; border-radius: var(--r-md); background: var(--red-soft); color: var(--red); font-size: var(--fs-md); }

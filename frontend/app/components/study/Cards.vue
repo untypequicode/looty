@@ -59,8 +59,9 @@ const RATINGS: Rating[] = ['again', 'hard', 'good', 'easy']
 
 <style scoped>
 .cd { display: flex; flex-direction: column; gap: 14px; align-items: stretch; }
-.cd-card { min-height: 200px; display: flex; flex-direction: column; gap: 12px; align-items: center; justify-content: center; padding: 24px; border: 1px solid var(--border); border-radius: var(--r-lg, 12px); background: var(--bg-elevated, transparent); cursor: pointer; text-align: center; }
-.cd-side { font-size: var(--fs-xs); text-transform: uppercase; letter-spacing: .04em; color: var(--text-3); }
+.cd-card { min-height: 200px; display: flex; flex-direction: column; gap: 12px; align-items: center; justify-content: center; padding: 24px; border: 1px solid var(--border); border-radius: var(--r-md); background: var(--bg-card); box-shadow: var(--shadow-card); cursor: pointer; text-align: center; }
+.cd-side { font-size: var(--fs-sm); color: var(--text-2); }
+.cd-card:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .cd-text { font-size: 20px; max-width: 100%; }
 .cd-actions { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
 .cd-empty { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 24px; }

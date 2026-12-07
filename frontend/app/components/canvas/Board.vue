@@ -280,11 +280,11 @@ onBeforeUnmount(() => {
 .cv-loading { position: absolute; inset: 0; display: grid; place-items: center; }
 .cv :deep(.cv-island) { width: 100%; height: 100%; }
 .cv :deep(.cv-insert) {
-  height: 36px; padding: 0 14px; border-radius: 10px; border: 0; cursor: pointer;
-  background: var(--accent); color: var(--text-on-accent); font: 600 13px var(--font-sans, Inter, system-ui, sans-serif);
-  box-shadow: 0 1px 2px rgb(0 0 0 / .12);
+  height: 36px; padding: 0 14px; border-radius: var(--r-md); border: 0; cursor: pointer;
+  background: var(--accent); color: var(--text-on-accent); font: 600 13px var(--font);
+  box-shadow: var(--shadow-card);
 }
 .cv :deep(.cv-insert:hover) { filter: brightness(1.07); }
 /* Les cartes portent leur propre fond : pas de cadre gris autour des éléments intégrés. */
-.cv :deep(.excalidraw__embeddable-container) { border-radius: 14px; }
+.cv :deep(.excalidraw__embeddable-container) { border-radius: var(--r-md); }
 </style>

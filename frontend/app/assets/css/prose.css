@@ -36,7 +36,7 @@
   scroll-margin-top: 80px;
 }
 .prose h1 { font-size: 1.75em; margin: 1.3em 0 0.2em; }
-.prose h2 { font-size: 1.4em; margin: 1.2em 0 0.2em; }
+.prose h2 { font-size: 1.5em; margin: 1.2em 0 0.2em; }
 .prose h3 { font-size: 1.17em; margin: 1.1em 0 0.15em; }
 .prose h4 { font-size: 1em; margin: 1em 0 0.1em; }
 .prose > :first-child { margin-top: 0; }
@@ -168,15 +168,18 @@
 }
 .prose th,
 .prose td {
-  border: 1px solid var(--border-strong);
+  border: 0;
+  border-bottom: 1px solid var(--border);
   padding: 6px 10px;
   vertical-align: top;
   text-align: left;
   position: relative;
 }
 .prose th {
-  background: var(--bg-hover);
+  background: transparent;
   font-weight: 600;
+  color: var(--text-2);
+  border-bottom-color: var(--border-strong);
 }
 
 /* Mentions */
@@ -215,32 +218,33 @@ html.light .hljs-number, html.light .hljs-symbol, html.light .hljs-bullet, html.
 html.light .hljs-variable, html.light .hljs-params, html.light .hljs-attr { color: #04a5e5; }
 html.light .hljs-function, html.light .hljs-title.function_ { color: #1e66f5; }
 
-/* Encadrés (callouts) */
+/* Encadrés (callouts) : bloc calme teinté, bordure fine pleine, icône lucide (masque CSS) */
 .prose .callout {
   position: relative;
-  margin: 0.8em 0;
-  padding: 10px 14px 10px 42px;
+  margin: 1em 0;
+  padding: 11px 16px 11px 44px;
   border-radius: var(--r-md);
-  border: none;
+  border: 1px solid color-mix(in srgb, var(--c-ink) 28%, transparent);
   color: var(--text);
-  background: var(--c-bg);
+  background: color-mix(in srgb, var(--c-ink) 9%, var(--bg));
+  font-size: 0.95em;
 }
 .prose .callout::before {
+  content: '';
   position: absolute;
-  left: 14px;
-  top: 10px;
-  font-size: 16px;
-  line-height: 1.6;
+  left: 16px;
+  top: 14px;
+  width: 18px;
+  height: 18px;
+  background-color: var(--c-ink);
+  -webkit-mask: var(--c-icon) center / contain no-repeat;
+  mask: var(--c-icon) center / contain no-repeat;
 }
 .prose .callout > :first-child { margin-top: 0; }
-.prose .callout-info { --c-bg: rgba(78, 167, 252, 0.1); }
-.prose .callout-info::before { content: 'ℹ️'; }
-.prose .callout-success { --c-bg: rgba(76, 183, 130, 0.12); }
-.prose .callout-success::before { content: '✅'; }
-.prose .callout-warning { --c-bg: rgba(242, 153, 74, 0.13); }
-.prose .callout-warning::before { content: '⚠️'; }
-.prose .callout-tip { --c-bg: rgba(177, 140, 255, 0.12); }
-.prose .callout-tip::before { content: '💡'; }
+.prose .callout-info { --c-ink: var(--accent); --c-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='M12 16v-4'/%3E%3Cpath d='M12 8h.01'/%3E%3C/svg%3E"); }
+.prose .callout-success { --c-ink: var(--green); --c-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='m9 12 2 2 4-4'/%3E%3C/svg%3E"); }
+.prose .callout-warning { --c-ink: var(--orange); --c-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3'/%3E%3Cpath d='M12 9v4'/%3E%3Cpath d='M12 17h.01'/%3E%3C/svg%3E"); }
+.prose .callout-tip { --c-ink: var(--purple); --c-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5'/%3E%3Cpath d='M9 18h6'/%3E%3Cpath d='M10 22h4'/%3E%3C/svg%3E"); }
 
 /* Bloc dépliable rendu hors éditeur */
 .prose details[data-type='toggle'] > summary { font-weight: 600; cursor: pointer; }

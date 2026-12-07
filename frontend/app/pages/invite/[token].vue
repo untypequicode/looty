@@ -42,7 +42,7 @@ async function join() {
         </UiEmpty>
       </template>
       <template v-else-if="invite">
-        <div class="logo">{{ invite.workspace_name[0]?.toUpperCase() }}</div>
+        <AuthBrand class="brand" />
         <p class="faint">{{ t('invite.youreInvited') }}</p>
         <h1>{{ invite.workspace_name }}</h1>
         <p class="muted">{{ t('invite.details', { count: invite.member_count, role: t(`roles.${invite.role}`) }) }}</p>
@@ -55,13 +55,9 @@ async function join() {
 </template>
 
 <style scoped>
-.invite { min-height: 100dvh; display: grid; place-items: center; padding: 24px; }
-.card { width: 100%; max-width: 380px; text-align: center; }
-.logo {
-  width: 56px; height: 56px; margin: 0 auto 18px; border-radius: 14px;
-  display: grid; place-items: center; color: var(--text-on-accent); font-size: 22px; font-weight: 700;
-  background: linear-gradient(135deg, var(--accent), var(--purple));
-}
-h1 { margin: 4px 0 6px; font-size: 22px; letter-spacing: -0.02em; }
-.muted { margin: 0 0 24px; }
+.invite { min-height: 100dvh; display: grid; place-items: center; padding: 24px; background: var(--bg); }
+.card { width: 100%; max-width: 400px; background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--r-lg); box-shadow: var(--shadow-card); padding: 28px; }
+.brand { margin-bottom: 24px; }
+h1 { margin: 4px 0 6px; font-size: var(--fs-xl); font-weight: 600; letter-spacing: -0.02em; font-family: var(--font-display); }
+.muted { margin: 0 0 24px; color: var(--text-2); }
 </style>

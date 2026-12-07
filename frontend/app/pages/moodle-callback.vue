@@ -46,7 +46,7 @@ onMounted(async () => {
 </template>
 
 <style scoped>
-.cb { min-height: 100vh; display: grid; place-items: center; color: var(--text-2); }
+.cb { min-height: 100dvh; display: grid; place-items: center; background: var(--bg); color: var(--text-2); }
 .cb p { display: flex; align-items: center; gap: 8px; }
 .cb-err { color: var(--red); }
 </style>

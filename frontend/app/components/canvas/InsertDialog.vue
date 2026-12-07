@@ -124,8 +124,8 @@ const tabs = computed(() => [
 .ci-row.on { background: var(--accent-soft); }
 .ci-ic { flex: none; width: 26px; height: 26px; display: grid; place-items: center; border-radius: 7px; background: var(--bg-hover); color: var(--text-2); }
 .ci-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.ci-text small { color: var(--text-3); font-size: var(--fs-sm); }
+.ci-text small { color: var(--text-2); font-size: var(--fs-sm); }
 .ci-tick { flex: none; width: 16px; height: 16px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--border-strong); }
 .ci-row.on .ci-tick { background: var(--accent); box-shadow: inset 0 0 0 4px var(--accent-soft); }
-.ci-empty { color: var(--text-3); text-align: center; padding: 30px 0; }
+.ci-empty { color: var(--text-2); text-align: center; padding: 30px 0; }
 </style>

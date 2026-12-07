@@ -160,7 +160,7 @@ function commentMenu(c: TaskComment): MenuItem[] {
 
 <style scoped>
 .act-head { display: flex; align-items: center; gap: 8px; height: 30px; }
-.act-title { font-weight: 600; }
+.act-title { font-family: var(--font-display); font-size: 16px; font-weight: 600; }
 .act-toggle { display: flex; align-items: center; gap: 8px; font-size: var(--fs-sm); color: var(--text-3); cursor: pointer; }
 .act-list { list-style: none; margin: 8px 0 0; padding: 0; position: relative; }
 .act-list::before { content: ''; position: absolute; left: 10px; top: 4px; bottom: 4px; width: 1px; background: var(--border); }

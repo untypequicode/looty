@@ -27,19 +27,18 @@ defineProps<{ options: { value: T; label?: string; icon?: Component; title?: str
 <style scoped>
 .seg {
   display: inline-flex;
-  padding: 2px;
+  padding: 3px;
   gap: 2px;
   background: var(--bg-hover);
-  border-radius: var(--r-sm);
-  border: 1px solid var(--border);
+  border-radius: var(--r-md);
 }
 .seg-btn {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 22px;
-  padding: 0 8px;
-  border-radius: 4px;
+  height: 24px;
+  padding: 0 10px;
+  border-radius: calc(var(--r-md) - 2px);
   color: var(--text-2);
   font-size: var(--fs-sm);
   font-weight: 500;
@@ -47,5 +46,5 @@ defineProps<{ options: { value: T; label?: string; icon?: Component; title?: str
 }
 .seg.md .seg-btn { height: 26px; padding: 0 10px; }
 .seg-btn:hover { color: var(--text); }
-.seg-btn.active { background: var(--bg-elevated); color: var(--text); box-shadow: var(--shadow-sm), 0 0 0 1px var(--border); }
+.seg-btn.active { background: var(--bg-elevated); color: var(--text); box-shadow: var(--shadow-sm); }
 </style>

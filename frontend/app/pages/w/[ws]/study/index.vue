@@ -36,6 +36,7 @@ useHead({ title: () => t('study.title') })
       <UiButton v-if="canCreate" size="sm" variant="primary" :icon="Plus" @click="openStudyCreate(wsId, { personal: !can.editDocs })">{{ t('study.new') }}</UiButton>
     </AppPageHeader>
     <div class="st">
+      <h1 class="st-page-title">{{ t('study.title') }}</h1>
       <div class="st-bar">
         <UiInput v-model="q" :icon="Search" size="sm" :placeholder="t('study.filter')" class="st-search" />
         <UiSegmented v-model="kind" :options="[{ value: 'all', label: t('study.allKinds') }, ...STUDY_KINDS.map((k) => ({ value: k, label: t(`study.kinds.${k}`) }))]" />
@@ -64,23 +65,27 @@ useHead({ title: () => t('study.title') })
 </template>
 
 <style scoped>
-.st { flex: 1; overflow-y: auto; padding: 16px 24px 48px; }
+.st { flex: 1; overflow-y: auto; padding: 28px 40px 56px; }
 .st > * { max-width: 1040px; margin-left: auto; margin-right: auto; }
-.st-bar { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; flex-wrap: wrap; }
+.st-page-title { margin: 0 auto 16px; font-family: var(--font-display); font-size: 32px; line-height: 1.1; font-weight: 650; letter-spacing: -0.02em; color: var(--text); }
+.st-bar { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; flex-wrap: wrap; }
 .st-search { max-width: 280px; }
 .st-center { display: grid; place-items: center; padding: 40px; }
-.st-row { display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 10px; border-radius: var(--r-sm); border-bottom: 1px solid var(--border); }
+.st-list { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--r-md); box-shadow: var(--shadow-card); overflow: hidden; }
+.st-row { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 16px; border-top: 1px solid var(--border); transition: background var(--dur-fast); }
+.st-row:first-child { border-top: 0; }
 .st-row:hover { background: var(--bg-hover); }
+.st-row:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .st-icon { color: var(--text-3); flex: none; }
 .st-title { flex: 1; min-width: 0; font-weight: 500; }
 .st-tag { font-size: var(--fs-xs); padding: 1px 8px; border-radius: var(--r-full); background: var(--bg-active); color: var(--text-2); white-space: nowrap; }
-.st-meta, .st-time { font-size: var(--fs-sm); color: var(--text-3); white-space: nowrap; }
+.st-meta, .st-time { font-family: var(--font-mono); font-size: var(--fs-xs, 12px); color: var(--text-2); white-space: nowrap; }
 .st-act { display: flex; width: 24px; flex: none; }
 .st-more { width: 24px; height: 24px; display: grid; place-items: center; border-radius: var(--r-xs); color: var(--text-3); opacity: 0; }
 .st-row:hover .st-more, .st-row:focus-within .st-more { opacity: 1; }
 .st-more:hover { background: var(--bg-active); color: var(--text); }
 @media (max-width: 639px) {
-  .st { padding: 12px 10px 32px; }
+  .st { padding: 18px 14px 32px; } .st-page-title { font-size: 26px; }
   .st-meta { display: none; }
   .st-more { opacity: 1; }
 }

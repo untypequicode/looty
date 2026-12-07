@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useCalendars, useCalendarEvents, useCalendarPrefs, startOfDay, addDays, sameDay } from '~/composables/useCalendar'
-import { Home, CircleUserRound, AlertTriangle, CalendarClock, CheckCircle2, FileText, Kanban, ArrowRight, Plus, Activity, CalendarDays, MapPin, LayoutGrid, Star, Inbox as InboxIcon, NotebookPen, Users, Mail, BadgeCheck, CalendarHeart, CalendarRange, GraduationCap, Clock, BookOpenText, GripVertical, X, Megaphone, Pin } from 'lucide-vue-next'
+import { Home, CircleUserRound, AlertTriangle, CheckCircle2, FileText, Kanban, ArrowRight, Plus, Activity, Sun, CalendarDays, MapPin, LayoutGrid, Star, Inbox as InboxIcon, NotebookPen, Users, Mail, BadgeCheck, CalendarHeart, CalendarRange, GraduationCap, Clock, BookOpenText, GripVertical, X, Megaphone, Pin } from 'lucide-vue-next'
 import { useTodayClasses, useClassLinks } from '~/composables/useClasses'
 import { useMemberPrefs } from '~/composables/usePrefs'
 import { useDashboard } from '~/composables/useDashboard'
@@ -72,10 +72,10 @@ const greeting = computed(() => {
 const today = computed(() => formatDate(new Date(), { weekday: 'long', day: 'numeric', month: 'long' }))
 
 const stats = computed(() => [
-  { key: 'open', label: t('home.stats.assigned'), value: overview.value?.my.open ?? 0, icon: CircleUserRound, to: links.myTasks(wsId.value), tone: 'accent' },
-  { key: 'overdue', label: t('home.stats.overdue'), value: overview.value?.my.overdue ?? 0, icon: AlertTriangle, to: links.myTasks(wsId.value), tone: 'red' },
-  { key: 'week', label: t('home.stats.dueWeek'), value: overview.value?.my.due_week ?? 0, icon: CalendarClock, to: links.myTasks(wsId.value), tone: 'yellow' },
-  { key: 'done', label: t('home.stats.completedWeek'), value: overview.value?.my.completed_week ?? 0, icon: CheckCircle2, to: links.myTasks(wsId.value), tone: 'green' },
+  { key: 'open', label: t('home.stats.assigned'), value: overview.value?.my.open ?? 0, to: links.myTasks(wsId.value) },
+  { key: 'overdue', label: t('home.stats.overdue'), value: overview.value?.my.overdue ?? 0, to: links.myTasks(wsId.value) },
+  { key: 'week', label: t('home.stats.dueWeek'), value: overview.value?.my.due_week ?? 0, to: links.myTasks(wsId.value) },
+  { key: 'done', label: t('home.stats.completedWeek'), value: overview.value?.my.completed_week ?? 0, to: links.myTasks(wsId.value) },
 ])
 
 const upcoming = computed(() => (myTasks.value ?? []).slice(0, 7))
@@ -109,14 +109,12 @@ function dueClass(d?: string | null) {
 
 // Animations d'entrée
 const root = ref<HTMLElement | null>(null)
-const statEls = ref<HTMLElement[]>([])
 let animated = false
 watch([overview, root], async () => {
   if (!overview.value || !root.value || animated) return
   animated = true
   await nextTick()
   motion.stagger(root.value.querySelectorAll('[data-reveal]'), { y: 10, each: 0.05 })
-  stats.value.forEach((s, i) => motion.countUp(statEls.value[i], s.value))
 }, { immediate: true })
 
 useHead({ title: () => t('nav.home') })
@@ -168,13 +166,78 @@ const evTime = (e: { all_day: boolean; starts_at: string }) => {
 
 <template>
   <div class="page">
-    <AppPageHeader :crumbs="[{ label: workspace.data.value?.name ?? '', icon: Home }]">
+    <AppPageHeader :crumbs="[{ label: t('nav.home') }]">
       <UiTooltip :text="t('dashboard.customize')"><UiButton size="sm" variant="ghost" :icon="LayoutGrid" :aria-label="t('dashboard.customize')" @click="customizeOpen = true" /></UiTooltip>
       <UiButton v-if="can.editTasks" size="sm" variant="primary" :icon="Plus" @click="openCreateTask()">{{ t('task.new') }}</UiButton>
     </AppPageHeader>
   
     <div ref="root" class="home">
-      <AppPanelGrid :items="shown" :row-height="28" @change="dash.move">
+      <!-- Accueil par défaut, comme la maquette validée : salutation, puis deux colonnes calmes.
+           Dès que la personne personnalise son accueil, la grille de widgets ci-dessous prend le relais. -->
+      <div v-if="!dash.saved.value" class="sim">
+        <header class="greet" data-reveal>
+          <p class="greet-date">{{ today }}</p>
+          <h1 class="greet-title">{{ greeting }}</h1>
+        </header>
+        <section v-if="showClasses && (classNow.length || classNext.length)" class="sim-classes" data-reveal>
+          <div v-for="c in [...classNow, ...classNext].slice(0, 3)" :key="c.id + c.starts_at" class="srow">
+            <span class="stime">{{ hm(c.starts_at) }}</span>
+            <span class="sdot" :style="{ background: c.color || 'var(--accent)' }" />
+            <span class="stitle truncate">{{ c.summary }}</span>
+            <span v-if="c.location" class="smeta truncate">{{ c.location }}</span>
+          </div>
+        </section>
+        <div class="sgrid">
+          <div class="scol">
+            <section class="spanel home-panel home-today" data-reveal>
+              <header class="spanel-h"><Sun :size="15" /><h2>{{ t('home.today') }}</h2><NuxtLink :to="links.calendar(wsId)" class="smore">{{ t('home.seeCalendar') }} <ArrowRight :size="13" /></NuxtLink></header>
+              <NuxtLink v-for="e in nextEvents" :key="e.id" :to="e.event_id ? `${links.calendar(wsId)}?event=${e.event_id}` : links.calendar(wsId)" class="srow">
+                <span class="stime">{{ evTime(e) }}</span>
+                <span class="sdot" :style="{ background: evColor(e.calendar_id) }" />
+                <span class="stitle truncate">{{ e.summary }}</span>
+                <span v-if="e.location" class="smeta truncate">{{ e.location }}</span>
+              </NuxtLink>
+              <NuxtLink v-for="tk in overdueTasks.slice(0, 3)" :key="tk.id" :to="links.task(wsId, tk.board_id, tk.id)" class="srow late">
+                <span class="stime"><AlertTriangle :size="14" /></span>
+                <span class="stitle truncate">{{ tk.title }}</span>
+                <span class="smeta">{{ t('home.lateSince', { date: formatDate(tk.due_date!) }) }}</span>
+              </NuxtLink>
+              <p v-if="!nextEvents.length && !overdueTasks.length" class="sempty">{{ t('home.nothingToday') }}</p>
+            </section>
+            <section class="spanel home-panel" data-reveal>
+              <header class="spanel-h"><CheckCircle2 :size="15" /><h2>{{ t('nav.myTasks') }}</h2><NuxtLink :to="links.myTasks(wsId)" class="smore">{{ t('home.seeAll') }} <ArrowRight :size="13" /></NuxtLink></header>
+              <div v-if="loadingTasks" class="sbody"><div v-for="i in 3" :key="i" class="skeleton row-skel" /></div>
+              <NuxtLink v-for="tk in upcoming.slice(0, 6)" v-else :key="tk.id" :to="links.task(wsId, tk.board_id, tk.id)" class="srow" :class="dueClass(tk.due_date)">
+                <span class="scheck" />
+                <span class="stitle truncate">{{ tk.title }}</span>
+                <span v-if="tk.due_date" class="sdue"><CalendarDays :size="12" />{{ formatDate(tk.due_date) }}</span>
+              </NuxtLink>
+              <p v-if="!loadingTasks && !upcoming.length" class="sempty">{{ t('home.noTasks') }}</p>
+            </section>
+          </div>
+          <div class="scol">
+            <section class="spanel home-panel" data-reveal>
+              <header class="spanel-h"><FileText :size="15" /><h2>{{ t('home.recentDocs') }}</h2></header>
+              <NuxtLink v-for="p in docList.slice(0, 5)" :key="p.id" :to="links.doc(wsId, p.id)" class="srow">
+                <span class="sicon">{{ p.icon || '' }}<FileText v-if="!p.icon" :size="15" /></span>
+                <span class="stitle truncate">{{ p.title || t('docs.untitled') }}</span>
+                <span class="smeta">{{ relativeTime(docTab === 'viewed' ? p.last_viewed_at : p.updated_at) }}</span>
+              </NuxtLink>
+              <p v-if="!docList.length" class="sempty">{{ t('home.noDocs') }}</p>
+            </section>
+            <section class="spanel home-panel" data-reveal>
+              <header class="spanel-h"><Activity :size="15" /><h2>{{ t('home.activity') }}</h2><NuxtLink :to="`/w/${wsId}/activity`" class="smore">{{ t('home.seeAll') }} <ArrowRight :size="13" /></NuxtLink></header>
+              <NuxtLink v-for="a in (overview?.activity ?? []).slice(0, 5)" :key="a.id" :to="links.task(wsId, a.board_id, a.task_id)" class="srow">
+                <UiAvatar :name="a.user_name" :src="member(a.user_id)?.avatar_url" :size="22" />
+                <span class="stitle truncate"><b>{{ a.user_name }}</b> {{ activityText(a) }} {{ a.task_title }}</span>
+                <span class="smeta">{{ relativeTime(a.created_at) }}</span>
+              </NuxtLink>
+              <p v-if="!overview?.activity.length" class="sempty">{{ t('home.noActivity') }}</p>
+            </section>
+          </div>
+        </div>
+      </div>
+      <AppPanelGrid v-else :items="shown" :row-height="28" @change="dash.move">
         <template #default="{ item: w, stacked }">
           <section v-if="w.i === 'greeting'" class="bare hero" data-reveal>
             <template v-if="!stacked"><span class="pg-handle bare-grip" :title="t('panelGrid.move')"><GripVertical :size="14" /></span><button class="bare-x" :aria-label="t('panelGrid.remove')" :title="t('panelGrid.remove')" @click="dash.remove(w.i)"><X :size="14" /></button></template>
@@ -225,29 +288,37 @@ const evTime = (e: { all_day: boolean; starts_at: string }) => {
             </div>
           </section>
 
-          <section v-else-if="w.i === 'stats'" class="bare stats">
+          <section v-else-if="w.i === 'stats'" class="bare stats home-summary" data-reveal>
             <template v-if="!stacked"><span class="pg-handle bare-grip" :title="t('panelGrid.move')"><GripVertical :size="14" /></span><button class="bare-x" :aria-label="t('panelGrid.remove')" :title="t('panelGrid.remove')" @click="dash.remove(w.i)"><X :size="14" /></button></template>
-            <NuxtLink v-for="(s, i) in stats" :key="s.key" :to="s.to" class="stat" :class="`tone-${s.tone}`" data-reveal>
-              <div class="stat-icon"><component :is="s.icon" :size="16" /></div>
-              <div class="stat-value tabular" :ref="(el) => { if (el) statEls[i] = el as HTMLElement }">{{ isLoading ? '–' : s.value }}</div>
-              <div class="stat-label">{{ s.label }}</div>
-            </NuxtLink>
+            <p class="summary">
+              <template v-for="(s, i) in stats" :key="s.key">
+                <span v-if="i" class="sum-sep" aria-hidden="true">·</span>
+                <NuxtLink :to="s.to" class="sum-item" :class="{ 'sum-late': s.key === 'overdue' && s.value > 0 }">
+                  <b class="sum-n">{{ isLoading ? '–' : s.value }}</b> {{ s.label }}
+                </NuxtLink>
+              </template>
+            </p>
           </section>
 
-          <AppGridPanel v-else-if="w.i === 'agenda'" :title="t('home.upcoming')" :icon="CalendarDays" :fixed="stacked" data-reveal @remove="dash.remove(w.i)">
+          <AppGridPanel v-else-if="w.i === 'agenda'" :title="t('home.upcoming')" :icon="Sun" :fixed="stacked" class="home-panel home-today" data-reveal @remove="dash.remove(w.i)">
               <template #actions><NuxtLink :to="links.calendar(wsId)" class="panel-link">{{ t('common.viewAll') }} <ArrowRight :size="13" /></NuxtLink></template>
-            <div v-if="!nextEvents.length" class="panel-empty"><CalendarDays :size="20" /><span>{{ t('home.noEvents') }}</span></div>
+            <div v-if="!nextEvents.length && !overdueTasks.length" class="panel-empty"><CalendarDays :size="20" /><span>{{ t('home.noEvents') }}</span></div>
             <div v-else class="panel-body">
               <NuxtLink v-for="e in nextEvents" :key="e.id" :to="e.event_id ? `${links.calendar(wsId)}?event=${e.event_id}` : links.calendar(wsId)" class="task-row">
-                <span class="ev-bar" :style="{ background: evColor(e.calendar_id) }" />
+                <span class="task-due time">{{ evTime(e) }}</span>
+                <span class="ev-dot" :style="{ background: evColor(e.calendar_id) }" />
                 <span class="task-title truncate">{{ e.summary }}</span>
                 <span v-if="e.location" class="task-board truncate"><MapPin :size="11" /> {{ e.location }}</span>
-                <span class="task-due">{{ evTime(e) }}</span>
+              </NuxtLink>
+              <NuxtLink v-for="tk in overdueTasks.slice(0, 3)" :key="tk.id" :to="links.task(wsId, tk.board_id, tk.id)" class="task-row late">
+                <span class="task-due time"><AlertTriangle :size="13" /></span>
+                <span class="task-title truncate">{{ tk.title }}</span>
+                <span class="task-board truncate overdue">{{ formatDate(tk.due_date!) }}</span>
               </NuxtLink>
             </div>
           </AppGridPanel>
 
-          <AppGridPanel v-else-if="w.i === 'myTasks' || w.i === 'overdue' || w.i === 'toApprove'" :title="t(`dashboard.widgets.${w.i}`)" :icon="w.i === 'overdue' ? AlertTriangle : w.i === 'toApprove' ? BadgeCheck : CircleUserRound" :fixed="stacked" data-reveal @remove="dash.remove(w.i)">
+          <AppGridPanel v-else-if="w.i === 'myTasks' || w.i === 'overdue' || w.i === 'toApprove'" class="home-panel" :title="t(`dashboard.widgets.${w.i}`)" :icon="w.i === 'overdue' ? AlertTriangle : w.i === 'toApprove' ? BadgeCheck : CircleUserRound" :fixed="stacked" data-reveal @remove="dash.remove(w.i)">
               <template #actions><NuxtLink :to="links.myTasks(wsId)" class="panel-link">{{ t('common.viewAll') }} <ArrowRight :size="13" /></NuxtLink></template>
             <div v-if="loadingTasks" class="panel-body"><div v-for="i in 3" :key="i" class="skeleton row-skel" /></div>
             <div v-else-if="!(w.i === 'overdue' ? overdueTasks : w.i === 'toApprove' ? toApprove : upcoming).length" class="panel-empty">
@@ -263,7 +334,7 @@ const evTime = (e: { all_day: boolean; starts_at: string }) => {
             </div>
           </AppGridPanel>
 
-          <AppGridPanel v-else-if="w.i === 'docs'" :title="t('nav.docs')" :icon="FileText" :fixed="stacked" data-reveal @remove="dash.remove(w.i)">
+          <AppGridPanel v-else-if="w.i === 'docs'" class="home-panel" :title="t('nav.docs')" :icon="FileText" :fixed="stacked" data-reveal @remove="dash.remove(w.i)">
               <template #actions><UiSegmented v-model="docTab" :options="[{ value: 'viewed', label: t('home.recentlyViewed') }, { value: 'updated', label: t('home.recentlyUpdated') }]" @update:model-value="touchedTab = true" /></template>
             <div v-if="!docList.length" class="panel-empty">
               <FileText :size="20" /><span>{{ t('home.noDocs') }}</span>
@@ -281,7 +352,7 @@ const evTime = (e: { all_day: boolean; starts_at: string }) => {
             </div>
           </AppGridPanel>
 
-          <AppGridPanel v-else-if="w.i === 'favorites'" :title="t('dashboard.widgets.favorites')" :icon="Star" :fixed="stacked" data-reveal @remove="dash.remove(w.i)">
+          <AppGridPanel v-else-if="w.i === 'favorites'" class="home-panel" :title="t('dashboard.widgets.favorites')" :icon="Star" :fixed="stacked" data-reveal @remove="dash.remove(w.i)">
             <div v-if="!favoritePages.length" class="panel-empty"><Star :size="20" /><span>{{ t('dashboard.empty.favorites') }}</span></div>
             <div v-else class="panel-body">
               <NuxtLink v-for="p in favoritePages" :key="p.id" :to="links.doc(wsId, p.id)" class="doc-row">
@@ -291,7 +362,7 @@ const evTime = (e: { all_day: boolean; starts_at: string }) => {
             </div>
           </AppGridPanel>
 
-          <AppGridPanel v-else-if="w.i === 'announcements'" :title="t('dashboard.widgets.announcements')" :icon="Megaphone" :fixed="stacked" data-reveal @remove="dash.remove(w.i)">
+          <AppGridPanel v-else-if="w.i === 'announcements'" class="home-panel" :title="t('dashboard.widgets.announcements')" :icon="Megaphone" :fixed="stacked" data-reveal @remove="dash.remove(w.i)">
             <template #actions><NuxtLink :to="links.announcements(wsId)" class="panel-link">{{ t('common.viewAll') }} <ArrowRight :size="13" /></NuxtLink></template>
             <div v-if="!topAnnouncements.length" class="panel-empty"><Megaphone :size="20" /><span>{{ t('dashboard.empty.announcements') }}</span></div>
             <div v-else class="panel-body">
@@ -304,7 +375,7 @@ const evTime = (e: { all_day: boolean; starts_at: string }) => {
             </div>
           </AppGridPanel>
 
-          <AppGridPanel v-else-if="w.i === 'inbox'" :title="t('dashboard.widgets.inbox')" :icon="InboxIcon" :fixed="stacked" data-reveal @remove="dash.remove(w.i)">
+          <AppGridPanel v-else-if="w.i === 'inbox'" class="home-panel" :title="t('dashboard.widgets.inbox')" :icon="InboxIcon" :fixed="stacked" data-reveal @remove="dash.remove(w.i)">
               <template #actions><NuxtLink :to="links.inbox(wsId)" class="panel-link">{{ t('common.viewAll') }} <ArrowRight :size="13" /></NuxtLink></template>
             <div v-if="!unreadNotifs.length" class="panel-empty"><InboxIcon :size="20" /><span>{{ t('dashboard.empty.inbox') }}</span></div>
             <div v-else class="panel-body">
@@ -316,13 +387,13 @@ const evTime = (e: { all_day: boolean; starts_at: string }) => {
             </div>
           </AppGridPanel>
 
-          <AppGridPanel v-else-if="w.i === 'notepad'" :title="t('notepad.title')" :icon="NotebookPen" :fixed="stacked" data-reveal @remove="dash.remove(w.i)">
+          <AppGridPanel v-else-if="w.i === 'notepad'" class="home-panel" :title="t('notepad.title')" :icon="NotebookPen" :fixed="stacked" data-reveal @remove="dash.remove(w.i)">
               <template #actions><button class="panel-link" @click="notepadOpen = true">{{ t('common.open') }} <ArrowRight :size="13" /></button></template>
             <div v-if="!notepad?.content" class="panel-empty"><NotebookPen :size="20" /><span>{{ t('notepad.placeholder') }}</span></div>
             <DocViewer v-else :html="notepad.content" size="sm" class="np-preview" />
           </AppGridPanel>
 
-          <AppGridPanel v-else-if="w.i === 'mail'" :title="t('nav.mail')" :icon="Mail" :fixed="stacked" data-reveal @remove="dash.remove(w.i)">
+          <AppGridPanel v-else-if="w.i === 'mail'" class="home-panel" :title="t('nav.mail')" :icon="Mail" :fixed="stacked" data-reveal @remove="dash.remove(w.i)">
               <template #actions><NuxtLink :to="links.mail(wsId)" class="panel-link">{{ t('common.viewAll') }} <ArrowRight :size="13" /></NuxtLink></template>
             <div v-if="!mailAccounts?.length" class="panel-empty"><Mail :size="20" /><span>{{ t('dashboard.empty.mail') }}</span></div>
             <div v-else class="panel-body">
@@ -334,7 +405,7 @@ const evTime = (e: { all_day: boolean; starts_at: string }) => {
             </div>
           </AppGridPanel>
 
-          <AppGridPanel v-else-if="w.i === 'online'" :title="t('dashboard.widgets.online')" :icon="Users" :fixed="stacked" data-reveal @remove="dash.remove(w.i)">
+          <AppGridPanel v-else-if="w.i === 'online'" class="home-panel" :title="t('dashboard.widgets.online')" :icon="Users" :fixed="stacked" data-reveal @remove="dash.remove(w.i)">
             <div v-if="!onlineMembers.length" class="panel-empty"><Users :size="20" /><span>{{ t('dashboard.empty.online') }}</span></div>
             <div v-else class="panel-body online">
               <NuxtLink v-for="m in onlineMembers" :key="m.user_id" :to="`/w/${wsId}/activity?user=${m.user_id}`" class="task-row">
@@ -345,7 +416,7 @@ const evTime = (e: { all_day: boolean; starts_at: string }) => {
             </div>
           </AppGridPanel>
 
-          <AppGridPanel v-else-if="w.i === 'month'" :title="formatDate(new Date(), { month: 'long', year: 'numeric' })" :icon="CalendarRange" :fixed="stacked" data-reveal @remove="dash.remove(w.i)">
+          <AppGridPanel v-else-if="w.i === 'month'" class="home-panel" :title="formatDate(new Date(), { month: 'long', year: 'numeric' })" :icon="CalendarRange" :fixed="stacked" data-reveal @remove="dash.remove(w.i)">
               <template #actions><NuxtLink :to="links.calendar(wsId)" class="panel-link">{{ t('common.viewAll') }} <ArrowRight :size="13" /></NuxtLink></template>
             <div class="mini">
               <NuxtLink v-for="d in monthDays" :key="+d" :to="links.calendar(wsId)" class="mini-day" :class="{ out: d.getMonth() !== new Date().getMonth(), today: sameDay(d, new Date()) }">
@@ -355,22 +426,22 @@ const evTime = (e: { all_day: boolean; starts_at: string }) => {
             </div>
           </AppGridPanel>
 
-          <AppGridPanel v-else-if="w.i === 'myEvents'" :title="t('dashboard.widgets.myEvents')" :icon="CalendarHeart" :fixed="stacked" data-reveal @remove="dash.remove(w.i)">
+          <AppGridPanel v-else-if="w.i === 'myEvents'" class="home-panel" :title="t('dashboard.widgets.myEvents')" :icon="CalendarHeart" :fixed="stacked" data-reveal @remove="dash.remove(w.i)">
             <div v-if="!myEvents.length" class="panel-empty"><CalendarHeart :size="20" /><span>{{ t('dashboard.empty.myEvents') }}</span></div>
             <div v-else class="panel-body">
               <NuxtLink v-for="e in myEvents" :key="e.id" :to="`${links.calendar(wsId)}?event=${e.event_id}`" class="task-row">
-                <span class="ev-bar" :style="{ background: evColor(e.calendar_id) }" />
+                <span class="ev-dot" :style="{ background: evColor(e.calendar_id) }" />
                 <span class="task-title truncate">{{ e.summary }}</span>
                 <span class="task-due">{{ evTime(e) }}</span>
               </NuxtLink>
             </div>
           </AppGridPanel>
 
-          <AppGridPanel v-else-if="w.i === 'boards'" :title="t('nav.boards')" :icon="Kanban" :fixed="stacked" data-reveal @remove="dash.remove(w.i)">
+          <AppGridPanel v-else-if="w.i === 'boards'" class="home-panel" :title="t('nav.boards')" :icon="Kanban" :fixed="stacked" data-reveal @remove="dash.remove(w.i)">
               <template #actions><UiButton v-if="can.manageBoards" size="xs" variant="ghost" :icon="Plus" @click="createBoardOpen = true">{{ t('board.new') }}</UiButton></template>
             <div v-if="!overview?.boards.length" class="panel-empty"><Kanban :size="20" /><span>{{ t('board.noBoards') }}</span></div>
             <div v-else class="boards">
-              <NuxtLink v-for="b in overview.boards" :key="b.id" :to="links.board(wsId, b.id)" class="board-card">
+              <NuxtLink v-for="b in overview.boards" :key="b.id" :to="links.board(wsId, b.id)" class="board-row">
                 <div class="board-top">
                   <span class="board-name truncate">{{ b.name }}</span>
                   <span class="board-pct tabular">{{ b.total ? Math.round((b.done / b.total) * 100) : 0 }}%</span>
@@ -385,7 +456,7 @@ const evTime = (e: { all_day: boolean; starts_at: string }) => {
             </div>
           </AppGridPanel>
 
-          <AppGridPanel v-else-if="w.i === 'activity'" :title="t('home.activity')" :icon="Activity" :fixed="stacked" data-reveal @remove="dash.remove(w.i)">
+          <AppGridPanel v-else-if="w.i === 'activity'" class="home-panel" :title="t('home.activity')" :icon="Activity" :fixed="stacked" data-reveal @remove="dash.remove(w.i)">
               <template #actions><NuxtLink :to="`/w/${wsId}/activity`" class="panel-link">{{ t('common.viewAll') }} <ArrowRight :size="13" /></NuxtLink></template>
             <div v-if="!overview?.activity.length" class="panel-empty"><Activity :size="20" /><span>{{ t('home.noActivity') }}</span></div>
             <ol v-else class="feed">
@@ -411,9 +482,9 @@ const evTime = (e: { all_day: boolean; starts_at: string }) => {
 .classes { display: flex; flex-direction: column; gap: 12px; }
 .class-now { position: relative; padding: 16px 18px; border-radius: var(--r-lg); background: color-mix(in srgb, var(--cc) 9%, var(--bg-elevated)); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--cc) 55%, transparent), var(--shadow-card); }
 .cn-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
-.cn-badge { display: inline-flex; align-items: center; gap: 5px; padding: 2px 9px; border-radius: var(--r-full); background: var(--cc); color: #fff; font-size: var(--fs-xs); font-weight: 600; text-transform: uppercase; letter-spacing: .03em; }
+.cn-badge { display: inline-flex; align-items: center; gap: 5px; padding: 2px 9px; border-radius: var(--r-full); background: var(--cc); color: var(--text-on-accent); font-size: var(--fs-xs); font-weight: 600; }
 .cn-time { display: inline-flex; align-items: center; gap: 5px; color: var(--text-2); font-size: var(--fs-sm); font-variant-numeric: tabular-nums; }
-.cn-title { margin: 10px 0 2px; font-size: 22px; font-weight: 700; letter-spacing: -.01em; }
+.cn-title { margin: 10px 0 2px; font-family: var(--font-display); font-size: 22px; font-weight: var(--h-w, 700); letter-spacing: var(--h-ls, -.01em); }
 .cn-loc { display: flex; align-items: center; gap: 5px; margin: 0; color: var(--text-3); font-size: var(--fs-sm); }
 .cn-progress { height: 3px; margin: 12px 0; border-radius: 2px; background: color-mix(in srgb, var(--cc) 18%, transparent); overflow: hidden; }
 .cn-progress span { display: block; height: 100%; background: var(--cc); transform-origin: left; transition: transform 1s linear; }
@@ -428,10 +499,10 @@ const evTime = (e: { all_day: boolean; starts_at: string }) => {
 .cn-subpage { display: flex; align-items: center; gap: 6px; padding-top: 3px; padding-bottom: 3px; padding-right: 6px; border-radius: var(--r-sm); color: var(--text-2); font-size: var(--fs-sm); min-width: 0; }
 .cn-subpage:hover { background: var(--bg-hover); color: var(--text); }
 .class-next { padding: 10px 14px; border-radius: var(--r-lg); background: var(--bg-elevated); box-shadow: var(--shadow-card); }
-.class-next h3 { margin: 0 0 6px; font-size: var(--fs-xs); text-transform: uppercase; letter-spacing: .04em; color: var(--text-3); }
+.class-next h3 { margin: 0 0 6px; font-family: var(--font-display); font-size: var(--fs-lg, 16px); font-weight: var(--colh-w, 600); color: var(--text); }
 .cx-row { display: flex; align-items: center; gap: 10px; min-height: 32px; font-size: var(--fs-sm); }
 .cx-bar { flex: none; width: 3px; height: 18px; border-radius: 2px; }
-.cx-time { flex: none; min-width: 44px; white-space: nowrap; color: var(--text-2); }
+.cx-time { flex: none; font-family: var(--font-mono); min-width: 44px; white-space: nowrap; color: var(--text-2); }
 .cx-title { flex: 1; min-width: 0; font-weight: 500; }
 .cx-loc { flex: none; max-width: 160px; display: inline-flex; align-items: center; gap: 4px; color: var(--text-3); }
 .cx-docs { display: flex; gap: 6px; flex: none; max-width: 45%; overflow: hidden; }
@@ -440,11 +511,12 @@ const evTime = (e: { all_day: boolean; starts_at: string }) => {
 .class-empty { display: flex; align-items: center; gap: 8px; padding: 12px 14px; border-radius: var(--r-lg); background: var(--bg-elevated); color: var(--text-3); font-size: var(--fs-sm); box-shadow: var(--shadow-card); }
 .class-empty a { color: var(--accent-text); }
 @media (max-width: 639px) { .cx-loc, .cx-docs { display: none; } }
-.ev-bar { width: 3px; height: 16px; border-radius: 2px; flex-shrink: 0; }
+.ev-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
 .home { flex: 1; overflow-y: auto; padding: 32px 40px 64px; }
 .home > * { max-width: 1120px; margin-left: auto; margin-right: auto; }
-.hero .date { margin: 0; color: var(--text-3); font-size: var(--fs-sm); text-transform: capitalize; }
-.hero h1 { margin: 4px 0 0; font-family: var(--font-display); font-size: 26px; font-weight: 600; letter-spacing: -0.022em; }
+.hero .date { margin: 0; color: var(--text-2); font-size: var(--fs-sm); text-transform: capitalize; }
+.hero h1 { margin: 4px 0 0; font-family: var(--font-display); font-size: 32px; font-weight: var(--h-w, 700); letter-spacing: var(--h-ls, -0.02em); line-height: 1.15; }
+.home-summary { height: auto; }
 
 .bare { position: relative; height: 100%; overflow-y: auto; }
 .bare-grip, .bare-x { position: absolute; top: 2px; opacity: 0; transition: opacity var(--dur-fast); color: var(--text-3); z-index: 1; }
@@ -453,9 +525,8 @@ const evTime = (e: { all_day: boolean; starts_at: string }) => {
 .bare-x:hover { color: var(--text); background: var(--bg-hover); }
 .bare:hover .bare-grip, .bare:hover .bare-x { opacity: 1; }
 @media (pointer: coarse) { .bare-grip, .bare-x { opacity: .6; } }
-.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 12px; align-content: stretch; }
 .hero { padding: 4px 0 4px; }
-.np-preview { padding: 0; max-height: 220px; overflow: hidden; }
+.np-preview { padding: 10px 16px; max-height: 220px; overflow: hidden; }
 .mini { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
 .mini-day { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 4px 0; border-radius: var(--r-sm); font-size: var(--fs-sm); font-variant-numeric: tabular-nums; }
 .mini-day:hover { background: var(--bg-hover); }
@@ -463,25 +534,21 @@ const evTime = (e: { all_day: boolean; starts_at: string }) => {
 .mini-day.today span:first-child { background: var(--accent); color: var(--text-on-accent); border-radius: 999px; padding: 0 6px; }
 .mini-dots { display: flex; gap: 2px; height: 5px; }
 .mini-dots i { width: 5px; height: 5px; border-radius: 50%; }
-.stat {
-  position: relative;
-  padding: 14px 16px;
-  border-radius: var(--r-lg);
-  background: var(--bg-panel);
-  box-shadow: var(--shadow-card);
-  transition: transform var(--dur) var(--ease-out), background var(--dur-fast);
-  overflow: hidden;
-}
-.stat:hover { transform: translateY(-1px); background: var(--bg-card-hover); }
-.stat-icon { width: 26px; height: 26px; border-radius: 7px; display: grid; place-items: center; margin-bottom: 12px; }
-.tone-accent .stat-icon { background: var(--accent-soft); color: var(--accent-text); }
-.tone-red .stat-icon { background: var(--red-soft); color: var(--red); }
-.tone-yellow .stat-icon { background: color-mix(in srgb, var(--yellow) 14%, transparent); color: var(--yellow); }
-.tone-green .stat-icon { background: var(--green-soft); color: var(--green); }
-.stat-value { font-size: 26px; font-weight: 600; letter-spacing: -0.02em; line-height: 1; }
-.stat-label { margin-top: 6px; color: var(--text-2); font-size: var(--fs-sm); }
+.summary { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; color: var(--text-2); font-size: var(--fs-md); }
+.sum-item { color: var(--text-2); }
+.sum-item:hover { color: var(--text); }
+.sum-n { font-family: var(--font-mono); font-weight: 500; color: var(--text); }
+.sum-sep { color: var(--text-4); }
+.sum-late, .sum-late .sum-n { color: var(--red); }
 
-.panel-link { display: inline-flex; align-items: center; gap: 4px; color: var(--text-3); font-size: var(--fs-sm); }
+/* Panneaux de la grille personnalisée : même style que l'accueil par défaut (.spanel). */
+.home :deep(.home-panel) { border-radius: var(--r-md); background: var(--bg-card); box-shadow: var(--shadow-card); border: 1px solid var(--border); }
+.home :deep(.home-panel .gp-head) { padding: 10px 10px 10px 16px; }
+.home :deep(.home-panel .gp-head h3) { font-family: var(--font-display); font-size: 16px; font-weight: 600; color: var(--text); }
+.home :deep(.home-panel .gp-ic) { color: var(--text-2); }
+.home :deep(.home-panel .gp-body) { padding: 0; }
+.home :deep(.home-panel .gp-body) > * { border-top: 1px solid var(--border); }
+.panel-link { display: inline-flex; align-items: center; gap: 4px; color: var(--text-2); font-size: var(--fs-sm); }
 .panel-link:hover { color: var(--text); }
 .panel-body { padding: 0; }
 .panel-empty { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 28px 16px 32px; color: var(--text-3); text-align: center; }
@@ -491,33 +558,37 @@ const evTime = (e: { all_day: boolean; starts_at: string }) => {
   display: flex;
   align-items: center;
   gap: 10px;
-  height: 36px;
-  padding: 0 8px;
-  border-radius: var(--r-sm);
+  min-height: 40px;
+  padding: 0 16px;
+  border-top: 1px solid var(--border);
+  font-size: var(--fs-md);
   transition: background var(--dur-fast);
 }
+.panel-body > :first-child { border-top: 0; }
 .task-row:hover, .doc-row:hover { background: var(--bg-hover); }
-.task-title, .doc-title { flex: 1; min-width: 0; font-weight: 500; }
+.task-title, .doc-title { flex: 1; min-width: 0; }
 .task-board { color: var(--text-3); font-size: var(--fs-sm); max-width: 40%; }
 .task-due { font-size: var(--fs-sm); color: var(--text-2); font-variant-numeric: tabular-nums; flex: none; }
+.task-due.time { order: -1; flex: none; min-width: 92px; white-space: nowrap; font-family: var(--font-mono); font-size: var(--fs-xs, 12px); }
+.task-row.late .task-due.time { color: var(--red); }
 .overdue { color: var(--red) !important; }
 .soon { color: var(--orange) !important; }
 .doc-icon { width: 18px; display: grid; place-items: center; color: var(--text-3); flex: none; }
 .doc-meta { display: flex; align-items: center; gap: 6px; color: var(--text-3); font-size: var(--fs-sm); flex: none; }
 
-.boards { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px; padding: 0 0 4px; }
-.board-card { padding: 12px; border-radius: var(--r-md); background: var(--bg-card); box-shadow: var(--shadow-card); transition: background var(--dur-fast), transform var(--dur) var(--ease-out); }
-.board-card:hover { background: var(--bg-card-hover); transform: translateY(-1px); }
+.boards { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); column-gap: 24px; }
+.board-row { padding: 10px 16px; border-top: 1px solid var(--border); transition: background var(--dur-fast); }
+.board-row:hover { background: var(--bg-hover); }
 .board-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.board-name { font-weight: 600; }
-.board-pct { color: var(--text-3); font-size: var(--fs-sm); }
-.bar { height: 4px; border-radius: 4px; background: var(--bg-active); margin: 10px 0 8px; overflow: hidden; }
-.bar-fill { height: 100%; border-radius: 4px; background: linear-gradient(90deg, var(--accent), var(--purple)); transition: width 0.8s var(--ease-out); }
+.board-name { font-weight: 500; }
+.board-pct { color: var(--text-2); font-family: var(--font-mono); font-size: var(--fs-xs, 12px); }
+.bar { height: 4px; border-radius: 4px; background: var(--bg-active); margin: 8px 0 6px; overflow: hidden; }
+.bar-fill { height: 100%; border-radius: 4px; background: var(--accent); transition: width 0.8s var(--ease-out); }
 .board-meta { font-size: var(--fs-sm); color: var(--text-3); }
 
 .feed { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
-.feed-item { display: flex; align-items: flex-start; gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--border); }
-.feed-item:last-child { border-bottom: none; }
+.feed-item { display: flex; align-items: flex-start; gap: 10px; padding: 10px 16px; border-top: 1px solid var(--border); font-size: var(--fs-md); }
+.feed-item:first-child { border-top: 0; }
 .feed-text { flex: 1; min-width: 0; color: var(--text-2); line-height: 1.45; }
 .feed-text strong { color: var(--text); font-weight: 500; }
 .feed-link { color: var(--text); font-weight: 500; }
@@ -529,11 +600,39 @@ const evTime = (e: { all_day: boolean; starts_at: string }) => {
 }
 @media (max-width: 639px) {
   .home { padding: 18px 14px 32px; }
-  .stats { gap: 8px; }
-  .hero h1 { font-size: 22px; }
+  .hero h1 { font-size: 26px; }
   .task-board { display: none; }
 }
 .ann-pin { color: var(--text-3); flex: none; }
 .ann-poll { font-size: var(--fs-xs, 11px); padding: 1px 6px; border-radius: 99px; background: var(--bg-hover); color: var(--text-2); flex: none; }
 .ann-unread .task-title { font-weight: 600; }
+
+/* ----- Accueil par défaut (maquette validée) ----- */
+.sim { display: grid; gap: 20px; max-width: 1040px; }
+.greet-date { margin: 0 0 4px; font-size: var(--fs-md); color: var(--text-2); text-transform: capitalize; }
+.greet-title { margin: 0; font-family: var(--font-display); font-size: 32px; line-height: 1.1; font-weight: 650; letter-spacing: -0.02em; color: var(--text); }
+.sgrid { display: grid; grid-template-columns: 1.25fr 1fr; gap: 18px; align-items: start; }
+.scol { display: grid; gap: 18px; min-width: 0; }
+.spanel, .sim-classes { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--r-md); box-shadow: var(--shadow-card); overflow: hidden; min-width: 0; }
+.spanel-h { display: flex; align-items: center; gap: 8px; padding: 12px 16px; color: var(--text-2); }
+.spanel-h h2 { margin: 0; font-family: var(--font-display); font-size: 16px; font-weight: 600; color: var(--text); }
+.smore { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; font-size: var(--fs-sm); color: var(--text-2); }
+.smore:hover { color: var(--text); }
+.srow { display: flex; align-items: center; gap: 10px; padding: 10px 16px; border-top: 1px solid var(--border); font-size: var(--fs-md); color: var(--text); min-width: 0; }
+.sim-classes .srow:first-child { border-top: 0; }
+a.srow:hover { background: var(--bg-hover); }
+.stime { flex: none; min-width: 44px; font-family: var(--font-mono); font-size: var(--fs-sm); color: var(--text-2); display: inline-flex; white-space: nowrap; }
+.sdot { flex: none; width: 8px; height: 8px; border-radius: 50%; }
+.stitle { flex: 1; min-width: 0; }
+.stitle b { font-weight: 600; }
+.smeta { flex: none; margin-left: auto; max-width: 45%; font-size: var(--fs-sm); color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.srow.late .stime, .srow.late .smeta { color: var(--red); font-weight: 600; }
+.scheck { flex: none; width: 14px; height: 14px; border-radius: 50%; border: 1.5px solid var(--text-3); }
+.sdue { flex: none; margin-left: auto; display: inline-flex; align-items: center; gap: 4px; font-size: var(--fs-sm); color: var(--text-2); }
+.srow.soon .sdue { color: var(--orange); font-weight: 600; }
+.srow.overdue .sdue { color: var(--red); font-weight: 600; }
+.sicon { flex: none; width: 18px; display: inline-grid; place-items: center; color: var(--text-2); }
+.sempty { margin: 0; padding: 14px 16px; border-top: 1px solid var(--border); font-size: var(--fs-md); color: var(--text-3); }
+.sbody { display: grid; gap: 8px; padding: 10px 16px; }
+@media (max-width: 899px) { .sgrid { grid-template-columns: minmax(0, 1fr); } }
 </style>

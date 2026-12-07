@@ -66,6 +66,7 @@ export default {
   },
   public: { notFound: 'Page introuvable', notFoundHint: 'Ce lien n’existe pas ou n’est plus partagé.' },
   home: {
+    today: 'Aujourd’hui', recentDocs: 'Documents récents', seeCalendar: 'Calendrier', seeAll: 'Tout voir', lateSince: 'En retard depuis le {date}', nothingToday: 'Rien de prévu aujourd’hui',
     goodMorning: 'Bonjour, {name}', goodAfternoon: 'Bon après-midi, {name}', goodEvening: 'Bonsoir, {name}', goodNight: 'Bonne nuit, {name}',
     stats: { assigned: 'Tâches assignées', overdue: 'En retard', dueWeek: 'Échéance cette semaine', completedWeek: 'Terminées cette semaine' },
     myTasks: 'Mes prochaines tâches', noTasks: 'Rien à faire pour le moment 🎉', recentlyViewed: 'Vus récemment',

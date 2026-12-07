@@ -363,8 +363,8 @@ useHead({ title: () => t('calendar.title') })
         </div>
         <div class="wk-allday">
           <div class="wk-gutter faint">{{ t('calendar.allDay') }}</div>
-          <div v-for="d in weekDays" :key="+d" class="wk-cell" :class="{ add: canWrite }" @click="clickDay(d, $event, true)">
-            <button v-for="e in events.filter((e) => e.all_day && onDay(e, d))" :key="e.id" class="chip filled" :class="{ dim: !isSel(e), sel: filtering && isSel(e) }" :style="{ background: color(e) }" @click="openEvent(e, $event)">{{ e.summary }}</button>
+          <div v-for="d in weekDays" :key="+d" class="wk-cell" :class="{ add: canWrite, today: sameDay(d, today) }" @click="clickDay(d, $event, true)">
+            <button v-for="e in events.filter((e) => e.all_day && onDay(e, d))" :key="e.id" class="chip filled" :class="{ dim: !isSel(e), sel: filtering && isSel(e) }" :style="{ '--c': color(e) }" @click="openEvent(e, $event)">{{ e.summary }}</button>
             <NuxtLink v-for="tk in tasks.filter((tk) => sameDay(new Date(tk.due_date), d))" :key="tk.id" :to="taskLink(tk)" class="chip task" :class="{ done: tk.is_completed }">
               <CheckCircle2 v-if="tk.is_completed" :size="12" /><Circle v-else :size="12" />{{ tk.title }}
             </NuxtLink>
@@ -374,9 +374,9 @@ useHead({ title: () => t('calendar.title') })
           <div class="wk-hours">
             <div v-for="h in 24" :key="h" class="wk-hour" :style="{ height: `${HOUR}px` }"><span v-if="h > 1">{{ hourLabel(h - 1) }}</span></div>
           </div>
-          <div v-for="d in weekDays" :key="+d" class="wk-col" :class="{ add: canWrite }" :style="{ height: `${HOUR * 24}px` }" @click="clickSlot(d, $event)">
+          <div v-for="d in weekDays" :key="+d" class="wk-col" :class="{ add: canWrite, today: sameDay(d, today) }" :style="{ height: `${HOUR * 24}px` }" @click="clickSlot(d, $event)">
             <div v-for="h in 24" :key="h" class="wk-line" :style="{ top: `${(h - 1) * HOUR}px` }" />
-            <div v-if="sameDay(d, today)" class="wk-now" :style="{ top: `${nowTop}px` }" />
+            <div v-if="sameDay(d, today)" class="wk-now" aria-hidden="true" :style="{ top: `${nowTop}px` }" />
             <button
               v-for="x in timed(d)"
               :key="x.e.id"
@@ -401,7 +401,7 @@ useHead({ title: () => t('calendar.title') })
             <button class="mo-num" @click="cursor = d; view = isMobile ? 'agenda' : 'week'">{{ d.getDate() }}</button>
             <template v-for="(it, i) in [...dayItems(d).ev.map((e) => ({ e })), ...dayItems(d).tk.map((tk) => ({ tk }))]" :key="i">
               <template v-if="i < 3">
-                <button v-if="'e' in it" class="chip" :class="{ filled: it.e.all_day, dim: !isSel(it.e), sel: filtering && isSel(it.e) }" :style="it.e.all_day ? { background: color(it.e) } : { '--c': color(it.e) }" @click="openEvent(it.e, $event)">
+                <button v-if="'e' in it" class="chip" :class="{ filled: it.e.all_day, dim: !isSel(it.e), sel: filtering && isSel(it.e) }" :style="{ '--c': color(it.e) }" @click="openEvent(it.e, $event)">
                   <span v-if="!it.e.all_day" class="dot" />
                   <span v-if="!it.e.all_day" class="faint">{{ time(new Date(it.e.starts_at)) }}</span>
                   <span class="truncate">{{ it.e.summary }}</span>
@@ -510,8 +510,9 @@ useHead({ title: () => t('calendar.title') })
 
 .chip { display: flex; align-items: center; gap: 4px; width: 100%; min-width: 0; padding: 1px 6px; border-radius: 4px; font-size: 12px; line-height: 18px; text-align: left; color: var(--text); }
 .chip:hover { background: var(--bg-hover); }
-.chip.filled { color: #fff; }
-.chip.filled:hover { filter: brightness(1.08); }
+/* Journée entière : bloc teinté, bordure fine de la couleur de l'événement */
+.chip.filled { color: var(--text); background: color-mix(in srgb, var(--c) 20%, var(--bg)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 40%, transparent); border-radius: var(--r-sm, 4px); font-weight: 500; }
+.chip.filled:hover { background: color-mix(in srgb, var(--c) 30%, var(--bg)); }
 .chip .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--c); flex-shrink: 0; }
 .chip.task { color: var(--text-2); }
 .chip.task.done { text-decoration: line-through; color: var(--text-3); }
@@ -520,19 +521,23 @@ useHead({ title: () => t('calendar.title') })
 .wk { display: flex; flex-direction: column; min-height: 0; }
 .wk-head, .wk-allday { display: grid; grid-template-columns: 52px repeat(7, minmax(0, 1fr)); border-bottom: 1px solid var(--border); }
 .wk-day { display: flex; align-items: baseline; justify-content: center; gap: 6px; padding: 8px 0; color: var(--text-3); font-size: var(--fs-sm); text-transform: capitalize; }
-.wk-day b { font-size: 18px; color: var(--text); font-weight: 600; }
-.wk-day.today b { color: var(--text-on-accent); background: var(--accent); border-radius: 999px; padding: 0 7px; }
-.wk-gutter { font-size: 10px; display: flex; align-items: center; justify-content: flex-end; padding-right: 6px; }
+.wk-day b { font-family: var(--font-display); font-size: 20px; color: var(--text); font-weight: 600; line-height: 26px; min-width: 26px; text-align: center; }
+.wk-day.today { color: var(--accent-text); }
+.wk-day.today b { color: var(--text-on-accent); background: var(--accent); border-radius: var(--r-full); padding: 0 7px; }
+.wk-gutter { font-family: var(--font-mono); font-size: 10.5px; display: flex; align-items: center; justify-content: flex-end; padding-right: 6px; }
 .wk-cell { border-left: 1px solid var(--border); padding: 3px; display: flex; flex-direction: column; gap: 2px; min-height: 26px; }
 .wk-grid { flex: 1; overflow-y: auto; display: grid; grid-template-columns: 52px repeat(7, minmax(0, 1fr)); position: relative; }
-.wk-hour { position: relative; font-size: 10px; color: var(--text-3); text-align: right; padding-right: 6px; }
+.wk-hour { position: relative; font-family: var(--font-mono); font-size: 10.5px; color: var(--text-3); text-align: right; padding-right: 6px; }
 .wk-hour span { position: relative; top: -7px; }
 .wk-col { position: relative; border-left: 1px solid var(--border); }
+/* Colonne du jour légèrement teintée */
+.wk-day.today, .wk-cell.today, .wk-col.today { background: color-mix(in srgb, var(--accent) 5%, transparent); }
 .wk-line { position: absolute; left: 0; right: 0; border-top: 1px solid var(--border); opacity: .6; }
 .wk-now { position: absolute; left: 0; right: 0; border-top: 2px solid var(--red); z-index: 2; }
-.wk-ev { position: absolute; display: flex; flex-direction: column; gap: 1px; padding: 2px 5px; border-radius: 5px; text-align: left; font-size: 11.5px; line-height: 1.25; overflow: hidden; background: color-mix(in srgb, var(--c) 22%, var(--bg)); border-left: 3px solid var(--c); color: var(--text); }
+.wk-now::before { content: ""; position: absolute; left: -5px; top: -6px; width: 10px; height: 10px; border-radius: 50%; background: var(--red); }
+.wk-ev { position: absolute; display: flex; flex-direction: column; gap: 1px; padding: 4px 7px; border-radius: var(--r-sm, 5px); text-align: left; font-size: 11.5px; line-height: 1.25; overflow: hidden; background: color-mix(in srgb, var(--c) 18%, var(--bg)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 40%, transparent); color: var(--text); }
 .wk-ev:hover { background: color-mix(in srgb, var(--c) 32%, var(--bg)); z-index: 3; }
-.wk-ev b { font-weight: 600; }
+.wk-ev b { font-weight: 700; }
 .wk-ev span { color: var(--text-2); }
 
 /* Mois */
@@ -543,19 +548,20 @@ useHead({ title: () => t('calendar.title') })
 .mo-cell { border-right: 1px solid var(--border); border-bottom: 1px solid var(--border); padding: 4px; display: flex; flex-direction: column; gap: 1px; min-height: 92px; min-width: 0; }
 .mo-cell.out { background: var(--bg-sidebar); }
 .mo-cell.out .mo-num { color: var(--text-3); }
-.mo-num { align-self: flex-start; font-size: var(--fs-sm); font-weight: 500; padding: 0 6px; border-radius: 999px; line-height: 20px; }
+.mo-num { align-self: flex-start; font-family: var(--font-display); font-size: var(--fs-md, 14px); font-weight: 600; padding: 0 6px; border-radius: 999px; line-height: 20px; }
 .mo-num:hover { background: var(--bg-hover); }
+.mo-cell.today { background: color-mix(in srgb, var(--accent) 5%, transparent); }
 .mo-cell.today .mo-num { background: var(--accent); color: var(--text-on-accent); }
 .mo-more { font-size: 11px; color: var(--text-3); text-align: left; padding: 0 6px; }
 
 /* Agenda */
 .ag { overflow-y: auto; padding: 16px 24px 48px; max-width: 820px; width: 100%; }
-.ag-day h3 { font-size: var(--fs-sm); color: var(--text-3); font-weight: 600; margin: 18px 0 6px; text-transform: capitalize; }
+.ag-day h3 { font-family: var(--font-display); font-size: var(--fs-md, 15px); color: var(--text-2); font-weight: 600; margin: 18px 0 6px; text-transform: capitalize; }
 .ag-day h3.today { color: var(--accent); }
-.ag-item { display: grid; grid-template-columns: 4px 120px minmax(0, 1fr) auto; align-items: center; gap: 12px; width: 100%; padding: 8px 10px; border-radius: var(--r-md); text-align: left; }
+.ag-item { display: grid; grid-template-columns: 8px 120px minmax(0, 1fr) auto; align-items: center; gap: 12px; width: 100%; padding: 8px 10px; border-radius: var(--r-md); text-align: left; }
 .ag-item:hover { background: var(--bg-hover); }
 .ag-item.done .ag-title { text-decoration: line-through; color: var(--text-3); }
-.ag-bar { width: 4px; height: 22px; border-radius: 2px; }
+.ag-bar { width: 8px; height: 8px; border-radius: 50%; }
 .ag-bar.task { background: var(--text-3); }
 .ag-time { font-size: var(--fs-sm); color: var(--text-2); font-variant-numeric: tabular-nums; }
 .ag-title { font-weight: 500; }
@@ -580,7 +586,7 @@ useHead({ title: () => t('calendar.title') })
   .cal.side { grid-template-columns: minmax(0, 1fr); }
   .cal-side { position: fixed; inset: 48px auto 0 0; width: min(80vw, 280px); z-index: 30; background: var(--bg-sidebar); box-shadow: var(--shadow-lg); }
   .ag { padding: 8px 12px 40px; }
-  .ag-item { grid-template-columns: 4px 84px minmax(0, 1fr); }
+  .ag-item { grid-template-columns: 8px 84px minmax(0, 1fr); }
   .ag-loc { display: none; }
   .mo-cell { min-height: 64px; }
   .mo-cell .chip span:not(.dot):not(.truncate) { display: none; }

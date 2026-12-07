@@ -234,6 +234,7 @@ useHead({ title: () => t('drive.title') })
     <input ref="folderInput" type="file" multiple hidden webkitdirectory @change="send(($event.target as HTMLInputElement).files ?? [])" />
 
     <div class="dv-body">
+      <h1 class="page-title">{{ t('drive.title') }}</h1>
       <div class="dv-top">
         <nav class="dv-crumbs" :aria-label="t('drive.title')">
           <button :class="{ on: !folder }" @click="go('')"><HardDrive :size="14" /> {{ t('drive.root') }}</button>
@@ -261,7 +262,8 @@ useHead({ title: () => t('drive.title') })
           <UiButton :icon="ClipboardPaste" @click="openText()">{{ t('drive.newText') }}</UiButton>
         </div>
       </UiEmpty>
-      <table v-else class="dv-table">
+      <div v-else class="spanel dv-panel">
+      <table class="dv-table">
         <thead><tr><th>{{ t('drive.name') }}</th><th class="num">{{ t('drive.size') }}</th><th>{{ t('drive.expires') }}</th><th class="hide-sm">{{ t('drive.by') }}</th><th /></tr></thead>
         <tbody>
           <tr v-for="i in data.items" :key="i.id" class="dv-row" @dblclick="openItem(i)">
@@ -285,6 +287,7 @@ useHead({ title: () => t('drive.title') })
           </tr>
         </tbody>
       </table>
+      </div>
     </div>
     <DrivePreview v-model="preview" :items="data?.items ?? []" :ws="wsId" />
     <DrivePasteDialog v-model:open="pasteOpen" :initial="pasted" @save="savePasted" />
@@ -302,26 +305,33 @@ useHead({ title: () => t('drive.title') })
 .dv-search { display: flex; align-items: center; gap: 6px; height: 30px; padding: 0 8px; border-radius: var(--r-md); background: var(--bg-input); border: 1px solid var(--border); color: var(--text-3); width: 220px; }
 .dv-search input { flex: 1; min-width: 0; border: 0; outline: none; background: transparent; color: var(--text); font: inherit; font-size: var(--fs-sm); }
 .dv-search button { display: grid; place-items: center; color: var(--text-3); }
-.dv-body { flex: 1; overflow-y: auto; padding: 14px 24px 48px; }
+.dv-body { flex: 1; overflow-y: auto; padding: 24px 24px 48px; }
+.page-title { margin: 0 0 12px; font-family: var(--font-display); font-size: 32px; line-height: 1.1; font-weight: 650; letter-spacing: -0.02em; color: var(--text); }
+.spanel { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--r-md); box-shadow: var(--shadow-card); overflow: hidden; }
+.dv-panel { overflow-x: auto; }
 .dv-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .dv-crumbs { display: flex; align-items: center; gap: 2px; flex-wrap: wrap; }
 .dv-crumbs button { display: inline-flex; align-items: center; gap: 6px; padding: 4px 8px; border-radius: var(--r-sm); color: var(--text-2); font-weight: 500; }
 .dv-crumbs button:hover { background: var(--bg-hover); }
 .dv-crumbs button.on { color: var(--text); }
-.dv-quota { display: flex; align-items: center; gap: 8px; font-size: var(--fs-xs); color: var(--text-3); }
+.dv-quota { display: flex; align-items: center; gap: 8px; font-family: var(--font-mono); font-size: var(--fs-xs); color: var(--text-2); }
 .dv-bar { width: 120px; height: 6px; border-radius: 3px; background: var(--bg-active); overflow: hidden; display: inline-block; flex: none; }
 .dv-bar span { display: block; height: 100%; background: var(--viz-blue); border-radius: 3px; transition: width .2s; }
 .dv-bar span.high { background: var(--red); }
-.dv-note { display: flex; align-items: center; gap: 6px; margin: 8px 0 12px; font-size: var(--fs-sm); color: var(--text-3); }
-.dv-upload { display: flex; align-items: center; gap: 10px; padding: 8px 12px; margin-bottom: 6px; border-radius: var(--r-md); background: var(--bg-panel); box-shadow: var(--shadow-card); font-size: var(--fs-sm); }
+.dv-note { display: flex; align-items: center; gap: 6px; margin: 8px 0 16px; font-size: var(--fs-sm); color: var(--text-2); }
+.dv-upload { display: flex; align-items: center; gap: 10px; padding: 10px 16px; margin-bottom: 8px; border-radius: var(--r-md); background: var(--bg-card); border: 1px solid var(--border); box-shadow: var(--shadow-card); font-size: var(--fs-sm); }
 .dv-upload .truncate { flex: 1; min-width: 0; }
-.dv-table { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); }
-.dv-table th { text-align: left; font-weight: 500; color: var(--text-3); padding: 6px 8px; border-bottom: 1px solid var(--border); }
-.dv-table td { padding: 4px 8px; border-bottom: 1px solid var(--border); vertical-align: middle; }
-.dv-table .num { text-align: right; white-space: nowrap; }
+.dv-table { width: 100%; border-collapse: collapse; font-size: var(--fs-md); }
+.dv-table th { text-align: left; font-weight: 500; font-size: var(--fs-sm); color: var(--text-2); padding: 10px 8px; border-bottom: 1px solid var(--border); }
+.dv-table td { padding: 4px 8px; border-top: 1px solid var(--border); vertical-align: middle; }
+.dv-table th:first-child, .dv-table td:first-child { padding-left: 16px; }
+.dv-table th:last-child, .dv-table td:last-child { padding-right: 16px; }
+.dv-table tbody tr:first-child td { border-top: 0; }
+.dv-table .num { text-align: right; white-space: nowrap; font-family: var(--font-mono); font-size: var(--fs-sm); }
+.dv-exp { font-family: var(--font-mono); font-size: var(--fs-sm); }
 .dv-row:hover { background: var(--bg-hover); }
 .dv-name { display: flex; align-items: center; gap: 10px; min-width: 0; max-width: 100%; padding: 6px 0; color: var(--text); text-align: left; }
-.dv-ic { flex: none; color: var(--text-3); }
+.dv-ic { flex: none; color: var(--text-2); }
 .dv-ic.dir { color: var(--yellow); }
 .dv-in { font-size: var(--fs-xs); margin: -4px 0 4px 26px; }
 .dv-exp { display: inline-flex; align-items: center; gap: 4px; color: var(--text-2); white-space: nowrap; }
@@ -331,7 +341,7 @@ useHead({ title: () => t('drive.title') })
 .dv-more:hover { background: var(--bg-active); color: var(--text); }
 .dv-empty { color: var(--text-3); text-align: center; padding: 24px; }
 .dv-empty-actions { display: flex; gap: 8px; }
-.faint { color: var(--text-3); }
+.faint { color: var(--text-2); }
 .dv-drop { position: absolute; inset: 8px; z-index: 30; border: 2px dashed var(--accent); border-radius: var(--r-lg); background: color-mix(in srgb, var(--accent) 8%, var(--bg) 80%); display: flex; align-items: center; justify-content: center; gap: 10px; font-weight: 500; color: var(--accent-text); pointer-events: none; }
-@media (max-width: 767px) { .dv-body { padding: 12px; } .hide-sm { display: none; } .dv-search { width: 140px; } }
+@media (max-width: 767px) { .dv-body { padding: 16px 12px; } .page-title { font-size: 26px; } .hide-sm { display: none; } .dv-search { width: 140px; } }
 </style>

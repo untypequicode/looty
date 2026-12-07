@@ -765,7 +765,7 @@ defineExpose({ undo: doUndo, redo: doRedo })
 .cbubble.slide { transform: translate(0, 0) scale(var(--k)); transform-origin: 0 0; margin: 12px; }
 .cbadge { position: absolute; right: 4px; top: 3px; z-index: 2; display: inline-flex; align-items: center; gap: 2px; padding: 0 5px; border-radius: 999px; background: var(--yellow); color: #1b1b1b; font-size: 10px; font-weight: 700; }
 .rail-sec { display: flex; align-items: center; gap: 2px; margin-top: 4px; }
-.sec-toggle { flex: 1; min-width: 0; display: flex; align-items: center; gap: 4px; height: 24px; padding: 0 4px; border-radius: var(--r-sm); color: var(--text-2); font-size: var(--fs-xs); font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; text-align: left; }
+.sec-toggle { flex: 1; min-width: 0; display: flex; align-items: center; gap: 4px; height: 24px; padding: 0 4px; border-radius: var(--r-sm); color: var(--text-2); font-size: var(--fs-xs); font-weight: 700; text-align: left; }
 .sec-toggle:hover, .sec-edit:hover { background: var(--bg-hover); color: var(--text); }
 .sec-title { flex: 1; min-width: 0; }
 .sec-n { font-weight: 500; color: var(--text-3); }

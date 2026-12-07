@@ -42,7 +42,7 @@ onMounted(() => document.addEventListener('visibilitychange', () => { if (!docum
 </script>
 
 <template>
-  <div v-if="visible" class="callbar" :class="{ wide: hasVideo }" role="region" :aria-label="t('calls.bar')" @pointerdown="resumeAudio">
+  <div v-if="visible" class="callbar ui-float" :class="{ wide: hasVideo }" role="region" :aria-label="t('calls.bar')" @pointerdown="resumeAudio">
     <AppCallStage v-if="inCall" />
     <p v-if="inCall && sharers.length" class="cb-sharing" role="status"><MonitorUp :size="14" /> {{ t('calls.sharingNow', { names: sharers.join(', ') }) }}</p>
     <p v-if="inCall && callState.signalingLost" class="cb-warn" role="status">{{ t('calls.signalingLost') }}</p>

@@ -153,7 +153,7 @@ const aligns = [['left', AlignLeft], ['center', AlignCenter], ['right', AlignRig
 h3 { margin: 0; font-size: var(--fs-md); font-weight: 600; }
 .hint { margin: 0; color: var(--text-3); font-size: var(--fs-sm); }
 .grp { border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
-.grp > legend { padding: 0; margin-bottom: 6px; font-size: var(--fs-xs); font-weight: 600; color: var(--text-3); text-transform: uppercase; letter-spacing: 0.04em; }
+.grp > legend { padding: 0; margin-bottom: 6px; font-size: var(--fs-xs); font-weight: 600; color: var(--text-3); }
 .row { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
 .ib { width: 30px; height: 30px; display: grid; place-items: center; border-radius: var(--r-sm); color: var(--text-2); }
 .ib:hover:not(:disabled) { background: var(--bg-hover); color: var(--text); }

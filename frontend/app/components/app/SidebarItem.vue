@@ -43,11 +43,11 @@ const isActive = computed(() => {
   position: relative;
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 9px;
   width: 100%;
-  height: 28px;
-  padding: 0 8px;
-  border-radius: var(--r-sm);
+  height: 30px;
+  padding: 0 9px;
+  border-radius: var(--r-md);
   color: var(--text-2);
   font-size: var(--fs-md);
   font-weight: 500;

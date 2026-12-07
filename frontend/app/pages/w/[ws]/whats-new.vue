@@ -23,6 +23,7 @@ useHead({ title: () => t('releases.whatsNew') })
     </AppPageHeader>
     <div class="wp">
       <div class="wp-inner">
+        <h1 class="page-title">{{ t('releases.whatsNew') }}</h1>
         <div v-if="data" class="wp-versions">
           <div class="wv"><Globe :size="15" /><span>{{ t('releases.platform.web') }}</span><b>{{ data.server_version }}</b></div>
           <div v-for="p in (['desktop', 'android'] as const)" :key="p" class="wv">
@@ -54,24 +55,26 @@ useHead({ title: () => t('releases.whatsNew') })
 </template>
 
 <style scoped>
-.wp { flex: 1; overflow-y: auto; padding: 16px 16px 48px; }
+.wp { flex: 1; overflow-y: auto; padding: 24px 24px 48px; }
 .wp-inner { max-width: 760px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
-.wp-versions { display: flex; flex-direction: column; gap: 6px; padding: 12px 14px; border-radius: var(--r-md); box-shadow: inset 0 0 0 1px var(--border); }
-.wv { display: flex; align-items: center; gap: 8px; font-size: var(--fs-md); color: var(--text-2); }
-.wv b { color: var(--text); font-variant-numeric: tabular-nums; }
-.wv small { color: var(--text-3); }
+.page-title { margin: 0; font-family: var(--font-display); font-size: 32px; line-height: 1.1; font-weight: 650; letter-spacing: -0.02em; color: var(--text); }
+.wp-versions { display: flex; flex-direction: column; padding: 4px 0; border-radius: var(--r-md); background: var(--bg-card); border: 1px solid var(--border); box-shadow: var(--shadow-card); }
+.wv { display: flex; align-items: center; gap: 8px; padding: 10px 16px; font-size: var(--fs-md); color: var(--text-2); }
+.wv + .wv { border-top: 1px solid var(--border); }
+.wv b { color: var(--text); font-family: var(--font-mono); font-weight: 500; }
+.wv small { color: var(--text-2); }
 .wv small.old { color: var(--orange); }
-.wv-dl { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; font-size: var(--fs-sm); color: var(--accent); }
-.wr { padding: 16px 0; border-top: 1px solid var(--border); }
+.wv-dl { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; font-size: var(--fs-sm); color: var(--accent-text, var(--accent)); }
+.wr { padding: 16px; border: 1px solid var(--border); border-radius: var(--r-md); background: var(--bg-card); box-shadow: var(--shadow-card); }
 .wr-head { display: flex; align-items: center; gap: 10px; }
 .wr-ic { width: 28px; height: 28px; border-radius: 7px; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); flex: none; }
 .wr-titles { flex: 1; min-width: 0; }
-.wr-titles h2 { margin: 0; font-size: 16px; font-weight: 600; }
-.wr-meta { font-size: var(--fs-sm); color: var(--text-3); }
+.wr-titles h2 { margin: 0; font-family: var(--font-display); font-size: 16px; font-weight: 600; }
+.wr-meta { font-family: var(--font-mono); font-size: var(--fs-sm); color: var(--text-2); }
 .wr-badge { font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: var(--r-full); background: var(--bg-hover); color: var(--text-2); }
 .wr-badge.new { background: var(--accent); color: var(--text-on-accent); }
 ul { margin: 10px 0 0; padding-left: 22px; display: flex; flex-direction: column; gap: 6px; color: var(--text-2); line-height: 1.55; }
 :deep(code) { font-size: 12px; padding: 1px 5px; border-radius: 4px; background: var(--bg-hover); }
-.wr-link { display: inline-flex; align-items: center; gap: 4px; margin-top: 8px; font-size: var(--fs-sm); color: var(--text-3); }
+.wr-link { display: inline-flex; align-items: center; gap: 4px; margin-top: 8px; font-size: var(--fs-sm); color: var(--text-2); }
 .wr-link:hover { color: var(--accent); }
 </style>

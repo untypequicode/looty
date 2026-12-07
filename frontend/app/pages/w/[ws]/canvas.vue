@@ -52,6 +52,7 @@ useHead({ title: () => t('canvas.section') })
       <UiButton v-if="canCreate" size="sm" variant="primary" :icon="Plus" :loading="creating" @click="create">{{ t('canvas.new') }}</UiButton>
     </AppPageHeader>
     <div class="cl-body">
+      <h1 class="page-title">{{ t('canvas.section') }}</h1>
       <p class="cl-hint">{{ t('canvas.sectionHint') }}</p>
       <div v-if="isLoading" class="cl-grid"><div v-for="i in 6" :key="i" class="skeleton" style="height: 220px" /></div>
       <UiEmpty v-else-if="!shown.length" :icon="PenTool" :title="t('canvas.empty')" :description="t('canvas.emptyHint')">
@@ -76,20 +77,22 @@ useHead({ title: () => t('canvas.section') })
 
 <style scoped>
 .cl { display: flex; flex-direction: column; height: 100%; min-height: 0; }
-.cl-body { flex: 1; overflow-y: auto; padding: 18px 24px 48px; }
-.cl-hint { margin: 0 0 16px; color: var(--text-3); font-size: var(--fs-sm); }
-.cl-search { display: flex; align-items: center; gap: 6px; height: 28px; padding: 0 9px; border-radius: var(--r-md); background: var(--bg-hover); color: var(--text-3); }
+.cl-body { flex: 1; overflow-y: auto; padding: 24px 24px 48px; }
+.page-title { margin: 0 0 6px; font-family: var(--font-display); font-size: 32px; line-height: 1.1; font-weight: 650; letter-spacing: -0.02em; color: var(--text); }
+.cl-hint { margin: 0 0 20px; color: var(--text-2); font-size: var(--fs-md); }
+.cl-search { display: flex; align-items: center; gap: 6px; height: 30px; padding: 0 9px; border-radius: var(--r-md); background: var(--bg-input); border: 1px solid var(--border); color: var(--text-2); }
 .cl-search input { border: 0; background: transparent; color: var(--text); width: 180px; font-size: var(--fs-sm); }
 .cl-search input:focus { outline: none; }
 .cl-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 16px; }
-.cl-card { display: flex; flex-direction: column; border-radius: var(--r-lg); background: var(--bg-panel); box-shadow: var(--shadow-card); overflow: hidden; color: var(--text); text-decoration: none; transition: transform .15s ease; min-width: 0; }
-.cl-card:hover { transform: translateY(-2px); }
+.cl-card { display: flex; flex-direction: column; border-radius: var(--r-md); background: var(--bg-card); border: 1px solid var(--border); box-shadow: var(--shadow-card); overflow: hidden; color: var(--text); text-decoration: none; transition: border-color var(--dur-fast), background var(--dur-fast); min-width: 0; }
+.cl-card:hover { border-color: var(--border-strong); }
 .cl-thumb { height: 160px; display: grid; place-items: center; padding: 12px; background: radial-gradient(circle, color-mix(in srgb, var(--text) 9%, transparent) 1px, transparent 1.2px) 0 0 / 14px 14px, var(--bg); border-bottom: 1px solid var(--border); }
 .cl-thumb img { max-width: 100%; max-height: 100%; object-fit: contain; }
 .cl-thumb-empty { color: var(--text-4, var(--text-3)); }
-.cl-info { padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 3px; }
-.cl-title { display: flex; gap: 6px; font-weight: 600; min-width: 0; }
-.cl-meta { font-size: var(--fs-sm); color: var(--text-3); }
-.cl-new { align-items: center; justify-content: center; flex-direction: row; gap: 8px; min-height: 220px; background: transparent; box-shadow: none; border: 1.5px dashed var(--border-strong); color: var(--text-3); }
-@media (max-width: 639px) { .cl-body { padding: 14px; } .cl-search input { width: 110px; } }
+.cl-info { padding: 12px 16px 14px; display: flex; flex-direction: column; gap: 3px; }
+.cl-title { display: flex; gap: 6px; font-family: var(--font-display); font-size: 16px; font-weight: 600; min-width: 0; }
+.cl-meta { font-size: var(--fs-sm); color: var(--text-2); }
+.cl-new { align-items: center; justify-content: center; flex-direction: row; gap: 8px; min-height: 220px; background: transparent; box-shadow: none; border: 1.5px dashed var(--border-strong); color: var(--text-2); }
+.cl-new:hover { color: var(--text); background: var(--bg-hover); }
+@media (max-width: 639px) { .cl-body { padding: 16px 12px; } .page-title { font-size: 26px; } .cl-search input { width: 110px; } }
 </style>

@@ -3,6 +3,27 @@
   "site": "https://looty.untypequicode.fr",
   "releases": [
     {
+      "platform": "web",
+      "version": "0.71.0",
+      "date": "2026-12-07",
+      "title": {
+        "en": "Redesigned home, sidebar, board, calendar, documents and mail",
+        "fr": "Accueil, barre latérale, tableau, calendrier, documents et mail redessinés"
+      },
+      "notes": {
+        "en": [
+          "New home page: a greeting, then Today, My tasks, Recent documents and Activity side by side. A customised home keeps its widgets, in the same new style.",
+          "The sidebar shows the Looty logo, your workspace and a search field; titles use each theme’s display font.",
+          "Board, My tasks, calendar week view, documents and mail follow the new design in every theme."
+        ],
+        "fr": [
+          "Nouvel accueil : une salutation, puis Aujourd’hui, Mes tâches, Documents récents et Activité côte à côte. Un accueil personnalisé garde ses widgets, dans le même nouveau style.",
+          "La barre latérale affiche le logo de Looty, votre espace et un champ de recherche ; les titres prennent la police d’affichage de chaque thème.",
+          "Le tableau, Mes tâches, la vue semaine du calendrier, les documents et le mail suivent le nouveau design dans tous les thèmes."
+        ]
+      }
+    },
+    {
       "platform": "android",
       "version": "0.33.0",
       "date": "2026-12-07",

@@ -17,7 +17,7 @@ function onLeave(el: Element, done: () => void) {
 <template>
   <Teleport to="body">
     <TransitionGroup tag="div" class="toaster" :css="false" @enter="onEnter" @leave="onLeave">
-      <div v-for="t in toasts" :key="t.id" class="toast" :class="t.kind" role="status">
+      <div v-for="t in toasts" :key="t.id" class="toast ui-float" :class="t.kind" role="status">
         <component :is="icons[t.kind]" :size="16" class="toast-icon" />
         <span class="toast-msg">{{ t.message }}</span>
         <button v-if="t.action" class="toast-action" @click="t.action.run(); dismissToast(t.id)">{{ t.action.label }}</button>

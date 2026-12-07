@@ -81,7 +81,7 @@ const swatch = (id: string) => (id === 'theme' ? 'conic-gradient(from 45deg, var
 <style scoped>
 .picker { display: grid; gap: 14px; }
 .looks { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
-.look { border-radius: var(--r-md); padding: 6px; box-shadow: 0 0 0 1px var(--border-strong); text-align: left; transition: box-shadow var(--dur-fast); }
+.look { border-radius: var(--r-md); padding: 6px; background: var(--bg-card); box-shadow: 0 0 0 1px var(--border); text-align: left; transition: box-shadow var(--dur-fast); }
 .look.on { box-shadow: 0 0 0 2px var(--accent); }
 .look:disabled { opacity: 0.6; cursor: default; }
 .pv { display: grid; grid-template-columns: 1fr 1fr; height: 56px; border-radius: var(--r-sm); overflow: hidden; }
@@ -97,5 +97,5 @@ const swatch = (id: string) => (id === 'theme' ? 'conic-gradient(from 45deg, var
 .acc { display: inline-flex; align-items: center; gap: 7px; height: 30px; padding: 0 10px 0 6px; border-radius: var(--r-full); box-shadow: 0 0 0 1px var(--border-strong); font-size: var(--fs-sm); }
 .acc.on { box-shadow: 0 0 0 2px var(--accent); font-weight: 500; }
 .acc:disabled { opacity: 0.6; cursor: default; }
-.dot { width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; color: #fff; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.12); }
+.dot { width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; color: var(--text-on-accent); box-shadow: inset 0 0 0 1px var(--border); }
 </style>

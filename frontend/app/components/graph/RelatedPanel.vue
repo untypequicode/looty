@@ -46,8 +46,8 @@ const list = computed(() => related.data.value?.items ?? [])
 <style scoped>
 .rp { display: flex; flex-direction: column; gap: 4px; }
 .rp-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 2px; }
-.rp-title { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-sm); font-weight: 600; color: var(--text-2); }
-.rp-graph { font-size: var(--fs-sm); color: var(--text-3); }
+.rp-title { display: inline-flex; align-items: center; gap: 6px; font-family: var(--font-display); font-size: var(--fs-md); font-weight: 600; color: var(--text); }
+.rp-graph { font-size: var(--fs-sm); color: var(--text-2); }
 .rp-graph:hover { color: var(--accent); }
 .rp-item { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 3px 0; }
 .rp-dot { width: 8px; height: 8px; border-radius: 50%; flex: none; }
@@ -57,6 +57,6 @@ const list = computed(() => related.data.value?.items ?? [])
 .rp-dot.task.done { background: transparent; box-shadow: inset 0 0 0 1.5px var(--viz-orange); }
 .rp-name { flex: 1; min-width: 0; font-size: var(--fs-md); color: var(--text); }
 .rp-name:hover { color: var(--accent); }
-.rp-kind { font-size: 11px; color: var(--text-3); flex: none; }
+.rp-kind { font-size: 11px; color: var(--text-2); flex: none; }
 .rp-add { align-self: flex-start; margin-left: -6px; }
 </style>
