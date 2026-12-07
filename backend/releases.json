@@ -3,6 +3,27 @@
   "site": "https://looty.untypequicode.fr",
   "releases": [
     {
+      "platform": "web",
+      "version": "0.76.0",
+      "date": "2026-12-07",
+      "title": {
+        "en": "Themes closer to their designs, themed tabs and a steadier split view",
+        "fr": "Des thèmes plus fidèles, des onglets à leur image et un écran partagé plus fiable"
+      },
+      "notes": {
+        "en": [
+          "Every theme now follows its design more closely: split-flap dates and countdown chips in Départs, date blocks and seals in Sumi, coupons and stamps in Tampon, highlights in Surligneur, and more.",
+          "The tab bar takes the look of each theme: diary tabs, tickets, signage, highlighter strokes and others.",
+          "Split view: clicking a visible tab focuses its pane instead of swapping sides, and sidebar links open in the focused pane."
+        ],
+        "fr": [
+          "Chaque thème suit sa maquette de plus près : dates à volets et compte à rebours dans Départs, blocs date et sceaux dans Sumi, coupons et tampons dans Tampon, surlignages dans Surligneur, et d’autres.",
+          "La barre d’onglets prend le style de chaque thème : intercalaires, tickets, signalétique, traits de surligneur et autres.",
+          "Écran partagé : cliquer sur un onglet visible donne la main à son volet au lieu d’échanger les côtés, et les liens de la barre latérale s’ouvrent dans le volet actif."
+        ]
+      }
+    },
+    {
       "platform": "android",
       "version": "0.35.1",
       "date": "2026-12-07",
