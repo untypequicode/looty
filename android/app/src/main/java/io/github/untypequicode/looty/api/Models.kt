@@ -21,7 +21,12 @@ import kotlinx.serialization.json.JsonObject
 
 @Serializable data class MyCounts(val open: Int = 0, val overdue: Int = 0, val due_week: Int = 0, val completed_week: Int = 0)
 @Serializable data class BoardStats(val id: String, val name: String, val total: Int = 0, val done: Int = 0, val overdue: Int = 0, val due_soon: Int = 0)
-@Serializable data class Overview(val boards: List<BoardStats> = emptyList(), val my: MyCounts = MyCounts())
+/** Dernière activité des tableaux de l’espace (accueil). */
+@Serializable data class OverviewActivity(
+    val id: String, val task_id: String, val task_title: String = "", val board_id: String = "", val board_name: String = "",
+    val user_id: String = "", val user_name: String? = null, val activity_type: String = "", val new_value: JsonElement? = null, val created_at: String,
+)
+@Serializable data class Overview(val boards: List<BoardStats> = emptyList(), val my: MyCounts = MyCounts(), val activity: List<OverviewActivity> = emptyList())
 
 @Serializable data class MyTask(
     val id: String,

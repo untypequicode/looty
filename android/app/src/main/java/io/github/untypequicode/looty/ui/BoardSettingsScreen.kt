@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
@@ -46,36 +45,32 @@ fun BoardSettingsScreen(state: AppState, boardId: String, onBack: () -> Unit, on
     var newLabel by remember { mutableStateOf(false) }
     var deleteBoard by remember { mutableStateOf(false) }
 
-    Scaffold(topBar = {
-        TopAppBar(
-            title = { Text(stringResource(R.string.board_settings)) },
-            navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back)) } },
-        )
+    Scaffold(containerColor = MaterialTheme.colorScheme.background, topBar = {
+        LootyTopBar(stringResource(R.string.board_settings), onBack = onBack)
     }) { padding ->
         if (board == null) {
             Box(Modifier.padding(padding).fillMaxSize(), contentAlignment = Alignment.Center) { LoadingIndicatorCompat() }
             return@Scaffold
         }
+        val colors = MaterialTheme.colorScheme
         val columns = board.columns.sortedBy { it.position }
         LazyColumn(Modifier.padding(padding).fillMaxSize(), contentPadding = PaddingValues(bottom = 32.dp)) {
             item {
-                ListItem(
-                    headlineContent = { Text(board.name) }, overlineContent = { Text(stringResource(R.string.board_name)) },
-                    trailingContent = { Icon(Icons.Outlined.Edit, stringResource(R.string.rename)) },
-                    modifier = Modifier.clickable { renameBoard = true },
+                LootyRow(
+                    board.name, onClick = { renameBoard = true }, supporting = stringResource(R.string.board_name), divider = false,
+                    trailing = { Icon(Icons.Outlined.Edit, stringResource(R.string.rename), Modifier.size(18.dp), tint = colors.onSurfaceVariant) },
                 )
             }
 
             // Colonnes
-            item { SectionTitle(stringResource(R.string.columns)) }
+            item { SectionHeader(stringResource(R.string.columns), count = columns.size) }
             columns.forEachIndexed { i, c ->
                 item(key = "c" + c.id) {
                     var menu by remember { mutableStateOf(false) }
-                    ListItem(
-                        headlineContent = { Text(c.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                        supportingContent = { Text("${c.tasks.count { it.parent_id == null }}") },
-                        leadingContent = { Icon(Icons.Outlined.ViewColumn, null) },
-                        trailingContent = {
+                    LootyRow(
+                        c.name, onClick = { renameColumn = c }, meta = "${c.tasks.count { it.parent_id == null }}", divider = i > 0,
+                        leading = { Icon(Icons.Outlined.ViewColumn, null, Modifier.size(20.dp), tint = colors.onSurfaceVariant) },
+                        trailing = {
                             Row {
                                 IconButton(enabled = i > 0, onClick = { state.moveColumn(boardId, c.id, -1) }) { Icon(Icons.Outlined.ArrowUpward, stringResource(R.string.move_up)) }
                                 IconButton(enabled = i < columns.size - 1, onClick = { state.moveColumn(boardId, c.id, 1) }) { Icon(Icons.Outlined.ArrowDownward, stringResource(R.string.move_down)) }
@@ -83,41 +78,39 @@ fun BoardSettingsScreen(state: AppState, boardId: String, onBack: () -> Unit, on
                                     IconButton(onClick = { menu = true }) { Icon(Icons.Outlined.MoreVert, null) }
                                     DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                                         DropdownMenuItem(text = { Text(stringResource(R.string.rename)) }, leadingIcon = { Icon(Icons.Outlined.Edit, null) }, onClick = { menu = false; renameColumn = c })
-                                        DropdownMenuItem(text = { Text(stringResource(R.string.delete), color = MaterialTheme.colorScheme.error) },
-                                            leadingIcon = { Icon(Icons.Outlined.Delete, null, tint = MaterialTheme.colorScheme.error) }, onClick = { menu = false; deleteColumn = c })
+                                        DropdownMenuItem(text = { Text(stringResource(R.string.delete), color = colors.error) },
+                                            leadingIcon = { Icon(Icons.Outlined.Delete, null, tint = colors.error) }, onClick = { menu = false; deleteColumn = c })
                                     }
                                 }
                             }
                         },
-                        modifier = Modifier.clickable { renameColumn = c },
                     )
                 }
             }
             item {
-                ListItem(headlineContent = { Text(stringResource(R.string.add_column), color = MaterialTheme.colorScheme.primary) },
-                    leadingContent = { Icon(Icons.Filled.Add, null, tint = MaterialTheme.colorScheme.primary) }, modifier = Modifier.clickable { addColumn = true })
+                LootyRow(stringResource(R.string.add_column), onClick = { addColumn = true },
+                    leading = { Icon(Icons.Filled.Add, null, Modifier.size(20.dp), tint = colors.primary) })
             }
 
             // Étiquettes
-            item { SectionTitle(stringResource(R.string.labels)) }
-            board.labels.forEach { l ->
+            item { SectionHeader(stringResource(R.string.labels), count = board.labels.size) }
+            board.labels.forEachIndexed { i, l ->
                 item(key = "l" + l.id) {
-                    ListItem(
-                        headlineContent = { Text(l.name) },
-                        leadingContent = { Box(Modifier.size(16.dp).clip(CircleShape).background(labelColor(l.color))) },
-                        trailingContent = { Icon(Icons.Outlined.Edit, null) },
-                        modifier = Modifier.clickable { editLabel = l },
+                    LootyRow(
+                        l.name, onClick = { editLabel = l }, divider = i > 0,
+                        leading = { Box(Modifier.size(16.dp).clip(CircleShape).background(labelColor(l.color))) },
+                        trailing = { Icon(Icons.Outlined.Edit, null, Modifier.size(18.dp), tint = colors.onSurfaceVariant) },
                     )
                 }
             }
             item {
-                ListItem(headlineContent = { Text(stringResource(R.string.new_label), color = MaterialTheme.colorScheme.primary) },
-                    leadingContent = { Icon(Icons.Filled.Add, null, tint = MaterialTheme.colorScheme.primary) }, modifier = Modifier.clickable { newLabel = true })
+                LootyRow(stringResource(R.string.new_label), onClick = { newLabel = true }, divider = board.labels.isNotEmpty(),
+                    leading = { Icon(Icons.Filled.Add, null, Modifier.size(20.dp), tint = colors.primary) })
             }
 
             // Automatisations
             item {
-                SectionTitle(stringResource(R.string.automations))
+                SectionHeader(stringResource(R.string.automations))
                 val a = board.automations
                 fun bool(k: String) = a?.get(k)?.let { runCatching { it.jsonPrimitive.booleanOrNull }.getOrNull() } ?: false
                 val doneCol = a?.get("on_complete_move_to")?.let { runCatching { it.jsonPrimitive.contentOrNull }.getOrNull() }?.takeIf { id -> columns.any { it.id == id } }
@@ -129,8 +122,8 @@ fun BoardSettingsScreen(state: AppState, boardId: String, onBack: () -> Unit, on
                     put("apply_to_subtasks", sub)
                 })
                 var colMenu by remember { mutableStateOf(false) }
-                Column(Modifier.padding(horizontal = 16.dp)) {
-                    Text(stringResource(R.string.done_column), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Column(Modifier.padding(horizontal = 20.dp, vertical = 6.dp)) {
+                    Text(stringResource(R.string.done_column), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
                     Box(Modifier.padding(vertical = 8.dp)) {
                         OutlinedButton(onClick = { colMenu = true }) {
                             Text(columns.firstOrNull { it.id == doneCol }?.name ?: stringResource(R.string.done_column_none))
@@ -146,19 +139,16 @@ fun BoardSettingsScreen(state: AppState, boardId: String, onBack: () -> Unit, on
                         }
                     }
                 }
-                ListItem(headlineContent = { Text(stringResource(R.string.auto_validate)) },
-                    trailingContent = { Switch(checked = autoValidate, enabled = doneCol != null, onCheckedChange = { save(doneCol, it, applySub) }) })
-                ListItem(headlineContent = { Text(stringResource(R.string.apply_subtasks)) },
-                    trailingContent = { Switch(checked = applySub, enabled = doneCol != null, onCheckedChange = { save(doneCol, autoValidate, it) }) })
+                SwitchRow(stringResource(R.string.auto_validate), autoValidate, { save(doneCol, it, applySub) }, enabled = doneCol != null, divider = true)
+                SwitchRow(stringResource(R.string.apply_subtasks), applySub, { save(doneCol, autoValidate, it) }, enabled = doneCol != null, divider = true)
             }
 
             // Supprimer un tableau entier : réservé aux admins de l’espace (règle du serveur).
             if (state.isAdmin) item {
-                HorizontalDivider(Modifier.padding(vertical = 8.dp))
-                ListItem(
-                    headlineContent = { Text(stringResource(R.string.delete_board), color = MaterialTheme.colorScheme.error) },
-                    leadingContent = { Icon(Icons.Outlined.DeleteForever, null, tint = MaterialTheme.colorScheme.error) },
-                    modifier = Modifier.clickable { deleteBoard = true },
+                Spacer(Modifier.height(16.dp))
+                LootyRow(
+                    stringResource(R.string.delete_board), onClick = { deleteBoard = true },
+                    leading = { Icon(Icons.Outlined.DeleteForever, null, Modifier.size(20.dp), tint = colors.error) },
                 )
             }
         }

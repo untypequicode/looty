@@ -21,6 +21,8 @@ import androidx.activity.OnBackPressedCallback
 import androidx.activity.enableEdgeToEdge
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import io.github.untypequicode.looty.ui.AppTheme
+import io.github.untypequicode.looty.ui.ResolvedColors
 
 /**
  * Connexion à Moodle par le portail officiel (CAS, SSO…) dans une WebView dédiée.
@@ -59,30 +61,42 @@ class MoodleLoginActivity : ComponentActivity() {
         val browsing = intent.getBooleanExtra(EXTRA_BROWSE, false)
         enableEdgeToEdge()
         val dp = resources.displayMetrics.density
-        val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        // Couleurs du thème résolu (clair/sombre, accent), comme le reste de l application.
+        val dark = ResolvedColors.dark(this)
+        val pal = ResolvedColors.palette(this, dark)
+        val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(pal.bg.toInt()) }
         val bar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
+            setBackgroundColor(pal.bg.toInt())
         }
         val close = ImageButton(this).apply {
             setImageResource(R.drawable.ic_close)
             setBackgroundColor(0)
+            setColorFilter(pal.text2.toInt())
             contentDescription = getString(if (browsing) R.string.close else R.string.cancel)
             setOnClickListener { finish() }
         }
         title = TextView(this).apply {
             textSize = 16f
+            setTextColor(pal.text.toInt())
+            typeface = android.graphics.Typeface.create(if (AppTheme.look == "sumi" || AppTheme.look == "surligneur") android.graphics.Typeface.SERIF else android.graphics.Typeface.SANS_SERIF, android.graphics.Typeface.BOLD)
             maxLines = 1
             text = start.host
         }
         bar.addView(close, LinearLayout.LayoutParams((48 * dp).toInt(), (48 * dp).toInt()))
         bar.addView(title, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-        progress = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply { isIndeterminate = true }
+        progress = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply { isIndeterminate = true; indeterminateTintList = android.content.res.ColorStateList.valueOf(pal.accent.toInt()) }
         web = WebView(this)
+        web.setBackgroundColor(pal.bg.toInt())
+        // Filet fin sous la barre, comme les lignes des écrans natifs.
+        val line = android.view.View(this).apply { setBackgroundColor(pal.border.toInt()) }
         root.addView(bar, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        root.addView(line, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, maxOf(1, dp.toInt())))
         root.addView(progress, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, (3 * dp).toInt()))
         root.addView(web, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
         setContentView(FrameLayout(this).also { it.addView(root) })
+        androidx.core.view.WindowCompat.getInsetsController(window, root).apply { isAppearanceLightStatusBars = !dark; isAppearanceLightNavigationBars = !dark }
         ViewCompat.setOnApplyWindowInsetsListener(root) { v, insets ->
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout() or WindowInsetsCompat.Type.ime())
             v.setPadding(bars.left, bars.top, bars.right, bars.bottom)

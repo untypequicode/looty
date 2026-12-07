@@ -33,6 +33,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import io.github.untypequicode.looty.AppState
 import io.github.untypequicode.looty.R
 import io.github.untypequicode.looty.api.BoardFull
@@ -96,10 +97,9 @@ fun BoardScreen(state: AppState, boardId: String, onBack: () -> Unit, onTask: (S
                     },
                     navigationIcon = { IconButton(onClick = { search = null }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back)) } },
                     actions = { if (search!!.isNotEmpty()) IconButton(onClick = { search = "" }) { Icon(Icons.Outlined.Close, stringResource(R.string.clear)) } },
+                    colors = lootyBarColors(),
                 )
-            } else TopAppBar(
-                title = { Text(board?.name ?: "", maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back)) } },
+            } else LootyTopBar(board?.name ?: "", onBack = onBack,
                 actions = {
                     IconButton(onClick = { search = "" }) { Icon(Icons.Outlined.Search, stringResource(R.string.search_tasks)) }
                     IconButton(onClick = { state.setBoardViewMode(if (asList) "columns" else "list") }) {
@@ -119,7 +119,7 @@ fun BoardScreen(state: AppState, boardId: String, onBack: () -> Unit, onTask: (S
             )
         },
         floatingActionButton = {
-            if (columns.isNotEmpty() && state.canEditBoards) FloatingActionButton(onClick = { createIn = if (asList) columns.first().id else columns.getOrNull(pager.currentPage)?.id }) { Icon(Icons.Filled.Add, stringResource(R.string.new_task)) }
+            if (columns.isNotEmpty() && state.canEditBoards) FloatingActionButton(onClick = { createIn = if (asList) columns.first().id else columns.getOrNull(pager.currentPage)?.id }, containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary) { Icon(Icons.Filled.Add, stringResource(R.string.new_task)) }
         },
         snackbarHost = { SnackbarHost(snackbar) },
     ) { padding ->
@@ -139,20 +139,39 @@ fun BoardScreen(state: AppState, boardId: String, onBack: () -> Unit, onTask: (S
                 BoardList(state, board, columns, ::visible, onTask = onTask, onActions = { if (state.canValidate) actionsFor = it }, onCreate = { createIn = it })
                 return@Column
             }
-            PrimaryScrollableTabRow(selectedTabIndex = pager.currentPage.coerceAtMost((columns.size - 1).coerceAtLeast(0)), edgePadding = 12.dp) {
-                columns.forEachIndexed { i, c ->
-                    Tab(selected = pager.currentPage == i, onClick = { scope.launch { pager.animateScrollToPage(i) } },
-                        text = { Text("${c.name} · ${c.tasks.count(::visible)}", maxLines = 1) })
+            // Colonnes : pastilles pour sauter d'une colonne à l'autre, puis une colonne par page (la suivante dépasse au bord).
+            val chips = androidx.compose.foundation.lazy.rememberLazyListState()
+            LaunchedEffect(pager.currentPage) { chips.animateScrollToItem(pager.currentPage.coerceAtMost((columns.size - 1).coerceAtLeast(0))) }
+            androidx.compose.foundation.lazy.LazyRow(state = chips, contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(6.dp),
+                modifier = Modifier.padding(bottom = 8.dp)) {
+                items(columns.size, key = { columns[it].id }) { i ->
+                    val c = columns[i]
+                    LootyChip("${c.name}  ${c.tasks.count(::visible)}", selected = pager.currentPage == i, onClick = { scope.launch { pager.animateScrollToPage(i) } })
                 }
             }
-            HorizontalPager(pager, Modifier.fillMaxSize(), beyondViewportPageCount = 1) { page ->
+            HorizontalPager(pager, Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 12.dp, end = if (columns.size > 1) 36.dp else 12.dp), pageSpacing = 8.dp,
+                beyondViewportPageCount = 1) { page ->
                 val col = columns[page]
                 val tasks = col.tasks.filter(::visible).sortedBy { it.position }
-                PullToRefreshBox(isRefreshing = entry.loading, onRefresh = { state.loadBoard(boardId) }) {
-                    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(12.dp, 12.dp, 12.dp, 96.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        if (tasks.isEmpty()) item { EmptyState(Icons.Outlined.Inbox, stringResource(R.string.column_empty)) }
-                        items(tasks, key = { it.id }) { t ->
-                            TaskCard(state, board, t, onClick = { onTask(t.id) }, onLongClick = { if (state.canValidate) actionsFor = t }, modifier = Modifier.animateItem())
+                Surface(Modifier.fillMaxSize(), shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerHighest) {
+                    Column {
+                        // En-tête de colonne : nom au style display, compte en mono.
+                        Row(Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, top = 12.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text(displayCase(col.name), style = MaterialTheme.typography.titleLarge.copy(fontSize = 15.sp), maxLines = 1, overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f, fill = false))
+                            Spacer(Modifier.width(8.dp))
+                            Text("${tasks.size}", style = monoStyle(), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        PullToRefreshBox(isRefreshing = entry.loading, onRefresh = { state.loadBoard(boardId) }) {
+                            LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(8.dp, 2.dp, 8.dp, 96.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                if (tasks.isEmpty()) item {
+                                    Text(stringResource(R.string.column_empty), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 16.dp))
+                                }
+                                items(tasks, key = { it.id }) { t ->
+                                    TaskCard(state, board, t, onClick = { onTask(t.id) }, onLongClick = { if (state.canValidate) actionsFor = t }, modifier = Modifier.animateItem())
+                                }
+                            }
                         }
                     }
                 }
@@ -198,9 +217,9 @@ private fun BoardList(state: AppState, board: BoardFull, columns: List<io.github
                         Icon(if (closed) Icons.Outlined.ChevronRight else Icons.Outlined.ExpandMore, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                         Spacer(Modifier.width(8.dp))
                         Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
-                            Text(col.name, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f, fill = false), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(displayCase(col.name), style = MaterialTheme.typography.titleLarge.copy(fontSize = 15.sp), modifier = Modifier.weight(1f, fill = false), maxLines = 1, overflow = TextOverflow.Ellipsis)
                             Spacer(Modifier.width(8.dp))
-                            Text("${tasks.size}", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text("${tasks.size}", style = monoStyle(), color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                         if (state.canEditBoards) IconButton(onClick = { onCreate(col.id) }) { Icon(Icons.Filled.Add, stringResource(R.string.new_task)) }
                     }
@@ -226,7 +245,9 @@ private fun TaskRow(state: AppState, board: BoardFull, t: Task, onClick: () -> U
     val subtasks = board.allTasks.filter { it.parent_id == t.id }
     Row(modifier.fillMaxWidth().combinedClickable(onClick = onClick, onLongClick = { haptics.performHapticFeedback(HapticFeedbackType.LongPress); onLongClick() })
         .padding(start = 4.dp, end = 12.dp, top = 2.dp, bottom = 2.dp).heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
-        Checkbox(checked = done, enabled = state.canValidate, onCheckedChange = { haptics.performHapticFeedback(HapticFeedbackType.Confirm); state.toggleDone(t) })
+        IconButton(enabled = state.canValidate, onClick = { haptics.performHapticFeedback(HapticFeedbackType.Confirm); state.toggleDone(t) }) {
+            Icon(if (done) Icons.Filled.CheckCircle else Icons.Outlined.Circle, stringResource(R.string.mark_done), Modifier.size(22.dp), tint = if (done) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline)
+        }
         Column(Modifier.weight(1f).padding(vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 PriorityIcon(t.priority)
@@ -237,10 +258,10 @@ private fun TaskRow(state: AppState, board: BoardFull, t: Task, onClick: () -> U
                 if (t.private_to != null) Icon(Icons.Outlined.Lock, stringResource(R.string.personal_badge), Modifier.size(14.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 if (due != null) {
                     val overdue = !done && due.isBefore(LocalDate.now())
-                    Text(dayLabel(due), style = MaterialTheme.typography.labelMedium, color = if (overdue) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(dayLabel(due), style = monoStyle(), color = if (overdue) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
                     if (t.repeat != null) Icon(Icons.Outlined.Repeat, stringResource(R.string.repeat_label), Modifier.size(14.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                if (subtasks.isNotEmpty()) Text("${subtasks.count { it.doneFor(me) }}/${subtasks.size}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (subtasks.isNotEmpty()) Text("${subtasks.count { it.doneFor(me) }}/${subtasks.size}", style = monoStyle(), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 t.labels.take(3).forEach { l ->
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Box(Modifier.size(8.dp).clip(CircleShape).background(labelColor(l.color)))
@@ -263,31 +284,33 @@ private fun FilterSheet(state: AppState, board: BoardFull, showDone: Boolean, on
     ModalBottomSheet(onDismissRequest = onDismiss) {
         NoNavScrim()
         Column(Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()).navigationBarsPadding().padding(bottom = 24.dp)) {
-            Row(Modifier.fillMaxWidth().padding(start = 24.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(R.string.filters), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+            Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 12.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(displayCase(stringResource(R.string.filters)), style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f))
                 TextButton(onClick = onClear) { Text(stringResource(R.string.clear_filters)) }
             }
-            ListItem(colors = sheetItemColors(), headlineContent = { Text(stringResource(R.string.show_completed)) },
-                trailingContent = { Switch(checked = showDone, onCheckedChange = onShowDone) }, modifier = Modifier.clickable { onShowDone(!showDone) })
-            ListItem(colors = sheetItemColors(), headlineContent = { Text(stringResource(R.string.only_mine)) },
-                trailingContent = { Switch(checked = onlyMine, onCheckedChange = onOnlyMine) }, modifier = Modifier.clickable { onOnlyMine(!onlyMine) })
+            SwitchRow(stringResource(R.string.show_completed), showDone, onShowDone)
+            SwitchRow(stringResource(R.string.only_mine), onlyMine, onOnlyMine, divider = true)
             if (board.labels.isNotEmpty()) {
-                Text(stringResource(R.string.labels), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp))
-                FlowRow(Modifier.padding(horizontal = 24.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                SheetLabel(stringResource(R.string.labels))
+                FlowRow(Modifier.padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     board.labels.forEach { l ->
                         val on = l.id in labels
-                        FilterChip(selected = on, onClick = { onLabels(if (on) labels - l.id else labels + l.id) }, label = { Text(l.name) },
-                            leadingIcon = { Box(Modifier.size(10.dp).clip(CircleShape).background(labelColor(l.color))) })
+                        FilterChip(selected = on, onClick = { onLabels(if (on) labels - l.id else labels + l.id) }, label = { Text(l.name) }, shape = CircleShape,
+                            leadingIcon = { Box(Modifier.size(10.dp).clip(CircleShape).background(labelColor(l.color))) },
+                            border = FilterChipDefaults.filterChipBorder(enabled = true, selected = on, borderColor = MaterialTheme.colorScheme.outlineVariant))
                     }
                 }
             }
-            Text(stringResource(R.string.people), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp))
-            FlowRow(Modifier.padding(horizontal = 24.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(selected = "" in people, onClick = { onPeople(if ("" in people) people - "" else people + "") }, label = { Text(stringResource(R.string.unassigned)) })
+            HorizontalDivider(Modifier.padding(top = 12.dp), color = MaterialTheme.colorScheme.outlineVariant)
+            SheetLabel(stringResource(R.string.people))
+            FlowRow(Modifier.padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                LootyChip(stringResource(R.string.unassigned), selected = "" in people, onClick = { onPeople(if ("" in people) people - "" else people + "") })
                 state.members.values.sortedBy { it.name }.forEach { m ->
                     val on = m.user_id in people
-                    FilterChip(selected = on, onClick = { onPeople(if (on) people - m.user_id else people + m.user_id) }, label = { Text(m.name) },
-                        leadingIcon = { Avatar(m.name, 20.dp) })
+                    FilterChip(selected = on, onClick = { onPeople(if (on) people - m.user_id else people + m.user_id) }, label = { Text(m.name) }, shape = CircleShape,
+                        leadingIcon = { Avatar(m.name, 20.dp) },
+                        border = FilterChipDefaults.filterChipBorder(enabled = true, selected = on, borderColor = MaterialTheme.colorScheme.outlineVariant))
                 }
             }
         }
@@ -312,53 +335,55 @@ fun NameDialog(title: String, label: String, initial: String, onDismiss: () -> U
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
     )
 }
-
-@OptIn(ExperimentalFoundationApi::class)
+/**
+ * Carte de tâche comme `.card` du mock-up : surface calme à contour fin, cercle d'état et titre, puis une ligne de méta
+ * (priorité, étiquettes, échéance en mono, sous-tâches, personne) et les avatars à droite. Appui long : actions.
+ */
+@OptIn(ExperimentalFoundationApi::class, ExperimentalLayoutApi::class)
 @Composable
 fun TaskCard(state: AppState, board: BoardFull, t: Task, onClick: () -> Unit, onLongClick: () -> Unit, modifier: Modifier = Modifier) {
     val haptics = LocalHapticFeedback.current
+    val colors = MaterialTheme.colorScheme
     val me = state.me?.id
     val done = t.doneFor(me)
     val subtasks = board.allTasks.filter { it.parent_id == t.id }
     val due = localDate(t.due_date)
-    ElevatedCard(
-        modifier = modifier.fillMaxWidth().clip(CardDefaults.elevatedShape)
+    Surface(
+        modifier = modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium)
             .combinedClickable(onClick = onClick, onLongClick = { haptics.performHapticFeedback(HapticFeedbackType.LongPress); onLongClick() }),
+        shape = MaterialTheme.shapes.medium, color = colors.surfaceContainer, border = androidx.compose.foundation.BorderStroke(1.dp, colors.outlineVariant),
     ) {
-        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (t.labels.isNotEmpty()) {
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    t.labels.take(4).forEach { l ->
-                        Text(l.name, style = MaterialTheme.typography.labelSmall, color = Color.White, maxLines = 1,
-                            modifier = Modifier.clip(RoundedCornerShape(6.dp)).background(labelColor(l.color)).padding(horizontal = 6.dp, vertical = 2.dp))
-                    }
-                }
-            }
+        Column(Modifier.padding(horizontal = 12.dp, vertical = 11.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.Top) {
-                PriorityIcon(t.priority)
-                Text(t.title, style = MaterialTheme.typography.bodyLarge, maxLines = 3, overflow = TextOverflow.Ellipsis,
-                    textDecoration = if (done) TextDecoration.LineThrough else null, modifier = Modifier.weight(1f))
-                if (done) Icon(Icons.Filled.CheckCircle, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
+                Icon(if (done) Icons.Filled.CheckCircle else Icons.Outlined.Circle, null, Modifier.padding(top = 2.dp).size(16.dp),
+                    tint = if (done) colors.primary else colors.outline)
+                Spacer(Modifier.width(8.dp))
+                Text(t.title, style = MaterialTheme.typography.bodyLarge, fontWeight = androidx.compose.ui.text.font.FontWeight.Medium, maxLines = 3, overflow = TextOverflow.Ellipsis,
+                    color = if (done) colors.onSurfaceVariant else colors.onSurface, textDecoration = if (done) TextDecoration.LineThrough else null, modifier = Modifier.weight(1f))
             }
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                if (due != null) {
-                    val overdue = !done && due.isBefore(LocalDate.now())
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Outlined.Event, null, Modifier.size(14.dp), tint = if (overdue) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
-                        Spacer(Modifier.width(3.dp))
-                        Text(dayLabel(due), style = MaterialTheme.typography.labelMedium, color = if (overdue) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
-                        if (t.repeat != null) { Spacer(Modifier.width(3.dp)); Icon(Icons.Outlined.Repeat, stringResource(R.string.repeat_label), Modifier.size(14.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant) }
+            val hasMeta = t.priority != 0 || t.labels.isNotEmpty() || due != null || subtasks.isNotEmpty() || t.private_to != null || t.assignees.isNotEmpty()
+            if (hasMeta) Row(verticalAlignment = Alignment.CenterVertically) {
+                FlowRow(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp), itemVerticalAlignment = Alignment.CenterVertically) {
+                    if (t.priority != 0) PriorityIcon(t.priority)
+                    t.labels.take(3).forEach { l -> LabelPill(l) }
+                    if (due != null) {
+                        val overdue = !done && due.isBefore(LocalDate.now())
+                        val tint = if (overdue) colors.error else colors.onSurfaceVariant
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Outlined.CalendarToday, null, Modifier.size(12.dp), tint = tint)
+                            Spacer(Modifier.width(4.dp))
+                            Text(dayLabel(due), style = monoStyle(MaterialTheme.typography.labelMedium), color = tint,
+                                fontWeight = if (overdue) androidx.compose.ui.text.font.FontWeight.SemiBold else null)
+                            if (t.repeat != null) { Spacer(Modifier.width(3.dp)); Icon(Icons.Outlined.Repeat, stringResource(R.string.repeat_label), Modifier.size(12.dp), tint = colors.onSurfaceVariant) }
+                        }
                     }
-                }
-                if (t.private_to != null) Icon(Icons.Outlined.Lock, stringResource(R.string.personal_badge), Modifier.size(14.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                if (subtasks.isNotEmpty()) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Outlined.Checklist, null, Modifier.size(14.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    if (subtasks.isNotEmpty()) Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Outlined.Checklist, null, Modifier.size(12.dp), tint = colors.onSurfaceVariant)
                         Spacer(Modifier.width(3.dp))
-                        Text("${subtasks.count { it.doneFor(me) }}/${subtasks.size}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text("${subtasks.count { it.doneFor(me) }}/${subtasks.size}", style = monoStyle(MaterialTheme.typography.labelMedium), color = colors.onSurfaceVariant)
                     }
+                    if (t.private_to != null) Icon(Icons.Outlined.Lock, stringResource(R.string.personal_badge), Modifier.size(12.dp), tint = colors.onSurfaceVariant)
                 }
-                Spacer(Modifier.weight(1f))
                 Row(horizontalArrangement = Arrangement.spacedBy((-6).dp)) {
                     t.assignees.take(3).forEach { a -> Avatar(state.members[a]?.name, 22.dp) }
                 }
@@ -373,8 +398,8 @@ fun PriorityIcon(p: Int) {
     if (p == 0) return
     val (icon, tint) = when (p) {
         1 -> Icons.Outlined.Error to MaterialTheme.colorScheme.error
-        2 -> Icons.Outlined.KeyboardDoubleArrowUp to Color(0xFFEB6834)
-        3 -> Icons.Outlined.KeyboardArrowUp to Color(0xFFEDA100)
+        2 -> Icons.Outlined.KeyboardDoubleArrowUp to stateColors.orange
+        3 -> Icons.Outlined.KeyboardArrowUp to stateColors.yellow
         else -> Icons.Outlined.KeyboardArrowDown to MaterialTheme.colorScheme.onSurfaceVariant
     }
     Icon(icon, null, Modifier.size(20.dp).padding(end = 4.dp), tint = tint)
@@ -397,7 +422,7 @@ fun TaskActionsSheet(state: AppState, board: BoardFull, t: Task, onDismiss: () -
                 modifier = Modifier.clickable(onClick = { state.toggleDone(t); onDismiss() }),
             )
             // Déplacer et supprimer : droit de modification des tâches.
-            if (state.canEditBoards) Text(stringResource(R.string.move_to), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp))
+            if (state.canEditBoards) SheetLabel(stringResource(R.string.move_to))
             if (state.canEditBoards) board.columns.sortedBy { it.position }.forEach { c ->
                 ListItem(
                     colors = sheetItemColors(),

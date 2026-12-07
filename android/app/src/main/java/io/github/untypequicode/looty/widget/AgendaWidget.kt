@@ -57,21 +57,19 @@ class AgendaWidget : GlanceAppWidget() {
         var used = 0.dp
         var shown = 0
         for (it in data.items) {
-            val head = if (days.lastOrNull()?.first != it.day) 26.dp else 0.dp
-            if (used + head + 38.dp > room || shown >= style.items) break
+            val head = if (days.lastOrNull()?.first != it.day) 28.dp else 0.dp
+            if (used + head + 36.dp > room || shown >= style.items) break
             if (head > 0.dp) days += it.day to mutableListOf()
             days.last().second += it
-            used += head + 38.dp
+            used += head + 36.dp
             shown++
         }
         Column(GlanceModifier.fillMaxSize().background(cp(p.bg)).cornerRadius(outer(style)).padding(14.dp)) {
             Row(GlanceModifier.fillMaxWidth().padding(bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(GlanceModifier.size(34.dp).background(cp(p.accent)).cornerRadius(100.dp).clickable(openApp(ctx, style, "looty://app/calendar")), contentAlignment = Alignment.Center) {
-                    Icon(R.drawable.ic_w_calendar, p.onAccent, 19.dp)
-                }
+                Logo(30.dp, GlanceModifier.clickable(openApp(ctx, style, "looty://app/calendar")))
                 Spacer(GlanceModifier.width(10.dp))
                 Column(GlanceModifier.defaultWeight().clickable(openApp(ctx, style, "looty://app/calendar"))) {
-                    Text(ctx.getString(R.string.widget_agenda_title), maxLines = 1, style = TextStyle(color = cp(p.fg), fontSize = 16.sp, fontWeight = FontWeight.Bold))
+                    Text(ctx.getString(R.string.widget_agenda_title), maxLines = 1, style = title(ctx, p.fg))
                     if (!compact) Text(LocalDate.now().format(DateTimeFormatter.ofPattern("EEEE d MMMM")), maxLines = 1, style = TextStyle(color = cp(p.soft), fontSize = 12.sp))
                 }
                 PillButton(R.drawable.ic_w_add, null, p, openApp(ctx, style, "looty://app/quickadd"))
@@ -96,21 +94,20 @@ class AgendaWidget : GlanceAppWidget() {
     @Composable
     private fun Item(ctx: Context, a: AgendaItem, p: Palette, style: WidgetStyle) {
         val late = a.isTask && !a.done && a.day.isBefore(LocalDate.now())
-        Box(GlanceModifier.fillMaxWidth().padding(bottom = 4.dp)) {
+        Column(GlanceModifier.fillMaxWidth()) {
+        Hairline(p)
         Row(
-            GlanceModifier.fillMaxWidth().height(34.dp).background(cp(p.chip)).cornerRadius(inner(style)).clickable(openApp(ctx, style, "looty:/" + a.route)),
+            GlanceModifier.fillMaxWidth().height(35.dp).clickable(openApp(ctx, style, "looty:/" + a.route)),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            // Barre de couleur : événement (couleur d'accent) ou échéance (case à cocher).
+            // Icône d agenda : événement ; case à cocher : échéance.
             if (a.isTask && a.taskId != null) {
-                Box(GlanceModifier.size(34.dp).clickable(toggle(a.taskId, style)), contentAlignment = Alignment.Center) { Icon(if (a.done) R.drawable.ic_w_tasks else R.drawable.ic_w_circle, if (late) p.warn else p.accent, 20.dp) }
+                Box(GlanceModifier.size(35.dp).clickable(toggle(a.taskId, style)), contentAlignment = Alignment.Center) { Icon(if (a.done) R.drawable.ic_w_tasks else R.drawable.ic_w_circle, if (late) p.warn else p.accent, 20.dp) }
             } else {
-                Spacer(GlanceModifier.width(8.dp))
-                Box(GlanceModifier.width(4.dp).height(18.dp).background(cp(p.accent)).cornerRadius(100.dp)) {}
-                Spacer(GlanceModifier.width(6.dp))
+                Box(GlanceModifier.size(35.dp), contentAlignment = Alignment.Center) { Icon(R.drawable.ic_w_calendar, p.soft, 16.dp) }
             }
             Text(a.title, maxLines = 1, modifier = GlanceModifier.defaultWeight().padding(horizontal = 4.dp), style = TextStyle(color = cp(if (a.done) p.soft else p.fg), fontSize = 13.sp, fontWeight = FontWeight.Medium, textDecoration = if (a.done) TextDecoration.LineThrough else TextDecoration.None))
-            Text(a.time?.format(DateTimeFormatter.ofPattern("HH:mm")) ?: if (a.isTask) ctx.getString(R.string.widget_deadline) else ctx.getString(R.string.widget_all_day), maxLines = 1, modifier = GlanceModifier.padding(end = 10.dp), style = TextStyle(color = cp(if (late) p.warn else p.soft), fontSize = 12.sp))
+            Text(a.time?.format(DateTimeFormatter.ofPattern("HH:mm")) ?: if (a.isTask) ctx.getString(R.string.widget_deadline) else ctx.getString(R.string.widget_all_day), maxLines = 1, modifier = GlanceModifier.padding(end = 4.dp), style = mono(if (late) p.warn else p.soft))
         }
         }
     }

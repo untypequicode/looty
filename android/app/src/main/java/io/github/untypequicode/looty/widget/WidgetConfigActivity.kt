@@ -8,6 +8,10 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
+import androidx.compose.ui.res.painterResource
+import io.github.untypequicode.looty.ui.LootyTopBar
+import io.github.untypequicode.looty.ui.SwitchRow
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -62,13 +66,12 @@ class WidgetConfigActivity : ComponentActivity() {
                 var style by remember { mutableStateOf(initial) }
                 Scaffold(
                     topBar = {
-                        TopAppBar(
-                            title = { Text(stringResource(R.string.wc_title)) },
-                            navigationIcon = { IconButton(onClick = { finish() }) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(R.string.back)) } },
-                        )
+                        LootyTopBar(stringResource(R.string.wc_title), onBack = { finish() })
                     },
                     bottomBar = {
-                        Surface(tonalElevation = 3.dp) {
+                        Surface(color = MaterialTheme.colorScheme.surface) {
+                            Column {
+                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                             Button(
                                 onClick = {
                                     WidgetPrefs.save(this@WidgetConfigActivity, id, style)
@@ -78,13 +81,14 @@ class WidgetConfigActivity : ComponentActivity() {
                                         finish()
                                     }
                                 },
-                                modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(16.dp).height(52.dp),
+                                shape = MaterialTheme.shapes.medium, modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(16.dp).height(52.dp),
                             ) { Text(stringResource(R.string.wc_save)) }
+                            }
                         }
                     },
                 ) { padding ->
-                    Column(Modifier.padding(padding).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
-                        Preview(style)
+                    Column(Modifier.padding(padding).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(20.dp)) {
+                        Preview(style, Modifier.padding(horizontal = 20.dp))
                         Section(stringResource(R.string.wc_look)) {
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                                 WidgetStyle.LOOKS.forEach { l -> LookTile(l, selected = style.look == l, modifier = Modifier.weight(1f)) { style = style.copy(look = l) } }
@@ -101,13 +105,7 @@ class WidgetConfigActivity : ComponentActivity() {
                         if (hasList) Section(stringResource(R.string.wc_items, style.items)) {
                             Slider(value = style.items.toFloat(), onValueChange = { style = style.copy(items = it.toInt()) }, valueRange = 1f..9f, steps = 7)
                         }
-                        ListItem(
-                            headlineContent = { Text(stringResource(R.string.wc_round)) },
-                            supportingContent = { Text(stringResource(R.string.wc_round_hint)) },
-                            trailingContent = { Switch(checked = style.round, onCheckedChange = { style = style.copy(round = it) }) },
-                            modifier = Modifier.clickable { style = style.copy(round = !style.round) },
-                            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                        )
+                        SwitchRow(stringResource(R.string.wc_round), style.round, { style = style.copy(round = it) }, supporting = stringResource(R.string.wc_round_hint), divider = true)
                         if (isShortcuts) Section(stringResource(R.string.wc_shortcuts, style.shortcuts.size, WidgetStyle.MAX_SHORTCUTS)) {
                             FlowRowChips(style.shortcuts) { style = style.copy(shortcuts = it) }
                         }
@@ -121,8 +119,8 @@ class WidgetConfigActivity : ComponentActivity() {
 
 @Composable
 private fun Section(title: String, content: @Composable ColumnScope.() -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(title, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+    Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(title, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
         content()
     }
 }
@@ -132,10 +130,10 @@ private fun Section(title: String, content: @Composable ColumnScope.() -> Unit) 
 private fun swatch(look: String): Pair<Color, Color> {
     val c = MaterialTheme.colorScheme
     return when (look) {
-        "surface" -> c.surface to c.onSurface
+        "surface" -> c.surfaceContainer to c.onSurface
         "accent" -> c.primary to c.onPrimary
         "contrast" -> c.inverseSurface to c.inverseOnSurface
-        else -> c.secondaryContainer to c.onSecondaryContainer
+        else -> c.surfaceContainerHighest to c.onSurface
     }
 }
 
@@ -157,21 +155,22 @@ private fun Modifier.clip28() = this.clip(RoundedCornerShape(24.dp))
 
 /** Aperçu approximatif : fond (avec transparence), coins, trois lignes d'exemple. */
 @Composable
-private fun Preview(style: WidgetStyle) {
+private fun Preview(style: WidgetStyle, modifier: Modifier = Modifier) {
     val (bg, fg) = swatch(style.look)
     val radius = if (style.round) 36.dp else 22.dp
-    Box(Modifier.fillMaxWidth().padding(top = 8.dp).background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(28.dp)).padding(20.dp)) {
+    Box(modifier.fillMaxWidth().padding(top = 8.dp).background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(28.dp)).padding(20.dp)) {
         Column(
             Modifier.fillMaxWidth().background(bg.copy(alpha = style.opacity / 100f), RoundedCornerShape(radius)).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Box(Modifier.size(34.dp).background(MaterialTheme.colorScheme.primary.takeIf { style.look != "accent" } ?: fg, RoundedCornerShape(50)))
+                Image(painterResource(R.drawable.ic_logo_mark), contentDescription = null, modifier = Modifier.size(30.dp))
                 Text(stringResource(R.string.widget_title), color = fg, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
             }
             repeat(minOf(style.items, 3)) { i ->
+                HorizontalDivider(color = fg.copy(alpha = .2f))
                 Row(
-                    Modifier.fillMaxWidth().background(fg.copy(alpha = .12f), RoundedCornerShape(if (style.round) 22.dp else 14.dp)).padding(horizontal = 12.dp, vertical = 10.dp),
+                    Modifier.fillMaxWidth().padding(vertical = 4.dp),
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     Box(Modifier.size(18.dp).border(2.dp, fg, RoundedCornerShape(50)))

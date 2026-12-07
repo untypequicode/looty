@@ -89,12 +89,8 @@ fun TaskScreen(state: AppState, taskId: String, onBack: () -> Unit, onTask: (Str
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = {
-                    Text(listOfNotNull(board?.name, task?.let { board?.column(it.column_id)?.name }).joinToString(" · "),
-                        style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                },
-                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back)) } },
+            LootyDetailBar(
+                listOfNotNull(board?.name, task?.let { board?.column(it.column_id)?.name }).joinToString(" · "), onBack = onBack,
                 actions = {
                     IconButton(onClick = { menu = true }) { Icon(Icons.Outlined.MoreVert, null) }
                     DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
@@ -137,9 +133,9 @@ fun TaskScreen(state: AppState, taskId: String, onBack: () -> Unit, onTask: (Str
             LaunchedEffect(task.title) { title = task.title }
             fun saveTitle() { if (title.isNotBlank() && title.trim() != task.title) state.updateTask(task, buildJsonObject { put("title", title.trim()) }) { it.copy(title = title.trim()) } }
             TextField(
-                value = title, onValueChange = { title = it.replace("\n", " ") }, readOnly = !edit, textStyle = MaterialTheme.typography.headlineSmall,
-                colors = TextFieldDefaults.colors(focusedContainerColor = MaterialTheme.colorScheme.surface, unfocusedContainerColor = MaterialTheme.colorScheme.surface,
-                    focusedIndicatorColor = MaterialTheme.colorScheme.primary, unfocusedIndicatorColor = MaterialTheme.colorScheme.surface),
+                value = title, onValueChange = { title = it.replace("\n", " ") }, readOnly = !edit, textStyle = MaterialTheme.typography.headlineMedium,
+                colors = TextFieldDefaults.colors(focusedContainerColor = MaterialTheme.colorScheme.background, unfocusedContainerColor = MaterialTheme.colorScheme.background,
+                    focusedIndicatorColor = MaterialTheme.colorScheme.primary, unfocusedIndicatorColor = MaterialTheme.colorScheme.background),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                 keyboardActions = KeyboardActions(onDone = { saveTitle() }),
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp).onFocusChanged { f -> if (!f.isFocused) saveTitle() },
@@ -164,10 +160,11 @@ fun TaskScreen(state: AppState, taskId: String, onBack: () -> Unit, onTask: (Str
                 else HtmlBlocks(state, task.description)
             }
 
-            SectionTitle(stringResource(R.string.details))
+            SectionHeader(stringResource(R.string.details))
+            LootySurface(Modifier.padding(horizontal = 16.dp)) {
             // Statut (colonne)
             var colMenu by remember { mutableStateOf(false) }
-            PropRow(Icons.Outlined.ViewColumn, stringResource(R.string.status)) {
+            PropRow(Icons.Outlined.ViewColumn, stringResource(R.string.status), first = true) {
                 Box {
                     AssistChip(enabled = edit, onClick = { colMenu = true }, label = { Text(board.column(task.column_id)?.name ?: "") })
                     DropdownMenu(expanded = colMenu, onDismissRequest = { colMenu = false }) {
@@ -263,27 +260,37 @@ fun TaskScreen(state: AppState, taskId: String, onBack: () -> Unit, onTask: (Str
                         }
                     }
                 }
-            } else Text(stringResource(R.string.per_person_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 48.dp, end = 16.dp))
+            } else Text(stringResource(R.string.per_person_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 48.dp, end = 16.dp, bottom = 12.dp))
+            }
 
             // Sous-tâches
             val subtasks = board.allTasks.filter { it.parent_id == task.id }.sortedBy { it.position }
-            SectionTitle(stringResource(R.string.subtasks) + if (subtasks.isNotEmpty()) " · ${subtasks.count { it.doneFor(me) }}/${subtasks.size}" else "")
-            subtasks.forEach { st ->
+            SectionHeader(stringResource(R.string.subtasks), action = if (subtasks.isNotEmpty()) { {
+                Text("${subtasks.count { it.doneFor(me) }}/${subtasks.size}", style = monoStyle(), color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(end = 12.dp))
+            } } else null)
+            subtasks.forEachIndexed { i, st ->
                 val sd = st.doneFor(me)
-                ListItem(
-                    headlineContent = { Text(st.title, textDecoration = if (sd) TextDecoration.LineThrough else null) },
-                    leadingContent = { Checkbox(checked = sd, enabled = validate, onCheckedChange = { state.toggleDone(st) }) },
-                    trailingContent = { Icon(Icons.Outlined.ChevronRight, null) },
-                    modifier = Modifier.clickable { onTask(st.id) },
-                )
+                Column {
+                    if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    Row(Modifier.fillMaxWidth().clickable { onTask(st.id) }.padding(start = 4.dp, end = 12.dp).heightIn(min = 52.dp), verticalAlignment = Alignment.CenterVertically) {
+                        IconButton(enabled = validate, onClick = { haptics.performHapticFeedback(HapticFeedbackType.Confirm); state.toggleDone(st) }) {
+                            Icon(if (sd) Icons.Filled.CheckCircle else Icons.Outlined.Circle, stringResource(R.string.mark_done), Modifier.size(22.dp),
+                                tint = if (sd) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline)
+                        }
+                        Text(st.title, style = MaterialTheme.typography.bodyLarge, textDecoration = if (sd) TextDecoration.LineThrough else null,
+                            color = if (sd) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f))
+                        Icon(Icons.Outlined.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
             }
             var newSub by remember(task.id) { mutableStateOf("") }
             if (edit) OutlinedTextField(
                 value = newSub, onValueChange = { newSub = it }, singleLine = true, placeholder = { Text(stringResource(R.string.add_subtask)) },
-                leadingIcon = { Icon(Icons.Outlined.Add, null) },
+                leadingIcon = { Icon(Icons.Outlined.Add, null) }, shape = MaterialTheme.shapes.medium,
+                colors = OutlinedTextFieldDefaults.colors(unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                 keyboardActions = KeyboardActions(onDone = { if (newSub.isNotBlank()) { state.addSubtask(task, newSub); newSub = "" } }),
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
             )
 
             AttachmentsSection(state, task, edit)
@@ -313,7 +320,8 @@ fun TaskScreen(state: AppState, taskId: String, onBack: () -> Unit, onTask: (Str
 }
 
 @Composable
-private fun PropRow(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, content: @Composable () -> Unit) {
+private fun PropRow(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, first: Boolean = false, content: @Composable () -> Unit) {
+    if (!first) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
     Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
         Icon(icon, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(Modifier.width(12.dp))
@@ -404,7 +412,7 @@ private fun LabelsSheet(state: AppState, board: BoardFull, task: Task, onDismiss
                 var color by remember { mutableStateOf(LABEL_COLORS.first()) }
                 var busy by remember { mutableStateOf(false) }
                 HorizontalDivider(Modifier.padding(vertical = 8.dp))
-                Text(stringResource(R.string.new_label), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(horizontal = 24.dp, vertical = 4.dp))
+                SheetLabel(stringResource(R.string.new_label), Modifier.padding(start = 4.dp))
                 Column(Modifier.padding(horizontal = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     val create = {
                         if (name.isNotBlank() && !busy) {

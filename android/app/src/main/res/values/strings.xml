@@ -41,8 +41,8 @@
     <string name="stat_done">Done this week</string>
     <string name="upcoming">Upcoming</string>
     <string name="no_events">Nothing planned today or tomorrow</string>
-    <string name="my_tasks">My upcoming tasks</string>
-    <string name="no_tasks">Nothing to do right now 🎉</string>
+    <string name="my_tasks">My tasks</string>
+    <string name="no_tasks">Nothing to do right now.</string>
     <string name="view_all">View all</string>
     <string name="all_day">All day</string>
     <string name="today">Today</string>
@@ -1118,4 +1118,11 @@
     <string name="study_links">Links</string>
     <string name="study_no_items">This training has no items yet.</string>
     <string name="err_study_nothing_to_score">This training has nothing to score.</string>
+    <!-- Refonte Android : accueil, tâches, tableau -->
+    <string name="home_recent_docs">Recent documents</string>
+    <string name="home_no_docs">No document opened lately.</string>
+    <string name="home_no_activity">No activity yet.</string>
+    <string name="home_nothing_today">Nothing planned today.</string>
+    <string name="home_late_since">Late since %1$s</string>
+    <string name="tasks_new_hint">Add a task with the button below.</string>
 </resources>

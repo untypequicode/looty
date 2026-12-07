@@ -35,7 +35,7 @@ import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 
 @Composable
-private fun feedVerb(i: FeedItem): String = stringResource(
+internal fun feedVerb(i: FeedItem): String = stringResource(
     when {
         i.source == "comment" -> R.string.feed_commented
         i.source == "page" -> when (i.type) { "create" -> R.string.feed_page_create; "rename" -> R.string.feed_page_rename; "move" -> R.string.feed_page_move
@@ -53,7 +53,6 @@ private fun feedVerb(i: FeedItem): String = stringResource(
 )
 
 private fun dayOf(iso: String) = runCatching { Instant.parse(iso).atZone(ZoneId.systemDefault()).toLocalDate() }.getOrNull()
-private fun hhmm(iso: String) = runCatching { Instant.parse(iso).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("HH:mm")) }.getOrDefault("")
 
 @Composable
 private fun dayTitle(d: LocalDate): String = when (d) {

@@ -18,6 +18,7 @@ import io.github.untypequicode.looty.InstanceLinks
 import io.github.untypequicode.looty.MainActivity
 import io.github.untypequicode.looty.R
 import io.github.untypequicode.looty.api.Notification
+import io.github.untypequicode.looty.ui.ResolvedColors
 import kotlinx.serialization.json.jsonPrimitive
 
 /**
@@ -120,6 +121,14 @@ object Notifier {
         return intent
     }
 
+    /**
+     * Couleur d accent de la notification (icône d état, bouton d action) : l accent du thème résolu dans le mode
+     * clair/sombre de l application, ou celui du téléphone avec « Couleurs du téléphone ». L icône est l astérisque du logo.
+     */
+    private fun accent(ctx: Context): Int =
+        if (Build.VERSION.SDK_INT >= 31 && ResolvedColors.phone(ctx)) ctx.getColor(android.R.color.system_accent1_600)
+        else ResolvedColors.palette(ctx).let { if (ResolvedColors.dark(ctx)) it.accentText else it.accent }.toInt()
+
     /** Une notification : `tag` identifie l'évènement (une même notification ne s'affiche qu'une fois). */
     fun show(ctx: Context, title: String, body: String, path: String?, tag: String?, kind: Kind = Kind.OTHER, instance: String = Instances.activeId(ctx)) {
         if (!permitted(ctx)) return
@@ -129,6 +138,7 @@ object Notifier {
         val pi = PendingIntent.getActivity(ctx, id, intentFor(ctx, path, origin), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         val n = NotificationCompat.Builder(ctx, channelId(kind, instance))
             .setSmallIcon(R.drawable.ic_notification)
+            .setColor(accent(ctx))
             .setContentTitle(title)
             .setContentText(body)
             .setStyle(NotificationCompat.BigTextStyle().bigText(body))

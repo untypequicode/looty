@@ -150,6 +150,20 @@ fun LootyRow(
     leading: (@Composable () -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
     divider: Boolean = true,
+) = LootyRow(androidx.compose.ui.text.AnnotatedString(title), modifier, onClick, supporting, meta, late, leading, trailing, divider)
+
+/** Variante de [LootyRow] dont le titre porte des styles (nom en gras dans un fil d'activité, titre non lu…). */
+@Composable
+fun LootyRow(
+    title: androidx.compose.ui.text.AnnotatedString,
+    modifier: Modifier = Modifier,
+    onClick: (() -> Unit)? = null,
+    supporting: String? = null,
+    meta: String? = null,
+    late: Boolean = false,
+    leading: (@Composable () -> Unit)? = null,
+    trailing: (@Composable () -> Unit)? = null,
+    divider: Boolean = true,
 ) {
     val colors = MaterialTheme.colorScheme
     Column(modifier) {
@@ -200,16 +214,39 @@ fun LootyChip(label: String, modifier: Modifier = Modifier, selected: Boolean = 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LootyTopBar(title: String, modifier: Modifier = Modifier, onBack: (() -> Unit)? = null, actions: @Composable RowScope.() -> Unit = {}) {
-    val colors = MaterialTheme.colorScheme
     TopAppBar(
-        title = { Text(title, style = MaterialTheme.typography.headlineSmall, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+        title = { Text(displayCase(title), style = MaterialTheme.typography.headlineSmall, maxLines = 1, overflow = TextOverflow.Ellipsis) },
         modifier = modifier,
         navigationIcon = { if (onBack != null) IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(R.string.back)) } },
         actions = actions,
-        colors = TopAppBarDefaults.topAppBarColors(
-            containerColor = colors.background, scrolledContainerColor = colors.background, titleContentColor = colors.onSurface,
-            navigationIconContentColor = colors.onSurfaceVariant, actionIconContentColor = colors.onSurfaceVariant,
-        ),
+        colors = lootyBarColors(),
+    )
+}
+
+/**
+ * Barre d'un écran de détail (tâche, message, document) : petite ligne de contexte discrète (« Tableau · Colonne ») au lieu
+ * d'un grand titre, le vrai titre étant dans le contenu au style display.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun LootyDetailBar(context: String, onBack: () -> Unit, modifier: Modifier = Modifier, actions: @Composable RowScope.() -> Unit = {}) {
+    TopAppBar(
+        title = { Text(context, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+        modifier = modifier,
+        navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(R.string.back)) } },
+        actions = actions,
+        colors = lootyBarColors(),
+    )
+}
+
+/** Couleurs des barres supérieures : fond de l'écran (pas de teinte au défilement), icônes en gris. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun lootyBarColors(): TopAppBarColors {
+    val colors = MaterialTheme.colorScheme
+    return TopAppBarDefaults.topAppBarColors(
+        containerColor = colors.background, scrolledContainerColor = colors.background, titleContentColor = colors.onSurface,
+        navigationIconContentColor = colors.onSurfaceVariant, actionIconContentColor = colors.onSurfaceVariant,
     )
 }
 
@@ -333,6 +370,78 @@ fun errorText(ctx: Context, code: String?): String {
     val detail = code.orEmpty().substringAfter(':', "").trim()
     return ctx.getString(res) + if (c == "mail_invalid_address" && detail.isNotEmpty()) " : $detail" else ""
 }
+
+/** Titre au style display : Départs l'écrit en capitales comme ses panneaux (le web le fait par `text-transform`). */
+fun displayCase(title: String): String =
+    if (AppTheme.look == "departs" && !(AppTheme.phoneColors && android.os.Build.VERSION.SDK_INT >= 31)) title.uppercase() else title
+
+/** Grand titre d'écran au style display, avec sa méta discrète en dessous (« Bonjour, Léa » puis la date). */
+@Composable
+fun PageHeading(title: String, modifier: Modifier = Modifier, meta: String? = null) {
+    Column(modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 12.dp)) {
+        Text(displayCase(title), style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.onSurface)
+        if (meta != null) Text(meta, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))
+    }
+}
+
+/** Phrase d'un panneau vide (« Rien de prévu aujourd'hui »), comme `.sempty` du web ; se place sous un [PanelHeader]. */
+@Composable
+fun PanelEmpty(text: String, modifier: Modifier = Modifier) {
+    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+    Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp))
+}
+
+/** Lignes fantômes du premier chargement (`.skeleton` du web) : barres calmes à la couleur de survol du thème. */
+@Composable
+fun SkeletonRows(count: Int = 4, modifier: Modifier = Modifier) {
+    val c = MaterialTheme.colorScheme.surfaceVariant
+    Column(modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
+        repeat(count) { i ->
+            Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(18.dp).clip(CircleShape).background(c))
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Box(Modifier.fillMaxWidth(if (i % 2 == 0) 0.7f else 0.5f).height(12.dp).clip(MaterialTheme.shapes.extraSmall).background(c))
+                    Spacer(Modifier.height(6.dp))
+                    Box(Modifier.fillMaxWidth(0.3f).height(10.dp).clip(MaterialTheme.shapes.extraSmall).background(c))
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Réglage à interrupteur : libellé (et texte d'aide) à gauche, [Switch] à droite ; toute la ligne bascule.
+ * [divider] trace le filet du haut, comme [LootyRow].
+ */
+@Composable
+fun SwitchRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit, modifier: Modifier = Modifier, supporting: String? = null, enabled: Boolean = true, divider: Boolean = false) {
+    val colors = MaterialTheme.colorScheme
+    Column(modifier) {
+        if (divider) HorizontalDivider(color = colors.outlineVariant)
+        Row(
+            Modifier.fillMaxWidth().clickable(enabled = enabled) { onChange(!checked) }.padding(horizontal = 20.dp, vertical = 10.dp).heightIn(min = 40.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text(label, style = MaterialTheme.typography.bodyLarge, color = if (enabled) colors.onSurface else colors.onSurfaceVariant)
+                if (supporting != null) Text(supporting, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+            }
+            Spacer(Modifier.width(16.dp))
+            Switch(checked = checked, onCheckedChange = onChange, enabled = enabled)
+        }
+    }
+}
+
+/** Petit intitulé de groupe dans une feuille ou un formulaire (« Étiquettes », « Personnes ») : discret, jamais coloré. */
+@Composable
+fun SheetLabel(text: String, modifier: Modifier = Modifier) {
+    Text(text, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = modifier.padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 8.dp))
+}
+
+/** Heure locale « 17:00 » d'un instant ISO (vide s'il est illisible). */
+fun hhmm(iso: String?): String = iso?.let { runCatching { Instant.parse(it).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("HH:mm")) }.getOrNull() }.orEmpty()
 
 /** Message d'erreur d'une exception (code du serveur, ou serveur injoignable). */
 fun errorText(ctx: Context, e: Throwable?): String =

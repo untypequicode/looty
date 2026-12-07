@@ -3,6 +3,11 @@ package io.github.untypequicode.looty.ui
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.CalendarMonth
+import androidx.compose.material.icons.outlined.Event
+import androidx.compose.material.icons.outlined.UnfoldMore
+import androidx.compose.material.icons.outlined.ViewKanban
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -49,45 +54,55 @@ fun QuickAddSheet(state: AppState, onDismiss: () -> Unit, onCreated: () -> Unit)
         }
     }
 
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheet) {
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheet, containerColor = MaterialTheme.colorScheme.surfaceContainerHigh) {
         NoNavScrim()
-        Column(Modifier.padding(horizontal = 20.dp).padding(bottom = 24.dp).imePadding(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            Text(stringResource(R.string.new_task), style = MaterialTheme.typography.titleLarge)
+        Column(Modifier.padding(bottom = 16.dp).imePadding()) {
+            Text(displayCase(stringResource(R.string.new_task)), style = MaterialTheme.typography.headlineSmall, modifier = Modifier.padding(horizontal = 20.dp))
+            Spacer(Modifier.height(16.dp))
             OutlinedTextField(
-                value = title, onValueChange = { title = it }, label = { Text(stringResource(R.string.task_title)) },
-                singleLine = true, modifier = Modifier.fillMaxWidth().focusRequester(focus),
+                value = title, onValueChange = { title = it }, placeholder = { Text(stringResource(R.string.task_title)) },
+                singleLine = true, modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp).focusRequester(focus),
+                textStyle = MaterialTheme.typography.bodyLarge, shape = MaterialTheme.shapes.medium,
+                colors = OutlinedTextFieldDefaults.colors(unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done), keyboardActions = KeyboardActions(onDone = { submit() }),
             )
-            ExposedDropdownMenuBox(expanded = boardMenu, onExpandedChange = { boardMenu = it }) {
-                OutlinedTextField(
-                    value = state.boards.firstOrNull { it.id == boardId }?.name ?: "", onValueChange = {}, readOnly = true,
-                    label = { Text(stringResource(R.string.board)) }, trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(boardMenu) },
-                    modifier = Modifier.fillMaxWidth().menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable),
+            Spacer(Modifier.height(12.dp))
+            // Tableau : ligne à filet fin, le choix à droite.
+            Box {
+                LootyRow(
+                    stringResource(R.string.board), onClick = { boardMenu = true }, divider = false,
+                    leading = { Icon(Icons.Outlined.ViewKanban, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant) },
+                    trailing = {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(state.boards.firstOrNull { it.id == boardId }?.name ?: "–", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                            Icon(Icons.Outlined.UnfoldMore, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    },
+                    modifier = Modifier.padding(horizontal = 4.dp),
                 )
-                ExposedDropdownMenu(expanded = boardMenu, onDismissRequest = { boardMenu = false }) {
+                DropdownMenu(expanded = boardMenu, onDismissRequest = { boardMenu = false }) {
                     state.boards.forEach { b -> DropdownMenuItem(text = { Text(b.name) }, onClick = { boardId = b.id; boardMenu = false }) }
                 }
             }
-            Text(stringResource(R.string.due), style = MaterialTheme.typography.labelLarge)
-            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            Row(Modifier.padding(start = 20.dp, top = 12.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Outlined.Event, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                Spacer(Modifier.width(12.dp))
+                Text(stringResource(R.string.due), style = MaterialTheme.typography.bodyLarge)
+            }
+            Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 val today = LocalDate.now()
                 listOf(null to R.string.no_due, today to R.string.today, today.plusDays(1) to R.string.tomorrow, today.plusDays(7) to R.string.next_week).forEach { (d, label) ->
-                    FilterChip(selected = due == d, onClick = { due = d }, label = { Text(stringResource(label)) })
+                    LootyChip(stringResource(label), selected = due == d, onClick = { due = d })
                 }
                 val custom = due?.takeIf { it != today && it != today.plusDays(1) && it != today.plusDays(7) }
-                FilterChip(selected = custom != null, onClick = { pickDate = true }, label = { Text(custom?.let { dayLabel(it) } ?: stringResource(R.string.pick_date)) })
+                LootyChip(custom?.let { dayLabel(it) } ?: stringResource(R.string.pick_date), selected = custom != null, icon = Icons.Outlined.CalendarMonth, onClick = { pickDate = true })
             }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Switch(checked = assignMe, onCheckedChange = { assignMe = it })
-                Spacer(Modifier.width(12.dp))
-                Text(stringResource(R.string.assign_me))
-            }
-            if (!state.isPersonalSpace) Row(verticalAlignment = Alignment.CenterVertically) {
-                Switch(checked = personal, onCheckedChange = { personal = it })
-                Spacer(Modifier.width(12.dp))
-                Text(stringResource(R.string.personal_create))
-            }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
+            Spacer(Modifier.height(8.dp))
+            SwitchRow(stringResource(R.string.assign_me), assignMe, { assignMe = it })
+            if (!state.isPersonalSpace) SwitchRow(stringResource(R.string.personal_create), personal, { personal = it })
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 12.dp), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
                 TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
                 Spacer(Modifier.width(8.dp))
                 Button(onClick = ::submit, enabled = title.isNotBlank() && boardId != null && !busy) { Text(stringResource(R.string.create)) }
