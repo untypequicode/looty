@@ -29,7 +29,8 @@ const show = computed(() => isAndroidBrowser && !isPane && !androidBannerHidden.
 }
 .android-banner span { flex: 1; }
 .android-banner-open { padding: 3px 10px; border-radius: var(--r-sm); background: var(--accent); color: var(--text-on-accent); font-weight: 500; }
+.android-banner-open:focus-visible, .android-banner-x:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .android-banner-open:hover { background: var(--accent-hover); }
-.android-banner-x { width: 22px; height: 22px; display: grid; place-items: center; border-radius: 4px; color: var(--text-3); }
+.android-banner-x { width: 22px; height: 22px; display: grid; place-items: center; border-radius: var(--r-xs); color: var(--text-2); }
 .android-banner-x:hover { background: var(--bg-hover); color: var(--text); }
 </style>

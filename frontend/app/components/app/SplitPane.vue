@@ -91,7 +91,7 @@ const label = computed(() => info.value?.label ?? t('nav.home'))
 <style scoped>
 .side { position: relative; flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; background: var(--bg); }
 .side-head { display: flex; align-items: center; gap: 4px; height: 30px; padding: 0 6px 0 10px; flex: none; border-bottom: 1px solid var(--border); background: var(--bg-sidebar, var(--bg)); font-size: var(--fs-sm); color: var(--text-2); }
-.side-icon { flex: none; color: var(--text-3); }
+.side-icon { flex: none; color: var(--text-2); }
 .side-emoji { font-size: 12px; flex: none; }
 .side-title { flex: 1; min-width: 0; font-weight: 500; }
 .side-frame { flex: 1; min-height: 0; width: 100%; border: 0; background: var(--bg); }

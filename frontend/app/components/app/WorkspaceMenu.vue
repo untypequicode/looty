@@ -159,15 +159,15 @@ async function createWorkspace() {
   font-size: 11px;
   font-weight: 700;
   color: var(--text-on-accent);
-  background: linear-gradient(135deg, var(--accent), var(--purple));
+  background: var(--accent);
 }
 .ws-logo.sm { width: 18px; height: 18px; font-size: 10px; }
-.ws-name { font-size: var(--fs-md); }
-.ws-menu { padding: 4px; }
-.ws-badge { margin-left: auto; font-size: 10px; font-weight: 600; padding: 1px 6px; border-radius: var(--r-full); background: var(--accent); color: var(--text-on-accent); }
+.ws-name { font-family: var(--font-display); font-size: var(--fs-md); font-weight: 600; }
+.ws-menu { padding: 6px; }
+.ws-badge { margin-left: auto; font-family: var(--font-mono); font-size: 10px; font-weight: 600; padding: 1px 6px; border-radius: var(--r-full); background: var(--accent); color: var(--text-on-accent); }
 .ws-user { display: flex; align-items: center; gap: 10px; padding: 8px; }
 .ws-user-name { font-weight: 500; }
-.ws-user-mail { font-size: var(--fs-sm); color: var(--text-3); }
+.ws-user-mail { font-family: var(--font-mono); font-size: var(--fs-xs); color: var(--text-2); }
 .ws-sep { height: 1px; background: var(--border); margin: 4px -4px; }
 .ws-heading { font-size: var(--fs-xs); color: var(--text-3); padding: 6px 8px 2px; font-weight: 500; }
 .ws-row {
@@ -180,7 +180,8 @@ async function createWorkspace() {
   border-radius: var(--r-sm);
   text-align: left;
 }
-.ws-row:hover { background: var(--bg-active); }
+.ws-row:hover { background: var(--bg-hover); }
+.ws-row:focus-visible, .ws-trigger:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .accent { color: var(--accent); }
 .ws-inline { display: flex; align-items: center; justify-content: space-between; padding: 4px 8px; }
 .ws-inline-label { font-size: var(--fs-sm); display: flex; align-items: center; }

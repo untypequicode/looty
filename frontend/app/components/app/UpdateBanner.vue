@@ -34,6 +34,7 @@ function download() {
 <style scoped>
 .ub { display: flex; align-items: center; gap: 10px; padding: 6px 14px; background: var(--accent-soft); color: var(--accent-text, var(--text)); font-size: var(--fs-sm); border-bottom: 1px solid var(--border); flex: none; }
 .ub span { flex: 1; }
-.ub-x { width: 22px; height: 22px; display: grid; place-items: center; border-radius: 4px; color: var(--text-3); }
+.ub-x { width: 22px; height: 22px; display: grid; place-items: center; border-radius: var(--r-xs); color: var(--text-2); }
+.ub-x:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .ub-x:hover { background: var(--bg-hover); color: var(--text); }
 </style>

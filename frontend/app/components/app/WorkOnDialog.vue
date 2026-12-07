@@ -46,12 +46,13 @@ async function save() {
 
 <style scoped>
 .wo { display: flex; flex-direction: column; gap: 8px; }
-.wo-card { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: var(--r-md); text-align: left; box-shadow: inset 0 0 0 1px var(--border-strong); color: var(--text-2); }
+.wo-card { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: var(--r-md); text-align: left; border: 1px solid var(--border); background: var(--bg-card); box-shadow: var(--shadow-card); color: var(--text-2); }
+.wo-card:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .wo-card:hover { background: var(--bg-hover); }
-.wo-card.on { box-shadow: inset 0 0 0 1.5px var(--accent); background: var(--accent-soft); color: var(--text); }
+.wo-card.on { border-color: var(--accent); background: var(--accent-soft); color: var(--text); }
 .wo-text { flex: 1; display: flex; flex-direction: column; gap: 2px; }
-.wo-text small { color: var(--text-3); font-size: var(--fs-sm); }
+.wo-text small { color: var(--text-2); font-size: var(--fs-sm); }
 .wo-check { width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; box-shadow: inset 0 0 0 1.5px var(--border-strong); color: var(--text-on-accent); }
 .wo-card.on .wo-check { background: var(--accent); box-shadow: none; }
-.wo-note { margin: 6px 0 0; font-size: var(--fs-sm); color: var(--text-3); }
+.wo-note { margin: 6px 0 0; font-size: var(--fs-sm); color: var(--text-2); }
 </style>

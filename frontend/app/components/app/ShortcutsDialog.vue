@@ -77,6 +77,6 @@ const sections = computed(() => [
 
 <style scoped>
 .sc-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 20px 28px; }
-.sc-title { margin: 0 0 6px; font-size: var(--fs-sm); color: var(--text-3); font-weight: 500; }
-.sc-row { display: flex; align-items: center; justify-content: space-between; height: 30px; border-bottom: 1px solid var(--border); }
+.sc-title { margin: 0 0 4px; font-family: var(--font-display); font-size: var(--fs-lg, 15px); color: var(--text); font-weight: 600; }
+.sc-row { display: flex; align-items: center; justify-content: space-between; height: 36px; font-size: var(--fs-md); border-bottom: 1px solid var(--border); }
 </style>

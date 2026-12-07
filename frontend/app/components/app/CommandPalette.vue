@@ -241,7 +241,7 @@ watch(grouped, () => nextTick(() => {
   display: flex;
   align-items: center;
   gap: 10px;
-  height: 52px;
+  height: 54px;
   padding: 0 16px;
   border-bottom: 1px solid var(--border);
 }
@@ -250,12 +250,14 @@ watch(grouped, () => nextTick(() => {
   border: none;
   outline: none;
   background: transparent;
-  font-size: 15px;
+  font-family: var(--font);
+  font-size: var(--fs-lg, 15px);
+  color: var(--text);
 }
 .cmd-search input::placeholder { color: var(--text-3); }
 .cmd-list { max-height: min(420px, 60vh); overflow-y: auto; padding: 6px; }
 .cmd-group + .cmd-group { margin-top: 6px; }
-.cmd-group-title { font-size: var(--fs-xs); color: var(--text-3); padding: 6px 10px 4px; font-weight: 500; }
+.cmd-group-title { font-size: var(--fs-xs); color: var(--text-2); padding: 8px 10px 4px; font-weight: 600; }
 .cmd-item {
   display: flex;
   align-items: center;
@@ -266,12 +268,13 @@ watch(grouped, () => nextTick(() => {
   border-radius: var(--r-sm);
   text-align: left;
 }
-.cmd-item.active { background: var(--bg-active); }
+.cmd-item.active { background: var(--bg-hover); box-shadow: inset 0 0 0 1px var(--border); }
+.cmd-item:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .cmd-icon { color: var(--text-2); flex: none; }
 .cmd-emoji { width: 16px; text-align: center; flex: none; }
 .cmd-label { flex: none; max-width: 60%; }
 .cmd-hint { flex: 1; color: var(--text-3); font-size: var(--fs-sm); }
-.cmd-kw { display: inline-flex; align-items: center; gap: 1px; flex: none; padding: 1px 6px 1px 4px; border-radius: 999px; background: var(--bg-active); color: var(--text-2); font-size: var(--fs-xs); }
+.cmd-kw { display: inline-flex; align-items: center; gap: 1px; flex: none; padding: 1px 6px 1px 4px; border-radius: 999px; background: var(--bg-active); color: var(--text-2); font-family: var(--font-mono); font-size: var(--fs-xs); }
 .cmd-item .kbd-group, .cmd-item svg:last-child { margin-left: auto; }
-.cmd-empty { padding: 28px; text-align: center; color: var(--text-3); }
+.cmd-empty { padding: 32px 16px; text-align: center; color: var(--text-2); font-size: var(--fs-md); }
 </style>

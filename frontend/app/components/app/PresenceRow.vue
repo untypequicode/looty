@@ -22,6 +22,7 @@ const loc = useLocationInfo(computed(() => props.presence.location))
 .pr:hover { background: var(--bg-hover); }
 .pr-main { display: flex; flex-direction: column; min-width: 0; }
 .pr-name { font-size: var(--fs-md); }
-.pr-loc { display: flex; align-items: center; gap: 4px; font-size: var(--fs-sm); color: var(--text-3); }
-.idle { opacity: .55; }
+.pr-loc { display: flex; align-items: center; gap: 4px; font-size: var(--fs-sm); color: var(--text-2); }
+.pr:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.idle { opacity: .7; }
 </style>

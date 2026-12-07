@@ -44,16 +44,16 @@ async function togglePip() {
 </template>
 
 <style scoped>
-.cv { position: relative; margin: 0; background: #0b0b0c; border-radius: var(--r-sm); overflow: hidden; aspect-ratio: 16 / 9; outline: 2px solid transparent; outline-offset: -2px; }
+.cv { position: relative; margin: 0; background: var(--bg-sunken, var(--bg)); border: 1px solid var(--border); border-radius: var(--r-sm); overflow: hidden; aspect-ratio: 16 / 9; outline: 2px solid transparent; outline-offset: -2px; }
 .cv.speaking { outline-color: var(--accent); }
 .cv.big { aspect-ratio: auto; max-height: min(52vh, 560px); }
-.cv video { width: 100%; height: 100%; object-fit: cover; display: block; background: #0b0b0c; }
+.cv video { width: 100%; height: 100%; object-fit: cover; display: block; background: var(--bg-sunken, var(--bg)); }
 .cv.contain video, .cv.big video { object-fit: contain; }
 .cv video.mirror { transform: scaleX(-1); }
-.cv-label { position: absolute; left: 6px; bottom: 6px; max-width: calc(100% - 64px); padding: 1px 6px; border-radius: var(--r-xs); background: rgba(0, 0, 0, 0.6); color: #fff; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.cv-tools { position: absolute; right: 4px; top: 4px; display: flex; gap: 4px; opacity: 0; transition: opacity 0.12s; }
+.cv-label { position: absolute; left: 6px; bottom: 6px; max-width: calc(100% - 64px); padding: 1px 6px; border-radius: var(--r-xs); background: color-mix(in srgb, var(--bg) 78%, transparent); color: var(--text); font-size: var(--fs-sm); font-family: var(--font); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cv-tools { position: absolute; right: 4px; top: 4px; display: flex; gap: 4px; opacity: 0; transition: opacity var(--dur-fast); }
 .cv:hover .cv-tools, .cv:focus-within .cv-tools { opacity: 1; }
-.cv-btn { display: grid; place-items: center; width: 24px; height: 24px; border-radius: var(--r-xs); background: rgba(0, 0, 0, 0.6); color: #fff; }
+.cv-btn { display: grid; place-items: center; width: 24px; height: 24px; border-radius: var(--r-xs); background: color-mix(in srgb, var(--bg) 78%, transparent); color: var(--text); border: 1px solid var(--border); }
 .cv-btn:focus-visible { outline: 2px solid var(--accent); }
 @media (hover: none) { .cv-tools { opacity: 1; } }
 </style>

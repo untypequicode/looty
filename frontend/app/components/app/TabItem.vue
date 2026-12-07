@@ -35,15 +35,16 @@ function onAux(e: MouseEvent) {
 <style scoped>
 .tab {
   position: relative; display: flex; align-items: center; gap: 6px; height: 28px; min-width: 60px; max-width: 200px; flex: 0 1 200px;
-  padding: 0 6px 0 10px; border-radius: var(--r-sm); font-size: var(--fs-sm); color: var(--text-3); cursor: default; user-select: none;
+  padding: 0 6px 0 10px; border-radius: var(--r-sm); font-size: var(--fs-sm); color: var(--text-2); cursor: default; user-select: none;
 }
 .tab:hover { background: var(--bg-hover); color: var(--text-2); }
-.tab.active { background: var(--bg-elevated); color: var(--text); box-shadow: 0 0 0 1px var(--border), var(--shadow-sm, 0 1px 2px rgba(0,0,0,.06)); }
-.tab.side { color: var(--text); background: color-mix(in srgb, var(--accent) 9%, var(--bg-elevated)); box-shadow: inset 0 -2px 0 var(--accent), 0 0 0 1px var(--border); }
+.tab.active { background: var(--bg-elevated); color: var(--text); box-shadow: 0 0 0 1px var(--border), var(--shadow-sm); }
+.tab.side { color: var(--text); background: color-mix(in srgb, var(--accent) 9%, var(--bg-elevated)); box-shadow: 0 0 0 1px var(--accent); }
 .tab-icon { flex: none; }
 .tab-emoji { font-size: 12px; flex: none; }
 .tab-label { flex: 1; min-width: 0; }
-.tab-close { width: 18px; height: 18px; display: grid; place-items: center; border-radius: 4px; color: var(--text-3); opacity: 0; flex: none; }
+.tab:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.tab-close { width: 18px; height: 18px; display: grid; place-items: center; border-radius: var(--r-xs); color: var(--text-3); opacity: 0; flex: none; }
 .tab:hover .tab-close, .tab.active .tab-close { opacity: 1; }
 .tab-close:hover { background: var(--bg-active, var(--bg-hover)); color: var(--text); }
 </style>

@@ -82,10 +82,10 @@ const search = (k: string) => openCommand(`#${k}`)
 .kw-name { display: inline-flex; align-items: center; gap: 1px; height: 100%; padding: 0 7px 0 5px; border-radius: 999px; }
 .kw-name:hover { color: var(--text); }
 .kw-chip:has(.kw-x) .kw-name { padding-right: 2px; }
-.kw-x { display: grid; place-items: center; width: 18px; height: 18px; margin-right: 2px; border-radius: 999px; color: var(--text-3); }
+.kw-x { display: grid; place-items: center; width: 18px; height: 18px; margin-right: 2px; border-radius: 999px; color: var(--text-2); }
 .kw-x:hover { background: var(--bg-hover); color: var(--text); }
-.kw-add { display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 6px; border-radius: 999px; color: var(--text-3); font-size: var(--fs-sm); }
+.kw-add { display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 6px; border-radius: 999px; color: var(--text-2); font-size: var(--fs-sm); }
 .kw-add:not(.empty) { width: 22px; justify-content: center; padding: 0; border: 1px dashed var(--border); }
 .kw-add:hover { background: var(--bg-hover); color: var(--text); }
-.kw-none { color: var(--text-3); font-size: var(--fs-sm); }
+.kw-none { color: var(--text-2); font-size: var(--fs-sm); }
 </style>
