@@ -1,4 +1,5 @@
 <script setup lang="ts">
+/** Ligne de réglage : libellé et aide à gauche, contrôle à droite (ou dessous quand `stacked`). */
 defineProps<{ label?: string; hint?: string; stacked?: boolean }>()
 </script>
 
@@ -14,13 +15,13 @@ defineProps<{ label?: string; hint?: string; stacked?: boolean }>()
 </template>
 
 <style scoped>
-.sr { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 14px 16px; min-height: 60px; }
+.sr { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 12px 16px; min-height: 56px; }
 .sr + .sr { border-top: 1px solid var(--border); }
 .sr-text { min-width: 0; flex: 1; }
-.sr-label { font-weight: 500; font-size: var(--fs-md); }
-.sr-hint { color: var(--text-2); font-size: var(--fs-sm); margin-top: 2px; line-height: 1.45; }
-.sr-control { flex: none; display: flex; align-items: center; gap: 8px; }
-.sr.stacked { flex-direction: column; align-items: stretch; gap: 10px; }
+.sr-label { font-weight: 500; font-size: var(--fs-md); color: var(--text); }
+.sr-hint { max-width: 62ch; color: var(--text-2); font-size: var(--fs-sm); margin-top: 2px; line-height: 1.45; }
+.sr-control { flex: none; display: flex; align-items: center; gap: 8px; min-width: 0; }
+.sr.stacked { flex-direction: column; align-items: stretch; gap: 12px; }
 .sr.stacked .sr-control { flex: 1; }
 @media (max-width: 639px) {
   .sr { flex-direction: column; align-items: stretch; gap: 10px; }

@@ -98,7 +98,7 @@ async function revoke(tk: Token) {
       <div>
         <label class="field-label">{{ t('settings.feeds.calendar') }}</label>
         <UiCombobox v-model="calendarId" :items="calendarItems" :width="300">
-          <button type="button" class="select">{{ calendarLabel(calendarId || null) }}</button>
+          <button type="button" class="select set-select">{{ calendarLabel(calendarId || null) }}</button>
         </UiCombobox>
         <p class="field-hint">{{ t('settings.feeds.calendarHint') }}</p>
       </div>
@@ -114,7 +114,7 @@ async function revoke(tk: Token) {
 </template>
 
 <style scoped>
-.empty { display: flex; align-items: center; gap: 8px; padding: 14px 16px; color: var(--text-3); border-top: 1px solid var(--border); }
+.empty { display: flex; align-items: center; gap: 8px; padding: 14px 16px; color: var(--text-2); border-top: 1px solid var(--border); }
 .form { display: flex; flex-direction: column; gap: 14px; }
 .token { display: flex; align-items: center; gap: 8px; padding: 6px 6px 6px 10px; border-radius: var(--r-md); background: var(--bg-code); min-width: 0; }
 .token code { flex: 1; font-family: var(--font-mono); font-size: 12px; word-break: break-all; }
@@ -123,5 +123,5 @@ async function revoke(tk: Token) {
 .target { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px; border-radius: var(--r-sm); border: 1px solid var(--border-strong); background: var(--bg-input); color: var(--text); font-size: var(--fs-sm); text-decoration: none; }
 .target:hover { background: var(--bg-hover); }
 .steps { margin: 4px 0 0; padding-left: 18px; color: var(--text-2); font-size: var(--fs-sm); display: flex; flex-direction: column; gap: 4px; }
-.select { height: 30px; padding: 0 10px; min-width: 240px; max-width: 100%; text-align: left; border-radius: var(--r-sm); border: 1px solid var(--border-strong); background: var(--bg-input); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.select { min-width: 240px; max-width: 100%; }
 </style>

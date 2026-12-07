@@ -2,6 +2,10 @@
 import { Check } from 'lucide-vue-next'
 import { useI18n } from '~/composables/useI18n'
 import { ACCENTS, ACCENT_SWATCH, AVAILABLE_THEMES, type AccentId, type ThemeId } from '~/utils/appearance'
+import { THEME_PREVIEW, type PreviewColours } from '~/utils/themePreview'
+
+/** Variables CSS d'une moitié d'aperçu (couleurs du fichier de thème, pas du thème affiché). */
+const vars = (c: PreviewColours) => ({ '--p-bg': c[0], '--p-side': c[1], '--p-card': c[2], '--p-text': c[3], '--p-accent': c[4] })
 
 /**
  * Choix d'un thème et d'une couleur d'accent, avec une première option « par défaut »
@@ -20,19 +24,6 @@ const props = defineProps<{
 const emit = defineEmits<{ 'update:theme': [string | null]; 'update:accent': [string | null] }>()
 const { t } = useI18n()
 
-/** Aperçu de chaque thème : fond, surface, texte et accent (valeurs du mode sombre et clair). */
-const PREVIEW: Record<string, { dark: string[]; light: string[] }> = {
-  nocturne: { dark: ['#0c0d10', '#15161b', '#edeef2', '#4b4fe3'], light: ['#fbfbfc', '#ffffff', '#16171c', '#4b4fe3'] },
-  sumi: { dark: ['#161614', '#1d1c1a', '#eceae4', '#f06a4f'], light: ['#f8f8f5', '#ffffff', '#23221f', '#c0391f'] },
-  grille: { dark: ['#0c0c0c', '#141414', '#ededed', '#ff5a1f'], light: ['#ffffff', '#f2f2f2', '#111111', '#ff5a1f'] },
-  metro: { dark: ['#0e1729', '#15213a', '#eef1f5', '#f5a524'], light: ['#f3f5f8', '#ffffff', '#0e1729', '#2f6ae8'] },
-  cocon: { dark: ['#191817', '#232220', '#eeece8', '#3dd47a'], light: ['#eeedea', '#ffffff', '#1f1e1c', '#0f7f45'] },
-  riso: { dark: ['#10131b', '#1e3577', '#eef0ea', '#ff4fa3'], light: ['#f4f5f0', '#2b4c9b', '#18213e', '#ff3f98'] },
-  surligneur: { dark: ['#151618', '#1c1d20', '#e8e8e4', '#f1e35c'], light: ['#fbfbfd', '#ffffff', '#1b1d21', '#ffe000'] },
-  departs: { dark: ['#0e0f11', '#1f2024', '#edede8', '#ffb21e'], light: ['#ecece8', '#1a1b1e', '#141518', '#ffb21e'] },
-  tampon: { dark: ['#0a1020', '#141d33', '#e6eaf4', '#ff5c63'], light: ['#f5f6fa', '#ffffff', '#0f1a33', '#d2252c'] },
-  graphite: { dark: ['#0e0e10', '#18181b', '#ededef', '#2563eb'], light: ['#ffffff', '#f7f7f8', '#18181b', '#2563eb'] },
-}
 const themeName = (id: string) => t(`appearance.themes.${id}`)
 const accentName = (id: string) => t(`appearance.accents.${id}`)
 const swatch = (id: string) => (id === 'theme' ? 'conic-gradient(from 45deg, var(--text-3) 0 50%, var(--bg-elevated) 0)' : ACCENT_SWATCH[id as keyof typeof ACCENT_SWATCH])
@@ -53,8 +44,7 @@ const swatch = (id: string) => (id === 'theme' ? 'conic-gradient(from 45deg, var
         @click="emit('update:theme', id)"
       >
         <span class="pv">
-          <span class="half" :style="{ background: PREVIEW[id]?.light[0] }"><i :style="{ '--s': PREVIEW[id]?.light[1], '--a': PREVIEW[id]?.light[3] }" /></span>
-          <span class="half" :style="{ background: PREVIEW[id]?.dark[0] }"><i :style="{ '--s': PREVIEW[id]?.dark[1], '--a': PREVIEW[id]?.dark[3] }" /></span>
+          <span v-for="m in (['light', 'dark'] as const)" :key="m" class="half" :style="vars(THEME_PREVIEW[id][m])"><b class="pv-side" /><b class="pv-card"><i class="pv-line" /><i class="pv-line short" /><i class="pv-acc" /></b></span>
         </span>
         <span class="name">{{ themeName(id) }}</span>
       </button>
@@ -79,23 +69,31 @@ const swatch = (id: string) => (id === 'theme' ? 'conic-gradient(from 45deg, var
 </template>
 
 <style scoped>
-.picker { display: grid; gap: 14px; }
-.looks { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
-.look { border-radius: var(--r-md); padding: 6px; background: var(--bg-card); box-shadow: 0 0 0 1px var(--border); text-align: left; transition: box-shadow var(--dur-fast); }
+.picker { display: grid; gap: 16px; }
+.looks { display: grid; grid-template-columns: repeat(auto-fill, minmax(148px, 1fr)); gap: 10px; }
+.look { display: block; border-radius: var(--r-md); padding: 6px 6px 8px; background: var(--bg-card); box-shadow: 0 0 0 1px var(--border); text-align: left; transition: box-shadow var(--dur-fast) var(--ease); }
+.look:hover:not(:disabled) { box-shadow: 0 0 0 1px var(--border-strong); }
 .look.on { box-shadow: 0 0 0 2px var(--accent); }
+.look:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--border-focus); }
 .look:disabled { opacity: 0.6; cursor: default; }
-.pv { display: grid; grid-template-columns: 1fr 1fr; height: 56px; border-radius: var(--r-sm); overflow: hidden; }
-.half { display: grid; place-items: center; }
-.half i { width: 60%; height: 50%; display: grid; grid-template-rows: 1fr 4px; gap: 3px; }
-.half i::before { content: ''; border-radius: 3px; background: var(--s); }
-.half i::after { content: ''; border-radius: 2px; background: var(--a); width: 55%; }
+/* Aperçu : la moitié claire puis la moitié sombre, chacune une mini-app (barre latérale, carte, texte, accent). */
+.pv { display: grid; grid-template-columns: 1fr 1fr; height: 58px; border-radius: var(--r-sm); overflow: hidden; box-shadow: inset 0 0 0 1px var(--border); }
+.half { display: grid; grid-template-columns: 22% 1fr; gap: 5px; padding: 0 6px 0 0; background: var(--p-bg); }
+.pv-side { background: var(--p-side); }
+.pv-card { align-self: center; display: grid; gap: 4px; padding: 6px; border-radius: 3px; background: var(--p-card); box-shadow: 0 0 0 1px color-mix(in srgb, var(--p-text) 12%, transparent); }
+.pv-line { height: 3px; border-radius: 2px; background: var(--p-text); opacity: 0.85; }
+.pv-line.short { width: 60%; opacity: 0.45; }
+.pv-acc { width: 45%; height: 5px; border-radius: 2px; background: var(--p-accent); }
 .pv.inherit { grid-template-columns: 30% 1fr; grid-template-rows: 1fr 1fr; gap: 4px; padding: 6px; background: var(--bg-column); }
 .pv.inherit span { border-radius: 3px; background: var(--bg-card); box-shadow: 0 0 0 1px var(--border); }
 .pv.inherit span:first-child { grid-row: span 2; }
-.name { display: block; margin-top: 8px; font-weight: 500; font-size: var(--fs-sm); }
+.name { display: block; margin-top: 8px; padding: 0 2px; font-weight: 500; font-size: var(--fs-sm); color: var(--text); }
+.look:not(.on) .name { color: var(--text-2); }
 .accents { display: flex; flex-wrap: wrap; gap: 6px; }
-.acc { display: inline-flex; align-items: center; gap: 7px; height: 30px; padding: 0 10px 0 6px; border-radius: var(--r-full); box-shadow: 0 0 0 1px var(--border-strong); font-size: var(--fs-sm); }
-.acc.on { box-shadow: 0 0 0 2px var(--accent); font-weight: 500; }
+.acc { display: inline-flex; align-items: center; gap: 7px; height: 30px; padding: 0 10px 0 6px; border-radius: var(--r-full); box-shadow: 0 0 0 1px var(--border-strong); font-size: var(--fs-sm); color: var(--text-2); transition: box-shadow var(--dur-fast) var(--ease); }
+.acc:hover:not(:disabled) { color: var(--text); }
+.acc.on { box-shadow: 0 0 0 2px var(--accent); font-weight: 500; color: var(--text); }
+.acc:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--border-focus); }
 .acc:disabled { opacity: 0.6; cursor: default; }
 .dot { width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; color: var(--text-on-accent); box-shadow: inset 0 0 0 1px var(--border); }
 </style>

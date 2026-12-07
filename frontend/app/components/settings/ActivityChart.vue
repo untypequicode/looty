@@ -83,7 +83,7 @@ const tip = computed(() => (hover.value == null ? null : { ...props.data[hover.v
 </template>
 
 <style scoped>
-.viz { --series-1: var(--accent); --series-2: var(--green); padding: 14px 16px; }
+.viz { --series-1: var(--viz-blue); --series-2: var(--viz-orange); padding: 14px 16px; }
 .viz-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
 .legend { display: flex; gap: 16px; flex-wrap: wrap; }
 .lg { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-sm); color: var(--text-2); }
@@ -92,7 +92,7 @@ const tip = computed(() => (hover.value == null ? null : { ...props.data[hover.v
 .lg svg, .tip-row svg { flex: none; }
 .lg { white-space: nowrap; }
 .grid line { stroke: var(--border); stroke-width: 1; }
-.grid text { fill: var(--text-3); font-size: 10px; font-variant-numeric: tabular-nums; }
+.grid text { fill: var(--text-2); font-size: 10px; font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
 .ln { stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; fill: none; }
 .ln.s1 { stroke: var(--series-1); }
 .ln.s2 { stroke: var(--series-2); stroke-dasharray: 5 4; }
@@ -105,11 +105,11 @@ const tip = computed(() => (hover.value == null ? null : { ...props.data[hover.v
   position: absolute; top: 0; transform: translateX(-50%); pointer-events: none; padding: 8px 10px; border-radius: var(--r-md);
   background: var(--bg-elevated); box-shadow: var(--shadow-lg); font-size: var(--fs-sm); white-space: nowrap; z-index: 2;
 }
-.tip-date { color: var(--text-3); margin-bottom: 4px; text-transform: capitalize; }
+.tip-date { color: var(--text-2); margin-bottom: 4px; text-transform: capitalize; }
 .tip-row { display: flex; align-items: center; gap: 6px; color: var(--text-2); }
-.tip-row strong { color: var(--text); margin-left: auto; padding-left: 12px; }
+.tip-row strong { color: var(--text); font-family: var(--font-mono); margin-left: auto; padding-left: 12px; }
 .table-wrap { max-height: 260px; overflow-y: auto; }
 table { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); }
 th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--border); }
-th { color: var(--text-3); font-weight: 500; position: sticky; top: 0; background: var(--bg-card); }
+th { color: var(--text-2); font-weight: 500; position: sticky; top: 0; background: var(--bg-card); }
 </style>

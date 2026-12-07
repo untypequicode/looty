@@ -32,6 +32,6 @@ const detail = (e: Ev) => Object.entries(e.details ?? {}).filter(([, v]) => v !=
 .wrap { max-height: 320px; overflow: auto; }
 table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
 th, td { text-align: left; padding: 5px 8px; border-bottom: 1px solid var(--border); white-space: nowrap; }
-.det { white-space: normal; color: var(--text-muted); }
-.empty { color: var(--text-muted); font-size: 13px; }
+.det { white-space: normal; color: var(--text-2); }
+.empty { color: var(--text-2); font-size: 13px; }
 </style>

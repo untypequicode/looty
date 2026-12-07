@@ -69,47 +69,25 @@ async function cleanOrphans() {
 </script>
 
 <template>
-  <div v-if="isLoading" class="skeleton" style="height: 240px" />
+  <div v-if="isLoading" class="sg-loading"><div class="skeleton" /><div class="skeleton" /></div>
   <template v-else-if="data">
     <SettingsSection :title="t('storage.title')" :description="t('storage.description')">
-      <div class="sg-tiles">
-        <div class="sg-tile">
-          <FolderOpen :size="16" class="sg-ic" />
-          <div class="sg-val">{{ bytes(data.upload_bytes) }}</div>
-          <div class="sg-lab">{{ t('storage.uploads') }}</div>
-          <div class="sg-sub">{{ t('storage.files', { count: data.file_count }) }}</div>
-        </div>
-        <div v-if="data.disk" class="sg-tile">
-          <HardDrive :size="16" class="sg-ic" />
-          <div class="sg-val">{{ bytes(data.disk.available) }}</div>
-          <div class="sg-lab">{{ t('storage.free') }}</div>
-          <div class="sg-meter" role="meter" :aria-valuenow="diskUsed" :aria-valuemax="data.disk.total" :title="t('storage.diskTip', { used: bytes(diskUsed), total: bytes(data.disk.total), uploads: bytes(data.upload_bytes) })">
-            <span class="sg-meter-other" :style="{ width: pct(diskUsed - data.upload_bytes, data.disk.total) + '%' }" />
-            <span class="sg-meter-up" :style="{ width: pct(data.upload_bytes, data.disk.total) + '%' }" />
-          </div>
-          <div class="sg-sub">{{ t('storage.diskOf', { used: bytes(diskUsed), total: bytes(data.disk.total) }) }}</div>
-        </div>
-        <div class="sg-tile">
-          <Database :size="16" class="sg-ic" />
-          <div class="sg-val">{{ bytes(data.db_bytes) }}</div>
-          <div class="sg-lab">{{ t('storage.database') }}</div>
-        </div>
-        <div class="sg-tile">
-          <FileWarning :size="16" class="sg-ic" />
-          <div class="sg-val">{{ bytes(data.orphan_bytes) }}</div>
-          <div class="sg-lab">{{ t('storage.orphans') }}</div>
-          <div class="sg-sub">
-            {{ t('storage.files', { count: data.orphan_count }) }}
-            <button v-if="data.orphan_count" class="sg-link" @click="cleanOrphans">{{ t('storage.clean') }}</button>
-          </div>
-        </div>
-        <div v-if="data.unattributed_files" class="sg-tile" data-test="unattributed-tile">
-          <FileSymlink :size="16" class="sg-ic" />
-          <div class="sg-val">{{ data.unattributed_files }}</div>
-          <div class="sg-lab">{{ t('storage.unattributed') }}</div>
-          <div class="sg-sub"><button class="sg-link" @click="view = 'unattributed'">{{ t('storage.unattributedReview') }}</button></div>
-        </div>
-      </div>
+      <SettingsStat :icon="FolderOpen" :label="t('storage.uploads')" :value="bytes(data.upload_bytes)" :sub="t('storage.files', { count: data.file_count })" />
+      <SettingsStat v-if="data.disk" :icon="HardDrive" :label="t('storage.free')" :value="bytes(data.disk.available)">
+        <span class="sg-meter" role="meter" :aria-valuenow="diskUsed" :aria-valuemin="0" :aria-valuemax="data.disk.total" :aria-label="t('storage.free')" :title="t('storage.diskTip', { used: bytes(diskUsed), total: bytes(data.disk.total), uploads: bytes(data.upload_bytes) })">
+          <span class="sg-meter-other" :style="{ width: pct(diskUsed - data.upload_bytes, data.disk.total) + '%' }" />
+          <span class="sg-meter-up" :style="{ width: pct(data.upload_bytes, data.disk.total) + '%' }" />
+        </span>
+        <span>{{ t('storage.diskOf', { used: bytes(diskUsed), total: bytes(data.disk.total) }) }}</span>
+      </SettingsStat>
+      <SettingsStat :icon="Database" :label="t('storage.database')" :value="bytes(data.db_bytes)" />
+      <SettingsStat :icon="FileWarning" :label="t('storage.orphans')" :value="bytes(data.orphan_bytes)">
+        <span>{{ t('storage.files', { count: data.orphan_count }) }}</span>
+        <button v-if="data.orphan_count" class="sg-link" @click="cleanOrphans">{{ t('storage.clean') }}</button>
+      </SettingsStat>
+      <SettingsStat v-if="data.unattributed_files" :icon="FileSymlink" :label="t('storage.unattributed')" :value="data.unattributed_files" data-test="unattributed-tile">
+        <button class="sg-link" @click="view = 'unattributed'">{{ t('storage.unattributedReview') }}</button>
+      </SettingsStat>
       <p class="sg-note">{{ t('storage.recorded', { recorded: bytes(data.attachments_recorded_bytes), real: bytes(data.upload_bytes) }) }}</p>
     </SettingsSection>
 
@@ -170,41 +148,43 @@ async function cleanOrphans() {
 </template>
 
 <style scoped>
-.sg-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; padding: 12px 16px; }
-.sg-tile { padding: 12px; border-radius: var(--r-md); box-shadow: inset 0 0 0 1px var(--border); display: flex; flex-direction: column; gap: 2px; }
-.sg-ic { color: var(--text-3); margin-bottom: 4px; }
-.sg-val { font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; }
-.sg-lab { font-size: var(--fs-sm); color: var(--text-2); }
-.sg-sub { font-size: var(--fs-sm); color: var(--text-3); display: flex; gap: 8px; align-items: center; }
-.sg-link { color: var(--accent); font-size: var(--fs-sm); }
-.sg-meter { display: flex; gap: 2px; height: 6px; border-radius: 3px; background: var(--bg-hover); overflow: hidden; margin: 6px 0 2px; }
-.sg-meter-other { background: var(--text-3); opacity: 0.45; border-radius: 3px; }
+.sg-loading { display: grid; gap: 20px; }
+.sg-loading .skeleton { height: 220px; border-radius: var(--r-md); }
+.sg-link { color: var(--accent-text); font-size: var(--fs-sm); font-weight: 500; }
+.sg-link:hover { text-decoration: underline; text-underline-offset: 2px; }
+.sg-meter { display: inline-flex; gap: 2px; width: 140px; height: 6px; border-radius: 3px; background: var(--bg-active); overflow: hidden; }
+.sg-meter-other { background: var(--text-3); border-radius: 3px; }
 .sg-meter-up { background: var(--accent); border-radius: 3px; }
-.sg-note { margin: 0; padding: 0 16px 12px; color: var(--text-3); font-size: var(--fs-sm); }
-.sg-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; padding: 12px 16px; }
-.sg-h { margin: 0 0 8px; font-size: var(--fs-sm); color: var(--text-3); font-weight: 500; }
-.sg-bar-row { display: grid; grid-template-columns: 110px 1fr 70px; align-items: center; gap: 10px; height: 26px; }
-.sg-bar-lab { font-size: var(--fs-sm); color: var(--text-2); }
-.sg-bar { height: 8px; border-radius: 4px; background: var(--bg-hover); overflow: hidden; }
-.sg-bar span { display: block; height: 100%; border-radius: 4px; background: var(--accent); }
-.sg-bar-val { font-size: var(--fs-sm); color: var(--text-2); text-align: right; }
-.sg-table { padding: 4px 8px 8px; }
-.sg-row { display: flex; align-items: center; gap: 12px; padding: 8px; border-radius: var(--r-sm); }
+.sg-note { margin: 0; padding: 10px 16px 12px; border-top: 1px solid var(--border); color: var(--text-2); font-size: var(--fs-sm); }
+.sg-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; padding: 12px 16px 14px; }
+.sg-h { margin: 0 0 6px; font-family: var(--font-display); font-size: var(--fs-lg); font-weight: 600; color: var(--text); }
+.sg-bar-row { display: grid; grid-template-columns: 110px 1fr 74px; align-items: center; gap: 10px; height: 28px; }
+.sg-bar-lab { font-size: var(--fs-md); color: var(--text); }
+.sg-bar { height: 6px; border-radius: 3px; background: var(--bg-active); overflow: hidden; }
+.sg-bar span { display: block; height: 100%; border-radius: 3px; background: var(--viz-blue, var(--accent)); }
+.sg-bar-val { font-family: var(--font-mono); font-size: var(--fs-sm); color: var(--text-2); text-align: right; }
+.sg-table { display: flex; flex-direction: column; }
+.sg-row { display: flex; align-items: center; gap: 12px; padding: 10px 16px; transition: background var(--dur-fast) var(--ease); }
 .sg-row:hover { background: var(--bg-hover); }
 .sg-file { flex: 1; min-width: 0; }
-.sg-name { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; font-size: var(--fs-md); color: var(--text); }
-.sg-uses { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 3px; }
-.sg-use { font-size: 11px; padding: 1px 7px; border-radius: var(--r-full); background: var(--bg-hover); color: var(--text-2); max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-a.sg-use:hover { color: var(--text); }
+.sg-name { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; font-family: var(--font-mono); font-size: var(--fs-sm); color: var(--text); }
+.sg-name:hover { color: var(--accent-text); }
+.sg-uses { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.sg-use { font-size: 11px; padding: 1px 7px; border-radius: var(--r-full); border: 1px solid var(--border); color: var(--text-2); max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+a.sg-use:hover { color: var(--text); border-color: var(--border-strong); }
 .sg-use.trash { color: var(--orange); }
-.sg-use.orphan { color: var(--text-3); }
-.sg-more { font-size: 11px; color: var(--text-3); }
-.sg-type, .sg-date { font-size: var(--fs-sm); color: var(--text-3); flex: none; }
+.sg-use.orphan { color: var(--text-2); border-style: dashed; }
+.sg-more { font-size: 11px; color: var(--text-2); }
+.sg-type, .sg-date { font-size: var(--fs-sm); color: var(--text-2); flex: none; }
 .sg-type { width: 70px; }
-.sg-date { width: 90px; }
-.sg-size { font-size: var(--fs-sm); color: var(--text); width: 70px; text-align: right; flex: none; }
-.sg-spacer { width: 24px; flex: none; }
-.sg-act { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; color: var(--text-3); flex: none; }
-.sg-act:hover { color: var(--text); }
+.sg-date { width: 90px; font-family: var(--font-mono); }
+.sg-size { font-family: var(--font-mono); font-size: var(--fs-sm); color: var(--text); width: 72px; text-align: right; flex: none; }
+.sg-spacer { width: 22px; flex: none; }
+.sg-act { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: var(--r-xs); color: var(--text-2); flex: none; }
+.sg-act:hover { color: var(--text); background: var(--bg-active); }
+.sg-row + .sg-row, .sg-note + .sg-table { border-top: 1px solid var(--border); }
+.sg-note:first-child, .sg-table .sg-note { border-top: 0; }
+.sg-table .sg-note { padding: 14px 16px; }
+.sg-row + .sg-note { border-top: 1px solid var(--border); }
 @media (max-width: 720px) { .sg-cols { grid-template-columns: 1fr; } .sg-type, .sg-date { display: none; } }
 </style>

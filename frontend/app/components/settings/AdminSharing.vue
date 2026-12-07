@@ -95,10 +95,10 @@ async function removeMember(u: Member) {
 </template>
 
 <style scoped>
-.empty { margin: 0; padding: 14px 16px; color: var(--text-3); }
+.empty { margin: 0; padding: 14px 16px; color: var(--text-2); }
 .members { padding: 8px 16px 14px; display: flex; flex-direction: column; gap: 6px; border-top: 1px solid var(--border); }
 .m { display: flex; align-items: center; justify-content: space-between; }
-small { color: var(--text-3); }
+small { color: var(--text-2); }
 .hit { text-align: left; padding: 6px 8px; border-radius: var(--r-sm); }
 .hit:hover { background: var(--bg-hover); }
 </style>

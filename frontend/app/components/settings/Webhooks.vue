@@ -115,19 +115,19 @@ function copySecret() { navigator.clipboard.writeText(secret.value!); toast.succ
   </UiDialog>
 
   <UiDialog :open="!!logOf" :title="t('integ.hooks.log')" :width="620" @update:open="(v) => !v && (logOf = null)">
-    <div v-if="!log?.length" class="faint">{{ t('integ.hooks.noLog') }}</div>
+    <div v-if="!log?.length" class="muted">{{ t('integ.hooks.noLog') }}</div>
     <div v-for="d in log ?? []" :key="d.id" class="dl">
       <span class="dl-status" :class="d.status">{{ t(`integ.hooks.${d.status}`) }}</span>
       <span class="dl-event">{{ evName(d.event) }}</span>
-      <span class="faint dl-meta">{{ t('integ.hooks.attempts', { count: d.attempts }) }}<template v-if="d.error"> · {{ d.error }}</template></span>
-      <span class="faint">{{ relativeTime(d.created_at) }}</span>
+      <span class="muted dl-meta">{{ t('integ.hooks.attempts', { count: d.attempts }) }}<template v-if="d.error"> · {{ d.error }}</template></span>
+      <span class="muted">{{ relativeTime(d.created_at) }}</span>
     </div>
     <template #footer><UiButton variant="primary" @click="logOf = null">{{ t('common.close') }}</UiButton></template>
   </UiDialog>
 </template>
 
 <style scoped>
-.empty { display: flex; align-items: center; gap: 8px; padding: 18px 16px; color: var(--text-3); }
+.empty { display: flex; align-items: center; gap: 8px; padding: 18px 16px; color: var(--text-2); }
 .form { display: flex; flex-direction: column; gap: 8px; }
 .ev { display: flex; align-items: center; gap: 8px; cursor: pointer; }
 .secret { display: flex; align-items: center; gap: 8px; padding: 8px 8px 8px 12px; border-radius: var(--r-md); background: var(--bg-code); margin: 10px 0; }

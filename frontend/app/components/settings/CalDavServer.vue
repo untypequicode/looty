@@ -77,9 +77,9 @@ async function revoke(tk: Token) {
     <template v-if="created">
       <p class="muted">{{ t('settings.davServer.copyNow') }}</p>
       <div class="creds">
-        <span class="faint">{{ t('settings.davServer.server') }}</span><code>{{ serverUrl }}</code>
-        <span class="faint">{{ t('settings.davServer.username') }}</span><code>{{ user?.email }}</code>
-        <span class="faint">{{ t('settings.davServer.password') }}</span>
+        <span class="muted">{{ t('settings.davServer.server') }}</span><code>{{ serverUrl }}</code>
+        <span class="muted">{{ t('settings.davServer.username') }}</span><code>{{ user?.email }}</code>
+        <span class="muted">{{ t('settings.davServer.password') }}</span>
         <div class="token"><code>{{ created }}</code><UiButton size="sm" :icon="Copy" @click="copy(created!)">{{ t('common.copy') }}</UiButton></div>
       </div>
     </template>
@@ -99,7 +99,7 @@ async function revoke(tk: Token) {
 
 <style scoped>
 .val { font-family: var(--font-mono); font-size: 12px; padding: 4px 8px; border-radius: var(--r-sm); background: var(--bg-code); max-width: 320px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.empty { display: flex; align-items: center; gap: 8px; padding: 14px 16px; color: var(--text-3); border-top: 1px solid var(--border); }
+.empty { display: flex; align-items: center; gap: 8px; padding: 14px 16px; color: var(--text-2); border-top: 1px solid var(--border); }
 .how { padding: 14px 16px; border-top: 1px solid var(--border); color: var(--text-2); font-size: var(--fs-sm); }
 .how-title { display: flex; align-items: center; gap: 6px; font-weight: 500; color: var(--text); margin-bottom: 6px; }
 .how ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; }

@@ -47,7 +47,7 @@ function copy() { navigator.clipboard.writeText(link.value!.url); toast.success(
   </SettingsSection>
   <template v-else-if="data">
     <SettingsSection :title="t('localAdmin.access')">
-      <SettingsRow :label="t('localAdmin.signup')" :hint="t('localAdmin.signupHint')"><span class="faint">{{ data.signup === 'open' ? t('localAdmin.signupOpen') : t('localAdmin.signupClosed') }}</span></SettingsRow>
+      <SettingsRow :label="t('localAdmin.signup')" :hint="t('localAdmin.signupHint')"><span class="muted">{{ data.signup === 'open' ? t('localAdmin.signupOpen') : t('localAdmin.signupClosed') }}</span></SettingsRow>
       <SettingsRow :label="t('localAdmin.requireTotp')" :hint="t('localAdmin.requireTotpHint')"><UiSwitch :model-value="data.require_totp" @update:model-value="setRequire" /></SettingsRow>
       <SettingsRow :label="t('localAdmin.smtp')" :hint="data.smtp ? t('localAdmin.smtpOn') : t('localAdmin.smtpOff')" />
     </SettingsSection>
@@ -78,9 +78,10 @@ function copy() { navigator.clipboard.writeText(link.value!.url); toast.success(
 </template>
 
 <style scoped>
-.warn { display: flex; gap: 8px; align-items: center; margin-bottom: 20px; padding: 10px 12px; border-radius: var(--r-md); background: var(--yellow-soft, var(--bg-hover)); color: var(--yellow, inherit); font-size: var(--fs-md); }
-.link-box { padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
+.warn { display: flex; gap: 10px; align-items: flex-start; margin-bottom: 20px; padding: 12px 14px; border-radius: var(--r-md); border: 1px solid color-mix(in srgb, var(--orange) 40%, var(--border)); background: color-mix(in srgb, var(--orange) 10%, var(--bg-card)); color: var(--text); font-size: var(--fs-md); line-height: 1.5; }
+.warn svg { flex: none; margin-top: 2px; color: var(--orange); }
+.link-box { padding: 12px 16px; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px; }
 .link-box p { margin: 0; }
 .link-row { display: flex; gap: 8px; align-items: center; }
-.link-row code { flex: 1; overflow-wrap: anywhere; font-size: var(--fs-sm); padding: 6px 8px; border-radius: var(--r-sm, 6px); background: var(--bg-hover); }
+.link-row code { flex: 1; overflow-wrap: anywhere; font-family: var(--font-mono); font-size: var(--fs-sm); padding: 6px 8px; border-radius: var(--r-sm); background: var(--bg-code); }
 </style>

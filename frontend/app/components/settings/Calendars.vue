@@ -161,7 +161,7 @@ const host = (u: string) => { try { return new URL(u).host } catch { return u } 
         <div class="acc-name">{{ a.name }} <span v-if="!a.enabled" class="badge">{{ t('settings.caldav.paused') }}</span></div>
         <div class="acc-meta truncate">{{ a.calendar_name || a.calendar_url }} · {{ a.username }}@{{ host(a.server_url) }}</div>
         <div class="acc-meta">{{ t('settings.caldav.taskCount', { count: a.task_count }) }} · {{ boardsLabel(a.board_ids) }}</div>
-        <div v-if="a.last_error" class="acc-error"><AlertTriangle :size="12" /> {{ errorMessage({ data: { error: a.last_error.split(':')[0] } }) }} <span class="faint">({{ a.last_error }})</span></div>
+        <div v-if="a.last_error" class="acc-error"><AlertTriangle :size="12" /> {{ errorMessage({ data: { error: a.last_error.split(':')[0] } }) }} <span class="muted">({{ a.last_error }})</span></div>
         <div v-else-if="a.last_sync_at" class="acc-ok"><Check :size="12" /> {{ t('settings.caldav.lastSync', { time: relativeTime(a.last_sync_at) }) }}</div>
       </div>
       <UiButton size="sm" :icon="RefreshCw" :loading="syncing[a.id]" :disabled="!a.enabled" @click="syncNow(a)">{{ t('settings.caldav.syncNow') }}</UiButton>
@@ -171,7 +171,7 @@ const host = (u: string) => { try { return new URL(u).host } catch { return u } 
       <CalendarSync :size="22" />
       <div>
         <div class="empty-title">{{ t('settings.caldav.emptyTitle') }}</div>
-        <div class="faint">{{ t('settings.caldav.emptyHint') }}</div>
+        <div class="muted">{{ t('settings.caldav.emptyHint') }}</div>
       </div>
     </div>
   </SettingsSection>
@@ -203,7 +203,7 @@ const host = (u: string) => { try { return new URL(u).host } catch { return u } 
           <span class="acc-dot" :style="{ background: c.color || 'var(--accent)' }" />
           <span class="cal-name truncate">{{ c.name }}</span>
           <span v-if="c.supports_todo" class="cal-tag"><CalendarCheck2 :size="12" /> {{ t('settings.caldav.supportsTodo') }}</span>
-          <span v-else class="cal-tag faint">{{ t('settings.caldav.noTodo') }}</span>
+          <span v-else class="cal-tag muted">{{ t('settings.caldav.noTodo') }}</span>
         </label>
         <p v-if="!calendars.some((c) => c.supports_todo)" class="error"><AlertTriangle :size="13" /> {{ t('settings.caldav.noTodoCalendar') }}</p>
       </div>
@@ -211,7 +211,7 @@ const host = (u: string) => { try { return new URL(u).host } catch { return u } 
       <div>
         <label class="field-label">{{ t('settings.caldav.boards') }}</label>
         <UiCombobox v-model="boardFilter" :items="boardItems" multiple :width="300">
-          <button class="select">{{ boardsLabel(boardFilter) }}</button>
+          <button class="select set-select">{{ boardsLabel(boardFilter) }}</button>
         </UiCombobox>
         <p class="field-hint">{{ t('settings.caldav.boardsHint') }}</p>
       </div>
@@ -231,7 +231,7 @@ const host = (u: string) => { try { return new URL(u).host } catch { return u } 
     <div class="form">
       <div>
         <label class="field-label">{{ t('settings.caldav.boards') }}</label>
-        <UiCombobox v-model="editBoards" :items="boardItems" multiple :width="300"><button class="select">{{ boardsLabel(editBoards) }}</button></UiCombobox>
+        <UiCombobox v-model="editBoards" :items="boardItems" multiple :width="300"><button class="select set-select">{{ boardsLabel(editBoards) }}</button></UiCombobox>
       </div>
       <label class="opt"><UiSwitch v-model="editIncludeCompleted" /> {{ t('settings.caldav.includeCompleted') }}</label>
       <div><label class="field-label">{{ t('settings.caldav.newPassword') }}</label><UiInput v-model="editPassword" type="password" autocomplete="new-password" :placeholder="t('settings.caldav.keepPassword')" /></div>
@@ -250,15 +250,15 @@ const host = (u: string) => { try { return new URL(u).host } catch { return u } 
 .acc-dot { width: 10px; height: 10px; border-radius: 50%; flex: none; margin-top: 5px; }
 .acc-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .acc-name { font-weight: 600; display: flex; align-items: center; gap: 8px; }
-.acc-meta { font-size: var(--fs-sm); color: var(--text-3); }
+.acc-meta { font-size: var(--fs-sm); color: var(--text-2); }
 .acc-error { display: flex; align-items: center; gap: 5px; font-size: var(--fs-sm); color: var(--red); margin-top: 2px; flex-wrap: wrap; }
 .acc-ok { display: flex; align-items: center; gap: 5px; font-size: var(--fs-sm); color: var(--green); margin-top: 2px; }
 .badge { font-size: 10.5px; font-weight: 600; padding: 1px 6px; border-radius: var(--r-full); background: var(--bg-active); color: var(--text-2); }
-.empty { display: flex; align-items: center; gap: 14px; padding: 20px 16px; color: var(--text-3); }
+.empty { display: flex; align-items: center; gap: 14px; padding: 20px 16px; color: var(--text-2); }
 .empty-title { color: var(--text); font-weight: 500; }
 .how { margin: 0; padding: 14px 16px 14px 34px; display: flex; flex-direction: column; gap: 6px; color: var(--text-2); line-height: 1.5; }
 .form { display: flex; flex-direction: column; gap: 14px; }
-.preset-hint { margin: -4px 0 0; font-size: var(--fs-sm); color: var(--text-3); line-height: 1.5; }
+.preset-hint { margin: -4px 0 0; font-size: var(--fs-sm); color: var(--text-2); line-height: 1.5; }
 .error { display: flex; align-items: center; gap: 6px; margin: 0; color: var(--red); font-size: var(--fs-sm); }
 .cals { display: flex; flex-direction: column; gap: 6px; }
 .cal { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: var(--r-md); box-shadow: 0 0 0 1px var(--border-strong); cursor: pointer; }
@@ -268,6 +268,6 @@ const host = (u: string) => { try { return new URL(u).host } catch { return u } 
 .cal .acc-dot { margin-top: 0; }
 .cal-name { flex: 1; font-weight: 500; }
 .cal-tag { display: inline-flex; align-items: center; gap: 4px; font-size: var(--fs-xs); color: var(--green); }
-.select { height: 30px; padding: 0 10px; min-width: 240px; max-width: 100%; text-align: left; border-radius: var(--r-sm); border: 1px solid var(--border-strong); background: var(--bg-input); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.select { min-width: 240px; max-width: 100%; }
 .opt { display: flex; align-items: center; gap: 10px; cursor: pointer; }
 </style>

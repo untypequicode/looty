@@ -2,6 +2,7 @@
 import { ShieldAlert } from 'lucide-vue-next'
 import type { Component } from 'vue'
 import { useAuth } from '~/composables/useAuth'
+import { useWorkspace } from '~/composables/useWorkspace'
 import { useI18n } from '~/composables/useI18n'
 import { motion } from '~/composables/useMotion'
 import Profile from '~/components/settings/Profile.vue'
@@ -76,6 +77,10 @@ const SECTIONS: Record<string, { comp: Component; title: string; admin?: boolean
 const DEMO_LOCKED = new Set(['notifications', 'calendars', 'ai', 'tunnels'])
 const key = computed(() => ((route.params.section as string) in SECTIONS ? (route.params.section as string) : 'profile'))
 const section = computed(() => SECTIONS[key.value]!)
+const ACCOUNT = new Set(['profile', 'preferences', 'security', 'notifications', 'data', 'calendars', 'ai', 'tunnels'])
+const { workspace } = useWorkspace()
+// Ligne discrète sous le titre : à quoi s'applique la page (le compte, l'espace ouvert ou toute l'instance).
+const scope = computed(() => (section.value.admin ? t('settings.groups.admin') : ACCOUNT.has(key.value) ? t('settings.groups.account') : workspace.data.value?.personal ? t('personal.title') : (workspace.data.value?.name ?? t('settings.groups.workspace'))))
 const allowed = computed(() => !section.value.admin || !!user.value?.is_super_admin)
 
 const root = ref<HTMLElement | null>(null)
@@ -85,14 +90,23 @@ useHead({ title: () => `${t(section.value.title)} · ${t('nav.settings')}` })
 
 <template>
   <div ref="root" class="settings-page">
-    <h1 class="settings-title">{{ t(section.title) }}</h1>
+    <header class="settings-head">
+      <h1 class="settings-title">{{ t(section.title) }}</h1>
+      <p class="settings-meta">{{ scope }}</p>
+    </header>
     <AppDemoLock v-if="allowed" :when="DEMO_LOCKED.has(key)"><component :is="section.comp" :key="key" /></AppDemoLock>
     <UiEmpty v-else :icon="ShieldAlert" :title="t('errors.forbidden')" />
   </div>
 </template>
 
 <style scoped>
-.settings-page { max-width: 920px; margin: 0 auto; padding: 40px 32px 96px; }
-h1 { margin: 0 0 24px; font-family: var(--font-display); font-size: 28px; font-weight: 600; letter-spacing: -0.02em; line-height: 1.15; }
-@media (max-width: 639px) { .settings-page { padding: 24px 14px 64px; } h1 { font-size: 22px; } }
+.settings-page { max-width: 880px; margin: 0 auto; padding: 36px 40px 96px; }
+.settings-head { margin: 0 0 28px; }
+.settings-title { margin: 0; font-family: var(--font-display); font-size: 28px; font-weight: 600; letter-spacing: -0.02em; line-height: 1.15; color: var(--text); text-wrap: balance; }
+.settings-meta { margin: 6px 0 0; color: var(--text-2); font-size: var(--fs-md); }
+@media (max-width: 639px) {
+  .settings-page { padding: 22px 14px 64px; }
+  .settings-head { margin-bottom: 20px; }
+  .settings-title { font-size: 22px; }
+}
 </style>

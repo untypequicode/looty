@@ -128,14 +128,14 @@ async function setAppNotif(v: boolean) {
 .ok { color: var(--green); font-weight: 500; font-size: var(--fs-sm); }
 .matrix { display: flex; flex-direction: column; }
 .mx-head, .mx-row { display: grid; grid-template-columns: minmax(0, 1fr) 88px 88px; align-items: center; gap: 8px; padding: 10px 16px; }
-.mx-head { color: var(--text-3); font-size: var(--fs-sm); font-weight: 500; border-bottom: 1px solid var(--border); }
+.mx-head { color: var(--text-2); font-size: var(--fs-sm); font-weight: 500; border-bottom: 1px solid var(--border); }
 .mx-col { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
 .mx-row + .mx-row { border-top: 1px solid var(--border); }
 .mx-title { font-weight: 500; }
-.mx-hint { color: var(--text-3); font-size: var(--fs-sm); margin-top: 2px; }
+.mx-hint { color: var(--text-2); font-size: var(--fs-sm); margin-top: 2px; }
 .mx-cell { display: flex; justify-content: center; }
-.note { display: flex; align-items: center; gap: 6px; margin: 0; padding: 10px 16px; border-top: 1px solid var(--border); color: var(--text-3); font-size: var(--fs-sm); }
-.empty { display: flex; align-items: center; gap: 8px; padding: 14px 16px; color: var(--text-3); }
+.note { display: flex; align-items: center; gap: 6px; margin: 0; padding: 10px 16px; border-top: 1px solid var(--border); color: var(--text-2); font-size: var(--fs-sm); }
+.empty { display: flex; align-items: center; gap: 8px; padding: 14px 16px; color: var(--text-2); }
 .dev-ico { color: var(--accent); }
 @media (max-width: 639px) {
   .mx-head, .mx-row { grid-template-columns: minmax(0, 1fr) 56px 56px; padding: 10px 12px; }

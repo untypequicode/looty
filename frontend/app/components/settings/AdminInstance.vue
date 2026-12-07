@@ -99,12 +99,12 @@ async function save() {
   <SettingsSection :title="t('settings.instance.defaults')" :description="t('settings.instance.defaultsHint')">
     <SettingsRow :label="t('settings.instance.defaultLocale')">
       <UiCombobox v-model:open="localeOpen" :model-value="form.default_locale ?? ''" :items="localeItems" :width="200" placement="bottom-end" @update:model-value="(v) => (form.default_locale = v ? (String(v) as 'fr' | 'en') : null)">
-        <button class="tz-select">{{ localeItems.find((i) => i.value === (form.default_locale ?? ''))?.label }}</button>
+        <button class="tz-select set-select">{{ localeItems.find((i) => i.value === (form.default_locale ?? ''))?.label }}</button>
       </UiCombobox>
     </SettingsRow>
     <SettingsRow :label="t('settings.instance.defaultTimezone')">
       <UiCombobox v-model:open="tzOpen" :model-value="form.default_timezone ?? ''" :items="tzItems" :width="280" placement="bottom-end" @update:model-value="(v) => (form.default_timezone = v ? String(v) : null)">
-        <button class="tz-select">{{ form.default_timezone ? form.default_timezone.replace(/_/g, ' ') : t('settings.instance.noDefault') }}</button>
+        <button class="tz-select set-select">{{ form.default_timezone ? form.default_timezone.replace(/_/g, ' ') : t('settings.instance.noDefault') }}</button>
       </UiCombobox>
     </SettingsRow>
   </SettingsSection>
@@ -116,8 +116,8 @@ async function save() {
 </template>
 
 <style scoped>
-.tz-select { background: var(--bg-hover); border: 0; border-radius: var(--r-md); padding: 6px 10px; color: inherit; cursor: pointer; font: inherit; }
-.fav { width: 28px; height: 28px; border-radius: 6px; object-fit: contain; background: var(--bg-hover); }
+.tz-select { min-width: 200px; }
+.fav { width: 28px; height: 28px; border-radius: var(--r-sm); object-fit: contain; background: var(--bg-hover); }
 .kind { display: inline-flex; align-items: center; gap: 6px; margin-left: 12px; }
 .actions { display: flex; justify-content: flex-end; margin-top: 14px; }
 </style>

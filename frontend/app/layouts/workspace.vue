@@ -368,19 +368,19 @@ function onEdgeStart(e: TouchEvent) {
 .follow-badge {
   position: fixed; left: 50%; top: 10px; transform: translateX(-50%); z-index: 61;
   display: inline-flex; align-items: center; gap: 7px; padding: 4px 6px 4px 6px; border-radius: var(--r-full);
-  background: var(--accent); color: var(--text-on-accent); font-size: var(--fs-sm); font-weight: 500; box-shadow: var(--shadow-lg, 0 6px 24px rgba(0,0,0,.18));
+  background: var(--accent); color: var(--text-on-accent); font-size: var(--fs-sm); font-weight: 500; box-shadow: var(--shadow-lg);
 }
 .followers-badge {
   position: fixed; left: 50%; top: 10px; transform: translateX(-50%); z-index: 61;
   display: inline-flex; align-items: center; gap: 7px; padding: 4px 12px 4px 6px; border-radius: var(--r-full);
   background: var(--bg-elevated); color: var(--text-2); font-size: var(--fs-sm); font-weight: 500;
-  box-shadow: var(--shadow-lg, 0 6px 24px rgba(0,0,0,.18)), 0 0 0 1px var(--accent);
+  box-shadow: var(--shadow-lg), 0 0 0 1px var(--accent);
 }
 .followers-badge.below { top: 44px; }
 .fb-avatars { display: inline-flex; }
 .fb-avatars > * + * { margin-left: -6px; }
 .follow-stop { width: 20px; height: 20px; display: grid; place-items: center; border-radius: 50%; color: var(--text-on-accent); }
-.follow-stop:hover { background: rgba(255,255,255,.2); }
+.follow-stop:hover { background: color-mix(in srgb, var(--text-on-accent) 20%, transparent); }
 .rm-enter-active, .rm-leave-active { transition: opacity var(--dur-fast), transform var(--dur-fast); }
 .rm-enter-from, .rm-leave-to { opacity: 0; transform: translate(-50%, 6px); }
 .app {
@@ -398,7 +398,7 @@ function onEdgeStart(e: TouchEvent) {
 .pane-main { position: relative; flex: 1 1 0; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
 .pane-main::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px; background: transparent; z-index: 5; pointer-events: none; transition: background var(--dur-fast); }
 .pane-main.focused::before { background: var(--accent); }
-.pane-resizer { flex: none; width: 6px; margin: 0 -0px; cursor: col-resize; background: var(--border); position: relative; z-index: 6; transition: background var(--dur-fast); touch-action: none; }
+.pane-resizer { flex: none; width: 6px; cursor: col-resize; background: var(--border); position: relative; z-index: 6; transition: background var(--dur-fast); touch-action: none; }
 .pane-resizer:hover, .pane-resizer:focus-visible, .panes.resizing .pane-resizer { background: var(--accent); outline: none; }
 .panes.resizing { user-select: none; cursor: col-resize; }
 .panes.resizing :deep(iframe) { pointer-events: none; }
@@ -445,8 +445,7 @@ function onEdgeStart(e: TouchEvent) {
     justify-content: space-around;
     height: calc(56px + var(--safe-bottom));
     padding-bottom: var(--safe-bottom);
-    background: color-mix(in srgb, var(--bg-sidebar) 88%, transparent);
-    backdrop-filter: blur(16px) saturate(1.4);
+    background: var(--bg-sidebar);
     border-top: 1px solid var(--border);
   }
   .tab {
@@ -456,11 +455,13 @@ function onEdgeStart(e: TouchEvent) {
     align-items: center;
     justify-content: center;
     gap: 2px;
-    color: var(--text-3);
-    font-size: 10px;
+    color: var(--text-2);
+    font-size: 10.5px;
     font-weight: 500;
+    transition: color var(--dur-fast) var(--ease);
   }
-  .tab.active { color: var(--text); }
+  .tab.active { color: var(--text); font-weight: 600; }
+  .tab:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--border-focus); border-radius: var(--r-md); }
   .tab-icon { position: relative; display: grid; }
   .tab-badge {
     position: absolute;
@@ -469,7 +470,7 @@ function onEdgeStart(e: TouchEvent) {
     min-width: 16px;
     height: 16px;
     padding: 0 4px;
-    border-radius: 8px;
+    border-radius: var(--r-full);
     background: var(--accent);
     color: var(--text-on-accent);
     font-size: 9.5px;
@@ -477,6 +478,7 @@ function onEdgeStart(e: TouchEvent) {
     display: grid;
     place-items: center;
   }
-  .tab-primary { flex: none; width: 44px; height: 44px; margin: auto 6px; border-radius: 14px; background: var(--accent); color: var(--text-on-accent); }
+  .tab-primary { flex: none; width: 44px; height: 44px; margin: auto 6px; border-radius: var(--r-lg); background: var(--accent); color: var(--text-on-accent); box-shadow: var(--shadow-sm); }
+  .tab-primary:active { transform: scale(0.96); }
 }
 </style>

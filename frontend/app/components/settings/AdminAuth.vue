@@ -48,7 +48,7 @@ async function toggle(p: Provider, active: boolean) {
     <template #actions><UiButton size="sm" variant="primary" :icon="Plus" @click="openEdit()">{{ t('settings.auth.add') }}</UiButton></template>
     <SettingsRow v-for="p in providers ?? []" :key="p.id">
       <template #text>
-        <div class="p-name"><ShieldCheck :size="15" :class="p.is_active ? 'ok' : 'faint'" /> {{ p.name }}</div>
+        <div class="p-name"><ShieldCheck :size="15" :class="p.is_active ? 'ok' : 'muted'" /> {{ p.name }}</div>
         <div class="p-meta">{{ p.issuer_url }} · {{ t('settings.auth.users', { count: p.user_count }) }}</div>
         <div class="p-cb mono">{{ callbackBase }}{{ p.id }}</div>
       </template>
@@ -79,8 +79,8 @@ async function toggle(p: Provider, active: boolean) {
 
 <style scoped>
 .p-name { display: flex; align-items: center; gap: 8px; font-weight: 500; }
-.p-meta { color: var(--text-3); font-size: var(--fs-sm); margin-top: 2px; word-break: break-all; }
-.p-cb { color: var(--text-3); font-size: var(--fs-xs); margin-top: 4px; word-break: break-all; }
+.p-meta { color: var(--text-2); font-size: var(--fs-sm); margin-top: 2px; word-break: break-all; }
+.p-cb { color: var(--text-2); font-size: var(--fs-xs); margin-top: 4px; word-break: break-all; }
 .ok { color: var(--green); }
 .form { display: flex; flex-direction: column; gap: 12px; }
 .opt { display: flex; align-items: center; gap: 10px; cursor: pointer; }

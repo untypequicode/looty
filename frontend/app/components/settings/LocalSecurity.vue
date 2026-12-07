@@ -68,10 +68,10 @@ async function confirmAction() {
           <UiButton size="sm" @click="action = 'codes'">{{ t('local.sec.newCodes') }}</UiButton>
           <UiButton v-if="!data.totp_required" size="sm" variant="ghost" @click="action = 'disable'">{{ t('local.sec.disable') }}</UiButton>
         </SettingsRow>
-        <div v-if="data.totp_required" class="note faint">{{ t('local.sec.required') }}</div>
+        <div v-if="data.totp_required" class="note muted">{{ t('local.sec.required') }}</div>
       </template>
       <div v-if="action" class="box">
-        <p class="faint">{{ t('local.sec.confirmHint') }}</p>
+        <p class="muted">{{ t('local.sec.confirmHint') }}</p>
         <UiInput v-model="password" type="password" autocomplete="current-password" :placeholder="t('local.password')" />
         <UiInput v-model="code" autocomplete="one-time-code" :placeholder="t('local.code')" />
         <div class="row">
@@ -80,7 +80,7 @@ async function confirmAction() {
         </div>
       </div>
       <div v-if="newCodes" class="box">
-        <p class="faint">{{ t('local.recoveryHint') }}</p>
+        <p class="muted">{{ t('local.recoveryHint') }}</p>
         <ul class="codes"><li v-for="c in newCodes" :key="c">{{ c }}</li></ul>
         <UiButton size="sm" @click="newCodes = null">{{ t('local.savedCodes') }}</UiButton>
       </div>

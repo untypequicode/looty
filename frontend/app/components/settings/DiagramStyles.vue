@@ -105,7 +105,7 @@ onMounted(() => { if (location.hash === '#diagram-styles') nextTick(() => root.v
     <SettingsSection :title="t('diagrams.settingsTitle')" :description="t('diagrams.settingsHint')">
       <SettingsRow :label="t('diagrams.defaultLabel')" :hint="t('diagrams.defaultHint')">
         <UiCombobox v-if="isAdmin" v-model="defaultId" :items="defaultItems" :width="220">
-          <button class="ds-select">{{ label(resolveStyle(null, settings)) }}</button>
+          <button class="ds-select set-select">{{ label(resolveStyle(null, settings)) }}</button>
         </UiCombobox>
         <span v-else class="muted">{{ label(resolveStyle(null, settings)) }}</span>
       </SettingsRow>
@@ -144,7 +144,7 @@ onMounted(() => { if (location.hash === '#diagram-styles') nextTick(() => root.v
           <div class="ds-field"><span>{{ t('diagrams.shapeLabel') }}</span><UiSegmented v-model="current.shape" :options="shapeOptions" /></div>
           <div class="ds-field">
             <span>{{ t('diagrams.fontLabel') }}</span>
-            <UiCombobox v-model="current.font" :items="fontItems" :width="200"><button class="ds-select">{{ t(`diagrams.font.${current.font}`) }}</button></UiCombobox>
+            <UiCombobox v-model="current.font" :items="fontItems" :width="200"><button class="ds-select set-select">{{ t(`diagrams.font.${current.font}`) }}</button></UiCombobox>
           </div>
           <div class="ds-colors">
             <div class="ds-col-head"><span />
@@ -163,12 +163,12 @@ onMounted(() => { if (location.hash === '#diagram-styles') nextTick(() => root.v
       </div>
 
       <div v-if="isAdmin" class="ds-foot">
-        <span class="faint">{{ t('diagrams.adminHint') }}</span>
+        <span class="muted">{{ t('diagrams.adminHint') }}</span>
         <span class="spacer" />
         <UiButton v-if="dirty" size="sm" variant="ghost" @click="reset">{{ t('common.cancel') }}</UiButton>
         <UiButton size="sm" variant="primary" :disabled="!dirty" :loading="saving" @click="save">{{ t('common.save') }}</UiButton>
       </div>
-      <div v-else class="ds-foot"><span class="faint">{{ t('diagrams.adminOnly') }}</span></div>
+      <div v-else class="ds-foot"><span class="muted">{{ t('diagrams.adminOnly') }}</span></div>
     </SettingsSection>
   </div>
 </template>
@@ -190,14 +190,14 @@ onMounted(() => { if (location.hash === '#diagram-styles') nextTick(() => root.v
 .ds-field > span { color: var(--text-2); font-size: var(--fs-xs); font-weight: 500; }
 .ds-colors { display: flex; flex-direction: column; gap: 4px; align-items: flex-start; }
 .ds-col-head, .ds-col-row { display: grid; grid-template-columns: 130px 70px 70px; align-items: center; gap: 6px; font-size: var(--fs-sm); }
-.ds-col-head { font-size: var(--fs-xs); color: var(--text-3); }
+.ds-col-head { font-size: var(--fs-xs); color: var(--text-2); }
 .ds-col-head span { display: inline-flex; align-items: center; gap: 4px; }
 .ds-col-row input { width: 44px; height: 26px; padding: 0 2px; border-radius: var(--r-sm); border: 1px solid var(--border-strong); background: var(--bg-input); cursor: pointer; }
 .ds-preview-wrap { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .ds-preview-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: var(--fs-sm); }
 .ds-preview { display: flex; align-items: center; justify-content: center; min-height: 160px; padding: 12px; border-radius: var(--r-md); border: 1px solid var(--border); overflow: auto; }
 .ds-preview :deep(svg) { height: auto; }
-.ds-select { height: 30px; padding: 0 10px; border-radius: var(--r-sm); border: 1px solid var(--border-strong); background: var(--bg-input); font-size: var(--fs-sm); color: var(--text); min-width: 160px; text-align: left; }
+.ds-select { min-width: 160px; }
 .ds-foot { display: flex; align-items: center; gap: 8px; padding: 10px 16px 14px; font-size: var(--fs-sm); }
 @media (max-width: 760px) { .ds { grid-template-columns: 1fr; } }
 </style>

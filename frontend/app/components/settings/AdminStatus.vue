@@ -41,74 +41,40 @@ const backupStale = computed(() => {
 </script>
 
 <template>
-  <div v-if="isLoading" class="skeleton" style="height: 240px" />
+  <div v-if="isLoading" class="st-loading"><div class="skeleton" /><div class="skeleton" /></div>
   <template v-else-if="data">
     <SettingsSection :title="t('adminStatus.title')" :description="t('adminStatus.description')">
-      <div class="st-tiles">
-        <div class="st-tile">
-          <Gauge :size="16" class="st-ic" />
-          <div class="st-val">{{ data.version }}</div>
-          <div class="st-lab">{{ t('adminStatus.version') }}</div>
-          <div v-if="data.update.checked && data.update.available" class="st-sub warn">
-            {{ t('adminStatus.updateAvailable', { version: data.update.latest }) }}
-            <a v-if="data.update.url" :href="data.update.url" target="_blank" rel="noopener"><ExternalLink :size="12" /></a>
-          </div>
-          <div v-else-if="data.update.checked && data.update.error" class="st-sub">{{ t('adminStatus.updateError') }}</div>
-          <div v-else-if="data.update.checked" class="st-sub ok">{{ t('adminStatus.upToDate') }}</div>
-          <div v-else class="st-sub" :title="t('adminStatus.updateOff')">{{ t('adminStatus.updateOff') }}</div>
-        </div>
-        <div class="st-tile">
-          <Users :size="16" class="st-ic" />
-          <div class="st-val">{{ data.counts.accounts }}</div>
-          <div class="st-lab">{{ t('adminStatus.accounts') }}</div>
-          <div class="st-sub">{{ t('adminStatus.active30', { count: data.counts.accounts_active_30d }) }}</div>
-          <div v-if="data.counts.accounts_suspended" class="st-sub">{{ t('adminStatus.accountsOf', { count: data.counts.accounts_suspended }) }}</div>
-          <div v-if="data.counts.accounts_pending_deletion" class="st-sub warn">{{ t('adminStatus.pendingDeletion', { count: data.counts.accounts_pending_deletion }) }}</div>
-        </div>
-        <div class="st-tile">
-          <Building2 :size="16" class="st-ic" />
-          <div class="st-val">{{ data.counts.workspaces }}</div>
-          <div class="st-lab">{{ t('adminStatus.workspaces') }}</div>
-          <div class="st-sub">{{ t('adminStatus.personalSpaces', { count: data.counts.personal_spaces }) }}</div>
-        </div>
-        <div class="st-tile">
-          <Activity :size="16" class="st-ic" />
-          <div class="st-val">{{ data.counts.sessions }}</div>
-          <div class="st-lab">{{ t('adminStatus.sessions') }}</div>
-        </div>
-        <div class="st-tile">
-          <Archive :size="16" class="st-ic" />
-          <div class="st-val st-val-sm">{{ data.backup.last_at ? relativeTime(data.backup.last_at) : '—' }}</div>
-          <div class="st-lab">{{ t('adminStatus.backup') }}</div>
-          <div v-if="data.backup.schedule === 'off'" class="st-sub">{{ t('adminStatus.backupOff') }}</div>
-          <div v-else-if="!data.backup.last_at" class="st-sub warn">{{ t('adminStatus.backupNever') }}</div>
-          <div v-else-if="backupStale" class="st-sub warn">{{ t('adminStatus.backupWarn', { days: 8 }) }}</div>
-          <div v-else class="st-sub">{{ formatDateTime(data.backup.last_at) }}</div>
-        </div>
-      </div>
+      <SettingsStat :icon="Gauge" :label="t('adminStatus.version')" :value="data.version" :tone="data.update.checked && data.update.available ? 'warn' : undefined">
+        <span v-if="data.update.checked && data.update.available" class="warn">
+          {{ t('adminStatus.updateAvailable', { version: data.update.latest }) }}
+          <a v-if="data.update.url" :href="data.update.url" target="_blank" rel="noopener" :aria-label="data.update.latest"><ExternalLink :size="12" /></a>
+        </span>
+        <span v-else-if="data.update.checked && data.update.error">{{ t('adminStatus.updateError') }}</span>
+        <span v-else-if="data.update.checked" class="ok">{{ t('adminStatus.upToDate') }}</span>
+        <span v-else>{{ t('adminStatus.updateOff') }}</span>
+      </SettingsStat>
+      <SettingsStat :icon="Users" :label="t('adminStatus.accounts')" :value="data.counts.accounts">
+        <span>{{ t('adminStatus.active30', { count: data.counts.accounts_active_30d }) }}</span>
+        <span v-if="data.counts.accounts_suspended">{{ t('adminStatus.accountsOf', { count: data.counts.accounts_suspended }) }}</span>
+        <span v-if="data.counts.accounts_pending_deletion" class="warn">{{ t('adminStatus.pendingDeletion', { count: data.counts.accounts_pending_deletion }) }}</span>
+      </SettingsStat>
+      <SettingsStat :icon="Building2" :label="t('adminStatus.workspaces')" :value="data.counts.workspaces" :sub="t('adminStatus.personalSpaces', { count: data.counts.personal_spaces })" />
+      <SettingsStat :icon="Activity" :label="t('adminStatus.sessions')" :value="data.counts.sessions" />
+      <SettingsStat :icon="Archive" :label="t('adminStatus.backup')" :value="data.backup.last_at ? relativeTime(data.backup.last_at) : '—'" :tone="data.backup.schedule !== 'off' && (!data.backup.last_at || backupStale) ? 'warn' : undefined">
+        <span v-if="data.backup.schedule === 'off'">{{ t('adminStatus.backupOff') }}</span>
+        <span v-else-if="!data.backup.last_at" class="warn">{{ t('adminStatus.backupNever') }}</span>
+        <span v-else-if="backupStale" class="warn">{{ t('adminStatus.backupWarn', { days: 8 }) }}</span>
+        <span v-else>{{ formatDateTime(data.backup.last_at) }}</span>
+      </SettingsStat>
     </SettingsSection>
 
     <SettingsSection :title="t('adminStatus.storage')">
-      <div class="st-tiles">
-        <div class="st-tile">
-          <Database :size="16" class="st-ic" />
-          <div class="st-val">{{ bytes(data.storage.db_bytes) }}</div>
-          <div class="st-lab">{{ t('adminStatus.database') }}</div>
-        </div>
-        <div class="st-tile">
-          <FolderOpen :size="16" class="st-ic" />
-          <div class="st-val">{{ bytes(data.storage.upload_bytes) }}</div>
-          <div class="st-lab">{{ t('adminStatus.files') }}</div>
-          <div class="st-sub">{{ t('adminStatus.filesCount', { count: data.storage.upload_files }) }}</div>
-        </div>
-        <div v-if="data.storage.disk" class="st-tile">
-          <HardDrive :size="16" class="st-ic" />
-          <div class="st-val">{{ bytes(data.storage.disk.available) }}</div>
-          <div class="st-lab">{{ t('adminStatus.diskFree') }}</div>
-          <div class="st-meter" role="meter" :aria-valuenow="diskUsed" :aria-valuemax="data.storage.disk.total"><span :style="{ width: pct(diskUsed, data.storage.disk.total) + '%' }" /></div>
-          <div class="st-sub">{{ t('adminStatus.diskOf', { used: bytes(diskUsed), total: bytes(data.storage.disk.total) }) }}</div>
-        </div>
-      </div>
+      <SettingsStat :icon="Database" :label="t('adminStatus.database')" :value="bytes(data.storage.db_bytes)" />
+      <SettingsStat :icon="FolderOpen" :label="t('adminStatus.files')" :value="bytes(data.storage.upload_bytes)" :sub="t('adminStatus.filesCount', { count: data.storage.upload_files })" />
+      <SettingsStat v-if="data.storage.disk" :icon="HardDrive" :label="t('adminStatus.diskFree')" :value="bytes(data.storage.disk.available)">
+        <span class="st-meter" role="meter" :aria-valuenow="diskUsed" :aria-valuemin="0" :aria-valuemax="data.storage.disk.total" :aria-label="t('adminStatus.diskFree')"><span :style="{ width: pct(diskUsed, data.storage.disk.total) + '%' }" /></span>
+        <span>{{ t('adminStatus.diskOf', { used: bytes(diskUsed), total: bytes(data.storage.disk.total) }) }}</span>
+      </SettingsStat>
       <h4 class="st-h">{{ t('adminStatus.bySpace') }}</h4>
       <div class="st-bars">
         <div v-for="s in data.storage.spaces" :key="s.id" class="st-bar-row">
@@ -117,7 +83,7 @@ const backupStale = computed(() => {
           <span class="st-bar-val">{{ bytes(s.bytes) }}</span>
         </div>
         <div class="st-bar-row">
-          <span class="st-bar-lab truncate faint">{{ t('adminStatus.personalFiles') }}</span>
+          <span class="st-bar-lab truncate muted">{{ t('adminStatus.personalFiles') }}</span>
           <span class="st-bar"><span class="alt" :style="{ width: pct(data.storage.personal_bytes, maxSpace) + '%' }" /></span>
           <span class="st-bar-val">{{ bytes(data.storage.personal_bytes) }}</span>
         </div>
@@ -143,31 +109,29 @@ const backupStale = computed(() => {
 </template>
 
 <style scoped>
-.st-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; padding: 12px 16px; }
-.st-tile { padding: 12px; border-radius: var(--r-md); box-shadow: inset 0 0 0 1px var(--border); display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.st-ic { color: var(--text-3); margin-bottom: 4px; }
-.st-val { font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; }
-.st-val-sm { font-size: 16px; padding: 2px 0; }
-.st-lab { font-size: var(--fs-sm); color: var(--text-2); }
-.st-sub { font-size: var(--fs-sm); color: var(--text-3); display: flex; gap: 6px; align-items: center; overflow-wrap: anywhere; }
-.st-sub.warn, .warn { color: var(--orange); }
-.st-sub.ok, .ok { color: var(--green, var(--accent)); }
-.st-sub.bad, .bad { color: var(--red); }
-.st-sub a { color: inherit; display: inline-flex; }
-.st-meter { height: 6px; border-radius: 3px; background: var(--bg-hover); overflow: hidden; margin: 6px 0 2px; }
+.st-loading { display: grid; gap: 20px; }
+.st-loading .skeleton { height: 220px; border-radius: var(--r-md); }
+.warn { color: var(--orange); }
+.ok { color: var(--green); }
+.bad { color: var(--red); }
+.st-meter { display: inline-block; width: 120px; height: 6px; border-radius: 3px; background: var(--bg-active); overflow: hidden; }
 .st-meter span { display: block; height: 100%; background: var(--accent); }
-.st-h { margin: 8px 16px 6px; font-size: var(--fs-sm); color: var(--text-3); font-weight: 500; }
+.st-h { margin: 0; padding: 12px 16px 6px; border-top: 1px solid var(--border); font-family: var(--font-display); font-size: var(--fs-lg); font-weight: 600; color: var(--text); }
 .st-bars { padding: 0 16px 12px; }
-.st-bar-row { display: grid; grid-template-columns: 180px 1fr 80px; align-items: center; gap: 10px; height: 26px; }
-.st-bar-lab { font-size: var(--fs-sm); color: var(--text-2); }
-.st-bar { height: 8px; border-radius: 4px; background: var(--bg-hover); overflow: hidden; }
-.st-bar span { display: block; height: 100%; border-radius: 4px; background: var(--accent); }
-.st-bar span.alt { background: var(--text-3); opacity: 0.6; }
-.st-bar-val { font-size: var(--fs-sm); color: var(--text-2); text-align: right; font-variant-numeric: tabular-nums; }
-.st-empty { margin: 0; padding: 12px 16px; font-size: var(--fs-sm); color: var(--text-3); }
+.st-bar-row { display: grid; grid-template-columns: 180px 1fr 84px; align-items: center; gap: 12px; height: 30px; }
+.st-bar-lab { font-size: var(--fs-md); color: var(--text); }
+.st-bar-lab.muted { color: var(--text-2); }
+.st-bar { height: 6px; border-radius: 3px; background: var(--bg-active); overflow: hidden; }
+.st-bar span { display: block; height: 100%; border-radius: 3px; background: var(--viz-blue, var(--accent)); }
+.st-bar span.alt { background: var(--text-3); }
+.st-bar-val { font-family: var(--font-mono); font-size: var(--fs-sm); color: var(--text-2); text-align: right; font-variant-numeric: tabular-nums; }
+.st-empty { margin: 0; padding: 12px 16px; font-size: var(--fs-md); color: var(--text-2); }
 .st-job { display: flex; gap: 10px; padding: 10px 16px; align-items: flex-start; }
+.st-job + .st-job { border-top: 1px solid var(--border); }
 .st-job > svg { margin-top: 2px; flex: none; }
 .st-job-body { min-width: 0; flex: 1; }
-.st-job-name { font-size: var(--fs-md); }
-@media (max-width: 639px) { .st-bar-row { grid-template-columns: 110px 1fr 64px; } }
+.st-job-name { font-size: var(--fs-md); font-weight: 500; }
+.st-sub { margin-top: 1px; font-size: var(--fs-sm); color: var(--text-2); overflow-wrap: anywhere; }
+.st-sub.bad { color: var(--red); }
+@media (max-width: 639px) { .st-bar-row { grid-template-columns: 110px 1fr 70px; } }
 </style>

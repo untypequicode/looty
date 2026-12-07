@@ -36,7 +36,7 @@ const groupTasks = computed({
     <SettingsRow v-for="a in areas" :key="a" :label="t(`access.areas.${a}`)" :hint="t(`access.modeHint.${mode(a)}`)" stacked>
       <UiSegmented :model-value="mode(a)" size="md" :options="MODES.map((m) => ({ value: m, label: t(`access.modes.${m}`) }))" @update:model-value="(m) => pick(a, m as AreaMode)" />
     </SettingsRow>
-    <p v-if="!areas.length" class="faint none">{{ t('access.noEditAreas') }}</p>
+    <p v-if="!areas.length" class="muted none">{{ t('access.noEditAreas') }}</p>
   </SettingsSection>
   <SettingsSection :title="t('access.groupTitle')">
     <SettingsRow :label="t('access.groupTasks')" :hint="t('access.groupTasksHint')">

@@ -128,14 +128,14 @@ const expiryItems = computed(() => [
     <div v-for="m in list" :key="m.user_id" class="member">
       <UiAvatar :name="m.name" :src="m.avatar_url" :size="32" :online="!!presence[m.user_id]" />
       <div class="m-body">
-        <div class="m-name truncate">{{ m.name }} <span v-if="m.user_id === user?.id" class="faint">({{ t('common.you') }})</span></div>
+        <div class="m-name truncate">{{ m.name }} <span v-if="m.user_id === user?.id" class="muted">({{ t('common.you') }})</span></div>
         <div class="m-mail truncate">{{ m.email }}</div>
       </div>
       <span class="m-joined">{{ m.joined_at ? t('settings.members.joined', { time: relativeTime(m.joined_at) }) : '' }}</span>
       <UiTooltip :text="t('presence.activity')"><UiButton size="sm" variant="ghost" :icon="Activity" :to="`/w/${wsId}/activity?user=${m.user_id}`" :aria-label="t('presence.activity')" /></UiTooltip>
       <span v-if="m.group_tasks === false" class="m-opt" :title="t('access.groupTasksOff')">{{ t('access.groupTasksOffShort') }}</span>
       <UiCombobox v-if="canManage(m)" v-model:open="roleOpen[m.user_id]" :model-value="m.role_id ?? null" :items="roleChoices" :width="340" placement="bottom-end" @update:model-value="(r) => setRole(m, r as string)">
-        <button class="role-btn"><i class="r-dot" :style="{ background: m.role_color ?? undefined }" />{{ memberRole(m) ? roleLabel(memberRole(m)!) : t(`roles.${m.role}`) }}</button>
+        <button class="role-btn set-select"><i class="r-dot" :style="{ background: m.role_color ?? undefined }" />{{ memberRole(m) ? roleLabel(memberRole(m)!) : t(`roles.${m.role}`) }}</button>
       </UiCombobox>
       <span v-else class="role-static"><i class="r-dot" :style="{ background: m.role_color ?? undefined }" />{{ memberRole(m) ? roleLabel(memberRole(m)!) : t(`roles.${m.role}`) }}</span>
       <UiButton v-if="canManage(m)" size="sm" variant="ghost" :icon="UserMinus" :title="t('common.remove')" @click="removeMember(m)" />
@@ -156,14 +156,14 @@ const expiryItems = computed(() => [
   <UiDialog v-model:open="inviteOpen" :title="t('workspace.inviteMembers')" :description="t('settings.members.inviteDialogHint')" :width="480">
     <template v-if="inviteLink">
       <div class="link"><input :value="inviteLink" readonly @focus="($event.target as HTMLInputElement).select()" /><UiButton size="sm" variant="primary" :icon="Copy" @click="copyLink">{{ t('common.copy') }}</UiButton></div>
-      <p class="faint small">{{ t('settings.members.linkOnce') }}</p>
+      <p class="muted small">{{ t('settings.members.linkOnce') }}</p>
     </template>
     <div v-else class="form">
       <div><label class="field-label">{{ t('settings.members.role') }}</label>
-        <UiCombobox v-model="inviteRole" :items="inviteRoleItems" :width="340"><button class="select">{{ roleName(inviteRole) }}</button></UiCombobox>
+        <UiCombobox v-model="inviteRole" :items="inviteRoleItems" :width="340"><button class="select set-select">{{ roleName(inviteRole) }}</button></UiCombobox>
       </div>
       <div><label class="field-label">{{ t('settings.members.expiration') }}</label>
-        <UiCombobox v-model="inviteDays" :items="expiryItems" :width="220"><button class="select">{{ expiryItems.find((e) => e.value === inviteDays)?.label }}</button></UiCombobox>
+        <UiCombobox v-model="inviteDays" :items="expiryItems" :width="220"><button class="select set-select">{{ expiryItems.find((e) => e.value === inviteDays)?.label }}</button></UiCombobox>
       </div>
       <div><label class="field-label">{{ t('settings.members.maxUses') }}</label>
         <UiInput v-model="inviteUses" type="number" min="1" :placeholder="t('settings.members.unlimited')" style="width: 160px" />
@@ -189,10 +189,10 @@ const expiryItems = computed(() => [
           <span class="hit-body"><b class="truncate">{{ addQuery.trim() }}</b><small>{{ t('settings.members.inviteByEmail') }}</small></span>
           <span class="hit-act"><Check :size="14" /> {{ t('settings.members.sendInvite') }}</span>
         </button>
-        <p v-if="addQuery.trim().length >= 2 && !addHits.length && !looksLikeEmail" class="faint small">{{ t('settings.members.noAccountFound') }}</p>
+        <p v-if="addQuery.trim().length >= 2 && !addHits.length && !looksLikeEmail" class="muted small">{{ t('settings.members.noAccountFound') }}</p>
       </div>
       <div><label class="field-label">{{ t('settings.members.role') }}</label>
-        <UiCombobox v-model="addRole" :items="roleChoices" :width="340"><button class="select">{{ roleName(addRole) }}</button></UiCombobox>
+        <UiCombobox v-model="addRole" :items="roleChoices" :width="340"><button class="select set-select">{{ roleName(addRole) }}</button></UiCombobox>
       </div>
     </div>
   </UiDialog>
@@ -203,22 +203,22 @@ const expiryItems = computed(() => [
 .member + .member { border-top: 1px solid var(--border); }
 .m-body { flex: 1; min-width: 0; }
 .m-name { font-weight: 500; }
-.m-mail { font-size: var(--fs-sm); color: var(--text-3); }
-.m-joined { font-size: var(--fs-sm); color: var(--text-3); white-space: nowrap; }
-.role-btn, .select { height: 28px; padding: 0 10px; border-radius: var(--r-sm); border: 1px solid var(--border-strong); font-size: var(--fs-sm); background: var(--bg-input); }
-.select { min-width: 200px; text-align: left; }
+.m-mail { font-size: var(--fs-sm); color: var(--text-2); }
+.m-joined { font-size: var(--fs-sm); color: var(--text-2); white-space: nowrap; }
+.role-btn { min-width: 0; }
+.select { min-width: 200px; }
 .role-static { font-size: var(--fs-sm); color: var(--text-2); padding: 0 10px; display: inline-flex; align-items: center; }
 .role-btn { display: inline-flex; align-items: center; }
 .r-dot { width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; background: var(--text-4); }
-.m-opt { font-size: 11px; color: var(--text-3); padding: 1px 6px; border-radius: var(--r-full); background: var(--bg-active); white-space: nowrap; }
+.m-opt { font-size: 11px; color: var(--text-2); padding: 1px 6px; border-radius: var(--r-full); background: var(--bg-active); white-space: nowrap; }
 .hits { display: flex; flex-direction: column; gap: 2px; min-height: 8px; }
 .hit { display: flex; align-items: center; gap: 10px; padding: 6px 8px; border-radius: var(--r-sm); text-align: left; }
 .hit:hover { background: var(--bg-hover); }
 .hit-ic { width: 26px; height: 26px; display: grid; place-items: center; border-radius: 50%; background: var(--bg-active); }
 .hit-body { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.hit-body small { color: var(--text-3); font-size: var(--fs-sm); }
+.hit-body small { color: var(--text-2); font-size: var(--fs-sm); }
 .hit-act { display: inline-flex; align-items: center; gap: 4px; font-size: var(--fs-sm); color: var(--accent); }
-.empty { display: flex; align-items: center; gap: 8px; padding: 18px 16px; color: var(--text-3); }
+.empty { display: flex; align-items: center; gap: 8px; padding: 18px 16px; color: var(--text-2); }
 .form { display: flex; flex-direction: column; gap: 14px; }
 .link { display: flex; gap: 8px; }
 .link input { flex: 1; min-width: 0; height: 28px; padding: 0 10px; border-radius: var(--r-sm); border: 1px solid var(--border-strong); background: var(--bg-input); font-size: var(--fs-sm); outline: none; }
