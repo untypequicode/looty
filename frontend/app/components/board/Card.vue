@@ -45,7 +45,7 @@ const myWontDo = computed(() => props.task.is_per_person && !!user.value && !!pr
 const myValidation = computed(() => props.task.is_per_person && !!user.value && props.task.validations.includes(user.value.id) && !myWontDo.value)
 const allWontDo = computed(() => props.task.is_per_person && props.task.assignees.length > 0 && props.task.assignees.every((a) => props.task.wont_do?.includes(a)))
 // État lisible par les thèmes (tampon, palette) : « done », « cancelled » ou rien ; masqué par défaut.
-const status = computed(() => (props.task.is_completed ? 'done' : allWontDo.value ? 'cancelled' : undefined))
+const status = computed(() => (allWontDo.value ? 'cancelled' : props.task.is_completed ? 'done' : undefined))
 const stampText = computed(() => (status.value === 'done' ? 'task.stampDone' : status.value === 'cancelled' ? 'task.stampCancelled' : due.value?.tone === 'overdue' ? 'task.stampLate' : null))
 const validationText = computed(() => {
   if (!props.task.is_per_person) return null
@@ -59,7 +59,6 @@ const validationText = computed(() => {
   <article
     class="card"
     :class="{ focused, done: task.is_completed }"
-    :data-status="allWontDo ? 'cancelled' : task.is_completed ? 'done' : undefined"
     :data-task-id="task.id"
     :data-status="status"
     :data-overdue="due?.tone === 'overdue' ? '' : undefined"
