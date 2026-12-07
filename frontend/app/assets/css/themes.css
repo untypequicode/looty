@@ -109,3 +109,23 @@
 :root[data-look='graphite'] :is(
   .stime, .smeta, .sdue, .col-count, .lv-count, .mt-due, .wk-day b, .mo-num, .ag-day h3, .ag-day h4, .doc-meta, .r-att
 ) { font-variant-numeric: tabular-nums; }
+
+/* Graphite : cartes à filet de 1 px et ombre douce (la maquette n'a pas le double contour), onglets sobres à filet fin */
+:root[data-look='graphite'] .spanel { box-shadow: var(--shadow-sm); }
+:root[data-look='graphite'] .tabbar-top { background: var(--bg); gap: 2px; padding: 0 8px; }
+:root[data-look='graphite'] .tabbar-top .tabs-scroll { gap: 0; align-self: stretch; }
+:root[data-look='graphite'] .tabbar-top .tab.tab {
+  height: auto;
+  align-self: stretch;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--text-2);
+  font-weight: 500;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+}
+:root[data-look='graphite'] .tabbar-top .tab.tab:hover { background: var(--bg-hover); color: var(--text); }
+:root[data-look='graphite'] .tabbar-top .tab.tab.active { color: var(--text); border-bottom-color: var(--accent); background: transparent; }
+:root[data-look='graphite'] .tabbar-top .tab.tab.side { background: var(--bg-hover); color: var(--text); border-bottom-color: var(--text-3); box-shadow: none; }
+:root[data-look='graphite'] .tabbar-top .tab.tab.active .tab-icon { color: var(--accent-text); }
