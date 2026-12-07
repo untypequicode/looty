@@ -23,7 +23,7 @@
   --bg-overlay: rgba(3, 6, 14, 0.66);
   --bg-card: #141d33;
   --bg-card-hover: #19233c;
-  --bg-column: rgba(230, 234, 244, 0.025);
+  --bg-column: transparent;
   --bg-code: #111a30;
 
   --border: #232d47;
@@ -78,7 +78,7 @@
   --tampon-red-ink: #ffffff;
   --tampon-ochre: #8a5f0b;
 
-  --bg: #f5f6fa;
+  --bg: #e8ebf1;
   --bg-sidebar: #13244a;
   --bg-elevated: #ffffff;
   --bg-panel: #ffffff;
@@ -89,7 +89,7 @@
   --bg-overlay: rgba(15, 26, 51, 0.38);
   --bg-card: #ffffff;
   --bg-card-hover: #fafbfd;
-  --bg-column: #e9ecf3;
+  --bg-column: transparent;
   --bg-code: #eceff5;
 
   --border: #d1d6e1;
@@ -164,7 +164,8 @@
 
 /* ---------------------------------------------------------------- Barre latérale marine en clair */
 /* En clair le texte est foncé : la barre latérale, restée marine, redéfinit ses propres teintes. */
-:root.light[data-look='tampon'] .sidebar {
+:root.light[data-look='tampon'] .sidebar,
+:root.light[data-look='tampon'] .tabbar-top {
   --text: #eef1f7;
   --text-2: #bcc4d8;
   --text-3: #9ba5c1;
@@ -194,23 +195,85 @@
 :root[data-look='tampon'] .card .chip.complete { color: var(--tampon-carbon); }
 :root[data-look='tampon'] .card.focused { box-shadow: 0 0 0 1.5px var(--tampon-carbon), var(--shadow-card); }
 
-/* États terminé / annulé : un tampon (cadre, légère inclinaison) plutôt qu'une pastille pleine. */
-:root[data-look='tampon'] .card-check { border-radius: var(--r-xs); border-color: var(--text-3); }
+:root[data-look='tampon'] .card-check { border-color: var(--text-3); }
 :root[data-look='tampon'] .card-check:hover { border-color: var(--tampon-carbon); }
-:root[data-look='tampon'] .card-check.on,
-:root[data-look='tampon'] .card-check.wont {
-  width: 18px;
-  height: 18px;
-  margin-top: 0;
-  background: transparent;
-  border: 2px solid currentColor;
-  transform: rotate(-8deg);
-}
-:root[data-look='tampon'] .card-check.on { color: var(--tampon-carbon); }
-:root[data-look='tampon'] .card-check.wont { color: var(--tampon-red); border-style: solid; }
+:root[data-look='tampon'] .card-check.on { background: var(--tampon-carbon); border-color: var(--tampon-carbon); color: var(--bg-card); }
+:root[data-look='tampon'] .card-check.wont { color: var(--tampon-red); border-color: var(--tampon-red); border-style: solid; }
 :root[data-look='tampon'] .card-check.partial { color: var(--tampon-carbon); border-color: var(--tampon-carbon); }
-:root[data-look='tampon'] .card-check.on:hover,
-:root[data-look='tampon'] .card-check.wont:hover { transform: rotate(-8deg) scale(1.1); }
+
+/* Coupon à souche : étiquette en capitales, date en souche perforée, tampon Validé / Annulé / En retard. */
+:root[data-look='tampon'] .card { border-radius: var(--r-md); }
+:root[data-look='tampon'] .card:has(.card-stub) { padding-right: 70px; }
+:root[data-look='tampon'] .card .chip.label,
+:root[data-look='tampon'] .card .chip.due { display: none; }
+:root[data-look='tampon'] .card .card-meta:not(:has(.chip:not(.label):not(.due))) { display: none; }
+:root[data-look='tampon'] .card .chip { border: 0; padding: 0; height: auto; }
+:root[data-look='tampon'] .card .chip.visa { text-transform: uppercase; }
+:root[data-look='tampon'] .card .card-tag {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--tag-c, var(--text-2)) 55%, var(--text));
+}
+:root[data-look='tampon'] .card .card-stub {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 58px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  line-height: 1;
+  font-family: var(--font-mono);
+  color: var(--tampon-carbon);
+  background-image: radial-gradient(circle, var(--border-strong) 1.3px, transparent 1.6px);
+  background-size: 2px 7px;
+  background-repeat: repeat-y;
+  background-position: 0 0;
+}
+:root[data-look='tampon'] .card .card-stub b { font-size: 22px; font-weight: 700; }
+:root[data-look='tampon'] .card .card-stub small { font-size: 11px; font-weight: 700; text-transform: uppercase; }
+:root[data-look='tampon'] .card .card-stub::before,
+:root[data-look='tampon'] .card .card-stub::after {
+  content: '';
+  position: absolute;
+  left: -7px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--bg);
+  box-shadow: var(--shadow-card);
+}
+:root[data-look='tampon'] .card .card-stub::before { top: -7px; clip-path: inset(50% 0 0 0); }
+:root[data-look='tampon'] .card .card-stub::after { bottom: -7px; clip-path: inset(0 0 50% 0); }
+:root[data-look='tampon'] .card[data-overdue] .card-stub { color: var(--tampon-red); }
+:root[data-look='tampon'] .card .card-stamp {
+  display: block;
+  position: absolute;
+  right: 66px;
+  bottom: 8px;
+  transform: rotate(-7deg);
+  font-family: var(--font-display);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  padding: 3px 7px;
+  border: 2px solid currentColor;
+  border-radius: var(--r-md);
+  color: var(--tampon-carbon);
+  pointer-events: none;
+}
+:root[data-look='tampon'] .card[data-status='cancelled'] .card-stamp,
+:root[data-look='tampon'] .card[data-overdue] .card-stamp { color: var(--tampon-red); }
+:root[data-look='tampon'] .card[data-status] .card-title { color: var(--text-3); }
+/* États terminé / annulé : un tampon (cadre, légère inclinaison) plutôt qu'une pastille pleine. */
 :root[data-look='tampon'] .card-avatars .validated { box-shadow: 0 0 0 2px var(--tampon-carbon); }
 :root[data-look='tampon'] .status.done circle { fill: var(--tampon-carbon); }
 :root[data-look='tampon'] .status.partial circle { stroke: var(--tampon-carbon); }
@@ -312,10 +375,39 @@
   100% { transform: scale(1) rotate(-8deg); opacity: 1; }
 }
 @media (prefers-reduced-motion: no-preference) {
-  :root[data-look='tampon'] .card-check.on:focus,
-  :root[data-look='tampon'] .card-check.wont:focus,
   :root[data-look='tampon'] .tp-check.on:focus,
   :root[data-look='tampon'] .tp-ck.on:focus {
     animation: tampon-land 220ms var(--ease-out) both;
   }
 }
+
+/* ---------------------------------------------------------------- Onglets : billets estampillés */
+/* Barre : le marine du carnet, filet perforé dessous. Onglet inactif : billet à bord pointillé ; actif : billet plein, bord net, à peine penché. */
+:root[data-look='tampon'] .tabbar-top { border-bottom: 1px dashed var(--border-strong); gap: 6px; }
+:root[data-look='tampon'] .tabbar-top .tabs-scroll { gap: 6px; }
+:root[data-look='tampon'] .tab.tab {
+  height: 26px;
+  padding: 0 4px 0 10px;
+  border-radius: var(--r-xs);
+  background: transparent;
+  box-shadow: none;
+  border: 1px dashed var(--border-strong);
+  color: var(--text-2);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+:root[data-look='tampon'] .tab.tab:hover { background: var(--bg-hover); color: var(--text); border-style: solid; }
+:root[data-look='tampon'] .tab.tab.active {
+  background: var(--text);
+  color: var(--bg-sidebar);
+  border: 2px solid var(--text);
+  box-shadow: 2px 2px 0 var(--tampon-red);
+  transform: rotate(-0.6deg);
+}
+:root[data-look='tampon'] .tab.tab.side { background: transparent; color: var(--text); border: 2px dashed var(--tampon-red); box-shadow: none; }
+:root[data-look='tampon'] .tab.tab .tab-close { border-radius: var(--r-xs); color: inherit; }
+:root[data-look='tampon'] .tab.tab .tab-close:hover { background: var(--tampon-red); color: var(--tampon-red-ink); }
+:root[data-look='tampon'] .tabbar-top button:not(.tab-close) { border-radius: var(--r-xs); border: 1px dashed var(--border-strong); color: var(--text-2); }
+:root[data-look='tampon'] .tabbar-top .split-btn[aria-pressed='true'] { border: 2px solid var(--text); color: var(--text); }
