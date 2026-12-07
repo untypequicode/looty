@@ -4,6 +4,48 @@
   "releases": [
     {
       "platform": "web",
+      "version": "0.73.0",
+      "date": "2026-12-07",
+      "title": {
+        "en": "Redesigned settings and app shell",
+        "fr": "Réglages et interface de l’app redessinés"
+      },
+      "notes": {
+        "en": [
+          "Settings and administration use calm cards and hairline rows, with navigation like the sidebar.",
+          "Appearance shows each theme’s real colours in its previews.",
+          "Dialogs, menus, banners, panels and the command palette follow the new design in all ten themes."
+        ],
+        "fr": [
+          "Les réglages et l’administration utilisent des cartes sobres et des lignes fines, avec une navigation comme la barre latérale.",
+          "L’apparence montre les vraies couleurs de chaque thème dans ses aperçus.",
+          "Les dialogues, menus, bandeaux, panneaux et la palette de commandes suivent le nouveau design dans les dix thèmes."
+        ]
+      }
+    },
+    {
+      "platform": "android",
+      "version": "0.35.0",
+      "date": "2026-12-07",
+      "title": {
+        "en": "Android: inbox, drive, assistant, study and settings redesigned",
+        "fr": "Android : boîte de réception, drive, assistant, révisions et réglages redessinés"
+      },
+      "notes": {
+        "en": [
+          "Inbox, notifications, announcements and the trash follow the new design.",
+          "Drive, projects, the graph and the assistant are redesigned in every theme.",
+          "Study, Moodle, settings, More, instances and widgets use the new look."
+        ],
+        "fr": [
+          "La boîte de réception, les notifications, les annonces et la corbeille suivent le nouveau design.",
+          "Le drive, les projets, le graphe et l’assistant sont redessinés dans tous les thèmes.",
+          "Les révisions, Moodle, les réglages, Plus, les instances et les widgets adoptent le nouveau style."
+        ]
+      }
+    },
+    {
+      "platform": "web",
       "version": "0.72.0",
       "date": "2026-12-07",
       "title": {
