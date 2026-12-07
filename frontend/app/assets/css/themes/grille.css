@@ -213,9 +213,41 @@
   --gr-rule: 2px solid var(--text);
 }
 
+/* Barre latérale : l'entrée active est pleine, noir sur blanc (comme la maquette) */
+:root[data-look='grille'] .sb-item.active { background: var(--text); color: var(--bg); }
+:root[data-look='grille'] .sb-item.active .sb-icon { color: var(--bg); }
+
+
+/* Onglets : cases carrées sur la grille. Filet noir de 2 px en tête de la bande, cases à filet fin collées entre elles,
+   l'onglet actif prend la couleur de l'espace (comme la bande du haut), l'onglet de droite est plein noir. */
+:root[data-look='grille'] .tabbar-top { gap: 0; padding: 0; border-top: var(--gr-rule); border-bottom: 1px solid var(--border-strong); background: var(--bg); height: 38px; }
+:root[data-look='grille'] .tabbar-top .tabs-scroll { gap: 0; align-self: stretch; }
+:root[data-look='grille'] .tabbar-top .tab.tab {
+  height: auto;
+  align-self: stretch;
+  padding: 0 8px 0 12px;
+  border-radius: 0;
+  border-right: 1px solid var(--border-strong);
+  background: transparent;
+  box-shadow: none;
+  color: var(--text-2);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-size: var(--fs-xs);
+  font-weight: 600;
+}
+:root[data-look='grille'] .tabbar-top .tab.tab:hover { background: var(--bg-hover); color: var(--text); }
+:root[data-look='grille'] .tabbar-top .tab.tab.active { background: var(--accent); color: var(--text-on-accent); font-weight: 700; }
+:root[data-look='grille'] .tabbar-top .tab.tab.side { background: var(--text); color: var(--bg); }
+:root[data-look='grille'] .tabbar-top .tab.tab.active .tab-close { color: var(--text-on-accent); }
+:root[data-look='grille'] .tabbar-top .tab.tab.side .tab-close { color: var(--bg); }
+:root[data-look='grille'] .tabbar-top .tab-close { border-radius: 0; }
+:root[data-look='grille'] .tabbar-top .tab.tab.active .tab-close:hover { background: color-mix(in srgb, var(--text-on-accent) 18%, transparent); }
+:root[data-look='grille'] .tabbar-top .tab.tab.side .tab-close:hover { background: color-mix(in srgb, var(--bg) 22%, transparent); }
+:root[data-look='grille'] .tabbar-top button { border-radius: 0; }
+
 /* Accueil */
 :root[data-look='grille'] .spanel { border-top: var(--gr-rule); }
-:root[data-look='grille'] .spanel-h h2,
 :root[data-look='grille'] .mt-group-title,
 :root[data-look='grille'] .lv-name,
 :root[data-look='grille'] .toc-title {
@@ -318,3 +350,8 @@
     animation: none;
   }
 }
+
+/* Contrôles segmentés dans la bande : encre sur accent, actif plein noir (comme la maquette) */
+:root[data-look='grille'] .ph .seg { background: color-mix(in srgb, var(--text-on-accent) 10%, transparent); }
+:root[data-look='grille'] .ph .seg-btn { color: var(--text-on-accent); }
+:root[data-look='grille'] .ph .seg-btn.active { background: var(--text-on-accent); color: var(--accent); box-shadow: none; }
