@@ -32,10 +32,11 @@ function choose(c: string | null) {
 
 <style scoped>
 .cp { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; padding: 10px; }
-.sw { width: 22px; height: 22px; border-radius: 999px; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .15); cursor: pointer; }
+.sw { width: 22px; height: 22px; border-radius: 999px; padding: 0; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 18%, transparent); cursor: pointer; }
 .sw.on { box-shadow: 0 0 0 2px var(--bg-elevated), 0 0 0 4px var(--text-2); }
-.custom { position: relative; overflow: hidden; background: conic-gradient(#eb5757, #e2a03f, #4cb782, #26b5ce, #5e6ad2, #bb87fc, #eb5757); }
+.custom { position: relative; overflow: hidden; background: conic-gradient(var(--red), var(--orange), var(--yellow), var(--green), var(--blue), var(--red)); }
 .custom input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
 .reset { grid-column: 1 / -1; display: flex; align-items: center; gap: 6px; height: 26px; padding: 0 6px; border-radius: var(--r-sm); font-size: var(--fs-sm); color: var(--text-2); }
-.reset:hover { background: var(--bg-hover); }
+.reset:hover { background: var(--bg-hover); color: var(--text); }
+.sw:focus-visible, .reset:focus-visible { outline: 2px solid var(--border-focus); outline-offset: 2px; }
 </style>

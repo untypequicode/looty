@@ -92,15 +92,15 @@ async function save() {
 <style scoped>
 .cl { display: flex; flex-direction: column; gap: 10px; padding-bottom: 12px; border-bottom: 1px solid var(--border); }
 .cl-field { display: flex; flex-direction: column; gap: 4px; font-size: var(--fs-sm); color: var(--text-2); }
-.cl-field small { color: var(--text-3); font-size: var(--fs-xs); }
+.cl-field small { color: var(--text-2); font-size: var(--fs-xs); }
 .cl-row { display: flex; align-items: center; gap: 10px; font-size: var(--fs-sm); }
 .cl-lab { width: 90px; color: var(--text-2); }
 .cl-select { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 10px; border-radius: var(--r-md); box-shadow: inset 0 0 0 1px var(--border); color: var(--text); max-width: 340px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cl-switch { cursor: pointer; }
 .cl-actions { display: flex; justify-content: flex-end; }
-.cl-rules h4 { display: flex; align-items: center; gap: 6px; margin: 12px 0 6px; font-size: var(--fs-xs); text-transform: uppercase; letter-spacing: .04em; color: var(--text-3); }
-.cl-rule { display: flex; align-items: center; gap: 8px; min-height: 32px; font-size: var(--fs-sm); }
-.cl-rule code { max-width: 160px; padding: 1px 6px; border-radius: var(--r-sm); background: var(--bg-code); font-size: 12px; }
+.cl-rules h4 { display: flex; align-items: center; gap: 6px; margin: 16px 0 6px; font-family: var(--font-display); font-size: var(--fs-md); font-weight: var(--h-w, 600); color: var(--text); }
+.cl-rule { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 4px; border-top: 1px solid var(--border); font-size: var(--fs-sm); }
+.cl-rule code { max-width: 160px; padding: 1px 6px; border-radius: var(--r-sm); background: var(--bg-code); font-family: var(--font-mono); font-size: 12px; }
 .cl-page { flex: 1; min-width: 0; color: var(--text); }
-.cl-tag { flex: none; padding: 0 6px; border-radius: var(--r-full); background: var(--bg-hover); color: var(--text-3); font-size: var(--fs-xs); }
+.cl-tag { flex: none; padding: 0 6px; border-radius: var(--r-full); background: var(--bg-hover); color: var(--text-2); font-size: var(--fs-xs); }
 </style>
