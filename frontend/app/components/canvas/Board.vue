@@ -281,10 +281,11 @@ onBeforeUnmount(() => {
 .cv :deep(.cv-island) { width: 100%; height: 100%; }
 .cv :deep(.cv-insert) {
   height: 36px; padding: 0 14px; border-radius: var(--r-md); border: 0; cursor: pointer;
-  background: var(--accent); color: var(--text-on-accent); font: 600 13px var(--font);
+  background: var(--accent); color: var(--text-on-accent); font: 600 13px var(--font-display, var(--font));
   box-shadow: var(--shadow-card);
 }
 .cv :deep(.cv-insert:hover) { filter: brightness(1.07); }
+.cv :deep(.cv-insert:focus-visible) { outline: 2px solid var(--border-focus); outline-offset: 2px; }
 /* Les cartes portent leur propre fond : pas de cadre gris autour des éléments intégrés. */
 .cv :deep(.excalidraw__embeddable-container) { border-radius: var(--r-md); }
 </style>
