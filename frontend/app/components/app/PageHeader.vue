@@ -58,7 +58,7 @@ const wsId = useWorkspaceId()
   align-items: center;
   gap: 6px;
   height: var(--header-h);
-  padding: 0 12px 0 16px;
+  padding: 0 20px;
   border-bottom: 1px solid var(--border);
   flex: none;
   min-width: 0;
@@ -81,7 +81,7 @@ const wsId = useWorkspaceId()
 }
 .ph-crumb:not(.last) { flex-shrink: 1; max-width: 220px; }
 a.ph-crumb:hover { background: var(--bg-hover); color: var(--text); }
-.ph-crumb.last { color: var(--text); flex-shrink: 1; }
+.ph-crumb.last { color: var(--text); flex-shrink: 1; font-family: var(--font-display); font-size: 15px; font-weight: 600; }
 .ph-sep { color: var(--text-4); flex: none; }
 .ph-icon { color: var(--text-3); flex: none; }
 .ph-emoji { flex: none; }

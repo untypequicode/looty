@@ -372,16 +372,16 @@ async function onRootDrop(e: DragEvent) {
 }
 .sb-scroll { flex: 1; overflow-y: auto; padding: 4px 8px 12px; }
 .sb-group { display: flex; flex-direction: column; gap: 1px; }
-.sb-section { margin-top: 18px; }
+.sb-section { margin-top: 14px; }
 .sb-section-head {
   display: flex;
   align-items: center;
   width: 100%;
   height: 26px;
-  padding: 0 4px 0 8px;
+  padding: 0 4px 0 9px;
   color: var(--text-3);
-  font-size: var(--fs-sm);
-  font-weight: 500;
+  font-size: 11px;
+  font-weight: 600;
 }
 .sb-section-title, button.sb-section-head { display: flex; align-items: center; gap: 4px; flex: 1; height: 100%; color: inherit; text-align: left; }
 .sb-section-head:hover { color: var(--text-2); }

@@ -156,7 +156,7 @@ defineExpose({ openSearch, openFilters: () => (filterOpen.value = true) })
 </template>
 
 <style scoped>
-.tb { padding: 6px 12px; border-bottom: 1px solid var(--border); flex: none; }
+.tb { padding: 10px 20px; border-bottom: 1px solid var(--border); flex: none; }
 .tb-row { display: flex; align-items: center; gap: 4px; min-height: 30px; flex-wrap: wrap; }
 .tb-badge {
   margin-left: 4px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px;
@@ -170,8 +170,8 @@ defineExpose({ openSearch, openFilters: () => (filterOpen.value = true) })
 .tb-search button { color: var(--text-3); display: grid; }
 .tb-chips { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
 .tb-chip {
-  display: inline-flex; align-items: center; gap: 5px; height: 24px; padding: 0 4px 0 8px;
-  border-radius: var(--r-sm); background: var(--bg-hover); border: 1px solid var(--border); font-size: var(--fs-sm);
+  display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 5px 0 9px;
+  border-radius: var(--r-md); background: transparent; border: 1px solid var(--border); color: var(--text-2); font-size: var(--fs-sm);
 }
 .tb-chip button { width: 18px; height: 18px; display: grid; place-items: center; border-radius: var(--r-xs); color: var(--text-3); }
 .tb-chip button:hover { background: var(--bg-active); color: var(--text); }

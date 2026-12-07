@@ -141,21 +141,22 @@ useHead({ title: () => t('nav.myTasks') })
 </template>
 
 <style scoped>
-.mt-labels { display: inline-flex; gap: 4px; flex: none; }
+.mt-labels { display: inline-flex; gap: 4px; flex: none; width: 120px; overflow: hidden; }
 .mt-label { display: inline-flex; align-items: center; gap: 5px; height: 20px; padding: 0 8px; border-radius: var(--r-full); border: 1px solid var(--border); font-size: var(--fs-xs); color: var(--text-2); white-space: nowrap; }
 .mt-dot { width: 7px; height: 7px; border-radius: 50%; flex: none; }
 @media (max-width: 767px) { .mt-labels { display: none; } }
 .mt-area { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
 .mt-row.open { background: var(--bg-hover); }
-.mt { flex: 1; overflow-y: auto; padding: 8px 16px 48px; }
+.mt { flex: 1; overflow-y: auto; padding: 4px 20px 48px; }
 .mt-inner { max-width: 960px; margin: 0 auto; }
-.mt-group { margin-top: 16px; }
-.mt-group-title { display: flex; align-items: center; gap: 8px; margin: 0 0 4px; padding: 0 10px; font-size: var(--fs-sm); font-weight: 600; color: var(--text-2); }
+.mt-group { margin-top: 8px; }
+.mt-group-title { display: flex; align-items: center; gap: 8px; margin: 0; padding: 16px 12px 6px; font-family: var(--font-display); font-size: 14px; font-weight: 600; color: var(--text); }
+.mt-group-title .faint { font-family: var(--font); font-size: 12px; font-weight: 400; }
 .mt-group-title.red { color: var(--red); }
 .mt-group-title.orange { color: var(--orange); }
 .mt-row {
-  display: flex; align-items: center; gap: 10px; height: 38px; padding: 0 10px;
-  border-radius: var(--r-sm); transition: background var(--dur-fast), opacity var(--dur-slow);
+  display: flex; align-items: center; gap: 12px; height: 42px; padding: 0 12px;
+  border-bottom: 1px solid var(--border); transition: background var(--dur-fast), opacity var(--dur-slow);
 }
 .mt-row:hover { background: var(--bg-hover); }
 .mt-row.done { opacity: 0.45; }
@@ -168,7 +169,7 @@ useHead({ title: () => t('nav.myTasks') })
 .ok { color: var(--accent); }
 .mt-title { flex: 1; min-width: 0; font-weight: 500; }
 .mt-col { font-size: var(--fs-sm); color: var(--text-3); padding: 1px 7px; border-radius: var(--r-full); border: 1px solid var(--border); flex: none; }
-.mt-board { font-size: var(--fs-sm); color: var(--text-3); max-width: 160px; flex: none; }
-.mt-due { font-size: var(--fs-sm); color: var(--text-2); flex: none; width: 64px; text-align: right; }
+.mt-board { font-size: var(--fs-sm); color: var(--text-3); width: 150px; flex: none; }
+.mt-due { font-size: var(--fs-sm); color: var(--text-2); flex: none; width: 110px; text-align: right; }
 @media (max-width: 639px) { .mt-board, .mt-col, .mt-people { display: none; } .mt { padding: 4px 8px 32px; } }
 </style>

@@ -82,7 +82,7 @@ function dueTone(tk: Task) {
 </template>
 
 <style scoped>
-.list-view { flex: 1; overflow-y: auto; padding-bottom: 48px; }
+.list-view { flex: 1; overflow-y: auto; padding: 4px 20px 48px; }
 .lv-group + .lv-group { margin-top: 2px; }
 .lv-head {
   position: sticky;
@@ -91,26 +91,25 @@ function dueTone(tk: Task) {
   display: flex;
   align-items: center;
   gap: 8px;
-  height: 36px;
-  padding: 0 16px 0 12px;
-  background: var(--bg-hover);
-  backdrop-filter: blur(8px);
+  height: 40px;
+  padding: 12px 12px 4px;
+  background: var(--bg);
   cursor: pointer;
   user-select: none;
 }
 .lv-chev { color: var(--text-3); transition: transform var(--dur) var(--ease); }
 .lv-chev.open { transform: rotate(90deg); }
-.lv-name { font-weight: 600; }
-.lv-count { color: var(--text-3); font-size: var(--fs-sm); }
+.lv-name { font-family: var(--font-display); font-size: 14px; font-weight: 600; }
+.lv-count { color: var(--text-3); font-size: 12px; }
 .lv-add { width: 24px; height: 24px; display: grid; place-items: center; border-radius: var(--r-sm); color: var(--text-3); }
 .lv-add:hover { background: var(--bg-active); color: var(--text); }
-.lv-quick { padding: 6px 16px; }
+.lv-quick { padding: 6px 12px; }
 .lv-row {
   display: flex;
   align-items: center;
-  gap: 10px;
-  height: 40px;
-  padding: 0 16px 0 20px;
+  gap: 12px;
+  height: 42px;
+  padding: 0 12px;
   border-bottom: 1px solid var(--border);
   cursor: pointer;
   transition: background var(--dur-fast);
@@ -123,19 +122,19 @@ function dueTone(tk: Task) {
 .lv-status:hover:not(:disabled) { background: var(--bg-active); }
 .lv-title { flex: 1; min-width: 0; font-weight: 500; }
 .lv-sub { display: flex; align-items: center; gap: 3px; font-size: var(--fs-xs); color: var(--text-3); flex: none; }
-.lv-labels { display: flex; gap: 4px; flex: none; }
+.lv-labels { display: flex; gap: 4px; flex: none; width: 120px; overflow: hidden; }
 .lv-label {
   display: inline-flex; align-items: center; gap: 4px; height: 20px; padding: 0 7px; border-radius: var(--r-full);
   border: 1px solid var(--border); font-size: 11.5px; color: var(--text-2); max-width: 120px; overflow: hidden; white-space: nowrap;
 }
 .lv-label .dot { width: 7px; height: 7px; border-radius: 50%; flex: none; }
-.lv-due { font-size: var(--fs-sm); color: var(--text-2); width: 64px; text-align: right; flex: none; font-variant-numeric: tabular-nums; }
+.lv-due { font-size: var(--fs-sm); color: var(--text-2); width: 110px; text-align: right; flex: none; font-variant-numeric: tabular-nums; }
 .lv-repeat { margin-left: 3px; vertical-align: -1px; }
 .lv-due.overdue { color: var(--red); }
 .lv-due.soon { color: var(--orange); }
-.lv-assignees { display: flex; width: 56px; justify-content: flex-end; flex: none; }
+.lv-assignees { display: flex; width: 64px; justify-content: flex-end; flex: none; }
 .lv-assignees > * + * { margin-left: -5px; }
-.lv-empty { padding: 10px 20px; color: var(--text-4); font-size: var(--fs-sm); }
+.lv-empty { padding: 10px 12px; color: var(--text-4); font-size: var(--fs-sm); }
 @media (max-width: 639px) {
   .lv-labels, .lv-sub { display: none; }
   .lv-row { padding: 0 12px; height: 46px; }

@@ -98,7 +98,7 @@ const validationText = computed(() => {
 <style scoped>
 .card {
   position: relative;
-  padding: 10px 11px 9px;
+  padding: 10px 12px 10px;
   border-radius: var(--r-md);
   background: var(--bg-card);
   box-shadow: var(--shadow-card);
@@ -144,14 +144,14 @@ const validationText = computed(() => {
 .card-avatars { display: flex; flex: none; }
 .card-avatars > * + * { margin-left: -5px; }
 .card-avatars .validated { box-shadow: 0 0 0 2px var(--green); }
-.card-meta { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; }
+.card-meta { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; align-items: center; }
 .chip {
   display: inline-flex;
   align-items: center;
   gap: 4px;
   height: 20px;
-  padding: 0 6px;
-  border-radius: var(--r-xs);
+  padding: 0 7px;
+  border-radius: var(--r-sm);
   border: 1px solid var(--border);
   color: var(--text-2);
   font-size: 11.5px;
