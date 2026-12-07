@@ -119,7 +119,7 @@ useHead({ title: () => t('nav.myTasks') })
             <TaskPriorityIcon :priority="tk.priority" :size="14" />
             <span class="mt-title truncate">{{ tk.title }}</span>
             <span v-if="tk.labels?.length" class="mt-labels">
-              <span v-for="l in tk.labels.slice(0, 3)" :key="l.id" class="mt-label"><span class="mt-dot" :style="{ background: l.color }" />{{ l.name }}</span>
+              <span v-for="l in tk.labels.slice(0, 3)" :key="l.id" class="mt-label" :style="{ '--label': l.color }"><span class="mt-dot" :style="{ background: l.color }" />{{ l.name }}</span>
               <span v-if="tk.labels.length > 3" class="mt-label">+{{ tk.labels.length - 3 }}</span>
             </span>
             <span v-if="tk.done_by_me" class="mt-mine">{{ t('myTasks.doneByMe') }}</span>

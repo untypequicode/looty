@@ -148,6 +148,7 @@
 
 /* Clair : la barre latérale reste marine, ses jetons de texte et d'accent sont refaits pour le sombre */
 :root.light[data-look='metro'] .app-sidebar,
+:root.light[data-look='metro'] .tabbar-top,
 :root.light[data-look='metro'] .sidebar {
   color-scheme: dark;
   --text: #eef1f5;
@@ -394,3 +395,65 @@
   :root[data-look='metro'] .tp-check.on,
   :root[data-look='metro'] .tp-ck.on { animation: none; }
 }
+
+/* Étiquettes pleines couleur de ligne (texte blanc), échéance à plat : icône + date, grasse en ambre / rouge */
+:root[data-look='metro'] .chip.label,
+:root[data-look='metro'] .lv-label,
+:root[data-look='metro'] .mt-label {
+  background: color-mix(in srgb, var(--label, var(--metro-l2)) 72%, var(--bg-sidebar));
+  border: 0;
+  color: #ffffff;
+  font-weight: 700;
+  border-radius: var(--r-xs);
+}
+:root[data-look='metro'] .chip.label .dot,
+:root[data-look='metro'] .lv-label .dot,
+:root[data-look='metro'] .mt-label .mt-dot { display: none; }
+:root[data-look='metro'] .chip.due { background: transparent; border: 0; padding: 0; }
+:root[data-look='metro'] .chip.due.soon,
+:root[data-look='metro'] .chip.due.overdue,
+:root[data-look='metro'] .lv-due.soon,
+:root[data-look='metro'] .lv-due.overdue { font-weight: 700; }
+
+/* Tableaux de la barre latérale : numéros de ligne en pastilles (1, 2, 3, 4, puis les mêmes couleurs) */
+:root[data-look='metro'] .sb-boards { counter-reset: metro-line; }
+:root[data-look='metro'] .sb-boards .sb-item { counter-increment: metro-line; }
+:root[data-look='metro'] .sb-boards .sb-item .sb-icon { display: none; }
+:root[data-look='metro'] .sb-boards .sb-item::before {
+  content: counter(metro-line);
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--metro-l2);
+  color: #ffffff;
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1;
+}
+:root[data-look='metro'] .sb-boards .sb-item:nth-of-type(4n + 1)::before { background: var(--metro-l2); }
+:root[data-look='metro'] .sb-boards .sb-item:nth-of-type(4n + 2)::before { background: var(--metro-l1); }
+:root[data-look='metro'] .sb-boards .sb-item:nth-of-type(4n + 3)::before { background: var(--metro-l4); }
+:root[data-look='metro'] .sb-boards .sb-item:nth-of-type(4n + 4)::before { background: var(--metro-l3); color: #1a1203; }
+
+/* Onglets : signalétique de quai. Bande marine, onglet plat en Overpass gras, le actif porte la barre de la ligne
+   en dessous ; le volet de droite a la barre ambre. */
+:root[data-look='metro'] .tabbar-top { gap: 6px; padding: 0 8px; background: var(--bg-sidebar); }
+:root[data-look='metro'] .tabs-scroll { gap: 2px; align-self: stretch; }
+:root[data-look='metro'] .tabbar-top .tab {
+  height: 100%;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--text-2);
+  font-weight: 700;
+}
+:root[data-look='metro'] .tabbar-top .tab:hover { background: var(--bg-hover); color: var(--text); }
+:root[data-look='metro'] .tabbar-top .tab.active { background: var(--bg-active); color: var(--text); box-shadow: inset 0 -3px 0 var(--metro-l2); }
+:root[data-look='metro'] .tabbar-top .tab.side { background: transparent; color: var(--text); box-shadow: inset 0 -3px 0 var(--metro-l3); }
+:root[data-look='metro'] .tabbar-top .tab:focus-visible { outline: 2px solid var(--metro-l3); outline-offset: -3px; }
+:root[data-look='metro'] .tabbar-top .tab-close { border-radius: 50%; }
+:root[data-look='metro'] .tabbar-top .btn { border-radius: 50%; }
+:root[data-look='metro'] .tabbar-top .btn[aria-pressed='true'] { background: var(--metro-l2); color: #ffffff; }
