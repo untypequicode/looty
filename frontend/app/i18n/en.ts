@@ -64,6 +64,7 @@ export default {
     youreInvited: 'You’ve been invited to join', details: '{count} members · role: {role}', join: 'Join workspace',
     open: 'Open workspace', invalid: 'Invalid invitation', invalidHint: 'This link has expired, was revoked, or was already used.',
   },
+  errorPage: { notFoundTitle: 'Page not found', notFoundText: 'This page doesn’t exist or has moved.', title: 'Something went wrong', text: 'An unexpected error stopped this page. Try again from the home page.' },
   public: { notFound: 'Page not found', notFoundHint: 'This link doesn’t exist or is no longer shared.' },
   home: {
     today: 'Today', recentDocs: 'Recent documents', seeCalendar: 'Calendar', seeAll: 'See all', lateSince: 'Overdue since {date}', nothingToday: 'Nothing planned today',
@@ -128,6 +129,6 @@ export default {
   },
   editor: { bold: 'Bold', italic: 'Italic', link: 'Link' },
   settings: {
-    theme: 'Theme', themeSystem: 'System', themeLight: 'Light', themeDark: 'Dark',
+    theme: 'Mode', themeSystem: 'System', themeLight: 'Light', themeDark: 'Dark',
   },
 }

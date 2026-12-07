@@ -38,6 +38,12 @@ function trackMoodleOffline(url: string, inner?: (ctx: any) => unknown) {
   }
 }
 
+/** Refus de la démo sur une lecture : requête automatique (pas une action), la page montre déjà « Indisponible dans la démo ». */
+function isBackgroundDemoRefusal(e: any, method?: string): boolean {
+  const m = String(method ?? 'GET').toUpperCase()
+  return (m === 'GET' || m === 'HEAD') && String(e?.data?.error ?? '').split(':')[0] === 'demo_unavailable'
+}
+
 /**
  * Client HTTP de l'application. En cas de 401 on renvoie vers la connexion
  * en conservant la page courante pour y revenir ensuite.
@@ -53,7 +59,7 @@ export async function api<T = any>(url: string, opts: Parameters<typeof $fetch>[
       if (!window.location.pathname.startsWith('/login')) {
         await navigateTo({ path: '/login', query: { redirect: here } })
       }
-    } else if (!silent) {
+    } else if (!silent && !isBackgroundDemoRefusal(e, rest.method)) {
       toast.error(errorMessage(e))
     }
     throw e

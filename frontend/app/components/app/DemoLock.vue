@@ -1,8 +1,9 @@
 <script setup lang="ts">
+import { Info } from 'lucide-vue-next'
 import { useDemo } from '~/composables/useDemo'
 import { useI18n } from '~/composables/useI18n'
 
-// Entoure une fonction indisponible dans la démo : visible, mais inactive, avec la mention (`when` : seulement si vrai).
+// Entoure une fonction indisponible dans la démo : lisible mais inactive, avec une barre d'information au-dessus (`when` : seulement si vrai).
 const props = withDefaults(defineProps<{ when?: boolean }>(), { when: true })
 const { isDemo } = useDemo()
 const { t } = useI18n()
@@ -10,7 +11,7 @@ const { t } = useI18n()
 
 <template>
   <div v-if="isDemo && props.when" class="demo-lock">
-    <div class="demo-lock-note" role="status">{{ t('demo.unavailable') }}</div>
+    <div class="demo-lock-note" role="status"><Info :size="15" aria-hidden="true" /><span>{{ t('demo.unavailable') }}</span></div>
     <div class="demo-lock-body" inert aria-disabled="true"><slot /></div>
   </div>
   <slot v-else />
@@ -18,8 +19,9 @@ const { t } = useI18n()
 
 <style scoped>
 .demo-lock-note {
-  display: inline-block; margin-bottom: 10px; padding: 3px 10px; border-radius: var(--r-md);
-  background: var(--accent-soft); color: var(--accent); font-size: var(--fs-sm); font-weight: 500;
+  display: flex; align-items: center; gap: 8px; margin-bottom: 12px; padding: 10px 16px; border-radius: var(--r-md);
+  background: var(--bg-card); border: 1px solid var(--border); color: var(--text-2); font-size: var(--fs-sm);
 }
-.demo-lock-body { opacity: .5; filter: grayscale(.4); user-select: none; }
+.demo-lock-note svg { flex: none; }
+.demo-lock-body { opacity: .75; user-select: none; }
 </style>
