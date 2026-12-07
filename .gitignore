@@ -7,7 +7,7 @@ docker-compose.override.yml
 digest.txt
 
 # Node/Frontend
-node_modules/
+node_modules
 .output/
 .nuxt/
 dist/
