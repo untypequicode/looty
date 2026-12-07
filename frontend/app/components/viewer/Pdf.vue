@@ -177,12 +177,12 @@ watch(() => props.src, load)
 .pdf { display: flex; flex-direction: column; border-radius: var(--r-md); border: 1px solid var(--border); overflow: hidden; background: var(--bg-column); box-shadow: var(--shadow-card); margin: 1em 0; }
 .pdf.fullscreen { border-radius: 0; margin: 0; background: var(--bg); }
 .pdf-bar { display: flex; align-items: center; gap: 2px; height: 38px; padding: 0 6px 0 12px; background: var(--bg-card); border-bottom: 1px solid var(--border); flex: none; font-size: var(--fs-sm); }
-.pdf-name { font-weight: 500; min-width: 0; color: var(--text-2); }
+.pdf-name { font-weight: 600; font-family: var(--font-display); min-width: 0; color: var(--text-2); }
 .pdf-btn { width: 28px; height: 28px; display: grid; place-items: center; border-radius: var(--r-sm); color: var(--text-2); }
 .pdf-btn:hover:not(:disabled) { background: var(--bg-hover); color: var(--text); }
 .pdf-btn:disabled { opacity: 0.35; }
 .pdf-btn.on { color: var(--accent-text); }
-.pdf-page-n, .pdf-zoom { color: var(--text-2); min-width: 48px; text-align: center; }
+.pdf-page-n, .pdf-zoom { color: var(--text-2); font-family: var(--font-mono); font-size: var(--fs-xs); min-width: 48px; text-align: center; }
 .sep { width: 1px; height: 16px; background: var(--border-strong); margin: 0 4px; }
 .pdf-scroll { flex: 1; overflow: auto; position: relative; }
 .pdf-pages { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 16px; min-width: max-content; }
