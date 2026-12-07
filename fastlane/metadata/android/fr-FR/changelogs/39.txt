@@ -1,0 +1,3 @@
+• L’accueil, les tâches, le détail d’une tâche, l’ajout rapide et le tableau suivent le nouveau design.
+• La configuration, le partage, les widgets et les notifications adoptent le nouveau style.
+• Le calendrier, les documents et le mail sont redessinés dans tous les thèmes.

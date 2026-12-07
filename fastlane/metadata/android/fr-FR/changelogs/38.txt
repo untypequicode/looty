@@ -1,3 +1,0 @@
-• L’app utilise maintenant le même thème que le web : votre choix dans l’espace, sinon celui de l’espace, sinon celui du serveur. Elle s’ouvre dans les bonnes couleurs même hors ligne.
-• Réglages, Apparence : choisissez un thème et une couleur d’accent pour l’espace ouvert, en clair ou en sombre.
-• Les couleurs du téléphone (Material You) restent disponibles en option sur Android 12 et plus.
