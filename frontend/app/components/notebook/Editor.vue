@@ -814,25 +814,25 @@ defineExpose({ getText: () => '', goToLine: (_n: number) => {}, focus: () => {} 
 
 <style scoped>
 .nb { display: flex; flex-direction: column; height: 100%; min-height: 0; background: var(--bg); }
-.nb-bar { display: flex; align-items: center; gap: 2px; flex: none; height: 34px; padding: 0 8px; border-bottom: 1px solid var(--border); background: var(--bg-sidebar, var(--bg)); }
+.nb-bar { display: flex; align-items: center; gap: 2px; flex: none; height: 40px; padding: 0 12px; border-bottom: 1px solid var(--border); background: var(--bg-card); }
 .nb-sep { width: 1px; height: 16px; margin: 0 6px; background: var(--border); }
 .nb-spacer { flex: 1; }
-.nb-info { color: var(--text-3); margin-right: 8px; cursor: help; }
+.nb-info { color: var(--text-2); margin-right: 8px; cursor: help; }
 .nb-kernel { display: inline-flex; align-items: center; gap: 5px; max-width: 280px; padding: 1px 9px; border-radius: var(--r-full); background: var(--bg-hover); color: var(--text-2); font-size: var(--fs-xs); font-weight: 500; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.nb-kernel.idle { color: var(--green); background: color-mix(in srgb, var(--green) 12%, transparent); }
-.nb-kernel.error { color: var(--red); background: color-mix(in srgb, var(--red) 10%, transparent); }
+.nb-kernel.idle { color: var(--green); background: var(--green-soft); }
+.nb-kernel.error { color: var(--red); background: var(--red-soft); }
 .nb-engine { margin-right: 4px; }
-.nb-kernel.busy, .nb-kernel.starting, .nb-kernel.reconnecting { color: var(--orange); background: color-mix(in srgb, var(--orange) 14%, transparent); }
+.nb-kernel.busy, .nb-kernel.starting, .nb-kernel.reconnecting { color: var(--orange); background: var(--orange-soft, var(--bg-hover)); }
 .nb-body { flex: 1; min-height: 0; display: flex; }
 .nb-scroll { flex: 1; min-width: 0; min-height: 0; overflow-y: auto; padding: 18px 12px 80px 0; display: flex; flex-direction: column; gap: 6px; outline: none; }
-.nb-toc { flex: none; width: 230px; overflow-y: auto; padding: 8px 6px; border-right: 1px solid var(--border); background: var(--bg-panel); }
-.nb-toc header { display: flex; align-items: center; justify-content: space-between; padding: 0 2px 6px 8px; font-size: var(--fs-sm); }
+.nb-toc { flex: none; width: 230px; overflow-y: auto; padding: 8px 6px; border-right: 1px solid var(--border); background: var(--bg-card); }
+.nb-toc header { display: flex; align-items: center; justify-content: space-between; padding: 0 2px 6px 8px; font-family: var(--font-display); font-size: 15px; font-weight: 600; }
 .nb-toc-item { display: block; width: 100%; padding: 4px 8px; border-radius: var(--r-sm); text-align: left; font-size: var(--fs-sm); color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .nb-toc-item:hover { background: var(--bg-hover); color: var(--text); }
 .nb-toc-item.on { color: var(--text); background: var(--bg-active); }
-.nb-toc-empty { margin: 4px 8px; font-size: var(--fs-xs); color: var(--text-3); }
+.nb-toc-empty { margin: 4px 8px; font-size: var(--fs-xs); color: var(--text-2); }
 .nb-bar :deep(.on) { background: var(--bg-active); }
-.nb-mode { margin-right: 6px; padding: 1px 8px; border-radius: var(--r-full); font-size: var(--fs-xs); color: var(--text-3); background: var(--bg-hover); cursor: help; }
+.nb-mode { margin-right: 6px; padding: 1px 8px; border-radius: var(--r-full); font-family: var(--font-mono, monospace); font-size: var(--fs-xs); color: var(--text-2); background: var(--bg-hover); cursor: help; }
 .nb-mode.edit { color: var(--accent-text, var(--accent)); background: var(--accent-soft); }
 .nb-loading { display: grid; place-items: center; padding: 40px; }
 .nb-end { display: flex; gap: 6px; padding-left: 68px; margin-top: 8px; }

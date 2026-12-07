@@ -56,15 +56,15 @@ const cells = computed(() => (parsed.value?.cells ?? []).filter((c) => c && type
 
 <style scoped>
 .nbv { display: flex; flex-direction: column; gap: 10px; }
-.nbv-bad { color: var(--text-3); }
+.nbv-bad { color: var(--text-2); padding: 10px 16px; border: 1px solid var(--border); border-radius: var(--r-md); background: var(--bg-card); }
 .nbv-md { font-size: inherit; line-height: inherit; }
 .nbv-md :deep(img) { max-width: 100%; height: auto; }
 .nbv-md :deep(table) { border-collapse: collapse; }
 .nbv-md :deep(th), .nbv-md :deep(td) { padding: 3px 10px; border: 1px solid var(--border); }
 .nbv-in { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 6px; align-items: start; }
-.nbv-prompt { padding-top: 9px; font: 11px var(--font-mono, monospace); color: var(--text-3); text-align: right; }
-.nbv-code { margin: 0; padding: 8px 12px; border-radius: var(--r-md); background: var(--bg-panel); box-shadow: inset 0 0 0 1px var(--border); overflow-x: auto; font: 13px/1.55 var(--font-mono, ui-monospace, monospace); }
+.nbv-prompt { padding-top: 9px; font: var(--fs-xs) var(--font-mono, monospace); color: var(--text-3); text-align: right; }
+.nbv-code { margin: 0; padding: 8px 12px; border-radius: var(--r-md); background: var(--bg-card); border: 1px solid var(--border); box-shadow: var(--shadow-card); overflow-x: auto; font: var(--fs-md)/1.55 var(--font-mono, ui-monospace, monospace); }
 .nbv-code code { background: none; padding: 0; white-space: pre; }
-.nbv-out { padding-left: 50px; overflow-x: auto; }
+.nbv-out { padding-left: 50px; margin-top: 4px; overflow-x: auto; }
 .nbv-cell.raw .nbv-code { color: var(--text-2); }
 </style>

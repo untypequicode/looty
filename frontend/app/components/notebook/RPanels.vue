@@ -228,7 +228,7 @@ const tabs = computed<{ id: Tab; label: string }[]>(() => [
 </template>
 
 <style scoped>
-.rp { flex: none; width: 360px; min-height: 0; display: flex; flex-direction: column; border-left: 1px solid var(--border); background: var(--bg-panel); }
+.rp { flex: none; width: 360px; min-height: 0; display: flex; flex-direction: column; border-left: 1px solid var(--border); background: var(--bg-card); }
 .rp-head { display: flex; align-items: center; justify-content: space-between; padding: 4px 6px 0; border-bottom: 1px solid var(--border); }
 .rp-tabs { display: flex; gap: 2px; min-width: 0; }
 .rp-tab { padding: 5px 9px; font-size: var(--fs-sm); color: var(--text-2); border-bottom: 2px solid transparent; white-space: nowrap; }
@@ -237,23 +237,24 @@ const tabs = computed<{ id: Tab; label: string }[]>(() => [
 .rp-body { flex: 1; min-height: 0; overflow-y: auto; padding: 8px; display: flex; flex-direction: column; gap: 6px; }
 .rp-tools { display: flex; align-items: center; gap: 6px; flex: none; }
 .rp-spacer { flex: 1; }
-.rp-note { margin: 0; font-size: var(--fs-xs); color: var(--text-3); }
+.rp-note { margin: 0; font-size: var(--fs-xs); color: var(--text-2); font-variant-numeric: tabular-nums; }
 .rp-ico, .rp-btn { display: inline-flex; align-items: center; gap: 4px; padding: 3px 7px; border-radius: var(--r-sm); font-size: var(--fs-xs); color: var(--text-2); }
 .rp-ico:hover:not(:disabled), .rp-btn:hover:not(:disabled) { background: var(--bg-hover); color: var(--text); }
 .rp-ico:disabled, .rp-btn:disabled { opacity: .4; cursor: default; }
 .rp-btn { border: 1px solid var(--border); }
+.rp-tab:focus-visible, .rp-ico:focus-visible, .rp-btn:focus-visible, .rp-input:focus-visible { outline: 2px solid var(--border-focus); outline-offset: 1px; }
 .rp-table { width: 100%; border-collapse: collapse; font-size: var(--fs-xs); }
-.rp-table th { text-align: left; font-weight: 600; color: var(--text-3); padding: 2px 6px; }
-.rp-table td { padding: 3px 6px; border-top: 1px solid var(--border); color: var(--text-2); max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rp-table th { text-align: left; font-weight: 600; color: var(--text-2); padding: 6px 16px; }
+.rp-table td { padding: 10px 16px; font-family: var(--font-mono, monospace); border-top: 1px solid var(--border); color: var(--text-2); max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rp-table tr.click { cursor: pointer; }
 .rp-table tr.click:hover { background: var(--bg-hover); }
 .mono { font-family: var(--font-mono, ui-monospace, monospace); }
-.rp-pre { margin: 0; padding: 6px 8px; font-family: var(--font-mono, ui-monospace, monospace); font-size: 12px; line-height: 1.45; white-space: pre-wrap; word-break: break-word; color: var(--text); background: var(--bg); border-radius: var(--r-sm); overflow-x: auto; }
+.rp-pre { margin: 0; padding: 6px 8px; font-family: var(--font-mono, ui-monospace, monospace); font-size: var(--fs-sm); line-height: 1.45; white-space: pre-wrap; word-break: break-word; color: var(--text); background: var(--bg-code); border-radius: var(--r-sm); overflow-x: auto; }
 .rp-pre.err { color: var(--red); }
-.rp-plot { max-width: 100%; height: auto; align-self: flex-start; background: #fff; border-radius: var(--r-sm); }
+.rp-plot { max-width: 100%; height: auto; align-self: flex-start; background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--r-sm); }
 .rp-input { flex: 1; min-width: 0; padding: 5px 8px; border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--bg); color: var(--text); font-size: var(--fs-sm); resize: none; }
 .rp-console { padding-bottom: 6px; }
 .rp-log { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
-.rp-code { margin: 0; font-family: var(--font-mono, ui-monospace, monospace); font-size: 12px; color: var(--accent-text, var(--accent)); white-space: pre-wrap; word-break: break-word; }
+.rp-code { margin: 0; font-family: var(--font-mono, ui-monospace, monospace); font-size: var(--fs-sm); color: var(--accent-text, var(--accent)); white-space: pre-wrap; word-break: break-word; }
 .rp-prompt { display: flex; gap: 6px; align-items: flex-end; flex: none; }
 </style>

@@ -224,9 +224,10 @@ async function stop() {
 </template>
 
 <style scoped>
-.tb { display: flex; flex-direction: column; gap: 10px; padding: 12px; border: 1px solid var(--border); border-radius: var(--r-md); }
-.tb-head { display: flex; align-items: center; gap: 8px; }
-.tb-meta { margin: 0; color: var(--text-2); font-size: var(--fs-sm, 13px); line-height: 1.5; }
+.tb { display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; border: 1px solid var(--border); border-radius: var(--r-md); background: var(--bg-card); box-shadow: var(--shadow-card); }
+.tb-head { display: flex; align-items: center; gap: 8px; color: var(--text-2); }
+.tb-head strong { color: var(--text); font-family: var(--font-display); font-size: 15px; font-weight: 600; }
+.tb-meta { margin: 0; color: var(--text-2); font-size: var(--fs-md); line-height: 1.5; }
 .tb-meta a { color: inherit; text-decoration: underline; }
 .tb-status { display: flex; align-items: center; gap: 6px; margin: 0; font-size: var(--fs-sm, 13px); font-weight: 500; }
 .tb-status.connected { color: var(--green); }
@@ -235,21 +236,22 @@ async function stop() {
 .spin { animation: tb-spin 1s linear infinite; }
 @media (prefers-reduced-motion: reduce) { .spin { animation: none; } }
 @keyframes tb-spin { to { transform: rotate(360deg); } }
-.tb-drop, .tb-warn, .tb-once { display: flex; gap: 8px; align-items: flex-start; padding: 8px 10px; border-radius: var(--r-sm); font-size: var(--fs-sm, 13px); color: var(--orange); background: color-mix(in srgb, var(--orange) 10%, transparent); }
+.tb-drop, .tb-warn, .tb-once { display: flex; gap: 8px; align-items: flex-start; padding: 8px 10px; border-radius: var(--r-sm); font-size: var(--fs-sm, 13px); color: var(--orange); background: var(--orange-soft, var(--bg-hover)); border: 1px solid var(--orange); }
 .tb-drop p, .tb-warn p { margin: 0 0 4px; color: var(--text); line-height: 1.5; }
 .tb-once { margin: 0; color: var(--text); }
 .tb-drop :deep(svg), .tb-warn :deep(svg), .tb-once :deep(svg) { flex: none; margin-top: 2px; color: var(--orange); }
-.tb-err { display: flex; gap: 6px; margin: 0; padding: 8px 10px; border-radius: var(--r-sm); font-size: var(--fs-sm, 13px); color: var(--red); background: color-mix(in srgb, var(--red) 8%, transparent); }
+.tb-err { display: flex; gap: 6px; margin: 0; padding: 8px 10px; border-radius: var(--r-sm); font-size: var(--fs-sm, 13px); color: var(--red); background: var(--red-soft); border: 1px solid var(--red); }
 .tb-form { display: flex; flex-direction: column; gap: 10px; }
 .tb-fs { border: 0; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 6px; }
 .tb-fs legend { font-size: var(--fs-sm, 13px); font-weight: 500; margin-bottom: 4px; }
 .tb-field { display: flex; flex-direction: column; gap: 4px; font-size: var(--fs-sm, 13px); font-weight: 500; }
-.tb-field small { font-weight: 400; color: var(--text-3); }
+.tb-field small { font-weight: 400; color: var(--text-2); }
 .tb-check { display: flex; align-items: center; gap: 6px; font-size: var(--fs-sm, 13px); }
 .tb-check.off { color: var(--text-3); }
-.tb-select { height: 32px; padding: 0 8px; border-radius: var(--r-md); border: 1px solid var(--border); background: var(--bg-panel, var(--bg)); color: var(--text); font: inherit; font-weight: 400; }
-.tb-token, .tb-line { display: flex; align-items: center; gap: 8px; padding: 8px 8px 8px 12px; border-radius: var(--r-md); background: var(--bg-code); }
-.tb-token code, .tb-line code { flex: 1; min-width: 0; font-family: var(--font-mono, monospace); font-size: 12px; word-break: break-all; user-select: all; }
+.tb-select { height: 32px; padding: 0 8px; border-radius: var(--r-md); border: 1px solid var(--border); background: var(--bg-card); color: var(--text); font: inherit; font-weight: 400; }
+.tb-select:focus-visible, .tb-line code:focus-visible { outline: 2px solid var(--border-focus); outline-offset: 1px; }
+.tb-token, .tb-line { display: flex; align-items: center; gap: 8px; padding: 8px 8px 8px 12px; border-radius: var(--r-md); background: var(--bg-code); border: 1px solid var(--border); }
+.tb-token code, .tb-line code { flex: 1; min-width: 0; font-family: var(--font-mono, monospace); font-size: var(--fs-sm); word-break: break-all; user-select: all; }
 .tb-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .tb-spacer { flex: 1; }
 </style>

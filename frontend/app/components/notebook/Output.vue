@@ -38,16 +38,16 @@ const items = computed(() => props.outputs.map((o, i) => {
 
 <style scoped>
 .nbo { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-.nbo-text { margin: 0; padding: 4px 0; font-family: var(--font-mono, ui-monospace, monospace); font-size: 12.5px; line-height: 1.5; white-space: pre-wrap; word-break: break-word; color: var(--text); }
+.nbo-text { margin: 0; padding: 4px 0; font-family: var(--font-mono, ui-monospace, monospace); font-size: var(--fs-sm); line-height: 1.5; white-space: pre-wrap; word-break: break-word; color: var(--text); }
 .nbo-text.stderr { color: var(--orange); }
-.nbo-text.error { color: var(--red); background: color-mix(in srgb, var(--red) 8%, transparent); padding: 8px 10px; border-radius: var(--r-sm); }
+.nbo-text.error { color: var(--red); background: var(--red-soft); border: 1px solid var(--red); padding: 8px 10px; border-radius: var(--r-sm); }
 .nbo-text.result { color: var(--text); }
-.nbo-wasm { padding: 8px 10px; border-radius: var(--r-sm); background: color-mix(in srgb, var(--red) 8%, transparent); }
-.nbo-wasm p { margin: 0 0 4px; font-size: 13px; font-weight: 500; color: var(--red); }
-.nbo-img { max-width: 100%; height: auto; align-self: flex-start; background: #fff; border-radius: var(--r-sm); }
-.nbo-html { overflow-x: auto; font-size: 13px; }
-.nbo-html :deep(table) { border-collapse: collapse; font-size: 12.5px; }
+.nbo-wasm { padding: 8px 10px; border-radius: var(--r-sm); background: var(--red-soft); border: 1px solid var(--red); }
+.nbo-wasm p { margin: 0 0 4px; font-size: var(--fs-md); font-weight: 500; color: var(--red); }
+.nbo-img { max-width: 100%; height: auto; align-self: flex-start; background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--r-sm); }
+.nbo-html { overflow-x: auto; font-size: var(--fs-md); }
+.nbo-html :deep(table) { border-collapse: collapse; font-family: var(--font-mono, monospace); font-size: var(--fs-sm); }
 .nbo-html :deep(th), .nbo-html :deep(td) { padding: 3px 10px; border: 1px solid var(--border); text-align: right; }
 .nbo-html :deep(th) { background: var(--bg-hover); font-weight: 600; }
-.nbo-html :deep(tbody tr:nth-child(odd)) { background: color-mix(in srgb, var(--bg-hover) 50%, transparent); }
+.nbo-html :deep(tbody tr:nth-child(odd)) { background: var(--bg-hover); }
 </style>
