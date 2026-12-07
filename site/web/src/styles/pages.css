@@ -73,3 +73,12 @@
 .tnav small { color: var(--text-2); font-size: 13px; font-weight: 500; display: inline-flex; align-items: center; gap: 6px; }
 .tnav a:last-child { text-align: right; } .tnav a:last-child small { justify-content: flex-end; }
 @media (max-width: 480px) { .tnav { grid-template-columns: 1fr; } .tnav a:last-child { text-align: left; } .tnav a:last-child small { justify-content: flex-start; } }
+
+/* Page 404 : calme, le logo, la phrase, le chemin du retour. */
+.nf { padding: 96px 0 120px; }
+.nf .wrap { display: grid; justify-items: start; }
+.nf-logo { border-radius: var(--r-lg); margin-bottom: 28px; }
+.nf-code { margin: 0 0 6px; color: var(--text-2); font: 500 15px var(--font-mono); letter-spacing: .04em; }
+.nf h1 { text-align: left; margin: 0 0 10px; font-size: clamp(34px, 6vw, 60px); }
+.nf .lead { text-align: left; margin: 0 0 28px; }
+.nf .cta { justify-content: flex-start; }
