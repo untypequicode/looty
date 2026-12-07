@@ -385,7 +385,7 @@
 /* Barre : le marine du carnet, filet perforé dessous. Onglet inactif : billet à bord pointillé ; actif : billet plein, bord net, à peine penché. */
 :root[data-look='tampon'] .tabbar-top { border-bottom: 1px dashed var(--border-strong); gap: 6px; }
 :root[data-look='tampon'] .tabbar-top .tabs-scroll { gap: 6px; }
-:root[data-look='tampon'] .tab.tab {
+:root[data-look='tampon'] .tabbar-top .tab.tab {
   height: 26px;
   padding: 0 4px 0 10px;
   border-radius: var(--r-xs);
@@ -398,16 +398,16 @@
   letter-spacing: 0.1em;
   text-transform: uppercase;
 }
-:root[data-look='tampon'] .tab.tab:hover { background: var(--bg-hover); color: var(--text); border-style: solid; }
-:root[data-look='tampon'] .tab.tab.active {
+:root[data-look='tampon'] .tabbar-top .tab.tab:hover { background: var(--bg-hover); color: var(--text); border-style: solid; }
+:root[data-look='tampon'] .tabbar-top .tab.tab.active {
   background: var(--text);
   color: var(--bg-sidebar);
   border: 2px solid var(--text);
   box-shadow: 2px 2px 0 var(--tampon-red);
   transform: rotate(-0.6deg);
 }
-:root[data-look='tampon'] .tab.tab.side { background: transparent; color: var(--text); border: 2px dashed var(--tampon-red); box-shadow: none; }
-:root[data-look='tampon'] .tab.tab .tab-close { border-radius: var(--r-xs); color: inherit; }
-:root[data-look='tampon'] .tab.tab .tab-close:hover { background: var(--tampon-red); color: var(--tampon-red-ink); }
+:root[data-look='tampon'] .tabbar-top .tab.tab.side { background: transparent; color: var(--text); border: 2px dashed var(--tampon-red); box-shadow: none; }
+:root[data-look='tampon'] .tabbar-top .tab.tab .tab-close { border-radius: var(--r-xs); color: inherit; }
+:root[data-look='tampon'] .tabbar-top .tab.tab .tab-close:hover { background: var(--tampon-red); color: var(--tampon-red-ink); }
 :root[data-look='tampon'] .tabbar-top button:not(.tab-close) { border-radius: var(--r-xs); border: 1px dashed var(--border-strong); color: var(--text-2); }
 :root[data-look='tampon'] .tabbar-top .split-btn[aria-pressed='true'] { border: 2px solid var(--text); color: var(--text); }
