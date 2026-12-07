@@ -1,0 +1,54 @@
+/*
+ * Écran « document » : on rapproche chaque thème de sa maquette (docs/design/simulator.html, pDoc).
+ * Tout est limité à :root[data-look='<id>'] ; les jetons font le reste (clair et sombre).
+ */
+
+/* ----------------------------------------------------------- Tous les thèmes */
+/* Encadré d'information : pastille calme (fond neutre, pas de bordure), icône à la couleur d'accent.
+   Les variantes (succès, attention, astuce) gardent leur teinte. Riso et Surligneur ont leur propre
+   rendu (plaque, surligneur), plus bas. */
+:root:not([data-look='riso'], [data-look='surligneur']) .prose .callout.callout-info {
+  --c-ink: var(--accent);
+  background: var(--bg-hover);
+  border: 0;
+  border-radius: var(--r-md);
+}
+:root[data-look='riso'] .prose .callout.callout-info,
+:root[data-look='surligneur'] .prose .callout.callout-info {
+  border: 0;
+}
+
+/* Ligne « Modifié par … » : texte courant, pas de capitales ni de chasse fixe. */
+:root[data-look] .doc-meta {
+  font-family: inherit;
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: var(--fs-sm);
+}
+
+/* ------------------------------------------------------------------- Grille */
+/* Le libellé d'enregistrement se lit sur la bande pleine de l'accent. */
+:root[data-look='grille'] .ph .status.status { color: var(--text-on-accent); }
+
+/* ---------------------------------------------------------------------- Riso */
+/* Titres du document à l'encre, pas en bleu (le bleu reste aux colonnes et au panneau latéral). */
+:root[data-look='riso'] .doc-title,
+:root[data-look='riso'] .prose h1,
+:root[data-look='riso'] .prose h2,
+:root[data-look='riso'] .prose h3,
+:root[data-look='riso'] .toc-title {
+  color: var(--text);
+}
+
+/* ---------------------------------------------------------------- Surligneur */
+/* Titre en serif droit, léger, comme la maquette ; l'encadré d'information est jaune. */
+:root[data-look='surligneur'] .doc-title.doc-title {
+  font-style: normal;
+  font-weight: 400;
+}
+:root[data-look='surligneur'] .prose h1,
+:root[data-look='surligneur'] .prose h2,
+:root[data-look='surligneur'] .prose h3 {
+  font-weight: 400;
+}
+:root[data-look='surligneur'] .prose .callout-info { --hl-callout: var(--hl-yellow); }
