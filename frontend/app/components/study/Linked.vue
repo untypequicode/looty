@@ -46,12 +46,15 @@ const remove = (setId: string) => actions.unlinkTarget(setId, props.kind, props.
 </template>
 
 <style scoped>
-.sk { border-top: 1px solid var(--border); margin-top: 16px; padding-top: 10px; }
-.sk header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.sk h3 { display: flex; align-items: center; gap: 6px; margin: 0; font-size: var(--fs-sm); color: var(--text-3); }
-.sk ul { list-style: none; margin: 6px 0 0; padding: 0; }
-.sk li { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.sk-item { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; padding: 6px 8px; border-radius: var(--r-sm); }
+.sk { margin-top: 16px; border: 1px solid var(--border); border-radius: var(--r-md); background: var(--bg-card); box-shadow: var(--shadow-card); overflow: hidden; }
+.sk header { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 16px; }
+.sk h3 { display: flex; align-items: center; gap: 8px; margin: 0; font-family: var(--font-display); font-size: 16px; font-weight: 600; color: var(--text); }
+.sk h3 svg { color: var(--text-2); }
+.sk ul { list-style: none; margin: 0; padding: 0; }
+.sk li { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-right: 8px; border-top: 1px solid var(--border); }
+.sk-item { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; padding: 10px 8px 10px 16px; font-size: var(--fs-md); }
 .sk-item:hover { background: var(--bg-hover); }
-.sk-tag { margin-left: auto; font-size: var(--fs-xs); padding: 1px 8px; border-radius: var(--r-full); background: var(--bg-active); color: var(--text-2); white-space: nowrap; }
+.sk-item:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.sk-item svg { color: var(--text-2); flex: none; }
+.sk-tag { margin-left: auto; font-family: var(--font-mono); font-size: var(--fs-xs); color: var(--text-2); white-space: nowrap; }
 </style>

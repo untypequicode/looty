@@ -71,17 +71,20 @@ function restart() {
 </template>
 
 <style scoped>
-.pl { display: flex; flex-direction: column; gap: 14px; }
-.pl-score { font-family: var(--font-display); font-size: 22px; }
-.pl-q { padding: 16px; border: 1px solid var(--border); background: var(--bg-card); box-shadow: var(--shadow-card); border-radius: var(--r-md); display: flex; flex-direction: column; gap: 8px; }
+.pl { display: flex; flex-direction: column; gap: 16px; max-width: 680px; margin-inline: auto; width: 100%; }
+.pl-score { font-family: var(--font-display); font-size: 28px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.pl-q { padding: 20px; border: 1px solid var(--border); background: var(--bg-card); box-shadow: var(--shadow-card); border-radius: var(--r-md); display: flex; flex-direction: column; gap: 10px; }
 .pl-q.ok { border-color: var(--green); }
 .pl-q.ko { border-color: var(--red); }
-.pl-prompt { display: flex; gap: 6px; font-size: var(--fs-md, 15px); font-weight: 600; }
+.pl-prompt { display: flex; gap: 8px; font-family: var(--font-display); font-size: 18px; font-weight: 600; line-height: 1.35; }
+.pl-prompt b { font-family: var(--font-mono); font-size: var(--fs-sm); color: var(--text-2); padding-top: 4px; }
 .pl-prompt > :last-child { flex: 1; min-width: 0; }
-.pl-choice { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: var(--r-sm); cursor: pointer; }
+.pl-choice { display: flex; align-items: center; gap: 10px; padding: 10px 20px; margin-inline: -20px; border-top: 1px solid var(--border); font-size: var(--fs-md); cursor: pointer; }
 .pl-choice:hover { background: var(--bg-hover); }
-.pl-fix { font-size: var(--fs-sm); }
+.pl-choice:focus-within { outline: 2px solid var(--accent); outline-offset: -2px; }
+.pl-choice input { accent-color: var(--accent); }
+.pl-fix { font-size: var(--fs-sm); display: flex; flex-direction: column; gap: 4px; padding-top: 10px; border-top: 1px solid var(--border); }
 .pl-fix .good { color: var(--green); display: inline-flex; align-items: center; gap: 4px; }
-.pl-fix .bad { color: var(--red); display: inline-flex; align-items: center; gap: 4px; }
+.pl-fix .bad { color: var(--red); display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap; }
 .pl-actions { display: flex; justify-content: flex-end; }
 </style>

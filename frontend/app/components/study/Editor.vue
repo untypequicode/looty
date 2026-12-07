@@ -67,7 +67,7 @@ function submit() { emit('save', { title: title.value.trim(), kind: kind.value, 
 <template>
   <div class="ed">
     <UiInput v-model="title" :placeholder="t('study.titlePlaceholder')" maxlength="200" :aria-label="t('study.titleLabel')" />
-    <p v-if="!drafts.length" class="faint">{{ t('study.noItems') }}</p>
+    <p v-if="!drafts.length" class="ed-empty">{{ t('study.noItems') }}</p>
     <article v-for="(d, i) in drafts" :key="d.id ?? i" class="ed-item">
       <header class="ed-head">
         <b>{{ i + 1 }}. {{ isSummary ? t('study.section') : t(`study.types.${d.type}`) }}</b>
@@ -124,18 +124,23 @@ function submit() { emit('save', { title: title.value.trim(), kind: kind.value, 
 </template>
 
 <style scoped>
-.ed { display: flex; flex-direction: column; gap: 12px; }
-.ed-item { display: flex; flex-direction: column; gap: 8px; padding: 12px; border: 1px solid var(--border); border-radius: var(--r-md); background: var(--bg-elevated, transparent); }
+.ed { display: flex; flex-direction: column; gap: 16px; }
+.ed-empty { margin: 0; padding: 24px; text-align: center; border: 1px solid var(--border); border-radius: var(--r-md); background: var(--bg-card); color: var(--text-2); }
+.ed-item { display: flex; flex-direction: column; gap: 10px; padding: 16px; border: 1px solid var(--border); border-radius: var(--r-md); background: var(--bg-card); box-shadow: var(--shadow-card); }
 .ed-head { display: flex; align-items: center; justify-content: space-between; }
+.ed-head b { font-family: var(--font-display); font-size: 16px; font-weight: 600; }
 .ed-tools { display: inline-flex; gap: 2px; }
-.ed-choice { display: flex; align-items: center; gap: 8px; }
+.ed-choice { display: flex; align-items: center; gap: 8px; padding: 4px 0; border-top: 1px solid var(--border); }
 .ed-choice > :nth-child(2) { flex: 1; }
-.ed-preview { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border-radius: var(--r-md); background: var(--bg-hover); }
+.ed-choice input { accent-color: var(--accent); }
+.ed-preview { display: flex; flex-direction: column; gap: 6px; padding: 10px 16px; border-radius: var(--r-md); background: var(--bg-hover); }
 .ed-preview ul { margin: 0; padding-left: 20px; }
 .ed-pv-prompt { font-weight: 600; }
 .ed-add { display: flex; flex-wrap: wrap; gap: 8px; }
 .ed-save { display: flex; justify-content: flex-end; }
-.ed-rev { display: flex; flex-direction: column; gap: 6px; padding-top: 12px; border-top: 1px solid var(--border); }
-.ed-rev ul { list-style: none; margin: 0; padding: 0; }
-.ed-rev li { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--border); }
+.ed-rev { display: flex; flex-direction: column; gap: 6px; padding: 16px; border: 1px solid var(--border); border-radius: var(--r-md); background: var(--bg-card); box-shadow: var(--shadow-card); }
+.ed-rev b { font-family: var(--font-display); font-size: 16px; font-weight: 600; }
+.ed-rev ul { list-style: none; margin: 0 -16px; padding: 0; }
+.ed-rev li { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 16px; border-top: 1px solid var(--border); font-size: var(--fs-md); }
+.ed-rev li > span { font-family: var(--font-mono); font-size: var(--fs-sm); color: var(--text-2); }
 </style>

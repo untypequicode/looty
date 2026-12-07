@@ -100,7 +100,7 @@ function onKey(e: KeyboardEvent) {
         </div>
       </UiPopover>
     </header>
-    <p v-if="!data?.length" class="faint">{{ t('study.noLinks') }}</p>
+    <p v-if="!data?.length" class="sl-empty">{{ t('study.noLinks') }}</p>
     <ul v-else>
       <li v-for="l in data" :key="l.id">
         <NuxtLink :to="path(l.target_kind, l.target_id)" class="sl-item"><component :is="ICONS[l.target_kind]" :size="14" class="faint" /><span class="truncate">{{ l.title || t('docs.untitled') }}</span></NuxtLink>
@@ -111,21 +111,25 @@ function onKey(e: KeyboardEvent) {
 </template>
 
 <style scoped>
-.sl { border-top: 1px solid var(--border); padding-top: 12px; }
-.sl header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.sl h2 { display: flex; align-items: center; gap: 6px; margin: 0; font-size: var(--fs-sm); color: var(--text-3); }
-.sl ul { list-style: none; margin: 6px 0 0; padding: 0; }
-.sl li { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.sl-item { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; padding: 6px 8px; border-radius: var(--r-sm); }
+.sl { border: 1px solid var(--border); border-radius: var(--r-md); background: var(--bg-card); box-shadow: var(--shadow-card); overflow: hidden; }
+.sl header { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 16px; }
+.sl h2 { display: flex; align-items: center; gap: 8px; margin: 0; font-family: var(--font-display); font-size: 16px; font-weight: 600; color: var(--text); }
+.sl h2 svg { color: var(--text-2); }
+.sl-empty { margin: 0; padding: 10px 16px; border-top: 1px solid var(--border); font-size: var(--fs-md); color: var(--text-2); }
+.sl ul { list-style: none; margin: 0; padding: 0; }
+.sl li { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-right: 8px; border-top: 1px solid var(--border); }
+.sl-item { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; padding: 10px 8px 10px 16px; font-size: var(--fs-md); }
 .sl-item:hover { background: var(--bg-hover); }
+.sl-item:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.sl-item svg { color: var(--text-2); flex: none; }
 .lp { display: flex; flex-direction: column; gap: 8px; padding: 8px; }
 .lp-list { display: flex; flex-direction: column; max-height: 300px; overflow-y: auto; }
-.lp-hint { color: var(--text-3); font-size: var(--fs-sm); padding: 4px 8px; margin: 0; display: flex; justify-content: center; }
-.lp-row { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: var(--r-sm); text-align: left; color: var(--text); }
+.lp-hint { color: var(--text-2); font-size: var(--fs-sm); padding: 4px 8px; margin: 0; display: flex; justify-content: center; }
+.lp-row { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-top: 1px solid var(--border); text-align: left; color: var(--text); }
 .lp-row.on { background: var(--bg-hover); }
-.lp-icon { flex: none; color: var(--text-3); }
+.lp-icon { flex: none; color: var(--text-2); }
 .lp-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.lp-title { font-size: var(--fs-sm); }
-.lp-place { font-size: var(--fs-xs); color: var(--text-3); }
-.lp-kind { flex: none; font-size: var(--fs-xs); color: var(--text-4); }
+.lp-title { font-size: var(--fs-md); }
+.lp-place { font-size: var(--fs-xs); color: var(--text-2); }
+.lp-kind { flex: none; font-family: var(--font-mono); font-size: var(--fs-xs); color: var(--text-2); }
 </style>
