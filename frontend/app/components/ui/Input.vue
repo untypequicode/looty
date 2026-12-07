@@ -43,6 +43,12 @@ defineExpose({ focus: () => el.value?.focus(), select: () => el.value?.select(),
   transition: border-color var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease);
   cursor: text;
 }
+/* Classes stables : .input, .input-sm/-md/-lg, .input-icon, .invalid, .multiline. */
+.input:hover:not(:focus-within):not(.invalid) { border-color: var(--text-4); }
+.input:has(:disabled) { opacity: 0.55; cursor: not-allowed; background: var(--bg-hover); }
+.input:has(:disabled) input,
+.input:has(:disabled) textarea { cursor: not-allowed; }
+.input.invalid:focus-within { border-color: var(--red); box-shadow: 0 0 0 3px var(--red-soft); }
 .input:focus-within {
   border-color: var(--border-focus);
   box-shadow: 0 0 0 3px var(--accent-soft);
@@ -61,8 +67,14 @@ defineExpose({ focus: () => el.value?.focus(), select: () => el.value?.select(),
   background: transparent;
   height: 100%;
   resize: vertical;
+  color: var(--text);
+  font: inherit;
+  caret-color: var(--accent);
 }
+.input textarea { line-height: 1.5; }
 .input input::placeholder,
 .input textarea::placeholder { color: var(--text-3); }
-.input-icon { color: var(--text-3); flex: none; }
+.input-icon { color: var(--text-3); flex: none; transition: color var(--dur-fast) var(--ease); }
+.input:focus-within .input-icon { color: var(--text-2); }
+.input.multiline .input-icon { margin-top: 3px; }
 </style>

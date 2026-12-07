@@ -110,6 +110,7 @@ defineExpose({ close, toggle, reference })
 </template>
 
 <style scoped>
+/* Classes stables : .popover, .sheet, .sheet-handle (même famille que .dialog et .menu). */
 .popover-ref { display: inline-flex; min-width: 0; }
 .popover {
   z-index: 1000;
@@ -135,14 +136,14 @@ defineExpose({ close, toggle, reference })
   max-height: 78vh;
   overflow: auto;
   background: var(--bg-elevated);
-  border-radius: 14px 14px 0 0;
+  border-radius: var(--r-xl) var(--r-xl) 0 0;
   box-shadow: var(--shadow-lg);
   padding-bottom: calc(8px + var(--safe-bottom));
 }
 .sheet-handle {
   width: 36px;
   height: 4px;
-  border-radius: 4px;
+  border-radius: var(--r-full);
   background: var(--border-strong);
   margin: 8px auto 4px;
 }

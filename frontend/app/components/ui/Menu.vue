@@ -73,27 +73,34 @@ function select(it: MenuItem) {
 </template>
 
 <style scoped>
-.menu { padding: 4px; display: flex; flex-direction: column; }
+/* Classes stables : .menu, .menu-item (.active, .danger), .menu-icon, .menu-label,
+   .menu-check, .menu-divider, .menu-heading. */
+.menu { padding: 6px; display: flex; flex-direction: column; gap: 1px; }
 .menu-item {
   display: flex;
   align-items: center;
-  gap: 9px;
+  gap: 10px;
   height: 30px;
   padding: 0 8px;
   border-radius: var(--r-sm);
   color: var(--text);
   text-align: left;
   font-size: var(--fs-md);
+  transition: background var(--dur-fast) var(--ease);
 }
 .menu-item.active { background: var(--bg-active); }
-.menu-item:disabled { opacity: 0.45; cursor: default; }
+.menu-item:focus-visible { outline-offset: -2px; }
+.menu-item:disabled { opacity: 0.45; cursor: not-allowed; }
 .menu-item.danger { color: var(--red); }
+.menu-item.danger.active { background: var(--red-soft); }
 .menu-icon { color: var(--text-2); flex: none; }
+.menu-item.active .menu-icon { color: var(--text); }
 .menu-item.danger .menu-icon { color: var(--red); }
 .menu-label { flex: 1; }
-.menu-check { color: var(--accent); }
-.menu-divider { height: 1px; background: var(--border); margin: 4px -4px; }
-.menu-heading { font-size: var(--fs-xs); color: var(--text-3); padding: 6px 8px 2px; font-weight: 500; }
+.menu-check { color: var(--accent-text); flex: none; }
+.menu-divider { height: 1px; background: var(--border); margin: 5px -6px; }
+.menu-heading { font-size: var(--fs-xs); color: var(--text-2); padding: 8px 8px 4px; font-weight: 500; }
+.menu-heading:first-child { padding-top: 4px; }
 @media (pointer: coarse) {
   .menu-item { height: 42px; font-size: var(--fs-lg); }
 }

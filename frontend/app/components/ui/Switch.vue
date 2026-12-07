@@ -19,27 +19,36 @@ defineProps<{ disabled?: boolean; label?: string }>()
 </template>
 
 <style scoped>
+/* Classes stables : .switch (.on), .knob. Éteint : piste neutre cerclée, pastille --text-2 ;
+   allumé : piste accent, pastille --text-on-accent. */
 .switch {
   position: relative;
   width: 30px;
   height: 18px;
   flex: none;
   border-radius: var(--r-full);
-  background: var(--border-strong);
-  transition: background var(--dur) var(--ease);
+  background: var(--bg-active);
+  box-shadow: inset 0 0 0 1px var(--border-strong);
+  transition: background var(--dur) var(--ease), box-shadow var(--dur) var(--ease);
 }
-.switch.on { background: var(--accent); }
+.switch:hover:not(:disabled):not(.on) { box-shadow: inset 0 0 0 1px var(--text-4); }
+.switch.on { background: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.switch.on:hover:not(:disabled) { background: var(--accent-hover); }
+.switch:focus-visible { outline: 2px solid var(--border-focus); outline-offset: 2px; }
 .switch:disabled { opacity: 0.5; cursor: not-allowed; }
 .knob {
   position: absolute;
-  top: 2px;
-  left: 2px;
-  width: 14px;
-  height: 14px;
+  top: 3px;
+  left: 3px;
+  width: 12px;
+  height: 12px;
   border-radius: 50%;
-  background: #fff;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
-  transition: transform var(--dur) var(--ease-out);
+  background: var(--text-2);
+  box-shadow: var(--shadow-sm);
+  transition: transform var(--dur) var(--ease-out), background var(--dur) var(--ease);
 }
-.switch.on .knob { transform: translateX(12px); }
+.switch.on .knob { transform: translateX(12px); background: var(--text-on-accent); }
+@media (prefers-reduced-motion: reduce) {
+  .switch, .knob { transition: none; }
+}
 </style>

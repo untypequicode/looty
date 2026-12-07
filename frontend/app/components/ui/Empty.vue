@@ -28,12 +28,22 @@ defineProps<{ icon?: Component; title: string; description?: string }>()
   display: grid;
   place-items: center;
   border-radius: var(--r-md);
-  background: var(--bg-hover);
+  background: var(--bg-card);
   color: var(--text-2);
   margin-bottom: 14px;
-  box-shadow: inset 0 0 0 1px var(--border);
+  box-shadow: var(--shadow-card);
 }
-.empty-title { margin: 0; font-size: var(--fs-lg); font-weight: 600; }
-.empty-desc { margin: 6px 0 0; color: var(--text-2); line-height: 1.55; }
-.empty-actions { margin-top: 16px; display: flex; gap: 8px; }
+/* État vide dessiné : une phrase courte puis l'action. Classes stables : .empty,
+   .empty-icon, .empty-title, .empty-desc, .empty-actions. */
+.empty-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--fs-xl);
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+.empty-desc { margin: 6px 0 0; color: var(--text-2); line-height: 1.55; text-wrap: pretty; }
+.empty-actions { margin-top: 16px; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
 </style>

@@ -5,19 +5,22 @@ import { useToasts } from '~/composables/useToast'
 
 const { toasts, dismissToast } = useToasts()
 const icons = { success: CheckCircle2, error: AlertCircle, info: Info }
+const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 function onEnter(el: Element, done: () => void) {
-  gsap.fromTo(el, { opacity: 0, y: 16, scale: 0.96 }, { opacity: 1, y: 0, scale: 1, duration: 0.3, ease: 'power3.out', onComplete: done })
+  if (reduced()) return done()
+  gsap.fromTo(el, { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.24, ease: 'power3.out', onComplete: done })
 }
 function onLeave(el: Element, done: () => void) {
-  gsap.to(el, { opacity: 0, x: 24, duration: 0.18, ease: 'power2.in', onComplete: done })
+  if (reduced()) return done()
+  gsap.to(el, { opacity: 0, y: 6, duration: 0.16, ease: 'power2.in', onComplete: done })
 }
 </script>
 
 <template>
   <Teleport to="body">
     <TransitionGroup tag="div" class="toaster" :css="false" @enter="onEnter" @leave="onLeave">
-      <div v-for="t in toasts" :key="t.id" class="toast ui-float" :class="t.kind" role="status">
+      <div v-for="t in toasts" :key="t.id" class="toast ui-float" :class="t.kind" :role="t.kind === 'error' ? 'alert' : 'status'">
         <component :is="icons[t.kind]" :size="16" class="toast-icon" />
         <span class="toast-msg">{{ t.message }}</span>
         <button v-if="t.action" class="toast-action" @click="t.action.run(); dismissToast(t.id)">{{ t.action.label }}</button>
@@ -28,6 +31,8 @@ function onLeave(el: Element, done: () => void) {
 </template>
 
 <style scoped>
+/* Classes stables : .toaster, .toast (.success, .error, .info), .toast-icon, .toast-msg,
+   .toast-action, .toast-close. */
 .toaster {
   position: fixed;
   right: 16px;
@@ -46,8 +51,10 @@ function onLeave(el: Element, done: () => void) {
   gap: 10px;
   min-width: 260px;
   max-width: 420px;
-  padding: 10px 10px 10px 12px;
+  min-height: 44px;
+  padding: 8px 8px 8px 14px;
   background: var(--bg-elevated);
+  color: var(--text);
   border-radius: var(--r-md);
   box-shadow: var(--shadow-lg);
   font-size: var(--fs-md);
@@ -55,11 +62,21 @@ function onLeave(el: Element, done: () => void) {
 .toast-icon { flex: none; color: var(--text-2); }
 .toast.success .toast-icon { color: var(--green); }
 .toast.error .toast-icon { color: var(--red); }
-.toast-msg { flex: 1; line-height: 1.4; }
-.toast-action { color: var(--accent-text); font-weight: 500; padding: 2px 6px; border-radius: var(--r-xs); }
+.toast-msg { flex: 1; line-height: 1.4; text-wrap: pretty; }
+.toast-action {
+  flex: none;
+  height: 26px;
+  padding: 0 9px;
+  border-radius: var(--r-sm);
+  color: var(--accent-text);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
 .toast-action:hover { background: var(--accent-soft); }
-.toast-close { color: var(--text-3); display: grid; place-items: center; width: 22px; height: 22px; border-radius: var(--r-xs); }
+.toast-close { flex: none; color: var(--text-2); display: grid; place-items: center; width: 26px; height: 26px; border-radius: var(--r-sm); }
 .toast-close:hover { background: var(--bg-hover); color: var(--text); }
+.toast-action:focus-visible,
+.toast-close:focus-visible { outline-offset: 0; }
 @media (max-width: 639px) {
   .toaster { left: 12px; right: 12px; align-items: stretch; bottom: calc(72px + var(--safe-bottom)); }
   .toast { max-width: none; }

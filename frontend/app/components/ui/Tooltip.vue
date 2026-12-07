@@ -43,12 +43,16 @@ function leave() {
 
 <style scoped>
 .tt-ref { display: inline-flex; }
+/* Classes stables : .tooltip (même famille que .popover, en plus petit). */
 .tooltip {
   z-index: 3000;
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 4px 8px;
+  min-height: 24px;
+  padding: 3px 8px;
+  line-height: 1.3;
+  font-weight: 500;
   font-size: var(--fs-sm);
   color: var(--text);
   background: var(--bg-elevated);

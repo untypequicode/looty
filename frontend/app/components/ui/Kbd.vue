@@ -14,16 +14,18 @@ const list = computed(() => (Array.isArray(props.keys) ? props.keys : [props.key
 <style scoped>
 .kbd-group { display: inline-flex; gap: 3px; }
 @media (pointer: coarse) { .kbd-group { display: none; } }
+/* Raccourcis en mono (règle de la grammaire). Classes stables : .kbd-group, .kbd. */
 .kbd {
-  font-family: var(--font);
+  font-family: var(--font-mono);
   font-size: 10.5px;
   font-weight: 500;
-  min-width: 17px;
-  height: 17px;
+  font-variant-numeric: tabular-nums;
+  min-width: 18px;
+  height: 18px;
   padding: 0 4px;
   display: inline-grid;
   place-items: center;
-  border-radius: 4px;
+  border-radius: var(--r-xs);
   color: var(--text-2);
   background: var(--bg-hover);
   border: 1px solid var(--border);
