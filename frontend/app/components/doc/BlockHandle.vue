@@ -178,7 +178,7 @@ const menuItems = computed<MenuItem[]>(() => {
   gap: 1px;
   height: 24px;
   transform: translateX(-100%);
-  transition: top 80ms var(--ease);
+  transition: top var(--dur-fast) var(--ease);
 }
 .bh-btn, .bh-grip {
   height: 24px;
@@ -193,9 +193,10 @@ const menuItems = computed<MenuItem[]>(() => {
 .bh-grip { gap: 1px; padding: 0 2px 0 4px; cursor: grab; min-width: 22px; }
 .bh-grip:active { cursor: grabbing; }
 .bh-btn:hover, .bh-grip:hover { background: var(--bg-hover); color: var(--text); }
+.bh-btn:focus-visible, .bh-grip:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--border-focus); color: var(--text); }
 .bh-label {
   font-size: 10px;
-  font-weight: 700;
+  font-weight: 600;
   font-family: var(--font-mono);
   letter-spacing: -0.02em;
   min-width: 14px;
