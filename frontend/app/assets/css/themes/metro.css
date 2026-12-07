@@ -283,3 +283,114 @@
     animation: none;
   }
 }
+
+/*
+ * Signature sur les écrans redessinés : pastilles de ligne (--metro-l*), stations sur une ligne
+ * verticale, Overpass en graisse forte pour les titres. Retenue : un seul motif par écran.
+ */
+
+/* Accueil : l'icône de chaque panneau devient une pastille, les lignes sont des stations */
+:root[data-look='metro'] .spanel-h > svg:first-child {
+  box-sizing: content-box;
+  padding: 4px;
+  border-radius: 50%;
+  background: var(--metro-l2);
+  color: #ffffff;
+}
+:root[data-look='metro'] .home-panel:nth-child(4n + 1) .spanel-h > svg:first-child { background: var(--metro-l1); }
+:root[data-look='metro'] .home-panel:nth-child(4n + 3) .spanel-h > svg:first-child { background: var(--metro-l3); color: #1a1203; }
+:root[data-look='metro'] .home-panel:nth-child(4n + 4) .spanel-h > svg:first-child { background: var(--metro-l4); color: #05200f; }
+:root[data-look='metro'] .spanel-h h2,
+:root[data-look='metro'] .ss-title,
+:root[data-look='metro'] .settings-title,
+:root[data-look='metro'] .doc-title,
+:root[data-look='metro'] .r-subject,
+:root[data-look='metro'] .tp-title,
+:root[data-look='metro'] .toc-title { font-weight: 800; }
+:root[data-look='metro'] .spanel .srow { position: relative; padding-left: 40px; }
+:root[data-look='metro'] .spanel .srow::before {
+  content: '';
+  position: absolute;
+  left: 18px;
+  top: 0;
+  bottom: 0;
+  width: 4px;
+  background: var(--metro-l2);
+}
+:root[data-look='metro'] .spanel .srow:last-child::before { bottom: 50%; }
+:root[data-look='metro'] .spanel .srow::after {
+  content: '';
+  position: absolute;
+  left: 13px;
+  top: 50%;
+  width: 14px;
+  height: 14px;
+  margin-top: -7px;
+  box-sizing: border-box;
+  border-radius: 50%;
+  background: var(--bg-card);
+  border: 3.5px solid var(--metro-l2);
+}
+:root[data-look='metro'] .spanel .srow.late::after { border-color: var(--red); }
+:root[data-look='metro'] .spanel .srow.late::before { background: var(--red); }
+:root[data-look='metro'] .stime { font-weight: 700; }
+
+/* Calendrier : « maintenant » en ligne rouge, jour courant en pastille de ligne */
+:root[data-look='metro'] .wk-now { border-top-color: var(--metro-l1); }
+:root[data-look='metro'] .wk-now::before { background: var(--bg); box-shadow: 0 0 0 3px var(--metro-l1); width: 8px; height: 8px; top: -5px; left: -4px; }
+:root[data-look='metro'] .wk-day.today b,
+:root[data-look='metro'] .mo-cell.today .mo-num,
+:root[data-look='metro'] .bc-cell.today .bc-num { background: var(--metro-l2); color: #ffffff; font-weight: 800; }
+:root[data-look='metro'] .ag-time { font-family: var(--font-mono); font-weight: 700; }
+:root[data-look='metro'] .chip.filled { border-radius: var(--r-xs); font-weight: 700; }
+
+/* Documents : encadré à liseré de ligne, sommaire en stations, fil de commentaires */
+:root[data-look='metro'] .doc-meta { font-family: var(--font-mono); }
+:root[data-look='metro'] .prose .callout { border-left: 5px solid var(--c-ink); }
+:root[data-look='metro'] .toc-item.active { box-shadow: inset 3px 0 0 var(--metro-l2); color: var(--text); }
+:root[data-look='metro'] .cm-thread { border-radius: var(--r-sm); }
+:root[data-look='metro'] .cm-thread.focus { border-color: var(--metro-l2); box-shadow: 0 0 0 1px var(--metro-l2); }
+
+/* Messagerie : non lu en pastille rouge, ligne choisie liseré de ligne */
+:root[data-look='metro'] .m-row.unread::before { background: var(--metro-l1); width: 8px; height: 8px; left: 2px; top: 18px; }
+:root[data-look='metro'] .m-row.on { box-shadow: inset 3px 0 0 var(--metro-l2); }
+:root[data-look='metro'] .r-att { border-radius: var(--r-xs); box-shadow: inset 0 0 0 1px var(--border-strong), inset 3px 0 0 var(--metro-l2); }
+
+/* Panneau d'une tâche : coche et sous-tâches en stations, compteurs en pastille */
+:root[data-look='metro'] .tp-section-title { font-weight: 800; }
+:root[data-look='metro'] .tp-check.on,
+:root[data-look='metro'] .tp-ck.on {
+  background: var(--metro-l2);
+  border-color: var(--metro-l2);
+  color: #ffffff;
+}
+:root[data-look='metro'] .tp-check.on:focus,
+:root[data-look='metro'] .tp-ck.on:focus { animation: metro-station 260ms var(--ease-out) both; }
+:root[data-look='metro'] .tp-count,
+:root[data-look='metro'] .tl-count,
+:root[data-look='metro'] .gh-badge {
+  display: inline-grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 10px;
+  background: var(--metro-l2);
+  border: 0;
+  color: #ffffff;
+  font-size: var(--fs-xs);
+  font-weight: 800;
+}
+
+/* Pages de seconde vague : onglets, badges et compteurs */
+:root[data-look='metro'] .pj-tab.on { box-shadow: inset 0 -3px 0 var(--metro-l2); }
+:root[data-look='metro'] .cd-count,
+:root[data-look='metro'] .pl-score { font-weight: 800; }
+:root[data-look='metro'] .moodle-badge { border-radius: var(--r-xs); font-weight: 800; }
+:root[data-look='metro'] .moodle-section h2,
+:root[data-look='metro'] .ma-section { font-weight: 800; }
+
+@media (prefers-reduced-motion: reduce) {
+  :root[data-look='metro'] .tp-check.on,
+  :root[data-look='metro'] .tp-ck.on { animation: none; }
+}
