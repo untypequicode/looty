@@ -105,6 +105,7 @@ useHead({ title: () => t('announcements.title') })
     </AppPageHeader>
 
     <div class="an-list">
+      <h1 class="page-title">{{ t('announcements.title') }}</h1>
       <div v-if="ann.query.isLoading.value"><div v-for="i in 3" :key="i" class="skeleton" style="height: 96px; margin: 10px 0" /></div>
       <UiEmpty v-else-if="!shown.length" :icon="Megaphone" :title="t('announcements.empty')" :description="ann.canManage.value ? t('announcements.emptyManage') : t('announcements.emptyHint')" />
       <article v-for="a in shown" :key="a.id" class="an" :class="{ unread: !a.read && !a.expired && a.for_me, expired: a.expired, pinned: a.pinned }">
@@ -186,15 +187,17 @@ useHead({ title: () => t('announcements.title') })
 </template>
 
 <style scoped>
-.an-list { width: 100%; max-width: 760px; margin: 0 auto; box-sizing: border-box; padding: 16px 20px 40px; display: flex; flex-direction: column; gap: 12px; }
-.an { border: 1px solid var(--border); border-radius: var(--r-lg); background: var(--bg-elevated); padding: 14px 16px; }
-.an.unread { box-shadow: inset 3px 0 0 var(--accent); }
+.an-list { width: 100%; max-width: 760px; margin: 0 auto; box-sizing: border-box; padding: 24px 24px 48px; display: flex; flex-direction: column; gap: 16px; }
+.page-title { margin: 0; font-family: var(--font-display); font-size: 32px; line-height: 1.1; font-weight: 650; letter-spacing: -0.02em; color: var(--text); }
+.an { border: 1px solid var(--border); border-radius: var(--r-md); background: var(--bg-card); box-shadow: var(--shadow-card); padding: 14px 16px; }
+.an.unread { border-color: var(--accent); }
 .an.expired { opacity: .65; }
 .an-head { display: flex; align-items: center; gap: 10px; }
 .an-meta { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.an-title { margin: 0; font-size: var(--fs-md, 15px); font-weight: 600; }
-.an-sub { font-size: var(--fs-sm); color: var(--text-3); }
-.an-for { display: flex; align-items: center; gap: 4px; font-size: var(--fs-xs); color: var(--text-3); margin-top: 2px; }
+.an-title { margin: 0; font-family: var(--font-display); font-size: 16px; font-weight: 600; }
+.an-sub { font-size: var(--fs-sm); color: var(--text-2); }
+.an-sub time { font-family: var(--font-mono); }
+.an-for { display: flex; align-items: center; gap: 4px; font-size: var(--fs-xs); color: var(--text-2); margin-top: 2px; }
 .an-filter-on { color: var(--accent); }
 .an-badge { display: inline-flex; align-items: center; gap: 4px; font-size: var(--fs-xs, 11px); padding: 2px 7px; border-radius: 99px; background: var(--bg-hover); color: var(--text-2); white-space: nowrap; }
 .an-badge.new { background: var(--accent); color: var(--text-on-accent); }

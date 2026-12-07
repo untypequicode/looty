@@ -80,15 +80,16 @@ useHead({ title: () => t('nav.inbox') })
     </AppPageHeader>
   
     <div ref="root" class="inbox">
+      <h1 class="page-title">{{ t('nav.inbox') }}</h1>
       <div v-if="permission === 'default' && !isDesktop" class="desktop-banner">
         <BellRing :size="16" />
         <span>{{ t('inbox.enableDesktop') }}</span>
         <UiButton size="xs" variant="primary" @click="enableDesktop">{{ t('common.enable') }}</UiButton>
       </div>
   
-      <div v-if="isLoading" class="list"><div v-for="i in 6" :key="i" class="skeleton" style="height: 52px; margin: 6px 0" /></div>
+      <div v-if="isLoading" class="list spanel"><div v-for="i in 6" :key="i" class="skeleton" style="height: 52px; margin: 6px 12px" /></div>
       <UiEmpty v-else-if="!list.length" :icon="Bell" :title="filter === 'unread' ? t('inbox.allCaughtUp') : t('inbox.empty')" :description="t('inbox.emptyHint')" />
-      <div v-else class="list">
+      <div v-else class="list spanel">
         <div v-for="n in list" :key="n.id" class="n-wrap">
         <button class="n-row" :class="{ unread: !n.read_at }" @click="open(n)">
           <span class="n-avatar">
@@ -99,7 +100,7 @@ useHead({ title: () => t('nav.inbox') })
             <span class="n-title truncate">{{ targetLabel(n) }}</span>
             <span class="n-desc truncate">{{ t(`inbox.kinds.${n.kind}`, { name: n.actor_name || '?', title: '' }) }}</span>
           </span>
-          <time class="n-time">{{ relativeTime(n.created_at) }}</time>
+          <time class="n-time stime">{{ relativeTime(n.created_at) }}</time>
           <UiTooltip :text="n.read_at ? t('inbox.markUnread') : t('inbox.markRead')">
             <span class="n-dot" role="button" @click.stop="markRead(n, !n.read_at)"><Circle :size="8" :fill="n.read_at ? 'none' : 'currentColor'" /></span>
           </UiTooltip>
@@ -115,10 +116,13 @@ useHead({ title: () => t('nav.inbox') })
 </template>
 
 <style scoped>
-.inbox { flex: 1; overflow-y: auto; padding: 12px 16px 48px; }
+.inbox { flex: 1; overflow-y: auto; padding: 24px 24px 48px; }
+.page-title { max-width: 820px; margin: 0 auto 16px; font-family: var(--font-display); font-size: 32px; line-height: 1.1; font-weight: 650; letter-spacing: -0.02em; color: var(--text); }
 .list, .desktop-banner { max-width: 820px; margin: 0 auto; }
+.spanel { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--r-md); box-shadow: var(--shadow-card); overflow: hidden; }
+.n-wrap + .n-wrap { border-top: 1px solid var(--border); }
 .desktop-banner {
-  display: flex; align-items: center; gap: 10px; padding: 10px 12px; margin-bottom: 12px;
+  display: flex; align-items: center; gap: 10px; padding: 10px 16px; margin-bottom: 12px;
   border-radius: var(--r-md); background: var(--accent-soft); color: var(--accent-text); font-size: var(--fs-md);
 }
 .desktop-banner span { flex: 1; }
@@ -127,26 +131,25 @@ useHead({ title: () => t('nav.inbox') })
   align-items: center;
   gap: 12px;
   width: 100%;
-  padding: 10px 10px;
-  border-radius: var(--r-md);
+  padding: 10px 16px;
   text-align: left;
   transition: background var(--dur-fast);
 }
-.n-actions { display: flex; gap: 8px; padding: 0 10px 8px 50px; }
+.n-actions { display: flex; gap: 8px; padding: 0 16px 10px 56px; }
 .n-row:hover { background: var(--bg-hover); }
 .n-avatar { position: relative; flex: none; }
 .n-kind {
   position: absolute; right: -3px; bottom: -3px; width: 16px; height: 16px; border-radius: 50%;
   display: grid; place-items: center; background: var(--bg-elevated); color: var(--text-2);
-  box-shadow: 0 0 0 2px var(--bg);
+  box-shadow: 0 0 0 2px var(--bg-card);
 }
 .n-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
 .n-title { font-weight: 500; color: var(--text-2); }
 .n-row.unread .n-title { color: var(--text); font-weight: 600; }
-.n-desc { font-size: var(--fs-sm); color: var(--text-3); }
-.n-time { flex: none; font-size: var(--fs-sm); color: var(--text-3); }
+.n-desc { font-size: var(--fs-sm); color: var(--text-2); }
+.stime { flex: none; font-family: var(--font-mono); font-size: var(--fs-sm); color: var(--text-2); white-space: nowrap; }
 .n-dot { width: 20px; height: 20px; display: grid; place-items: center; color: var(--accent); border-radius: 50%; }
 .n-row:not(.unread) .n-dot { color: var(--text-4); opacity: 0; }
-.n-row:hover .n-dot { opacity: 1; }
-@media (max-width: 639px) { .inbox { padding: 8px 8px 32px; } }
+.n-row:hover .n-dot, .n-dot:focus-visible { opacity: 1; }
+@media (max-width: 639px) { .inbox { padding: 16px 12px 32px; } .page-title { font-size: 26px; } }
 </style>

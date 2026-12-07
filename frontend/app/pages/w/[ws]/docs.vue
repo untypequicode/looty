@@ -55,6 +55,7 @@ useHead({ title: () => t('nav.allDocs') })
     <DocExportDialog v-model:open="exportOpen" />
   
     <div ref="root" class="docs">
+      <h1 class="page-title">{{ t('nav.allDocs') }}</h1>
       <div class="docs-bar">
         <UiInput v-model="q" :icon="Search" size="sm" :placeholder="t('docs.filter')" class="docs-search" />
         <UiButton v-if="canPersonal" size="sm" variant="ghost" :icon="LockKeyhole" :class="{ 'docs-personal-on': onlyPersonal }" :aria-pressed="onlyPersonal" :title="t('personalItem.filterHint')" @click="onlyPersonal = !onlyPersonal">{{ t('personalItem.filter') }}</UiButton>
@@ -80,7 +81,7 @@ useHead({ title: () => t('nav.allDocs') })
         </NuxtLink>
       </div>
   
-      <div v-else class="d-list">
+      <div v-else class="d-list spanel">
         <NuxtLink v-for="p in list" :key="p.id" :to="links.doc(wsId, p.id)" class="d-item d-row">
           <span class="d-row-icon">{{ p.icon }}<FileText v-if="!p.icon" :size="15" /></span>
           <span class="d-row-title truncate">{{ p.title || t('docs.untitled') }}</span>
@@ -88,7 +89,7 @@ useHead({ title: () => t('nav.allDocs') })
           <button class="d-fav" :class="{ on: p.is_favorite }" @click.prevent.stop="toggleFavorite(p)"><Star :size="14" :fill="p.is_favorite ? 'currentColor' : 'none'" /></button>
           <span class="d-row-meta">
             <UiAvatar v-if="p.updated_by" :name="member(p.updated_by)?.name" :src="member(p.updated_by)?.avatar_url" :size="16" />
-            {{ relativeTime(p.updated_at) }}
+            <span class="stime">{{ relativeTime(p.updated_at) }}</span>
           </span>
         </NuxtLink>
       </div>
@@ -97,32 +98,38 @@ useHead({ title: () => t('nav.allDocs') })
 </template>
 
 <style scoped>
-.docs { flex: 1; overflow-y: auto; padding: 16px 24px 48px; }
+.docs { flex: 1; overflow-y: auto; padding: 24px 24px 48px; }
 .docs > * { max-width: 1040px; margin-left: auto; margin-right: auto; }
-.docs-bar { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; flex-wrap: wrap; }
+.page-title { margin-top: 0; margin-bottom: 16px; font-family: var(--font-display); font-size: 32px; line-height: 1.1; font-weight: 650; letter-spacing: -0.02em; color: var(--text); }
+.spanel { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--r-md); box-shadow: var(--shadow-card); overflow: hidden; }
+.stime { font-family: var(--font-mono); }
+.docs-bar { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; flex-wrap: wrap; }
 .docs-search { max-width: 280px; }
 .docs-personal-on { background: var(--bg-active); color: var(--text); }
 .d-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; }
 .d-card {
-  display: flex; flex-direction: column; padding: 14px; min-height: 140px; border-radius: var(--r-lg);
-  background: var(--bg-panel); box-shadow: var(--shadow-card); transition: transform var(--dur) var(--ease-out), background var(--dur-fast);
+  display: flex; flex-direction: column; padding: 16px; min-height: 140px; border-radius: var(--r-md);
+  background: var(--bg-card); border: 1px solid var(--border); box-shadow: var(--shadow-card); transition: background var(--dur-fast), border-color var(--dur-fast);
 }
-.d-card:hover { transform: translateY(-2px); background: var(--bg-card-hover); }
+.d-card:hover { background: var(--bg-hover); border-color: var(--border-strong); }
 .d-card-icon { font-size: 22px; margin-bottom: 10px; }
-.d-card-title { font-weight: 600; line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.d-card-parent { font-size: var(--fs-sm); color: var(--text-3); margin-top: 4px; }
-.d-card-meta { margin-top: auto; padding-top: 10px; display: flex; align-items: center; gap: 6px; font-size: var(--fs-sm); color: var(--text-3); }
-.d-row { display: flex; align-items: center; gap: 10px; height: 38px; padding: 0 10px; border-radius: var(--r-sm); border-bottom: 1px solid var(--border); }
+.d-card-title { font-family: var(--font-display); font-size: 16px; font-weight: 600; line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.d-card-parent { font-size: var(--fs-sm); color: var(--text-2); margin-top: 4px; }
+.d-card-meta { margin-top: auto; padding-top: 10px; display: flex; align-items: center; gap: 6px; font-family: var(--font-mono); font-size: var(--fs-sm); color: var(--text-2); }
+.d-row { display: flex; align-items: center; gap: 10px; min-height: 42px; padding: 0 16px; }
+.d-row + .d-row { border-top: 1px solid var(--border); }
 .d-row:hover { background: var(--bg-hover); }
 .d-row-icon { width: 18px; display: grid; place-items: center; color: var(--text-3); flex: none; }
 .d-row-title { font-weight: 500; flex: 1; min-width: 0; }
-.d-row-parent { color: var(--text-3); font-size: var(--fs-sm); max-width: 200px; }
-.d-row-meta { display: flex; align-items: center; gap: 6px; color: var(--text-3); font-size: var(--fs-sm); flex: none; width: 140px; justify-content: flex-end; }
+.d-row-parent { color: var(--text-2); font-size: var(--fs-sm); max-width: 200px; }
+.d-row-meta { display: flex; align-items: center; gap: 6px; color: var(--text-2); font-size: var(--fs-sm); flex: none; width: 140px; justify-content: flex-end; }
 .d-fav { color: var(--text-4); width: 24px; height: 24px; display: grid; place-items: center; border-radius: var(--r-xs); opacity: 0; }
 .d-fav.on { color: var(--yellow); opacity: 1; }
 .d-row:hover .d-fav { opacity: 1; }
 @media (max-width: 639px) {
-  .docs { padding: 12px 10px 32px; }
+  .docs { padding: 16px 12px 32px; }
+  .page-title { font-size: 26px; }
+  .d-row { padding: 0 12px; }
   .d-row-parent { display: none; }
   .d-row-meta { width: auto; }
   .d-fav { opacity: 1; }

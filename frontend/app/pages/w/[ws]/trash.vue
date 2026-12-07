@@ -53,6 +53,7 @@ useHead({ title: () => t('trash.title') })
     </AppPageHeader>
     <div class="tr">
       <div class="tr-inner">
+        <h1 class="page-title">{{ t('trash.title') }}</h1>
         <p v-if="data" class="tr-hint">
           {{ data.retention_days ? t('trash.hint', { days: data.retention_days }) : t('trash.disabled') }}
           <NuxtLink v-if="isAdmin" :to="`/w/${wsId}/settings/workspace`">{{ t('trash.change') }}</NuxtLink>
@@ -60,6 +61,7 @@ useHead({ title: () => t('trash.title') })
         <div v-if="isLoading"><div v-for="i in 5" :key="i" class="skeleton" style="height: 48px; margin: 6px 0" /></div>
         <template v-else-if="tab === 'tasks'">
           <UiEmpty v-if="!data?.tasks.length" :icon="Trash2" :title="t('trash.emptyTasks')" />
+          <div v-if="data?.tasks.length" class="spanel">
           <div v-for="tk in data?.tasks" :key="tk.id" class="tr-row">
             <Kanban :size="15" class="tr-icon" />
             <div class="tr-main">
@@ -70,9 +72,11 @@ useHead({ title: () => t('trash.title') })
             <UiButton v-if="canWrite" size="sm" :icon="RotateCcw" @click="restore('tasks', tk)">{{ t('trash.restore') }}</UiButton>
             <UiTooltip v-if="canPurge(tk.deleted_by)" :text="t('trash.deleteForever')"><UiButton size="sm" variant="ghost" :icon="Trash2" @click="purge('tasks', tk)" /></UiTooltip>
           </div>
+          </div>
         </template>
         <template v-else-if="tab === 'study'">
           <UiEmpty v-if="!data?.studies?.length" :icon="Trash2" :title="t('trash.emptyStudy')" :description="isAdmin ? '' : t('trash.pagesOwnOnly')" />
+          <div v-if="data?.studies?.length" class="spanel">
           <div v-for="s in data?.studies" :key="s.id" class="tr-row">
             <BookCheck :size="15" class="tr-icon" />
             <div class="tr-main">
@@ -83,9 +87,11 @@ useHead({ title: () => t('trash.title') })
             <UiButton v-if="canWrite" size="sm" :icon="RotateCcw" @click="restore('study', s)">{{ t('trash.restore') }}</UiButton>
             <UiTooltip :text="t('trash.deleteForever')"><UiButton size="sm" variant="ghost" :icon="Trash2" @click="purge('study', s)" /></UiTooltip>
           </div>
+          </div>
         </template>
         <template v-else>
           <UiEmpty v-if="!data?.pages.length" :icon="Trash2" :title="t('trash.emptyPages')" :description="isAdmin ? '' : t('trash.pagesOwnOnly')" />
+          <div v-if="data?.pages.length" class="spanel">
           <div v-for="p in data?.pages" :key="p.id" class="tr-row">
             <span v-if="p.icon" class="tr-icon tr-emoji">{{ p.icon }}</span><FileText v-else :size="15" class="tr-icon" />
             <div class="tr-main">
@@ -96,6 +102,7 @@ useHead({ title: () => t('trash.title') })
             <UiButton v-if="canWrite" size="sm" :icon="RotateCcw" @click="restore('pages', p)">{{ t('trash.restore') }}</UiButton>
             <UiTooltip :text="t('trash.deleteForever')"><UiButton size="sm" variant="ghost" :icon="Trash2" @click="purge('pages', p)" /></UiTooltip>
           </div>
+          </div>
         </template>
       </div>
     </div>
@@ -103,18 +110,21 @@ useHead({ title: () => t('trash.title') })
 </template>
 
 <style scoped>
-.tr { flex: 1; overflow-y: auto; padding: 8px 16px 48px; }
+.tr { flex: 1; overflow-y: auto; padding: 24px 24px 48px; }
 .tr-inner { max-width: 860px; margin: 0 auto; }
-.tr-hint { color: var(--text-3); font-size: var(--fs-sm); margin: 8px 10px 12px; }
-.tr-hint a { color: var(--accent); margin-left: 4px; }
-.tr-row { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: var(--r-md); }
+.page-title { margin: 0; font-family: var(--font-display); font-size: 32px; line-height: 1.1; font-weight: 650; letter-spacing: -0.02em; color: var(--text); }
+.spanel { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--r-md); box-shadow: var(--shadow-card); overflow: hidden; }
+.tr-hint { color: var(--text-2); font-size: var(--fs-md); margin: 6px 0 16px; }
+.tr-hint a { color: var(--accent-text, var(--accent)); margin-left: 4px; }
+.tr-row { display: flex; align-items: center; gap: 10px; padding: 10px 16px; }
+.tr-row + .tr-row { border-top: 1px solid var(--border); }
 .tr-row:hover { background: var(--bg-hover); }
-.tr-icon { color: var(--text-3); flex: none; width: 18px; text-align: center; }
+.tr-icon { color: var(--text-2); flex: none; width: 18px; text-align: center; }
 .tr-emoji { font-size: 15px; }
 .tr-main { flex: 1; min-width: 0; }
 .tr-title { font-weight: 500; }
-.tr-sub { margin-left: 8px; font-size: var(--fs-sm); color: var(--text-3); font-weight: 400; }
-.tr-meta { font-size: var(--fs-sm); color: var(--text-3); }
-.tr-left { font-size: var(--fs-sm); color: var(--text-3); flex: none; }
+.tr-sub { margin-left: 8px; font-size: var(--fs-sm); color: var(--text-2); font-weight: 400; }
+.tr-meta { font-size: var(--fs-sm); color: var(--text-2); }
+.tr-left { font-family: var(--font-mono); font-size: var(--fs-sm); color: var(--text-2); flex: none; }
 @media (max-width: 639px) { .tr-left { display: none; } }
 </style>
