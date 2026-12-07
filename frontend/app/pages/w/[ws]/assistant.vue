@@ -307,7 +307,7 @@ const empty = computed(() => !visible.value.length && !streaming.value)
       <UiButton class="as-toggle" size="sm" variant="ghost" :icon="PanelLeft" :aria-label="t('ai.page.conversations')" @click="listOpen = !listOpen" />
     </AppPageHeader>
     <div v-if="connections && !connections.length" class="as-solo">
-      <UiEmpty :icon="Bot" :title="t('ai.chat.noConnection')">
+      <UiEmpty :icon="Bot" :title="t('ai.chat.noConnectionTitle')" :description="t('ai.chat.noConnectionHint')">
         <UiButton variant="primary" :to="`/w/${wsId}/settings/ai`">{{ t('ai.chat.setUp') }}</UiButton>
       </UiEmpty>
     </div>
