@@ -112,8 +112,7 @@ site s'en sert, donc tout le site change avec le thème.
   et n'en garde que les blocs de jetons (pas les règles des écrans de l'application, qui entreraient en collision avec les classes du
   site). Rien n'est copié à la main ; l'image se construit depuis la racine du dépôt (`site/Dockerfile` copie `frontend/app/assets/css/`).
   Les sélecteurs de l'application ne visent que `<html>` : les aperçus de la galerie reprennent donc les mêmes jetons sur un conteneur `.pv[data-pv="<id>"]`.
-- **Polices** : paquets `@fontsource` (aucun CDN), chargées par thème à l'affichage (`web/src/scripts/themeFonts.ts`, imports dynamiques) ;
-  la galerie charge celles des dix thèmes, une page de thème seulement la sienne.
+- **Polices** : paquets `@fontsource` (aucun CDN), déclarées pour tous les thèmes dans `web/src/styles/fonts.ts` (imports statiques) ; le navigateur ne télécharge un fichier que si le thème affiché utilise la famille ;
 - **Choix du visiteur** : menu « Thème » de l'en-tête (dix thèmes, clair, sombre, système), enregistré dans `localStorage` (`looty-site-appearance`)
   et appliqué avant le premier affichage sur `<html data-look data-accent>` et la classe `light`. Les pages `/themes/<id>/` portent leur thème quel que soit ce choix.
 - **Défaut du serveur** : `/site-theme.js` (une ligne : `window.LOOTY_SITE={theme:…,accent:…}`) est fabriqué par `site/server` d'après

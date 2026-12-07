@@ -1,5 +1,5 @@
 ---
-import '@fontsource-variable/inter'
+import '../styles/fonts'
 import interLatin from '@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url'
 import '../styles/global.css'
 import '../styles/pages.css'
@@ -115,7 +115,6 @@ const nav = [
           var s = stored(); for (var k in patch) s[k] = patch[k];
           try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) {}
           apply();
-          if (patch.look) document.dispatchEvent(new CustomEvent('looty-look', { detail: patch.look }));
         };
         apply();
       })();
@@ -219,6 +218,5 @@ const nav = [
         pre.appendChild(b);
       });
     </script>
-    <script>import '../scripts/themeFonts'</script>
   </body>
 </html>

@@ -1,7 +1,7 @@
 ---
 // Mini aperçu de l'application dans un thème : du HTML vivant, stylé par les jetons du thème (voir themeCss.ts).
 // `.pv[data-pv]` porte les jetons ; tout ce qui est dedans n'utilise que des variables (--bg, --text, --accent, --font…).
-// Les polices du thème sont chargées par scripts/themeFonts.ts (galerie : toutes ; page d'un thème : la sienne).
+// Les polices du thème sont déclarées par styles/fonts.ts (le navigateur ne télécharge que celles du thème affiché).
 import type { Lang } from '../i18n'
 import type { ThemeId } from '../themeCss'
 import { themeName } from '../themes'
