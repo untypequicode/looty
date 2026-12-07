@@ -14,12 +14,12 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -76,17 +76,14 @@ fun NotificationsScreen(state: AppState, onBack: () -> Unit) {
     val testErr = stringResource(R.string.push_test_error)
 
     Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.notifications)) },
-                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(R.string.back)) } },
-            )
-        },
+        containerColor = MaterialTheme.colorScheme.background,
+        topBar = { LootyTopBar(stringResource(R.string.notifications), onBack = onBack) },
         snackbarHost = { SnackbarHost(snackbar) },
     ) { padding ->
+        val colors = MaterialTheme.colorScheme
         LazyColumn(Modifier.padding(padding).fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
             if (!allowed) item {
-                Card(Modifier.padding(16.dp).fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)) {
+                Surface(Modifier.padding(horizontal = 16.dp, vertical = 8.dp).fillMaxWidth(), shape = MaterialTheme.shapes.medium, color = colors.errorContainer, contentColor = colors.onErrorContainer) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(stringResource(R.string.push_blocked), style = MaterialTheme.typography.titleSmall)
                         Text(stringResource(R.string.push_blocked_hint), style = MaterialTheme.typography.bodyMedium)
@@ -94,25 +91,22 @@ fun NotificationsScreen(state: AppState, onBack: () -> Unit) {
                     }
                 }
             }
-            item { SectionTitle(stringResource(R.string.push_how)) }
+            item { SectionHeader(stringResource(R.string.push_how)) }
             // Push instantané
             item {
-                ListItem(
-                    headlineContent = { Text(stringResource(R.string.push_unified)) },
-                    supportingContent = {
-                        Text(
-                            when {
-                                mode == PushMode.UNIFIED_PUSH && registered -> stringResource(R.string.push_unified_on, distributorName ?: "UnifiedPush")
-                                mode == PushMode.UNIFIED_PUSH && error == null -> stringResource(R.string.push_registering)
-                                distributors.isEmpty() -> stringResource(R.string.push_unified_missing)
-                                else -> stringResource(R.string.push_unified_hint)
-                            },
-                        )
+                HintRow(
+                    stringResource(R.string.push_unified),
+                    supporting = when {
+                        mode == PushMode.UNIFIED_PUSH && registered -> stringResource(R.string.push_unified_on, distributorName ?: "UnifiedPush")
+                        mode == PushMode.UNIFIED_PUSH && error == null -> stringResource(R.string.push_registering)
+                        distributors.isEmpty() -> stringResource(R.string.push_unified_missing)
+                        else -> stringResource(R.string.push_unified_hint)
                     },
-                    leadingContent = { RadioButton(selected = mode == PushMode.UNIFIED_PUSH, onClick = null) },
-                    modifier = Modifier.clickable {
-                        val activity = ctx.activity() ?: return@clickable
-                        if (distributors.isEmpty()) { scope.launch { snackbar.showSnackbar(noDistributor) }; return@clickable }
+                    divider = false,
+                    leading = { RadioButton(selected = mode == PushMode.UNIFIED_PUSH, onClick = null) },
+                    onClick = {
+                        val activity = ctx.activity() ?: return@HintRow
+                        if (distributors.isEmpty()) { scope.launch { snackbar.showSnackbar(noDistributor) }; return@HintRow }
                         if (!allowed) allow()
                         Push.enableUnifiedPush(activity) { ok -> tick++; if (!ok) scope.launch { snackbar.showSnackbar(failed) } }
                     },
@@ -127,28 +121,27 @@ fun NotificationsScreen(state: AppState, onBack: () -> Unit) {
             }
             // Vérification périodique
             item {
-                ListItem(
-                    headlineContent = { Text(stringResource(R.string.push_polling)) },
-                    supportingContent = { Text(stringResource(R.string.push_polling_hint)) },
-                    leadingContent = { RadioButton(selected = mode == PushMode.POLLING, onClick = null) },
-                    modifier = Modifier.clickable { if (!allowed) allow(); Push.enablePolling(ctx); tick++ },
+                HintRow(
+                    stringResource(R.string.push_polling), supporting = stringResource(R.string.push_polling_hint),
+                    leading = { RadioButton(selected = mode == PushMode.POLLING, onClick = null) },
+                    onClick = { if (!allowed) allow(); Push.enablePolling(ctx); tick++ },
                 )
             }
             item {
-                ListItem(
-                    headlineContent = { Text(stringResource(R.string.push_off)) },
-                    leadingContent = { RadioButton(selected = mode == PushMode.OFF, onClick = null) },
-                    modifier = Modifier.clickable { Push.disable(ctx); tick++ },
+                HintRow(
+                    stringResource(R.string.push_off),
+                    leading = { RadioButton(selected = mode == PushMode.OFF, onClick = null) },
+                    onClick = { Push.disable(ctx); tick++ },
                 )
             }
             if (error != null && mode != PushMode.OFF) item {
-                Text(stringResource(R.string.push_error, error), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp))
+                Text(stringResource(R.string.push_error, error), color = colors.error, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp))
             }
             if (mode != PushMode.OFF) item {
-                ListItem(
-                    headlineContent = { Text(stringResource(R.string.push_test)) },
-                    leadingContent = { Icon(Icons.Outlined.NotificationsActive, null) },
-                    modifier = Modifier.clickable {
+                HintRow(
+                    stringResource(R.string.push_test),
+                    leading = { Icon(Icons.Outlined.NotificationsActive, null, Modifier.size(20.dp), tint = colors.onSurfaceVariant) },
+                    onClick = {
                         scope.launch {
                             if (mode == PushMode.UNIFIED_PUSH) {
                                 val sent = runCatching { Push.serverTest(ctx) }
@@ -163,13 +156,11 @@ fun NotificationsScreen(state: AppState, onBack: () -> Unit) {
             // Canaux Android : son, vibration et importance réglés par type de notification.
             if (Build.VERSION.SDK_INT >= 26) {
                 item {
-                    HorizontalDivider(Modifier.padding(vertical = 8.dp))
-                    ListItem(
-                        headlineContent = { Text(stringResource(R.string.ch_settings)) },
-                        supportingContent = { Text(stringResource(R.string.ch_settings_hint)) },
-                        leadingContent = { Icon(Icons.Outlined.Tune, null) },
-                        trailingContent = { Icon(Icons.AutoMirrored.Outlined.OpenInNew, null) },
-                        modifier = Modifier.clickable {
+                    HintRow(
+                        stringResource(R.string.ch_settings), supporting = stringResource(R.string.ch_settings_hint),
+                        leading = { Icon(Icons.Outlined.Tune, null, Modifier.size(20.dp), tint = colors.onSurfaceVariant) },
+                        trailing = { Icon(Icons.AutoMirrored.Outlined.OpenInNew, null, Modifier.size(18.dp), tint = colors.onSurfaceVariant) },
+                        onClick = {
                             Notifier.ensureChannels(ctx)
                             ctx.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, ctx.packageName))
                         },
@@ -178,11 +169,11 @@ fun NotificationsScreen(state: AppState, onBack: () -> Unit) {
                 items(Notifier.Kind.entries.size) { i ->
                     val k = Notifier.Kind.entries[i]
                     val on = remember(tick, resumed) { Notifier.channelEnabled(ctx, k) }
-                    ListItem(
-                        headlineContent = { Text(stringResource(k.title)) },
-                        supportingContent = { Text(stringResource(k.hint)) },
-                        trailingContent = { if (!on) Text(stringResource(R.string.ch_off), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.labelMedium) },
-                        modifier = Modifier.padding(start = 40.dp).clickable {
+                    HintRow(
+                        stringResource(k.title), supporting = stringResource(k.hint),
+                        modifier = Modifier.padding(start = 32.dp),
+                        trailing = if (!on) ({ Text(stringResource(R.string.ch_off), color = colors.error, style = MaterialTheme.typography.labelMedium) }) else null,
+                        onClick = {
                             Notifier.ensureChannels(ctx)
                             ctx.startActivity(
                                 Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
@@ -194,9 +185,32 @@ fun NotificationsScreen(state: AppState, onBack: () -> Unit) {
                 }
             }
             if (ws != null) item {
-                HorizontalDivider(Modifier.padding(vertical = 8.dp))
+                HorizontalDivider(Modifier.padding(top = 8.dp), color = colors.outlineVariant)
                 NotificationPrefsSection(state)
             }
+        }
+    }
+}
+
+/** Ligne de réglage à filet fin dont le texte d'aide peut passer sur plusieurs lignes (celui de [LootyRow] est tronqué à une ligne). */
+@Composable
+private fun HintRow(
+    title: String, modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, supporting: String? = null,
+    leading: (@Composable () -> Unit)? = null, trailing: (@Composable () -> Unit)? = null, divider: Boolean = true,
+) {
+    val colors = MaterialTheme.colorScheme
+    Column(modifier) {
+        if (divider) HorizontalDivider(color = colors.outlineVariant)
+        Row(
+            Modifier.fillMaxWidth().let { if (onClick != null) it.clickable(onClick = onClick) else it }.padding(horizontal = 16.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (leading != null) { leading(); Spacer(Modifier.width(12.dp)) }
+            Column(Modifier.weight(1f)) {
+                Text(title, style = MaterialTheme.typography.bodyLarge, color = colors.onSurface)
+                if (supporting != null) Text(supporting, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+            }
+            if (trailing != null) { Spacer(Modifier.width(8.dp)); trailing() }
         }
     }
 }

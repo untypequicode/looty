@@ -59,11 +59,9 @@ fun AnnouncementsScreen(state: AppState, onBack: () -> Unit) {
         data?.announcements?.filter { !it.read && !it.expired && it.for_me }?.forEach { state.markAnnouncementRead(it.id) }
     }
     Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.announcements)) },
-                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back)) } },
-            )
+            LootyTopBar(stringResource(R.string.announcements), onBack = onBack)
         },
         floatingActionButton = {
             if (manage) ExtendedFloatingActionButton(onClick = { creating = true }, icon = { Icon(Icons.Outlined.Campaign, null) }, text = { Text(stringResource(R.string.announcement_new)) })
@@ -86,14 +84,14 @@ fun AnnouncementCard(state: AppState, a: Announcement, manage: Boolean, onEdit: 
     val scope = rememberCoroutineScope()
     var menu by remember { mutableStateOf(false) }
     val unread = !a.read && !a.expired && a.for_me
-    ElevatedCard(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(14.dp)) {
+    LootySurface(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Avatar(a.author_name, 30.dp)
+                Avatar(a.author_name, 32.dp)
                 Spacer(Modifier.width(10.dp))
                 Column(Modifier.weight(1f)) {
-                    Text(a.title, style = MaterialTheme.typography.titleMedium, fontWeight = if (unread) FontWeight.Bold else null)
-                    Text(listOfNotNull(a.author_name, relativeTime(a.created_at, ctx)).joinToString(" · "), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(a.title, style = MaterialTheme.typography.titleMedium, fontWeight = if (unread) FontWeight.SemiBold else null)
+                    Text(listOfNotNull(a.author_name, relativeTime(a.created_at, ctx)).joinToString(" · "), style = monoStyle(MaterialTheme.typography.labelSmall), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 if (a.pinned && !a.expired) Icon(Icons.Outlined.PushPin, stringResource(R.string.announcement_pinned), Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
                 if (unread) Box(Modifier.padding(start = 6.dp).size(8.dp).clip(MaterialTheme.shapes.extraSmall).background(MaterialTheme.colorScheme.primary))
@@ -131,9 +129,11 @@ fun PollView(state: AppState, announcementId: String, poll: Poll, canVote: Boole
     val open = !poll.closed && canVote
     val voted = poll.my_votes.isNotEmpty()
     val total = poll.options.sumOf { it.votes ?: 0 }.coerceAtLeast(1)
-    Column(Modifier.padding(top = 12.dp).fillMaxWidth().clip(MaterialTheme.shapes.medium).background(MaterialTheme.colorScheme.surfaceContainerHigh).padding(12.dp)) {
+    Column(Modifier.padding(top = 12.dp).fillMaxWidth()) {
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        Spacer(Modifier.height(12.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Outlined.HowToVote, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
+            Icon(Icons.Outlined.HowToVote, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(Modifier.width(6.dp))
             Text(poll.question, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
         }
@@ -153,9 +153,10 @@ fun PollView(state: AppState, announcementId: String, poll: Poll, canVote: Boole
                 Column(Modifier.weight(1f)) {
                     Text(o.label)
                     if (poll.results_visible && o.votes != null) {
-                        LinearProgressIndicator(progress = { o.votes.toFloat() / total }, modifier = Modifier.fillMaxWidth().padding(top = 4.dp))
+                        LinearProgressIndicator(progress = { o.votes.toFloat() / total }, modifier = Modifier.fillMaxWidth().padding(top = 4.dp).height(4.dp), gapSize = 0.dp, drawStopIndicator = {},
+                            trackColor = MaterialTheme.colorScheme.surfaceVariant)
                         Text("${o.votes} · ${o.votes * 100 / total} %" + (o.voters?.takeIf { it.isNotEmpty() }?.let { v -> " · " + v.joinToString(", ") { state.members[it]?.name ?: "?" } } ?: ""),
-                            style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            style = monoStyle(MaterialTheme.typography.labelSmall), color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             }
@@ -191,7 +192,7 @@ private fun AnnouncementEditor(state: AppState, editing: Announcement?, onDismis
     val valid = title.isNotBlank() && (!withPoll || (question.isNotBlank() && options.count { it.isNotBlank() } >= 2))
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp).imePadding(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text(stringResource(if (editing == null) R.string.announcement_new else R.string.announcement_edit), style = MaterialTheme.typography.titleLarge)
+            Text(stringResource(if (editing == null) R.string.announcement_new else R.string.announcement_edit), style = MaterialTheme.typography.headlineSmall)
             OutlinedTextField(title, { title = it.take(200) }, label = { Text(stringResource(R.string.title)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
             OutlinedTextField(body, { body = it }, label = { Text(stringResource(R.string.announcement_body)) }, minLines = 3, modifier = Modifier.fillMaxWidth())
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -199,7 +200,7 @@ private fun AnnouncementEditor(state: AppState, editing: Announcement?, onDismis
                 Switch(pinned, { pinned = it })
             }
             // Destinataires : rien de choisi = tout l'espace ; les groupes sont suivis.
-            Text(stringResource(R.string.audience_label), style = MaterialTheme.typography.titleSmall)
+            Text(stringResource(R.string.audience_label), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
             Text(stringResource(R.string.audience_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 FilterChip(groups.isEmpty() && users.isEmpty(), onClick = { groups = emptySet(); users = emptySet() }, label = { Text(stringResource(R.string.audience_everyone)) })

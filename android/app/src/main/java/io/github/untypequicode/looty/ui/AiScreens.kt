@@ -5,6 +5,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -103,12 +104,8 @@ fun AiListScreen(state: AppState, onBack: () -> Unit, onOpen: (String) -> Unit) 
     LaunchedEffect(Unit) { load() }
     val usable = conns.orEmpty()
     Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.ai_title)) },
-                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back)) } },
-            )
-        },
+        containerColor = MaterialTheme.colorScheme.background,
+        topBar = { LootyTopBar(stringResource(R.string.ai_title), onBack = onBack) },
         floatingActionButton = {
             if (usable.isNotEmpty()) ExtendedFloatingActionButton(
                 onClick = { if (usable.size == 1) create(usable[0]) else pick = true },
@@ -120,17 +117,16 @@ fun AiListScreen(state: AppState, onBack: () -> Unit, onOpen: (String) -> Unit) 
         PullToRefreshBox(isRefreshing = loading && convs != null, onRefresh = { load() }, modifier = Modifier.padding(padding).fillMaxSize()) {
             val list = convs
             when {
-                list == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { if (failed) Text(stringResource(R.string.error_generic)) else LoadingIndicatorCompat() }
+                list == null -> if (failed) EmptyState(Icons.Outlined.CloudOff, stringResource(R.string.error_generic)) else SkeletonRows(5)
                 usable.isEmpty() -> EmptyState(Icons.Outlined.AutoAwesome, stringResource(R.string.ai_no_connection))
                 list.isEmpty() -> EmptyState(Icons.Outlined.ChatBubbleOutline, stringResource(R.string.ai_no_conversations))
                 else -> LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 88.dp)) {
-                    items(list, key = { it.id }) { c ->
-                        ListItem(
-                            headlineContent = { Text(c.title.ifBlank { stringResource(R.string.ai_new_conversation) }, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                            supportingContent = c.updated_at?.let { { Text(relativeTime(it, ctx)) } },
-                            leadingContent = { Icon(Icons.Outlined.ChatBubbleOutline, null) },
-                            trailingContent = { IconButton(onClick = { confirm = c }) { Icon(Icons.Outlined.Delete, stringResource(R.string.delete)) } },
-                            modifier = Modifier.clickable { onOpen(c.id) },
+                    itemsIndexed(list, key = { _, it -> it.id }) { index, c ->
+                        LootyRow(
+                            c.title.ifBlank { stringResource(R.string.ai_new_conversation) }, onClick = { onOpen(c.id) }, divider = index > 0,
+                            meta = c.updated_at?.let { relativeTime(it, ctx) },
+                            leading = { Icon(Icons.Outlined.ChatBubbleOutline, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant) },
+                            trailing = { IconButton(onClick = { confirm = c }) { Icon(Icons.Outlined.Delete, stringResource(R.string.delete), tint = MaterialTheme.colorScheme.onSurfaceVariant) } },
                         )
                     }
                 }
@@ -317,10 +313,10 @@ fun AiChatScreen(state: AppState, id: String, onBack: () -> Unit) {
     }
 
     Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            TopAppBar(
-                title = { Text(title.ifBlank { stringResource(R.string.ai_new_conversation) }, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back)) } },
+            LootyDetailBar(
+                title.ifBlank { stringResource(R.string.ai_new_conversation) }, onBack = onBack,
                 actions = {
                     IconButton(onClick = { sheet = true }) {
                         BadgedBox(badge = { if (grants.size + study.size > 0) Badge { Text((grants.size + study.size).toString()) } }) { Icon(Icons.Outlined.Shield, stringResource(R.string.ai_grants)) }
@@ -334,26 +330,29 @@ fun AiChatScreen(state: AppState, id: String, onBack: () -> Unit) {
         Column(Modifier.padding(padding).fillMaxSize().imePadding()) {
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 when {
-                    failed -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Text(stringResource(R.string.error_generic)) }
-                    !loaded -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { LoadingIndicatorCompat() }
-                    else -> LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    failed -> EmptyState(Icons.Outlined.CloudOff, stringResource(R.string.error_generic))
+                    !loaded -> SkeletonRows(4)
+                    items.isEmpty() -> EmptyState(Icons.Outlined.AutoAwesome, stringResource(R.string.ai_input_hint))
+                    else -> LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                         items(items.toList(), key = { it.key }) { item ->
                             when (item) {
                                 is MsgItem -> Bubble(item)
-                                is ToolItem -> AssistChip(onClick = {}, label = { Text(stringResource(R.string.ai_tool_used, item.name)) },
-                                    leadingIcon = { Icon(if (item.ok) Icons.Outlined.Build else Icons.Outlined.ErrorOutline, null, Modifier.size(18.dp)) })
+                                is ToolItem -> LootyChip(stringResource(R.string.ai_tool_used, item.name), icon = if (item.ok) Icons.Outlined.Build else Icons.Outlined.ErrorOutline)
                                 is SuggItem -> SuggestionCard(item.s, onAccept = { answer(item.s, true) }, onReject = { answer(item.s, false) })
                                 is NeedItem -> NeedCard(item.need) { grantFor(item.need) }
                             }
                         }
-                        if (streaming) item(key = "progress") { LinearProgressIndicator(Modifier.fillMaxWidth()) }
+                        if (streaming) item(key = "progress") { LinearProgressIndicator(modifier = Modifier.fillMaxWidth().height(2.dp), trackColor = MaterialTheme.colorScheme.surfaceVariant) }
                     }
                 }
             }
-            Row(Modifier.fillMaxWidth().padding(8.dp), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            // Compositeur calme : champ en pilule à contour fin, un seul bouton d'action (envoyer, ou arrêter pendant la réponse).
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(
                     input, { input = it }, Modifier.weight(1f), maxLines = 5, placeholder = { Text(stringResource(R.string.ai_input_hint)) },
-                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences), shape = RoundedCornerShape(24.dp),
+                    colors = OutlinedTextFieldDefaults.colors(unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant, focusedBorderColor = MaterialTheme.colorScheme.onSurfaceVariant),
                 )
                 if (streaming) FilledTonalIconButton(onClick = { job?.cancel() }) { Icon(Icons.Outlined.Stop, stringResource(R.string.ai_stop)) }
                 else FilledIconButton(onClick = { send() }, enabled = input.isNotBlank() && loaded) { Icon(Icons.AutoMirrored.Filled.Send, stringResource(R.string.send)) }
@@ -370,31 +369,32 @@ fun AiChatScreen(state: AppState, id: String, onBack: () -> Unit) {
 @Composable
 private fun Bubble(m: MsgItem) {
     val cs = MaterialTheme.colorScheme
+    // La personne : bulle discrète teintée, à droite. L'assistant : prose simple sur le fond de l'écran.
     Box(Modifier.fillMaxWidth(), contentAlignment = if (m.user) Alignment.CenterEnd else Alignment.CenterStart) {
-        Surface(
-            shape = RoundedCornerShape(16.dp),
-            color = when { m.error -> cs.errorContainer; m.user -> cs.primaryContainer; else -> cs.surfaceContainerHigh },
-            modifier = Modifier.widthIn(max = 520.dp).fillMaxWidth(if (m.user) 0.85f else 1f),
-        ) {
-            Box(Modifier.padding(12.dp)) {
-                if (m.user || m.error) Text(m.text, style = MaterialTheme.typography.bodyMedium) else ChatMarkdown(m.text)
+        when {
+            m.user -> Surface(shape = RoundedCornerShape(18.dp, 18.dp, 4.dp, 18.dp), color = cs.surfaceContainerHigh, modifier = Modifier.widthIn(max = 520.dp).fillMaxWidth(0.85f)) {
+                Text(m.text, style = MaterialTheme.typography.bodyLarge, color = cs.onSurface, modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp))
             }
+            m.error -> Surface(shape = MaterialTheme.shapes.medium, color = cs.errorContainer, contentColor = cs.onErrorContainer, modifier = Modifier.widthIn(max = 520.dp).fillMaxWidth()) {
+                Text(m.text, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(12.dp))
+            }
+            else -> Box(Modifier.widthIn(max = 560.dp).fillMaxWidth()) { ChatMarkdown(m.text) }
         }
     }
 }
 
 @Composable
 private fun SuggestionCard(s: AiSuggestion, onAccept: () -> Unit, onReject: () -> Unit) {
-    val add = Color(0xFF2E7D32).copy(alpha = 0.18f)
+    val add = stateColors.green.copy(alpha = 0.18f)
     val del = MaterialTheme.colorScheme.error.copy(alpha = 0.18f)
-    OutlinedCard(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    LootySurface(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(stringResource(R.string.ai_suggestion_title), style = MaterialTheme.typography.titleSmall)
             Column(Modifier.fillMaxWidth().heightIn(max = 280.dp).verticalScroll(rememberScrollState())) {
                 s.diff.forEach { l ->
                     val bg = when (l.op) { "+" -> add; "-" -> del; else -> Color.Transparent }
                     Text(
-                        (if (l.op == "+" || l.op == "-") l.op + " " else "  ") + l.text, fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodySmall,
+                        (if (l.op == "+" || l.op == "-") l.op + " " else "  ") + l.text, style = monoStyle(MaterialTheme.typography.bodySmall), color = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier.fillMaxWidth().background(bg),
                     )
                 }
@@ -414,8 +414,8 @@ private fun NeedCard(n: AiGrantNeed, onAllow: () -> Unit) {
         "study_update" -> stringResource(R.string.ai_need_study_update, n.title)
         else -> stringResource(R.string.ai_need_study_create)
     }
-    ElevatedCard(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    LootySurface(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(text, style = MaterialTheme.typography.bodyMedium)
             Button(onClick = onAllow) { Text(stringResource(R.string.ai_allow)) }
         }
@@ -441,7 +441,7 @@ private fun GrantsSheet(state: AppState, convId: String, grants: List<AiGrant>, 
     }
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
-            SectionTitle(stringResource(R.string.ai_grants))
+            SheetLabel(stringResource(R.string.ai_grants))
             if (grants.isEmpty() && study.isEmpty()) Text(stringResource(R.string.ai_grants_none), Modifier.padding(horizontal = 20.dp, vertical = 8.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
             grants.forEach { g ->
                 ListItem(
@@ -462,12 +462,12 @@ private fun GrantsSheet(state: AppState, convId: String, grants: List<AiGrant>, 
                 )
             }
 
-            SectionTitle(stringResource(R.string.ai_duration))
+            SheetLabel(stringResource(R.string.ai_duration))
             FlowRow(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 DURATIONS.forEach { (label, m) -> FilterChip(selected = minutes == m, onClick = { minutes = m }, label = { Text(label) }) }
             }
 
-            SectionTitle(stringResource(R.string.ai_grant_page))
+            SheetLabel(stringResource(R.string.ai_grant_page))
             ListItem(
                 headlineContent = { Text(page?.title?.ifBlank { null } ?: stringResource(R.string.ai_pick_page)) },
                 leadingContent = { Icon(Icons.Outlined.Description, null) },
@@ -484,7 +484,7 @@ private fun GrantsSheet(state: AppState, convId: String, grants: List<AiGrant>, 
                 },
             ) { Text(stringResource(R.string.ai_grant_page)) }
 
-            SectionTitle(stringResource(R.string.ai_study_grants))
+            SheetLabel(stringResource(R.string.ai_study_grants))
             ListItem(
                 headlineContent = { Text(stringResource(R.string.ai_study_create_personal)) }, leadingContent = { Icon(Icons.Outlined.School, null) }, colors = sheetItemColors(),
                 modifier = Modifier.clickable { run { state.api.send("POST", "$AI/conversations/$convId/study-grants", buildJsonObject { put("personal", true); put("expires_in_minutes", minutes) }) } },

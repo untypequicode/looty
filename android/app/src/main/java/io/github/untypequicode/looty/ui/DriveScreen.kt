@@ -12,7 +12,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -81,6 +81,7 @@ fun DriveScreen(state: AppState, onBack: () -> Unit) {
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { if (it.isNotEmpty()) pendingUris = it }
 
     Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             if (query != null) {
                 val focus = remember { FocusRequester() }
@@ -92,10 +93,10 @@ fun DriveScreen(state: AppState, onBack: () -> Unit) {
                             keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = ImeAction.Search), modifier = Modifier.fillMaxWidth().focusRequester(focus))
                     },
                     navigationIcon = { IconButton(onClick = { query = null }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back)) } },
+                    colors = lootyBarColors(),
                 )
-            } else TopAppBar(
-                title = { Text(stringResource(R.string.drive)) },
-                navigationIcon = { IconButton(onClick = { if (folder.isNotEmpty()) folder = folder.substringBeforeLast('/', "") else onBack() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back)) } },
+            } else LootyTopBar(
+                stringResource(R.string.drive), onBack = { if (folder.isNotEmpty()) folder = folder.substringBeforeLast('/', "") else onBack() },
                 actions = {
                     IconButton(onClick = { query = "" }) { Icon(Icons.Outlined.Search, stringResource(R.string.search_files)) }
                     if (data?.can_upload == true) IconButton(onClick = { newFolder = true }) { Icon(Icons.Outlined.CreateNewFolder, stringResource(R.string.new_folder)) }
@@ -111,55 +112,55 @@ fun DriveScreen(state: AppState, onBack: () -> Unit) {
             // Chemin du dossier
             if (query == null) Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 val parts = if (folder.isEmpty()) emptyList() else folder.split('/')
-                TextButton(onClick = { folder = "" }) { Icon(Icons.Outlined.Home, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(stringResource(R.string.drive)) }
+                val crumb = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurfaceVariant)
+                TextButton(onClick = { folder = "" }, colors = crumb) { Icon(Icons.Outlined.Home, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(stringResource(R.string.drive)) }
                 parts.forEachIndexed { i, p ->
                     Icon(Icons.Outlined.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                    TextButton(onClick = { folder = parts.take(i + 1).joinToString("/") }) { Text(p, maxLines = 1) }
+                    TextButton(onClick = { folder = parts.take(i + 1).joinToString("/") }, colors = crumb) { Text(p, maxLines = 1) }
                 }
             }
             data?.let { d ->
                 if (d.quota_bytes > 0) Column(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
-                    LinearProgressIndicator({ (d.used_bytes.toFloat() / d.quota_bytes).coerceIn(0f, 1f) }, Modifier.fillMaxWidth())
+                    LinearProgressIndicator({ (d.used_bytes.toFloat() / d.quota_bytes).coerceIn(0f, 1f) }, Modifier.fillMaxWidth().height(4.dp), color = MaterialTheme.colorScheme.primary,
+                        trackColor = MaterialTheme.colorScheme.surfaceVariant, gapSize = 0.dp, drawStopIndicator = {})
                     Text(stringResource(R.string.drive_usage, Formatter.formatShortFileSize(ctx, d.used_bytes), Formatter.formatShortFileSize(ctx, d.quota_bytes), d.max_days),
-                        style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))
+                        style = monoStyle(MaterialTheme.typography.labelSmall), color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp))
                 }
             }
             if (uploading > 0) LinearProgressIndicator(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp))
             PullToRefreshBox(isRefreshing = loading && data != null, onRefresh = { reload() }, modifier = Modifier.fillMaxSize()) {
                 val d = data
                 when {
-                    d == null && loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { LoadingIndicatorCompat() }
+                    d == null && loading -> SkeletonRows(6)
                     d == null -> EmptyState(Icons.Outlined.CloudOff, stringResource(R.string.error_generic))
                     else -> LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 96.dp)) {
                         val items = d.items.sortedWith(compareBy({ !it.is_dir }, { it.name.lowercase() }))
                         if (items.isEmpty()) item { EmptyState(Icons.Outlined.FolderOpen, stringResource(if (query.isNullOrBlank()) R.string.drive_empty else R.string.no_results)) }
-                        items(items, key = { it.id }) { f ->
+                        itemsIndexed(items, key = { _, it -> it.id }) { index, f ->
                             val left = daysLeft(f.expires_at)
-                            ListItem(
-                                headlineContent = { Text(f.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                                supportingContent = {
-                                    Text(if (f.is_dir) pluralStringResource(R.plurals.n_items, f.children.toInt(), f.children.toInt())
-                                    else listOfNotNull(
-                                        Formatter.formatShortFileSize(ctx, f.size),
-                                        left?.let { pluralStringResource(R.plurals.expires_in_days, it.toInt().coerceAtLeast(0), it.toInt().coerceAtLeast(0)) },
-                                        f.folder.takeIf { !query.isNullOrBlank() && it.isNotEmpty() },
-                                        f.uploaded_by_name,
-                                    ).joinToString(" · "), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                },
-                                leadingContent = {
+                            LootyRow(
+                                f.name, divider = index > 0,
+                                supporting = if (f.is_dir) pluralStringResource(R.plurals.n_items, f.children.toInt(), f.children.toInt())
+                                else listOfNotNull(
+                                    left?.let { pluralStringResource(R.plurals.expires_in_days, it.toInt().coerceAtLeast(0), it.toInt().coerceAtLeast(0)) },
+                                    f.folder.takeIf { !query.isNullOrBlank() && it.isNotEmpty() },
+                                    f.uploaded_by_name,
+                                ).joinToString(" · ").ifEmpty { null },
+                                meta = if (f.is_dir) null else Formatter.formatShortFileSize(ctx, f.size),
+                                leading = {
                                     if (opening == f.id) CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp)
-                                    else Icon(if (f.is_dir) Icons.Outlined.Folder else mimeIcon(f.mime, f.name), null, tint = if (f.is_dir) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
+                                    else Icon(if (f.is_dir) Icons.Outlined.Folder else mimeIcon(f.mime, f.name), null, Modifier.size(24.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                                 },
-                                trailingContent = {
+                                trailing = {
                                     Row(verticalAlignment = Alignment.CenterVertically) {
-                                        if (f.shared) Icon(Icons.Outlined.Link, stringResource(R.string.public_link), Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
+                                        if (f.shared) Icon(Icons.Outlined.Link, stringResource(R.string.public_link), Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                                         IconButton(onClick = { actionsFor = f }) { Icon(Icons.Outlined.MoreVert, null) }
                                     }
                                 },
-                                modifier = Modifier.clickable(enabled = opening == null) {
+                                onClick = if (opening != null) null else ({
                                     if (f.is_dir) { query = null; folder = join(f.folder, f.name) }
                                     else { opening = f.id; scope.launch { state.driveFile(f)?.let { openFile(ctx, it, f.mime) }; opening = null } }
-                                },
+                                }),
                             )
                         }
                     }
@@ -262,7 +263,7 @@ private fun DriveActions(state: AppState, f: DriveItem, data: DriveList?, onDism
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(stringResource(R.string.drive_link_hint), style = MaterialTheme.typography.bodySmall)
-                    Text(link.orEmpty(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+                    Text(link.orEmpty(), style = monoStyle(MaterialTheme.typography.bodySmall), color = MaterialTheme.colorScheme.onSurface)
                 }
             },
             confirmButton = { TextButton(onClick = { onDismiss(); ctx.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, link), null)) }) { Text(stringResource(R.string.send_link)) } },
@@ -294,7 +295,7 @@ private fun DriveFolderPicker(state: AppState, exclude: String?, current: String
         title = { Text(stringResource(R.string.move_to_folder)) },
         text = {
             Column(Modifier.heightIn(max = 400.dp).verticalScroll(rememberScrollState())) {
-                Text("/" + folder, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(bottom = 8.dp))
+                Text("/" + folder, style = monoStyle(MaterialTheme.typography.labelLarge), color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(bottom = 8.dp))
                 if (folder.isNotEmpty()) ListItem(headlineContent = { Text("..") }, leadingContent = { Icon(Icons.Outlined.ArrowUpward, null) },
                     modifier = Modifier.clickable { folder = folder.substringBeforeLast('/', "") }, colors = sheetItemColors())
                 val s = subs
