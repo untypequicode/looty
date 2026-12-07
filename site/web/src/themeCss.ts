@@ -1,5 +1,5 @@
 // Jetons de thème du site : lus (à la construction) dans les feuilles de l'application, qui restent l'unique source.
-// frontend/app/assets/css/{tokens.css, themes.css, themes/<id>.css} : on n'en garde que les blocs de jetons
+// frontend/app/assets/css/{tokens.css, themes.css, themes/<id>.css, overrides.css} : on n'en garde que les blocs de jetons
 // (couleurs, polices, rayons, mouvement), pas les règles propres aux écrans de l'application (.card, .btn, .sidebar…)
 // qui entreraient en collision avec les classes du site.
 import { readFileSync } from 'node:fs'
@@ -50,7 +50,6 @@ function parse(): Parsed {
   if (!base.dark || !base.light) throw new Error('tokens.css : blocs « :root » et « html.light » introuvables')
   const themes: Parsed['themes'] = {}
   const files: [string, string][] = [['graphite', 'themes.css'], ...THEME_IDS.filter((i) => i !== 'nocturne' && i !== 'graphite').map((i) => [i, `themes/${i}.css`] as [string, string])]
-  let accents: Rule[] = []
   for (const [id, file] of files) {
     const rules = topRules(read(file))
     const pick = (sel: string) => rules.filter((r) => r.sel === sel).map((r) => r.body)
@@ -62,9 +61,12 @@ function parse(): Parsed {
     }
     themes[id] = { dark: pick(dark(id)), light: pick(light(id)), shared: pick(shared(id)), side }
     if (!themes[id].dark.length || !themes[id].light.length) throw new Error(`${file} : jetons sombres ou clairs introuvables pour « ${id} »`)
-    if (file === 'themes.css') accents = rules.filter((r) => r.sel.includes('[data-accent='))
+
   }
   themes.nocturne = { dark: [], light: [], shared: [], side: [] }
+  // Couleurs d'accent : overrides.css, chargé après tous les thèmes dans l'application (même ordre ici, voir rootThemeCss).
+  const accents = topRules(read('overrides.css')).filter((r) => r.sel.includes('[data-accent='))
+  if (!accents.length) throw new Error('overrides.css : couleurs d\'accent introuvables')
   return (cache = { base, themes, accents })
 }
 
