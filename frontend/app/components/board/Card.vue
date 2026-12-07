@@ -90,8 +90,11 @@ const validationText = computed(() => {
       <span v-if="task.labels.length > 3" class="chip">+{{ task.labels.length - 3 }}</span>
       <span v-if="due" :key="due.label" class="chip due" :class="due.tone" :title="due.label" :data-weekday="due.weekday" :data-day="due.day"><CalendarDays :size="12" />{{ due.label }}<Repeat v-if="task.repeat" :size="11" :aria-label="$t('taskRepeat.label')" /></span>
       <span v-if="subtasks.length" class="chip" :class="{ complete: subDone === subtasks.length }"><ListTree :size="12" />{{ subDone }}/{{ subtasks.length }}</span>
-      <span v-if="validationText" class="chip" :title="$t('task.perPerson')"><Users :size="12" />{{ validationText }}</span>
+      <span v-if="task.is_per_person && task.assignees.length" class="card-seals" aria-hidden="true"><i v-for="a in task.assignees" :key="a" :class="{ on: task.validations.includes(a) && !task.wont_do?.includes(a) }" /></span>
+      <span v-if="validationText" class="chip chip-validation" :title="$t('task.perPerson')"><Users :size="12" />{{ validationText }}</span>
     </div>
+    <!-- Bloc date propre à certains thèmes (Sumi), masqué par défaut. -->
+    <span v-if="due" class="card-dblock" :class="due.tone" aria-hidden="true"><small>{{ due.weekday }}</small><b>{{ due.day }}</b></span>
   </article>
 </template>
 
@@ -141,6 +144,7 @@ const validationText = computed(() => {
 .card-check.on { background: var(--accent); border-color: var(--accent); }
 .card-check.partial { border-color: var(--accent); color: var(--accent); border-style: dashed; }
 .card-check.wont { border-color: var(--text-3); color: var(--text-3); border-style: dotted; }
+.card-dblock, .card-seals { display: none; }
 .card-avatars { display: flex; flex: none; }
 .card-avatars > * + * { margin-left: -5px; }
 .card-avatars .validated { box-shadow: 0 0 0 2px var(--green); }
