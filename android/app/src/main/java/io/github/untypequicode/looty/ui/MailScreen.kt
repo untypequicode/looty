@@ -8,6 +8,7 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
@@ -16,7 +17,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.selection.SelectionContainer
@@ -133,12 +133,13 @@ fun MailScreen(state: AppState, onBack: () -> Unit, onMessage: (Long, String) ->
                     },
                     navigationIcon = { IconButton(onClick = { searching = false; query = ""; if (state.mailSearch.isNotEmpty()) state.searchMail("") }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back)) } },
                     actions = { IconButton(onClick = { state.searchMail(query) }) { Icon(Icons.Outlined.Search, stringResource(R.string.search_mail)) } },
+                    colors = lootyBarColors(),
                 )
             } else TopAppBar(
                 title = {
-                    Row(Modifier.clip(RoundedCornerShape(8.dp)).clickable(enabled = account != null) { foldersSheet = true }, verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.clip(MaterialTheme.shapes.small).clickable(enabled = account != null) { foldersSheet = true }, verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f, fill = false)) {
-                            Text(if (account == null) stringResource(R.string.mail) else folderLabel(folder, state.mailFolder), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(if (account == null) stringResource(R.string.mail) else folderLabel(folder, state.mailFolder), style = MaterialTheme.typography.headlineSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             account?.let { Text(it.label.ifBlank { it.email }, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis) }
                         }
                         if (account != null) Icon(Icons.Filled.ArrowDropDown, stringResource(R.string.folders))
@@ -158,10 +159,11 @@ fun MailScreen(state: AppState, onBack: () -> Unit, onMessage: (Long, String) ->
                         }
                     }
                 },
+                colors = lootyBarColors(),
             )
         },
         floatingActionButton = {
-            if (account != null) ExtendedFloatingActionButton(onClick = onCompose, icon = { Icon(Icons.Outlined.Edit, null) }, text = { Text(stringResource(R.string.compose)) })
+            if (account != null) FloatingActionButton(onClick = onCompose, containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary) { Icon(Icons.Outlined.Edit, stringResource(R.string.compose)) }
         },
         snackbarHost = { SnackbarHost(snackbar) },
     ) { padding ->
@@ -174,17 +176,16 @@ fun MailScreen(state: AppState, onBack: () -> Unit, onMessage: (Long, String) ->
                     Button(onClick = { onAccounts("") }) { Text(stringResource(R.string.set_up_mail)) }
                 }
                 else -> {
-                    Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        FilterChip(!state.mailUnreadOnly && !state.mailFlaggedOnly, { state.setMailFilter(false) }, label = { Text(stringResource(R.string.mail_all)) })
+                    Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        LootyChip(stringResource(R.string.mail_all), selected = !state.mailUnreadOnly && !state.mailFlaggedOnly, onClick = { state.setMailFilter(false) })
                         val unread = if (inbox) account.unread else folder?.unread ?: 0
-                        FilterChip(state.mailUnreadOnly, { state.setMailFilter(true) }, label = { Text(if (unread > 0) stringResource(R.string.mail_unread_n, unread) else stringResource(R.string.mail_unread)) })
-                        FilterChip(state.mailFlaggedOnly, { state.setMailFilter(false, flagged = true) }, label = { Text(stringResource(R.string.mail_starred)) },
-                            leadingIcon = { Icon(Icons.Outlined.StarOutline, null, Modifier.size(18.dp)) })
+                        LootyChip(if (unread > 0) stringResource(R.string.mail_unread_n, unread) else stringResource(R.string.mail_unread), selected = state.mailUnreadOnly, onClick = { state.setMailFilter(true) })
+                        LootyChip(stringResource(R.string.mail_starred), selected = state.mailFlaggedOnly, icon = Icons.Outlined.StarOutline, onClick = { state.setMailFilter(false, flagged = true) })
                     }
                     if (state.mailSearch.isNotBlank()) Text(stringResource(R.string.mail_search_results, state.mailSearch), style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
                     account.last_error?.let {
-                        Surface(color = MaterialTheme.colorScheme.errorContainer, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
+                        Surface(color = MaterialTheme.colorScheme.errorContainer, shape = MaterialTheme.shapes.medium, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
                             Text(stringResource(R.string.mail_error, if (it.startsWith("mail_")) errorText(ctx, it).trimEnd('.') else it), color = MaterialTheme.colorScheme.onErrorContainer, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(12.dp))
                         }
                     }
@@ -222,12 +223,11 @@ private fun FoldersSheet(state: AppState, onDismiss: () -> Unit, onAccounts: () 
             if (accounts.size > 1) {
                 Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     accounts.forEach { a ->
-                        FilterChip(a.id == state.currentMailAccount?.id, { state.selectMailAccount(a.id) }, label = { Text(a.label.ifBlank { a.email }) },
-                            trailingIcon = if (a.unread > 0) { { Badge { Text(a.unread.toString()) } } } else null)
+                        LootyChip(a.label.ifBlank { a.email } + if (a.unread > 0) " · ${a.unread}" else "", selected = a.id == state.currentMailAccount?.id, onClick = { state.selectMailAccount(a.id) })
                     }
                 }
             }
-            Text(stringResource(R.string.folders), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp))
+            Text(displayCase(stringResource(R.string.folders)), style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp))
             if (folders == null) Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(Modifier.size(24.dp)) }
             val byName = folders?.folders.orEmpty().associateBy { it.name }
             fun depth(f: MailFolder): Int { var d = 0; var p = f.parent; while (p != null && d < 6) { d++; p = byName[p]?.parent }; return d }
@@ -238,7 +238,7 @@ private fun FoldersSheet(state: AppState, onDismiss: () -> Unit, onAccounts: () 
                         colors = if (selected) ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.secondaryContainer) else sheetItemColors(),
                         headlineContent = { Text(folderLabel(f), maxLines = 1, overflow = TextOverflow.Ellipsis, color = if (f.selectable) Color.Unspecified else MaterialTheme.colorScheme.onSurfaceVariant) },
                         leadingContent = { Icon(folderIcon(f.role ?: if (f.name.equals("INBOX", true)) "inbox" else null), null) },
-                        trailingContent = { if (f.unread > 0) Text("${f.unread}", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary) },
+                        trailingContent = { if (f.unread > 0) Text("${f.unread}", style = monoStyle(MaterialTheme.typography.labelLarge), color = MaterialTheme.colorScheme.onSurface) },
                         modifier = Modifier.padding(start = (depth(f) * 20).dp).combinedClickable(
                             enabled = true,
                             onClick = { if (f.selectable) { state.selectMailFolder(f.name); onDismiss() } },
@@ -254,7 +254,7 @@ private fun FoldersSheet(state: AppState, onDismiss: () -> Unit, onAccounts: () 
                     }
                 }
             }
-            HorizontalDivider(Modifier.padding(vertical = 8.dp))
+            HorizontalDivider(Modifier.padding(vertical = 8.dp), color = MaterialTheme.colorScheme.outlineVariant)
             ListItem(colors = sheetItemColors(), headlineContent = { Text(stringResource(R.string.new_folder)) }, leadingContent = { Icon(Icons.Outlined.CreateNewFolder, null) },
                 modifier = Modifier.clickable { newIn = null; newDialog = true })
             ListItem(colors = sheetItemColors(), headlineContent = { Text(stringResource(R.string.manage_mail_accounts)) }, leadingContent = { Icon(Icons.Outlined.Settings, null) },
@@ -344,33 +344,35 @@ private fun MailRow(m: MailSummary, outgoing: Boolean, onClick: () -> Unit, onTo
             }
         },
     ) {
+        val colors = MaterialTheme.colorScheme
         val weight = if (m.seen) FontWeight.Normal else FontWeight.Bold
         val who = if (outgoing && m.to.isNotEmpty()) m.to.joinToString { it.substringBefore('<').trim().ifBlank { it } } else m.from_name.ifBlank { m.from_addr }
-        ListItem(
-            headlineContent = {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(who, Modifier.weight(1f), fontWeight = weight, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    if (m.has_attachments) Icon(Icons.Outlined.AttachFile, null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                    if (m.answered) Icon(Icons.AutoMirrored.Outlined.Reply, null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text(mailTime(m.sent_at), style = MaterialTheme.typography.labelMedium, fontWeight = weight,
-                        color = if (m.seen) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary, modifier = Modifier.padding(start = 8.dp))
+        // Ligne du mock-up : expéditeur et heure, objet, aperçu ; non lu en gras avec un point d'accent, filet fin entre les lignes.
+        Column(Modifier.background(colors.background)) {
+            HorizontalDivider(color = colors.outlineVariant)
+            Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(start = 8.dp, end = 4.dp, top = 10.dp, bottom = 10.dp), verticalAlignment = Alignment.Top) {
+                Box(Modifier.width(12.dp).padding(top = 8.dp), contentAlignment = Alignment.Center) {
+                    if (!m.seen) Box(Modifier.size(7.dp).clip(CircleShape).background(colors.primary))
                 }
-            },
-            supportingContent = {
-                Row(verticalAlignment = Alignment.Top) {
-                    Column(Modifier.weight(1f)) {
-                        Text(m.subject.ifBlank { stringResource(R.string.no_subject) }, fontWeight = weight, color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        if (m.snippet.isNotBlank()) Text(m.snippet, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Avatar(who, 40.dp)
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(who, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, fontWeight = weight, color = colors.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        if (m.has_attachments) Icon(Icons.Outlined.AttachFile, null, Modifier.size(15.dp), tint = colors.onSurfaceVariant)
+                        if (m.answered) Icon(Icons.AutoMirrored.Outlined.Reply, null, Modifier.size(15.dp), tint = colors.onSurfaceVariant)
+                        Text(mailTime(m.sent_at), style = monoStyle(MaterialTheme.typography.labelMedium), fontWeight = weight,
+                            color = if (m.seen) colors.onSurfaceVariant else colors.onSurface, modifier = Modifier.padding(start = 8.dp))
                     }
-                    IconButton(onClick = onStar, modifier = Modifier.size(32.dp)) {
-                        Icon(if (m.flagged) Icons.Filled.Star else Icons.Outlined.StarOutline, stringResource(if (m.flagged) R.string.unstar else R.string.star),
-                            Modifier.size(20.dp), tint = if (m.flagged) Color(0xFFEDA100) else MaterialTheme.colorScheme.outline)
-                    }
+                    Text(m.subject.ifBlank { stringResource(R.string.no_subject) }, style = MaterialTheme.typography.bodyMedium, fontWeight = weight, color = colors.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    if (m.snippet.isNotBlank()) Text(m.snippet, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
-            },
-            leadingContent = { Avatar(who, 40.dp) },
-            modifier = Modifier.clickable(onClick = onClick),
-        )
+                IconButton(onClick = onStar, modifier = Modifier.size(36.dp)) {
+                    Icon(if (m.flagged) Icons.Filled.Star else Icons.Outlined.StarOutline, stringResource(if (m.flagged) R.string.unstar else R.string.star),
+                        Modifier.size(20.dp), tint = if (m.flagged) stateColors.yellow else colors.outline)
+                }
+            }
+        }
     }
 }
 
@@ -396,13 +398,13 @@ fun MessageScreen(state: AppState, uid: Long, folder: String, onBack: () -> Unit
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = {},
-                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back)) } },
+            LootyDetailBar(
+                context = folderLabel(state.mailFolders?.folders?.firstOrNull { it.name == folder }, folder),
+                onBack = onBack,
                 actions = {
                     if (m != null) {
                         IconButton(onClick = { state.setFlagged(uid, !m.flagged, folder) }) {
-                            Icon(if (m.flagged) Icons.Filled.Star else Icons.Outlined.StarOutline, stringResource(if (m.flagged) R.string.unstar else R.string.star), tint = if (m.flagged) Color(0xFFEDA100) else LocalContentColor.current)
+                            Icon(if (m.flagged) Icons.Filled.Star else Icons.Outlined.StarOutline, stringResource(if (m.flagged) R.string.unstar else R.string.star), tint = if (m.flagged) stateColors.yellow else LocalContentColor.current)
                         }
                         IconButton(onClick = { scope.launch { state.deleteMail(uid, folder); onBack() } }) { Icon(Icons.Outlined.Delete, stringResource(R.string.delete)) }
                     }
@@ -416,32 +418,30 @@ fun MessageScreen(state: AppState, uid: Long, folder: String, onBack: () -> Unit
                 },
             )
         },
-        bottomBar = {
-            if (m != null && canSend) Surface(tonalElevation = 2.dp) {
-                Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 12.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(onClick = { onCompose("reply") }, modifier = Modifier.weight(1f)) { Icon(Icons.AutoMirrored.Outlined.Reply, null); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.reply)) }
-                    OutlinedButton(onClick = { onCompose("forward") }, modifier = Modifier.weight(1f)) { Icon(Icons.Outlined.Forward, null); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.forward)) }
-                }
-            }
-        },
     ) { padding ->
         Column(Modifier.padding(padding).fillMaxSize()) {
-            Text((m?.subject ?: summary?.subject)?.ifBlank { null } ?: stringResource(R.string.no_subject), style = MaterialTheme.typography.headlineSmall,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
+            Text((m?.subject ?: summary?.subject)?.ifBlank { null } ?: stringResource(R.string.no_subject), style = MaterialTheme.typography.headlineMedium,
+                color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 12.dp))
             val from = m?.from?.firstOrNull()
             val name = from?.label() ?: summary?.from_name?.ifBlank { summary.from_addr }
-            ListItem(
-                headlineContent = { Text(name.orEmpty(), fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                supportingContent = {
-                    Column {
-                        from?.address?.takeIf { it != name }?.let { Text(it, maxLines = 1, overflow = TextOverflow.Ellipsis) }
-                        if (m != null && m.to.isNotEmpty()) Text(stringResource(R.string.mail_to, m.to.joinToString { it.label() }), maxLines = 2, overflow = TextOverflow.Ellipsis)
-                        if (m != null && m.cc.isNotEmpty()) Text(stringResource(R.string.mail_cc, m.cc.joinToString { it.label() }), maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    }
-                },
-                leadingContent = { Avatar(name, 40.dp) },
-                trailingContent = { Text(mailTime(m?.date ?: summary?.sent_at), style = MaterialTheme.typography.labelMedium) },
-            )
+            Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp), verticalAlignment = Alignment.Top) {
+                Avatar(name, 40.dp)
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(name.orEmpty(), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    val quiet = MaterialTheme.typography.bodySmall
+                    val dim = MaterialTheme.colorScheme.onSurfaceVariant
+                    from?.address?.takeIf { it != name }?.let { Text(it, style = quiet, color = dim, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                    if (m != null && m.to.isNotEmpty()) Text(stringResource(R.string.mail_to, m.to.joinToString { it.label() }), style = quiet, color = dim, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    if (m != null && m.cc.isNotEmpty()) Text(stringResource(R.string.mail_cc, m.cc.joinToString { it.label() }), style = quiet, color = dim, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                }
+                Text(mailTime(m?.date ?: summary?.sent_at), style = monoStyle(MaterialTheme.typography.labelMedium), color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 8.dp, top = 2.dp))
+            }
+            // Rangée d'actions du mock-up : répondre en action principale, transférer en discret.
+            if (m != null && canSend) Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(onClick = { onCompose("reply") }) { Icon(Icons.AutoMirrored.Outlined.Reply, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.reply)) }
+                TextButton(onClick = { onCompose("forward") }) { Icon(Icons.Outlined.Forward, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.forward)) }
+            }
             if (m != null && m.attachments.isNotEmpty()) {
                 Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     m.attachments.forEach { a ->
@@ -459,7 +459,7 @@ fun MessageScreen(state: AppState, uid: Long, folder: String, onBack: () -> Unit
             }
             val html = m?.html
             if (html != null && !images && Regex("<img[^>]+src=[\"']?https?:", RegexOption.IGNORE_CASE).containsMatchIn(html)) {
-                Surface(color = MaterialTheme.colorScheme.surfaceContainerHigh, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
+                Surface(color = MaterialTheme.colorScheme.surfaceContainerHigh, shape = MaterialTheme.shapes.medium, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
                     Row(Modifier.padding(start = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Outlined.HideImage, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                         Spacer(Modifier.width(8.dp))
@@ -468,7 +468,7 @@ fun MessageScreen(state: AppState, uid: Long, folder: String, onBack: () -> Unit
                     }
                 }
             }
-            HorizontalDivider(Modifier.padding(top = 8.dp))
+            HorizontalDivider(Modifier.padding(top = 8.dp), color = MaterialTheme.colorScheme.outlineVariant)
             when {
                 m == null && !failed -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { LoadingIndicatorCompat() }
                 m == null -> EmptyState(Icons.Outlined.CloudOff, stringResource(R.string.error_generic))
@@ -490,7 +490,7 @@ private fun MoveSheet(state: AppState, current: String, onDismiss: () -> Unit, o
     ModalBottomSheet(onDismissRequest = onDismiss) {
         NoNavScrim()
         Column(Modifier.verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = 16.dp)) {
-            Text(stringResource(R.string.move_to_folder), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp))
+            Text(displayCase(stringResource(R.string.move_to_folder)), style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp))
             state.mailFolders?.folders.orEmpty().filter { it.selectable && it.name != current }.forEach { f ->
                 ListItem(colors = sheetItemColors(), headlineContent = { Text(folderLabel(f)) }, leadingContent = { Icon(folderIcon(f.role ?: if (f.name.equals("INBOX", true)) "inbox" else null), null) },
                     modifier = Modifier.clickable { onPick(f.name) })

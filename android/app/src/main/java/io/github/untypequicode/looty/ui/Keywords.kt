@@ -31,8 +31,8 @@ fun KeywordsRow(state: AppState, kind: String, id: String, modifier: Modifier = 
     fun save(next: List<String>) = scope.launch { state.setKeywords(kind, id, next)?.let { keywords = it.keywords } }
     FlowRow(modifier, horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         if (keywords.isEmpty() && !canEdit) Text("—")
-        keywords.forEach { k -> SuggestionChip(onClick = { if (canEdit) adding = true }, label = { Text("#$k") }) }
-        if (canEdit) AssistChip(onClick = { adding = true }, label = { Text(stringResource(R.string.keywords_add)) }, leadingIcon = { Icon(Icons.Outlined.Tag, null, Modifier.size(16.dp)) })
+        keywords.forEach { k -> LootyChip("#$k", onClick = if (canEdit) ({ adding = true }) else null) }
+        if (canEdit) LootyChip(stringResource(R.string.keywords_add), onClick = { adding = true }, icon = Icons.Outlined.Tag)
     }
     // Ajouter et retirer : dans la feuille (une puce touchée l'ouvre aussi).
     if (adding) KeywordsSheet(state, keywords, onDismiss = { adding = false }, onChange = { save(it) })
@@ -54,7 +54,7 @@ private fun KeywordsSheet(state: AppState, current: List<String>, onDismiss: () 
     }
     ModalBottomSheet(onDismissRequest = onDismiss) {
         Column(Modifier.padding(horizontal = 16.dp).padding(bottom = 24.dp).imePadding(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text(stringResource(R.string.keywords), style = MaterialTheme.typography.titleLarge)
+            Text(displayCase(stringResource(R.string.keywords)), style = MaterialTheme.typography.titleLarge)
             Text(stringResource(R.string.keywords_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 list.forEach { k ->
@@ -67,7 +67,7 @@ private fun KeywordsSheet(state: AppState, current: List<String>, onDismiss: () 
             val q = fold(text.trim())
             val suggestions = known.filter { s -> list.none { fold(it) == fold(s.keyword) } && (q.isEmpty() || fold(s.keyword).contains(q)) }.take(20)
             if (suggestions.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                suggestions.forEach { s -> SuggestionChip(onClick = { add(s.keyword) }, label = { Text("#${s.keyword}") }) }
+                suggestions.forEach { s -> LootyChip("#${s.keyword}", onClick = { add(s.keyword) }) }
             }
         }
     }

@@ -1125,4 +1125,6 @@
     <string name="home_nothing_today">Nothing planned today.</string>
     <string name="home_late_since">Late since %1$s</string>
     <string name="tasks_new_hint">Add a task with the button below.</string>
+    <string name="doc_meta_edited_by">Edited by %1$s · %2$s</string>
+    <string name="doc_meta_edited">Edited %1$s</string>
 </resources>

@@ -52,10 +52,10 @@ fun DocActionsSheet(
     if (dialog == null) ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         NoNavScrim()
         Column(Modifier.verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = 16.dp)) {
-            Row(Modifier.padding(horizontal = 24.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.padding(horizontal = 20.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 DocIcon(page, 24.dp)
                 Spacer(Modifier.width(12.dp))
-                Text(page.title.ifBlank { stringResource(R.string.untitled) }, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(page.title.ifBlank { stringResource(R.string.untitled) }, style = MaterialTheme.typography.titleLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
             @Composable
             fun item(icon: androidx.compose.ui.graphics.vector.ImageVector, label: Int, danger: Boolean = false, onClick: () -> Unit) = ListItem(
@@ -175,7 +175,7 @@ private fun MovePageSheet(state: AppState, page: Page, onDismiss: () -> Unit, on
     ModalBottomSheet(onDismissRequest = onDismiss) {
         NoNavScrim()
         Column(Modifier.verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = 16.dp)) {
-            Text(stringResource(R.string.move_to_folder), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp))
+            Text(displayCase(stringResource(R.string.move_to_folder)), style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp))
             if (state.canEditDocs) ListItem(colors = sheetItemColors(), headlineContent = { Text(stringResource(R.string.top_level)) },
                 leadingContent = { Icon(Icons.Outlined.VerticalAlignTop, null) }, trailingContent = { if (page.parent_id == null) Icon(Icons.Outlined.Check, null) },
                 modifier = Modifier.clickable(enabled = page.parent_id != null) { onPick(null) })
@@ -204,7 +204,7 @@ private fun ShareSheet(state: AppState, page0: Page, onDismiss: () -> Unit) {
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         NoNavScrim()
         Column(Modifier.verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = 16.dp)) {
-            Text(stringResource(R.string.share), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp))
+            Text(displayCase(stringResource(R.string.share)), style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp))
             if (state.canSharePage(page)) {
                 ListItem(colors = sheetItemColors(),
                     headlineContent = { Text(stringResource(R.string.public_link)) },
@@ -214,7 +214,7 @@ private fun ShareSheet(state: AppState, page0: Page, onDismiss: () -> Unit) {
                 link?.let { url ->
                     Text(url, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(horizontal = 24.dp))
                     Row(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedButton(onClick = {
+                        FilledTonalButton(onClick = {
                             ctx.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText(page.title, url))
                             Toast.makeText(ctx, copied, Toast.LENGTH_SHORT).show()
                         }) { Icon(Icons.Outlined.ContentCopy, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.copy_link)) }
@@ -225,8 +225,8 @@ private fun ShareSheet(state: AppState, page0: Page, onDismiss: () -> Unit) {
                 }
             }
             if (state.isAdmin) {
-                HorizontalDivider(Modifier.padding(vertical = 8.dp))
-                SectionTitle(stringResource(R.string.special_access), action = { TextButton(onClick = { adding = true }) { Icon(Icons.Outlined.PersonAdd, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(stringResource(R.string.add_person)) } })
+                HorizontalDivider(Modifier.padding(vertical = 8.dp), color = MaterialTheme.colorScheme.outlineVariant)
+                SectionHeader(stringResource(R.string.special_access), action = { TextButton(onClick = { adding = true }) { Icon(Icons.Outlined.PersonAdd, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(stringResource(R.string.add_person)) } })
                 Text(stringResource(R.string.special_access_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 16.dp))
                 val list = perms
                 if (list == null) Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(Modifier.size(24.dp)) }
@@ -267,7 +267,7 @@ private fun PermRow(p: PagePerm, onChange: (role: String, inherit: Boolean) -> U
                     ROLES.filter { p.is_member || it.first != "blocked" }.forEach { (r, label) ->
                         DropdownMenuItem(text = { Text(stringResource(label)) }, leadingIcon = { RadioButton(p.role == r, null) }, onClick = { menu = false; onChange(r, p.inherit) })
                     }
-                    HorizontalDivider()
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     DropdownMenuItem(text = { Text(stringResource(R.string.with_subpages)) }, leadingIcon = { Checkbox(p.inherit, null) }, onClick = { menu = false; onChange(p.role, !p.inherit) })
                     DropdownMenuItem(text = { Text(stringResource(R.string.remove), color = MaterialTheme.colorScheme.error) }, onClick = { menu = false; onChange("none", p.inherit) })
                 }
@@ -285,7 +285,7 @@ private fun AddPersonSheet(state: AppState, exclude: Set<String>, onDismiss: () 
     ModalBottomSheet(onDismissRequest = onDismiss) {
         NoNavScrim()
         Column(Modifier.verticalScroll(rememberScrollState()).navigationBarsPadding().imePadding().padding(bottom = 16.dp)) {
-            Text(stringResource(R.string.add_person), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp))
+            Text(displayCase(stringResource(R.string.add_person)), style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp))
             SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
                 ROLES.forEachIndexed { i, (r, label) ->
                     SegmentedButton(selected = role == r, onClick = { role = r }, shape = SegmentedButtonDefaults.itemShape(i, ROLES.size)) { Text(stringResource(label), maxLines = 1) }

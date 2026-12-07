@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -196,7 +195,7 @@ fun ReaderScreen(state: AppState, pageId: String, onBack: () -> Unit, onRoute: (
     val p = page?.let { d -> listed?.let { l -> d.copy(title = l.title, icon = l.icon, is_favorite = l.is_favorite, parent_id = l.parent_id, share_token = l.share_token, is_public = l.is_public) } ?: d }
     val canEdit = p?.can_edit == true || listed?.can_edit == true
     val comments = state.docCommentCounts[pageId] ?: 0
-    val colors = ReaderColors(MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.surfaceContainerHighest, Color(0x66FFD54F))
+    val colors = ReaderColors(MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.surfaceContainerHighest, stateColors.yellow.copy(alpha = 0.35f))
     val blocks = remember(page?.content, colors.link) {
         page?.content?.takeIf { it.isNotBlank() }?.let { html -> ReaderParser.parse(html, colors) { href -> openLink(ctx, state, href) } }.orEmpty()
     }
@@ -208,14 +207,14 @@ fun ReaderScreen(state: AppState, pageId: String, onBack: () -> Unit, onRoute: (
     val children = remember(all, pageId) { all.filter { it.parent_id == pageId }.sortedBy { it.position } }
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = {},
-                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back)) } },
+            LootyDetailBar(
+                context = path.lastOrNull()?.let { it.title.ifBlank { stringResource(R.string.untitled) } } ?: stringResource(R.string.nav_docs),
+                onBack = onBack,
                 actions = {
                     if (p != null) {
                         IconButton(onClick = { state.toggleFavorite(listed ?: p) }) {
                             Icon(if (p.is_favorite == true) Icons.Filled.Star else Icons.Outlined.StarOutline, stringResource(if (p.is_favorite == true) R.string.remove_favorite else R.string.add_favorite),
-                                tint = if (p.is_favorite == true) Color(0xFFEDA100) else LocalContentColor.current)
+                                tint = if (p.is_favorite == true) stateColors.yellow else LocalContentColor.current)
                         }
                         IconButton(onClick = { onRoute("doc/$pageId/comments") }) {
                             BadgedBox(badge = { if (comments > 0) Badge { Text("$comments") } }) { Icon(Icons.Outlined.ChatBubbleOutline, stringResource(R.string.comments)) }
@@ -238,20 +237,28 @@ fun ReaderScreen(state: AppState, pageId: String, onBack: () -> Unit, onRoute: (
             }
             p == null -> Box(Modifier.padding(padding).fillMaxSize(), contentAlignment = Alignment.Center) { LoadingIndicatorCompat() }
             else -> SelectionContainer {
-                LazyColumn(Modifier.padding(padding).fillMaxSize(), contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+              // Mesure confortable : la colonne de lecture ne dépasse pas 680 dp sur tablette ou en paysage.
+              Box(Modifier.padding(padding).fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+                LazyColumn(Modifier.widthIn(max = 680.dp).fillMaxSize(), contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                     if (path.isNotEmpty()) item {
                         Row(Modifier.horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically) {
                             path.forEachIndexed { i, a ->
-                                if (i > 0) Text(" › ", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                if (i > 0) Text(" › ", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 Text(listOfNotNull(a.icon, a.title.ifBlank { stringResource(R.string.untitled) }).joinToString(" "), style = MaterialTheme.typography.labelLarge,
-                                    color = MaterialTheme.colorScheme.primary, maxLines = 1, modifier = Modifier.clickable { onRoute("doc/${a.id}") })
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, modifier = Modifier.clickable { onRoute("doc/${a.id}") })
                             }
                         }
                     }
                     item {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            if (!p.icon.isNullOrBlank()) { Text(p.icon, style = MaterialTheme.typography.headlineMedium); Spacer(Modifier.width(10.dp)) }
-                            Text(p.title.ifBlank { stringResource(R.string.untitled) }, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold)
+                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            if (!p.icon.isNullOrBlank()) Text(p.icon, style = MaterialTheme.typography.displaySmall)
+                            Text(displayCase(p.title.ifBlank { stringResource(R.string.untitled) }), style = MaterialTheme.typography.headlineLarge, color = MaterialTheme.colorScheme.onSurface)
+                            val author = p.updated_by?.let { id -> state.members.values.firstOrNull { it.user_id == id }?.name }
+                            val whenText = p.updated_at?.let { relativeTime(it, ctx) }?.takeIf { it.isNotBlank() }
+                            if (whenText != null) Text(
+                                if (author != null) stringResource(R.string.doc_meta_edited_by, author, whenText) else stringResource(R.string.doc_meta_edited, whenText),
+                                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
                         }
                     }
                     if (blocks.isEmpty()) item {
@@ -260,9 +267,9 @@ fun ReaderScreen(state: AppState, pageId: String, onBack: () -> Unit, onRoute: (
                     }
                     items(blocks) { BlockView(state, it, pageId) }
                     if (children.isNotEmpty()) {
-                        item { HorizontalDivider(Modifier.padding(top = 16.dp)); Text(stringResource(R.string.subpages_title), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = 12.dp)) }
+                        item { HorizontalDivider(Modifier.padding(top = 16.dp), color = MaterialTheme.colorScheme.outlineVariant); Text(stringResource(R.string.subpages_title), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 12.dp)) }
                         items(children, key = { it.id }) { c ->
-                            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).clickable { onRoute("doc/${c.id}") }.padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Row(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small).clickable { onRoute("doc/${c.id}") }.padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                                 DocIcon(c); Spacer(Modifier.width(10.dp))
                                 Text(c.title.ifBlank { stringResource(R.string.untitled) }, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 Icon(Icons.Outlined.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -271,6 +278,7 @@ fun ReaderScreen(state: AppState, pageId: String, onBack: () -> Unit, onRoute: (
                     }
                     item { Spacer(Modifier.height(48.dp)) }
                 }
+              }
             }
         }
     }
@@ -295,8 +303,9 @@ private fun openLink(ctx: android.content.Context, state: AppState, href: String
 fun HtmlBlocks(state: AppState, html: String, modifier: Modifier = Modifier) {
     val ctx = LocalContext.current
     val scheme = MaterialTheme.colorScheme
-    val blocks = remember(html, scheme) {
-        ReaderParser.parse(html, ReaderColors(scheme.primary, scheme.surfaceContainerHighest, Color(0x66FFD54F))) { openLink(ctx, state, it) }
+    val yellow = stateColors.yellow
+    val blocks = remember(html, scheme, yellow) {
+        ReaderParser.parse(html, ReaderColors(scheme.primary, scheme.surfaceContainerHighest, yellow.copy(alpha = 0.35f))) { openLink(ctx, state, it) }
     }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) { blocks.forEach { BlockView(state, it, "") } }
 }
@@ -311,15 +320,15 @@ private fun BlockView(state: AppState, b: Block, pageId: String) {
             2 -> MaterialTheme.typography.headlineSmall
             3 -> MaterialTheme.typography.titleLarge
             else -> MaterialTheme.typography.titleMedium
-        }, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 8.dp))
-        is Para -> MathText(b.text, style = MaterialTheme.typography.bodyLarge)
+        }, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 12.dp))
+        is Para -> MathText(b.text, style = MaterialTheme.typography.bodyLarge.copy(lineHeight = 27.sp))
         is ListBlock -> Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             b.items.forEachIndexed { i, e ->
                 Row(verticalAlignment = Alignment.Top) {
                     when {
                         e.checked != null -> Icon(if (e.checked) Icons.Filled.CheckBox else Icons.Outlined.CheckBoxOutlineBlank, null, Modifier.size(22.dp), tint = if (e.checked) scheme.primary else scheme.onSurfaceVariant)
-                        b.ordered -> Text("${i + 1}.", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.width(26.dp))
-                        else -> Text("•", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.width(20.dp))
+                        b.ordered -> Text("${i + 1}.", style = monoStyle(MaterialTheme.typography.bodyMedium), color = scheme.onSurfaceVariant, modifier = Modifier.width(26.dp))
+                        else -> Text("•", style = MaterialTheme.typography.bodyLarge, color = scheme.onSurfaceVariant, modifier = Modifier.width(20.dp))
                     }
                     Spacer(Modifier.width(6.dp))
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) { e.blocks.forEach { BlockView(state, it, pageId) } }
@@ -327,18 +336,22 @@ private fun BlockView(state: AppState, b: Block, pageId: String) {
             }
         }
         is Quote -> {
-            val accent = when (b.kind) { "warning" -> Color(0xFFEDA100); "success" -> Color(0xFF1BAF7A); "tip" -> Color(0xFF2A78D6); "info" -> scheme.primary; else -> scheme.outline }
-            Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min).clip(RoundedCornerShape(8.dp)).background(if (b.kind != null) accent.copy(alpha = 0.10f) else Color.Transparent)) {
-                Box(Modifier.width(4.dp).fillMaxHeight().background(accent))
-                Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) { b.blocks.forEach { BlockView(state, it, pageId) } }
+            val states = stateColors
+            val accent = when (b.kind) { "warning" -> states.yellow; "success" -> states.green; "tip" -> states.blue; "info" -> scheme.primary; else -> scheme.outline }
+            // Encart calme : fond de carte, contour fin, filet d'accent à gauche (la citation simple n'a que le filet).
+            val callout = b.kind != null
+            Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min).clip(MaterialTheme.shapes.small)
+                .then(if (callout) Modifier.background(scheme.surfaceContainer).border(BorderStroke(1.dp, scheme.outlineVariant), MaterialTheme.shapes.small) else Modifier)) {
+                Box(Modifier.width(if (callout) 3.dp else 2.dp).fillMaxHeight().background(if (callout) accent else scheme.outlineVariant))
+                Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) { b.blocks.forEach { BlockView(state, it, pageId) } }
             }
         }
-        is Code -> Surface(color = scheme.surfaceContainerHighest, shape = RoundedCornerShape(8.dp), modifier = Modifier.fillMaxWidth()) {
-            Text(b.text, fontFamily = FontFamily.Monospace, fontSize = 13.sp, modifier = Modifier.horizontalScroll(rememberScrollState()).padding(12.dp), softWrap = false)
+        is Code -> Surface(color = scheme.surfaceContainerHighest, shape = MaterialTheme.shapes.small, modifier = Modifier.fillMaxWidth()) {
+            Text(b.text, fontFamily = LocalMonoFamily.current, fontSize = 13.sp, color = scheme.onSurface, modifier = Modifier.horizontalScroll(rememberScrollState()).padding(12.dp), softWrap = false)
         }
-        Rule -> HorizontalDivider(Modifier.padding(vertical = 4.dp))
+        Rule -> HorizontalDivider(Modifier.padding(vertical = 8.dp), color = scheme.outlineVariant)
         is Img -> RemoteImage(state, b)
-        is Table -> Column(Modifier.horizontalScroll(rememberScrollState()).border(BorderStroke(1.dp, scheme.outlineVariant), RoundedCornerShape(8.dp)).clip(RoundedCornerShape(8.dp))) {
+        is Table -> Column(Modifier.horizontalScroll(rememberScrollState()).border(BorderStroke(1.dp, scheme.outlineVariant), MaterialTheme.shapes.small).clip(MaterialTheme.shapes.small)) {
             b.rows.forEach { row ->
                 Row(Modifier.height(IntrinsicSize.Min)) {
                     row.forEach { c ->
@@ -349,10 +362,10 @@ private fun BlockView(state: AppState, b: Block, pageId: String) {
                 }
             }
         }
-        is MathBlock -> Surface(color = scheme.surfaceContainerHigh, shape = RoundedCornerShape(8.dp), modifier = Modifier.fillMaxWidth()) {
+        is MathBlock -> Surface(color = scheme.surfaceContainerHigh, shape = MaterialTheme.shapes.small, modifier = Modifier.fillMaxWidth()) {
             MathView(b.latex, display = true, modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp), color = scheme.onSurface)
         }
-        is Special -> Surface(color = scheme.surfaceContainerHigh, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth().clickable(enabled = pageId.isNotEmpty()) { state.ws?.let { openWeb(ctx, Paths.doc(it, pageId)) } }) {
+        is Special -> Surface(color = scheme.surfaceContainerHigh, shape = MaterialTheme.shapes.medium, modifier = Modifier.fillMaxWidth().clickable(enabled = pageId.isNotEmpty()) { state.ws?.let { openWeb(ctx, Paths.doc(it, pageId)) } }) {
             Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(when (b.kind) { "mermaid" -> Icons.Outlined.AccountTree; "excalidraw" -> Icons.Outlined.Draw; "pdf" -> Icons.Outlined.PictureAsPdf; else -> Icons.Outlined.Widgets }, null, tint = scheme.primary)
                 Spacer(Modifier.width(12.dp))
@@ -396,8 +409,8 @@ private fun RemoteImage(state: AppState, img: Img) {
             BitmapFactory.decodeByteArray(bytes, 0, bytes.size, BitmapFactory.Options().apply { inSampleSize = sample })?.asImageBitmap()
         }.getOrNull()
     }
-    bitmap?.let { Image(it, img.alt, Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)), contentScale = ContentScale.FillWidth) }
-        ?: Surface(color = MaterialTheme.colorScheme.surfaceContainerHigh, shape = RoundedCornerShape(8.dp), modifier = Modifier.fillMaxWidth()) {
+    bitmap?.let { Image(it, img.alt, Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small), contentScale = ContentScale.FillWidth) }
+        ?: Surface(color = MaterialTheme.colorScheme.surfaceContainerHigh, shape = MaterialTheme.shapes.small, modifier = Modifier.fillMaxWidth()) {
             Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Outlined.Image, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 Spacer(Modifier.width(8.dp))

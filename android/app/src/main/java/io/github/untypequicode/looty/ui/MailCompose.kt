@@ -200,14 +200,14 @@ fun ComposeScreen(state: AppState, mode: String, prefillTo: String, onClose: () 
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(when (mode) { "reply" -> R.string.reply; "replyAll" -> R.string.reply_all; "forward" -> R.string.forward; else -> R.string.compose }), maxLines = 1) },
-                navigationIcon = { IconButton(onClick = { close() }) { Icon(Icons.Outlined.Close, stringResource(R.string.cancel)) } },
+            LootyTopBar(
+                title = stringResource(when (mode) { "reply" -> R.string.reply; "replyAll" -> R.string.reply_all; "forward" -> R.string.forward; else -> R.string.compose }),
+                onBack = { close() },
                 actions = {
                     if (account != null) {
                         IconButton(onClick = { pick.launch(arrayOf("*/*")) }) { Icon(Icons.Outlined.AttachFile, stringResource(R.string.add_file)) }
                         if (sending) Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp) }
-                        else IconButton(onClick = { send() }) { Icon(Icons.AutoMirrored.Filled.Send, stringResource(R.string.send), tint = MaterialTheme.colorScheme.primary) }
+                        else FilledIconButton(onClick = { send() }, modifier = Modifier.padding(end = 4.dp)) { Icon(Icons.AutoMirrored.Filled.Send, stringResource(R.string.send)) }
                     }
                 },
             )
@@ -227,7 +227,7 @@ fun ComposeScreen(state: AppState, mode: String, prefillTo: String, onClose: () 
             // Expéditeur
             Box(Modifier.padding(horizontal = 16.dp)) {
                 Row(Modifier.fillMaxWidth().clickable(enabled = senders.size > 1) { fromMenu = true }.padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(stringResource(R.string.mail_from_field), color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.width(48.dp))
+                    Text(stringResource(R.string.mail_from_field), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.width(48.dp))
                     Text(account.display_name?.takeIf { it.isNotBlank() }?.let { "$it <${account.email}>" } ?: account.email, Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     if (senders.size > 1) Icon(Icons.Filled.ArrowDropDown, null)
                 }
@@ -235,7 +235,7 @@ fun ComposeScreen(state: AppState, mode: String, prefillTo: String, onClose: () 
                     senders.forEach { a -> DropdownMenuItem(text = { Text(a.email) }, onClick = { fromMenu = false; accountId = a.id }, leadingIcon = { RadioButton(a.id == accountId, null) }) }
                 }
             }
-            HorizontalDivider()
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             val toFocus = remember { FocusRequester() }
             // Nouveau message, transfert : on commence par les destinataires ; réponse : par le texte.
             LaunchedEffect(Unit) {
@@ -251,24 +251,23 @@ fun ComposeScreen(state: AppState, mode: String, prefillTo: String, onClose: () 
             }
             TextField(subject, { subject = it.replace("\n", " ") }, singleLine = true, placeholder = { Text(stringResource(R.string.mail_subject)) },
                 colors = TextFieldDefaults.colors(focusedContainerColor = Color.Transparent, unfocusedContainerColor = Color.Transparent),
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next), modifier = Modifier.fillMaxWidth())
+                textStyle = MaterialTheme.typography.titleMedium, keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next), modifier = Modifier.fillMaxWidth())
             DescriptionEditor(state, editor, Modifier.fillMaxWidth().heightIn(min = 160.dp).padding(16.dp), placeholder = stringResource(R.string.mail_body_placeholder))
             account.signature?.takeIf { it.isNotBlank() }?.let { sig ->
                 Text("-- \n$sig", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 16.dp))
             }
             // Pièces jointes
             if (files.isNotEmpty() || uploading > 0 || (mode == "forward" && original?.attachments?.isNotEmpty() == true)) {
-                SectionTitle(stringResource(R.string.attachments))
+                SectionHeader(stringResource(R.string.attachments))
                 if (uploading > 0) LinearProgressIndicator(Modifier.fillMaxWidth().padding(horizontal = 16.dp))
                 files.forEach { f ->
-                    ListItem(headlineContent = { Text(f.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                        supportingContent = { Text(android.text.format.Formatter.formatShortFileSize(ctx, f.size)) },
-                        leadingContent = { Icon(Icons.Outlined.AttachFile, null) },
-                        trailingContent = { IconButton(onClick = { files.remove(f) }) { Icon(Icons.Outlined.Close, stringResource(R.string.delete)) } })
+                    LootyRow(f.name, supporting = android.text.format.Formatter.formatShortFileSize(ctx, f.size), divider = f !== files.first(),
+                        leading = { Icon(Icons.Outlined.AttachFile, null, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
+                        trailing = { IconButton(onClick = { files.remove(f) }) { Icon(Icons.Outlined.Close, stringResource(R.string.delete)) } })
                 }
                 if (mode == "forward") original?.attachments?.takeIf { it.isNotEmpty() }?.let { atts ->
-                    atts.forEach { a -> ListItem(headlineContent = { Text(a.name, maxLines = 1, overflow = TextOverflow.Ellipsis) }, leadingContent = { Icon(Icons.Outlined.AttachFile, null) },
-                        supportingContent = { Text(stringResource(R.string.forward_attachments)) }) }
+                    atts.forEachIndexed { i, a -> LootyRow(a.name, supporting = stringResource(R.string.forward_attachments), divider = files.isNotEmpty() || i > 0,
+                        leading = { Icon(Icons.Outlined.AttachFile, null, tint = MaterialTheme.colorScheme.onSurfaceVariant) }) }
                 }
             }
             // Message cité ou transféré
@@ -309,7 +308,7 @@ private fun RecipientField(state: AppState, label: String, r: Recipients, focus:
     }
     Column {
         Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(label, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.width(48.dp))
+            Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.width(48.dp))
             FlowRow(Modifier.weight(1f).padding(vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp),
                 itemVerticalAlignment = Alignment.CenterVertically) {
                 r.list.forEach { x ->
@@ -342,6 +341,6 @@ private fun RecipientField(state: AppState, label: String, r: Recipients, focus:
             }
             trailing()
         }
-        HorizontalDivider()
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
     }
 }

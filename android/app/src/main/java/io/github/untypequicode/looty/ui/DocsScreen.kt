@@ -5,6 +5,7 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Article
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
@@ -68,22 +69,23 @@ fun DocsScreen(state: AppState, padding: PaddingValues, snackbar: SnackbarHostSt
             value = query, onValueChange = { query = it }, singleLine = true,
             leadingIcon = { Icon(Icons.Outlined.Search, null) }, placeholder = { Text(stringResource(R.string.docs_search)) },
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), shape = MaterialTheme.shapes.extraLarge,
+            colors = OutlinedTextFieldDefaults.colors(unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant, unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainer, focusedContainerColor = MaterialTheme.colorScheme.surfaceContainer),
         )
         PullToRefreshBox(isRefreshing = state.pages.loading && state.pages.data != null, onRefresh = { state.loadPages(); state.loadDocCommentCounts() }) {
             LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 96.dp)) {
                 if (query.isBlank() && favorites.isNotEmpty()) {
-                    item { SectionTitle(stringResource(R.string.favorites)) }
-                    items(favorites, key = { "f" + it.id }) { p -> DocRow(state, p, 0, null, false, {}, { open(p) }, { actionsFor = p }) }
+                    item { SectionHeader(stringResource(R.string.favorites), count = favorites.size) }
+                    itemsIndexed(favorites, key = { _, it -> "f" + it.id }) { i, p -> DocRow(state, p, 0, null, false, {}, { open(p) }, { actionsFor = p }, divider = i > 0) }
                 }
                 if (query.isBlank() && recent.isNotEmpty()) {
-                    item { SectionTitle(stringResource(R.string.recent)) }
-                    items(recent, key = { "r" + it.id }) { p -> DocRow(state, p, 0, null, false, {}, { open(p) }, { actionsFor = p }) }
+                    item { SectionHeader(stringResource(R.string.recent), count = recent.size) }
+                    itemsIndexed(recent, key = { _, it -> "r" + it.id }) { i, p -> DocRow(state, p, 0, null, false, {}, { open(p) }, { actionsFor = p }, divider = i > 0) }
                 }
-                if (query.isBlank() && (favorites.isNotEmpty() || recent.isNotEmpty())) item { SectionTitle(stringResource(R.string.nav_docs)) }
+                if (query.isBlank() && (favorites.isNotEmpty() || recent.isNotEmpty())) item { SectionHeader(stringResource(R.string.nav_docs), count = all.size) }
                 if (rows.isEmpty() && !state.pages.loading) item { EmptyState(Icons.AutoMirrored.Outlined.Article, stringResource(R.string.no_docs)) }
-                items(rows, key = { it.first.id }) { (p, depth) ->
+                itemsIndexed(rows, key = { _, it -> it.first.id }) { i, (p, depth) ->
                     DocRow(state, p, depth, hasChildren = query.isBlank() && byParent[p.id].orEmpty().isNotEmpty(), open = p.id in expanded,
-                        onToggle = { expanded = if (p.id in expanded) expanded - p.id else expanded + p.id }, onOpen = { open(p) }, onMore = { actionsFor = p })
+                        onToggle = { expanded = if (p.id in expanded) expanded - p.id else expanded + p.id }, onOpen = { open(p) }, onMore = { actionsFor = p }, divider = i > 0)
                 }
             }
         }
@@ -97,9 +99,11 @@ fun DocsScreen(state: AppState, padding: PaddingValues, snackbar: SnackbarHostSt
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun DocRow(state: AppState, p: Page, depth: Int, hasChildren: Boolean?, open: Boolean, onToggle: () -> Unit, onOpen: () -> Unit, onMore: () -> Unit) {
+private fun DocRow(state: AppState, p: Page, depth: Int, hasChildren: Boolean?, open: Boolean, onToggle: () -> Unit, onOpen: () -> Unit, onMore: () -> Unit, divider: Boolean = true) {
     val haptics = LocalHapticFeedback.current
     val comments = state.docCommentCounts[p.id] ?: 0
+    Column {
+    if (divider) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
     Row(
         Modifier.fillMaxWidth().combinedClickable(onClick = onOpen, onLongClick = { haptics.performHapticFeedback(HapticFeedbackType.LongPress); onMore() })
             .padding(start = (8 + depth * 20).dp, end = 4.dp).heightIn(min = 48.dp),
@@ -116,8 +120,9 @@ private fun DocRow(state: AppState, p: Page, depth: Int, hasChildren: Boolean?, 
         if (p.private_to != null) Icon(Icons.Outlined.Lock, stringResource(R.string.personal_badge), Modifier.padding(end = 4.dp).size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
         if (comments > 0) {
             Icon(Icons.Outlined.ChatBubbleOutline, null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(" $comments", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(" $comments", style = monoStyle(MaterialTheme.typography.labelMedium), color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         IconButton(onClick = onMore) { Icon(Icons.Outlined.MoreVert, null, tint = MaterialTheme.colorScheme.onSurfaceVariant) }
+    }
     }
 }
