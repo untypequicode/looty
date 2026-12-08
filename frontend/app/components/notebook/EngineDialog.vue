@@ -159,7 +159,7 @@ function apply() {
         <div v-if="loading && !config" class="ed-loading"><UiSpinner /></div>
         <template v-else>
           <!-- PC de la personne, par tunnel -->
-          <NotebookTunnelBox v-if="showTunnel" :project-id="projectId" :project-name="projectName" :tunnel="config?.tunnel ?? null" :can-edit="!!config?.can_edit" :kernel="config?.kernel" @changed="load" @fallback="fallback" />
+          <NotebookTunnelBox v-if="showTunnel" :project-id="projectId" :project-name="projectName" :tunnel="config?.tunnel ?? null" :can-edit="!!config?.can_edit" :kernel="config?.kernel" :has-token="!!config?.has_token" @changed="load" @fallback="fallback" />
 
           <!-- Serveur du projet -->
           <section v-if="!viaTunnel" class="ed-box">

@@ -14,7 +14,7 @@ export interface TunnelLive {
 export type TunnelPhase = 'waiting' | 'connected' | 'disconnected' | 'unusable'
 
 export interface BridgeService { name: string; url: string }
-export interface BridgeCommands { nix: string; compose: string; binary: string }
+export interface BridgeCommands { nix: string; nixInstall: string; compose: string; binary: string }
 
 export const BRIDGE_FLAKE = 'github:untypequicode/looty#bridge'
 export const BRIDGE_COMPOSE_FILE = 'docker-compose.bridge.yml'
@@ -49,13 +49,17 @@ export function validLocalUrl(raw: string): boolean {
   }
 }
 
-/** Les trois lignes à copier : `nix run`, Docker Compose et binaire téléchargé. */
+/**
+ * Lignes à copier : `nix run` (sans installation), `nix profile install` (installe `looty-bridge` une fois, à lancer
+ * ensuite avec la ligne `binary`), Docker Compose et binaire téléchargé.
+ */
 export function bridgeCommands(instance: string, token: string, services: BridgeService[]): BridgeCommands {
   const flags = [`--instance ${shellQuote(instance)}`, `--token ${shellQuote(token)}`, ...services.map((s) => `--service ${shellQuote(`${s.name}=${s.url}`)}`)].join(' ')
   const env = [`LOOTY_INSTANCE=${shellQuote(instance)}`, `LOOTY_TOKEN=${shellQuote(token)}`]
   // Compose : les services se règlent dans docker-compose.bridge.yml (adresses locales vues du conteneur) ; seuls l'instance et le jeton passent par l'environnement.
   return {
     nix: `nix run ${BRIDGE_FLAKE} -- ${flags}`,
+    nixInstall: `nix profile install ${BRIDGE_FLAKE}`,
     compose: `${env.join(' ')} docker compose -f ${BRIDGE_COMPOSE_FILE} up`,
     binary: `looty-bridge ${flags}`,
   }

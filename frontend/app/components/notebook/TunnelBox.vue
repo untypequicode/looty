@@ -16,7 +16,7 @@ import {
  */
 export interface ProjectTunnel extends TunnelLive { id: string; name?: string | null; mine?: boolean }
 
-const props = withDefaults(defineProps<{ projectId: string; projectName?: string; tunnel: ProjectTunnel | null; canEdit: boolean; kernel?: string; service?: 'jupyter' | 'latex' }>(), { service: 'jupyter' })
+const props = withDefaults(defineProps<{ projectId: string; projectName?: string; tunnel: ProjectTunnel | null; canEdit: boolean; kernel?: string; hasToken?: boolean; service?: 'jupyter' | 'latex' }>(), { service: 'jupyter' })
 const isLatex = computed(() => props.service === 'latex')
 // Rattachement du projet : serveur Jupyter ou service `latex` (compilation sur le TeX Live du PC).
 const attachUrl = computed(() => `/api/projects/${props.projectId}/${isLatex.value ? 'latex/tunnel' : 'jupyter'}`)
@@ -40,11 +40,13 @@ const token = ref('')
 const created = ref<string | null>(null)
 const fresh = ref(false)
 const tab = ref<'nix' | 'compose' | 'binary'>('nix')
+// Nix : lancer sans installer (`nix run`, téléchargé ou compilé à chaque nouvelle version) ou installer `looty-bridge` une fois.
+const nixMode = ref<'run' | 'install'>('run')
 
 const phase = computed(() => tunnelPhase(props.tunnel, fresh.value && props.tunnel?.id === created.value))
 const owner = computed(() => !!props.tunnel?.mine)
 const commands = computed(() => bridgeCommands(instanceUrl(typeof location === 'undefined' ? '' : location.origin), token.value, [{ name: props.service, url: localUrl.value.trim() }]))
-const line = computed(() => commands.value[tab.value])
+const line = computed(() => (tab.value === 'nix' && nixMode.value === 'install' ? commands.value.binary : commands.value[tab.value]))
 const urlOk = computed(() => validLocalUrl(localUrl.value))
 const canCreate = computed(() => confirmed.value && urlOk.value && !busy.value)
 
@@ -83,9 +85,27 @@ async function create() {
   }
 }
 
-async function copy() {
+// Jeton du serveur Jupyter du PC (`--IdentityProvider.token`) : gardé chiffré par le serveur Looty, comme pour un serveur du projet.
+const jupyterToken = ref('')
+const savingToken = ref(false)
+async function saveJupyterToken() {
+  if (!props.tunnel || !jupyterToken.value.trim()) return
+  savingToken.value = true
   try {
-    await navigator.clipboard.writeText(line.value)
+    await api(attachUrl.value, { method: 'PUT', silent: true, body: { tunnel_id: props.tunnel.id, tunnel_service: 'jupyter', kernel: props.kernel || 'python3', token: jupyterToken.value.trim() } })
+    jupyterToken.value = ''
+    toast.success(t('tunnel.jupyterTokenSaved'))
+    emit('changed')
+  } catch (e) {
+    toast.error(errorMessage(e))
+  } finally {
+    savingToken.value = false
+  }
+}
+
+async function copy(text: string = line.value) {
+  try {
+    await navigator.clipboard.writeText(text)
     toast.success(t('common.copied'))
   } catch {
     toast.error(t('tunnel.copyFailed'))
@@ -201,12 +221,22 @@ async function stop() {
         <code data-testid="tunnel-token">{{ token }}</code>
       </div>
       <UiSegmented v-model="tab" size="sm" :aria-label="t('tunnel.launchWith')" :options="[{ value: 'nix', label: 'nix run' }, { value: 'compose', label: 'Docker Compose' }, { value: 'binary', label: t('tunnel.binary') }]" />
+      <UiSegmented v-if="tab === 'nix'" v-model="nixMode" size="sm" :aria-label="t('tunnel.nixMode')" :options="[{ value: 'run', label: t('tunnel.nixRun') }, { value: 'install', label: t('tunnel.nixInstall') }]" />
+      <template v-if="tab === 'nix' && nixMode === 'install'">
+        <p class="tb-meta tb-step">{{ t('tunnel.nixStep1') }}</p>
+        <div class="tb-line">
+          <code data-testid="tunnel-install-line" tabindex="0" :aria-label="t('tunnel.nixInstallLabel')">{{ commands.nixInstall }}</code>
+          <UiButton size="sm" :icon="Copy" data-testid="tunnel-install-copy" @click="copy(commands.nixInstall)">{{ t('common.copy') }}</UiButton>
+        </div>
+        <p class="tb-meta tb-step">{{ t('tunnel.nixStep2') }}</p>
+      </template>
       <div class="tb-line">
         <code data-testid="tunnel-line" tabindex="0" :aria-label="t('tunnel.lineLabel')">{{ line }}</code>
-        <UiButton size="sm" :icon="Copy" data-testid="tunnel-copy" @click="copy">{{ t('common.copy') }}</UiButton>
+        <UiButton size="sm" :icon="Copy" data-testid="tunnel-copy" @click="copy()">{{ t('common.copy') }}</UiButton>
       </div>
       <p v-if="tab === 'compose'" class="tb-meta"><a :href="COMPOSE_URL" target="_blank" rel="noopener">{{ t('tunnel.composeFile') }} <ExternalLink :size="12" aria-hidden="true" /></a> · {{ t('tunnel.composeHint') }}</p>
       <p v-else-if="tab === 'binary'" class="tb-meta"><a :href="RELEASES_URL" target="_blank" rel="noopener">{{ t('tunnel.download') }} <ExternalLink :size="12" aria-hidden="true" /></a></p>
+      <p v-else-if="nixMode === 'install'" class="tb-meta">{{ t('tunnel.nixInstallHint') }}</p>
       <p v-else class="tb-meta">{{ t('tunnel.nixHint') }}</p>
       <p v-if="tunnel" class="tb-status" :class="phase" role="status" aria-live="polite" data-testid="tunnel-status" :data-phase="phase">
         <component :is="phase === 'connected' ? CircleCheck : phase === 'waiting' ? LoaderCircle : CircleAlert" :size="14" :class="{ spin: phase === 'waiting' }" aria-hidden="true" />
@@ -220,6 +250,16 @@ async function stop() {
         <UiButton size="sm" variant="primary" data-testid="tunnel-done" @click="hideToken">{{ t('tunnel.done') }}</UiButton>
       </div>
     </template>
+    <form v-if="!isLatex && tunnel && canEdit && step !== 'setup'" class="tb-jtoken" data-testid="tunnel-jupyter-token" @submit.prevent="saveJupyterToken">
+      <label class="tb-field">
+        <span>{{ t('tunnel.jupyterToken') }}</span>
+        <div class="tb-jrow">
+          <UiInput v-model="jupyterToken" type="password" autocomplete="new-password" spellcheck="false" :placeholder="hasToken ? t('tunnel.jupyterTokenKeep') : t('tunnel.jupyterTokenPlaceholder')" />
+          <UiButton size="sm" type="submit" :loading="savingToken" :disabled="!jupyterToken.trim()">{{ t('common.save') }}</UiButton>
+        </div>
+        <small>{{ t('tunnel.jupyterTokenHint') }}</small>
+      </label>
+    </form>
   </section>
 </template>
 
@@ -229,6 +269,10 @@ async function stop() {
 .tb-head strong { color: var(--text); font-family: var(--font-display); font-size: 15px; font-weight: 600; }
 .tb-meta { margin: 0; color: var(--text-2); font-size: var(--fs-md); line-height: 1.5; }
 .tb-meta a { color: inherit; text-decoration: underline; }
+.tb-step { color: var(--text); font-weight: 500; }
+.tb-jtoken { padding-top: 12px; border-top: 1px solid var(--border); }
+.tb-jrow { display: flex; gap: 8px; align-items: center; }
+.tb-jrow > :first-child { flex: 1; min-width: 0; }
 .tb-status { display: flex; align-items: center; gap: 6px; margin: 0; font-size: var(--fs-sm, 13px); font-weight: 500; }
 .tb-status.connected { color: var(--green); }
 .tb-status.waiting { color: var(--text-2); }
