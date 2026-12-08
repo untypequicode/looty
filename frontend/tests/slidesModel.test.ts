@@ -40,6 +40,16 @@ test('create, move, duplicate and delete slides keep a stable order', () => {
   assert.equal(slideIds(d).length, 3)
 })
 
+test('createSlide with an afterId that no longer exists appends at the end', () => {
+  const d = fresh()
+  const first = slideIds(d)[0]!
+  const b = createSlide(d)!
+  const stale = createSlide(d)!
+  deleteSlide(d, stale)
+  const added = createSlide(d, { afterId: 'no-such-slide' })!
+  assert.deepEqual(slideIds(d), [first, b, added])
+})
+
 test('deleting the last slide leaves a fresh blank one', () => {
   const d = fresh()
   const only = slideIds(d)[0]!

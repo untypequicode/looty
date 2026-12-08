@@ -4,6 +4,25 @@
   "releases": [
     {
       "platform": "web",
+      "version": "0.86.1",
+      "date": "2026-12-08",
+      "title": {
+        "en": "Presentations: resizing and new slides behave as expected",
+        "fr": "Présentations : redimensionnement et nouvelles diapositives comme prévu"
+      },
+      "notes": {
+        "en": [
+          "Resizing a picture or shape with the corner handles and \"keep ratio\" no longer shrinks it below the minimum size or breaks its proportions: the box grows back to the smallest size that keeps both.",
+          "A new slide added after a slide that was deleted in the meantime now goes at the end of the presentation, not at the front."
+        ],
+        "fr": [
+          "Redimensionner une image ou une forme avec les poignées d'angle et « garder les proportions » ne la réduit plus sous la taille minimale et ne casse plus ses proportions : la boîte reprend la plus petite taille qui garde les deux.",
+          "Une nouvelle diapositive ajoutée après une diapositive supprimée entre-temps va maintenant à la fin de la présentation, et non au début."
+        ]
+      }
+    },
+    {
+      "platform": "web",
       "version": "0.86.0",
       "date": "2026-12-08",
       "title": {

@@ -199,7 +199,8 @@ function needsRenumber(doc: Y.Doc): boolean {
 
 function insertPos(doc: Y.Doc, afterId?: string | null): number {
   const ids = slideIds(doc)
-  const at = afterId ? ids.indexOf(afterId) : ids.length - 1
+  // An afterId that is missing (deleted meanwhile) falls back to the end, not to the front.
+  const at = afterId && ids.includes(afterId) ? ids.indexOf(afterId) : ids.length - 1
   const before = at >= 0 ? num(slideMap(doc, ids[at]!)!.get('pos')) : undefined
   const next = at >= 0 && at + 1 < ids.length ? num(slideMap(doc, ids[at + 1]!)!.get('pos')) : undefined
   return posBetween(before, next)
