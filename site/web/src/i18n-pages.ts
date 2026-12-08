@@ -7,20 +7,53 @@ const en = {
     button: 'Theme', label: 'Appearance of this site', themes: 'Theme', mode: 'Mode', system: 'System', light: 'Light', dark: 'Dark',
     note: 'Saved in this browser only.',
   },
-  who: {
-    kicker: 'Who it is for', h: 'For one person, a team or a whole organisation',
-    cards: [
-      ['users', 'Teams', 'Shared boards, documents written together, fine-grained roles, guests and single sign-on with your directory.'],
-      ['check', 'On your own', 'Your tasks, notes and calendar on the computer and the phone, even without a network.'],
-      ['school', 'Studies and teaching', 'Moodle deadlines beside your tasks, LaTeX documents and Python or R notebooks in the browser.'],
-    ] as [string, string, string][],
+  home: {
+    hero: {
+      pre: 'Tasks, documents and calendar for your team in ', em: 'one calm place', post: '.',
+      lead: 'Kanban, collaborative documents, calendar and mail in one place. Free, on your own server, with apps that work offline.',
+      download: 'Get the app', features: 'See the features', demo: 'Try the demo',
+      facts: ['Free, GPL-3.0', 'Android, Linux, Windows', 'Works offline'],
+    },
+    who: {
+      h: ['For one person, a team ', 'or a whole organisation', '.'],
+      cards: [
+        ['Teams', 'Shared boards, documents written together, fine-grained roles, guests and single sign-on with your directory.'],
+        ['On your own', 'Your tasks, notes and calendar on the computer and the phone, even without a network.'],
+        ['Studies and teaching', 'Moodle deadlines beside your tasks, LaTeX documents and Python notebooks in the browser.'],
+      ] as [string, string][],
+    },
+    work: {
+      h: ['All your team’s work, ', 'in one place', '.'],
+      p: 'Tasks, documents, calendar and mail answer each other: an email becomes a task, a due date shows up in the calendar.',
+      boards: { h: 'A board for every project', p: 'Kanban, list, timeline or calendar, on the same tasks.', ticks: ['People, labels, priorities, sub-tasks', 'Validation by each person concerned', 'Moodle assignments beside your tasks'], alt: 'A Looty board with four columns of tasks' },
+      docs: { h: 'Documents you write together', p: 'Live editing with everyone’s cursor, formulas, diagrams, tables and code.', ticks: ['Sharing by link or with chosen people', 'Comments and mentions', 'Guests without an account'], alt: 'A Looty document with a callout, a list and a table' },
+      cta: 'All the features',
+    },
+    devices: {
+      h: ['On all your devices, ', 'even offline', '.'],
+      p: 'The apps keep your data on the device, let you edit without a network and sync when you are back.',
+      alt: 'The Looty Android app, My tasks screen',
+      cards: [
+        ['phone', 'Android 8+', 'No Google services, widget, UnifiedPush notifications', '/download/android'],
+        ['monitor', 'Linux', '.deb package with a signed apt repository, or Nix', '/download/linux'],
+        ['monitor', 'Windows 10 and 11', 'Installer for the current user', '/download/windows'],
+        ['globe', 'iPhone and iPad', 'Web app to add to the home screen', '/docs/use/apps/#iphone-and-ipad'],
+      ] as [string, string, string, string][],
+    },
+    themes: { h: ['Ten themes, ', 'one Looty', '.'], p: 'Each workspace picks its theme and each person can pick their own. All of them come in light and dark.', cta: 'Discover the themes' },
+    host: {
+      h: ['At home, ', 'on your server', '.'],
+      p: 'Looty is free software and installs with Docker. Each app simply asks for your server’s address.',
+      comment: '# Get and start Looty',
+      generator: 'Configuration generator', guide: 'Hosting guide', source: 'Source code',
+      facts: [
+        ['Free', 'Open source code under the GPL-3.0 licence.'],
+        ['Single sign-on', 'OpenID Connect to plug in your directory.'],
+        ['Fine-grained roles', 'Read-only members, guests, activity log.'],
+        ['English and French', 'Light and dark themes.'],
+      ] as [string, string][],
+    },
   },
-  teaser: {
-    kicker: 'Themes', h: 'Ten themes, one Looty', p: 'Each workspace can pick its theme and each person can pick their own. All of them come in light and dark. This site wears them too: try one from the Theme menu.',
-    cta: 'Browse the themes',
-  },
-  featuresCta: 'All the features',
-  devices: { cta: 'See offline and devices' },
   features: {
     title: 'Looty features: boards, documents, calendar, mail and projects', description: 'Everything Looty does, area by area: kanban boards and tasks, collaborative documents, a CalDAV calendar, mail, projects, roles and guests, and offline apps for Android, Linux and Windows.',
     kicker: 'Features', h: 'Everything Looty does, area by area', sub: 'From tasks to mail, through documents, the calendar and notebooks: each part of the app, as you will see it.',
@@ -47,7 +80,7 @@ const en = {
       ] as [string, string, string][],
       alt: 'The Looty Android app',
     },
-    download: 'Get the apps', host: 'Host Looty', demo: 'Try the demo',
+    guide: 'Guide', download: 'Get the apps', host: 'Host Looty', demo: 'Try the demo',
   },
   themes: {
     title: 'Looty themes: ten looks, in light and dark', description: 'Ten Looty themes, each in light and dark: Nocturne, Sumi, Grid, Metro, Cocoon, Riso, Highlighter, Departures, Stamp and Graphite. Browse them and try them on this site.',
@@ -67,20 +100,53 @@ const fr: typeof en = {
     button: 'Thème', label: 'Apparence de ce site', themes: 'Thème', mode: 'Mode', system: 'Système', light: 'Clair', dark: 'Sombre',
     note: 'Enregistré dans ce navigateur seulement.',
   },
-  who: {
-    kicker: 'Pour qui', h: 'Pour une personne, une équipe ou toute une structure',
-    cards: [
-      ['users', 'Les équipes', 'Tableaux partagés, documents écrits à plusieurs, rôles précis, invités et connexion unique avec votre annuaire.'],
-      ['check', 'Chacun pour soi', 'Vos tâches, vos notes et votre agenda, sur l’ordinateur et le téléphone, même sans réseau.'],
-      ['school', 'Études et enseignement', 'Les échéances Moodle à côté de vos tâches, des documents LaTeX et des notebooks Python ou R dans le navigateur.'],
-    ],
+  home: {
+    hero: {
+      pre: 'Tâches, documents et agenda pour votre équipe dans ', em: 'un seul endroit calme', post: '.',
+      lead: 'Kanban, documents collaboratifs, calendrier et mail au même endroit. Libre, sur votre propre serveur, avec des apps qui fonctionnent hors ligne.',
+      download: 'Télécharger l’app', features: 'Voir les fonctionnalités', demo: 'Essayer la démo',
+      facts: ['Libre, GPL-3.0', 'Android, Linux, Windows', 'Fonctionne hors ligne'],
+    },
+    who: {
+      h: ['Pour une personne, une équipe ', 'ou toute une structure', '.'],
+      cards: [
+        ['Les équipes', 'Tableaux partagés, documents écrits à plusieurs, rôles fins, invités et connexion unique avec votre annuaire.'],
+        ['Chacun pour soi', 'Vos tâches, vos notes et votre agenda, sur l’ordinateur et le téléphone, même sans réseau.'],
+        ['Études et enseignement', 'Les échéances Moodle à côté de vos tâches, des documents LaTeX et des notebooks Python dans le navigateur.'],
+      ],
+    },
+    work: {
+      h: ['Tout le travail de l’équipe, ', 'au même endroit', '.'],
+      p: 'Les tâches, les documents, l’agenda et le mail se répondent : un mail devient une tâche, une échéance apparaît dans le calendrier.',
+      boards: { h: 'Des tableaux pour chaque projet', p: 'Kanban, liste, chronologie ou calendrier, sur les mêmes tâches.', ticks: ['Personnes, étiquettes, priorités, sous-tâches', 'Validation par chaque personne concernée', 'Rendus Moodle à côté de vos tâches'], alt: 'Un tableau Looty avec quatre colonnes de tâches' },
+      docs: { h: 'Des documents écrits ensemble', p: 'Édition en direct avec les curseurs de chacun, formules, diagrammes, tableaux et code.', ticks: ['Partage par lien ou avec des personnes choisies', 'Commentaires et mentions', 'Invités sans compte'], alt: 'Un document Looty avec un encadré, une liste et un tableau' },
+      cta: 'Toutes les fonctionnalités',
+    },
+    devices: {
+      h: ['Sur tous vos appareils, ', 'même hors ligne', '.'],
+      p: 'Les apps gardent vos données sur l’appareil, vous laissent modifier sans réseau et synchronisent au retour.',
+      alt: 'L’application Android de Looty, écran Mes tâches',
+      cards: [
+        ['phone', 'Android 8+', 'Sans services Google, widget, notifications UnifiedPush', '/download/android'],
+        ['monitor', 'Linux', 'Paquet .deb avec dépôt apt signé, ou Nix', '/download/linux'],
+        ['monitor', 'Windows 10 et 11', 'Installateur pour l’utilisateur courant', '/download/windows'],
+        ['globe', 'iPhone et iPad', 'App web à ajouter à l’écran d’accueil', '/fr/docs/use/apps/#iphone-et-ipad'],
+      ],
+    },
+    themes: { h: ['Dix thèmes, ', 'un seul Looty', '.'], p: 'Chaque espace choisit son thème, chaque personne peut choisir le sien. Tous existent en clair et en sombre.', cta: 'Découvrir les thèmes' },
+    host: {
+      h: ['Chez vous, ', 'sur votre serveur', '.'],
+      p: 'Looty est libre et s’installe avec Docker. Chaque app demande simplement l’adresse de votre serveur.',
+      comment: '# Récupérer et lancer Looty',
+      generator: 'Générateur de configuration', guide: 'Guide d’hébergement', source: 'Code source',
+      facts: [
+        ['Libre', 'Code ouvert sous licence GPL-3.0.'],
+        ['Connexion unique', 'OpenID Connect pour brancher votre annuaire.'],
+        ['Rôles fins', 'Membres en lecture seule, invités, journal d’activité.'],
+        ['Anglais et français', 'Thèmes clair et sombre.'],
+      ],
+    },
   },
-  teaser: {
-    kicker: 'Thèmes', h: 'Dix thèmes, un seul Looty', p: 'Chaque espace peut choisir son thème, chaque personne peut choisir le sien. Tous existent en clair et en sombre. Ce site les porte aussi : essayez-en un depuis le menu Thème.',
-    cta: 'Découvrir les thèmes',
-  },
-  featuresCta: 'Toutes les fonctionnalités',
-  devices: { cta: 'Voir le hors ligne et les appareils' },
   features: {
     title: 'Fonctionnalités de Looty : tableaux, documents, agenda, mail et projets', description: 'Tout ce que fait Looty, domaine par domaine : tableaux kanban et tâches, documents collaboratifs, agenda CalDAV, mail, projets, rôles et invités, et applications hors ligne pour Android, Linux et Windows.',
     kicker: 'Fonctionnalités', h: 'Tout ce que fait Looty, domaine par domaine', sub: 'Des tâches au mail, en passant par les documents, l’agenda et les notebooks : chaque partie de l’application, telle que vous la verrez.',
@@ -107,7 +173,7 @@ const fr: typeof en = {
       ],
       alt: 'L’application Android de Looty',
     },
-    download: 'Télécharger les applications', host: 'Héberger Looty', demo: 'Essayer la démo',
+    guide: 'Guide', download: 'Télécharger les applications', host: 'Héberger Looty', demo: 'Essayer la démo',
   },
   themes: {
     title: 'Thèmes de Looty : dix styles, en clair et en sombre', description: 'Dix thèmes Looty, chacun en clair et en sombre : Nocturne, Sumi, Grille, Métro, Cocon, Riso, Surligneur, Départs, Tampon et Graphite. Parcourez-les et essayez-les sur ce site.',

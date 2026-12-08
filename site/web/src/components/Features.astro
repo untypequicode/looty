@@ -79,7 +79,7 @@ const texts = [['mail', f.mail, 'mail'], ['projects', f.projects, 'code']] as co
         <div class="offline-grid" style="margin-top:40px">
           {f.offline.cards.map(([icon, name, text]) => <div class="card"><span class="ico"><Icon name={icon} /></span><h3>{name}</h3><p>{text}</p></div>)}
         </div>
-        <p class="acts" style="margin-top:28px"><a class="btn primary" href={`${base}#download`}><Icon name="download" size={17} />{f.download}</a><a class="btn" href={`${base}install/`}><Icon name="server" size={17} />{f.host}</a><a class="btn" href={`${base}docs/use/apps/`}>{l.dl.guide}</a></p>
+        <p class="acts" style="margin-top:28px"><a class="btn primary" href={`${base}#download`}><Icon name="download" size={17} />{f.download}</a><a class="btn" href={`${base}install/`}><Icon name="server" size={17} />{f.host}</a><a class="btn" href={`${base}docs/use/apps/`}>{f.guide}</a></p>
       </div>
     </section>
   </main>
