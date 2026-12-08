@@ -47,3 +47,14 @@
 :root[data-look='departs'] .r-subject { font-weight: 800; letter-spacing: 0.005em; }
 :root[data-look='tampon'] .r-subject { font-weight: 700; letter-spacing: -0.025em; }
 :root[data-look='cocon'] .m-row.on, :root[data-look='cocon'] .m-row.checked { background: var(--bg-hover); }
+
+/* Mode sombre : le message en texte brut est un cadre isolé au fond transparent et à l'encre claire.
+   Le cadre est un document clair : le color-scheme de l'iframe doit l'être aussi, sinon le navigateur lui peint un fond blanc opaque (texte clair sur blanc, illisible). */
+:root[data-look] .r-body { color-scheme: light; }
+
+/* Lignes de la liste : expéditeur et objet en encre pleine même lus, extrait en encre secondaire ; non lus en gras (maquettes). */
+:root[data-look] .m-from { color: var(--text); font-weight: 500; }
+:root[data-look] .m-subject { color: var(--text); }
+:root[data-look] .m-snippet { color: var(--text-2); }
+:root[data-look] .m-row.unread .m-from,
+:root[data-look] .m-row.unread .m-subject { font-weight: 700; }
