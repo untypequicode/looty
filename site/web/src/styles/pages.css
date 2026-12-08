@@ -64,6 +64,9 @@
 .tspec b { color: var(--text); font-weight: 600; }
 .use-theme[aria-pressed=true] .when-off, .use-theme[aria-pressed=false] .when-on { display: none; }
 .tbig { margin-top: 8px; }
+.tshots { display: grid; grid-template-columns: minmax(0, 1fr) 214px; gap: 28px; align-items: start; }
+.tshots .frame { min-width: 0; border: 1px solid var(--border); }
+@media (max-width: 900px) { .tshots { grid-template-columns: 1fr; } .tshots .phone { margin-inline: auto; } }
 .tsig { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 22px; }
 .tsig h2 { font-size: 24px; margin-bottom: 8px; }
 .tsig p { margin: 0 0 10px; color: var(--text-2); }

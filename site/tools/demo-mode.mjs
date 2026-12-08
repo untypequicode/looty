@@ -10,6 +10,7 @@ export const appearanceScript = ([lang, mode, look]) => {
   localStorage.setItem('looty.locale', lang)
   localStorage.setItem('looty.theme', mode)
   localStorage.setItem('looty.look', look)
+  localStorage.setItem('looty.accent', 'theme')
 }
 
 /** Entre dans la démo en tant que `character` (clé : maya, leo…) et retourne les identifiants de l'espace. */

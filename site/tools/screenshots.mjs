@@ -4,7 +4,9 @@
 // LOOTY : adresse de Looty (défaut http://localhost:13095), avec LOOTY_DEV_LOGIN=true côté backend.
 // Écrans : home, board, doc, calendar, announcements, notebook, et les écrans téléphone phone-home, phone-tasks, phone-doc,
 // phone-board (fenêtre de 360 x 800 : l'app Android est cette même interface dans une WebView).
-// LOOTY_DEMO=1 : entre par le mode démo du serveur (voir demo-mode.mjs) au lieu de seed-demo ; LOOK : thème (nocturne).
+// LOOTY_DEMO=1 : entre par le mode démo du serveur (voir demo-mode.mjs) au lieu de seed-demo.
+// LOOK : thème(s), séparés par des virgules, ou « all » pour les dix thèmes du site (THEME_IDS de site/web/src/themeCss.ts) ;
+// défaut nocturne. Nocturne garde les noms historiques (board-dark-fr.webp), les autres : board-sumi-dark-fr.webp.
 // SEED : commande qui génère le jeu de données (défaut : backend/target/debug/backend seed-demo, lancé depuis
 // backend/ avec DATABASE_URL), par exemple « docker exec looty-backend /app/backend seed-demo ».
 import { chromium } from 'playwright-core'
@@ -20,7 +22,8 @@ const only = process.argv.slice(5)
 const backendDir = fileURLToPath(new URL('../../backend/', import.meta.url))
 const seed = process.env.SEED || `${backendDir}target/debug/backend seed-demo`
 const NO_COLLAB = !!process.env.NO_COLLAB
-const look = process.env.LOOK || 'nocturne'
+const allLooks = [...fs.readFileSync(new URL('../web/src/themeCss.ts', import.meta.url), 'utf8').match(/THEME_IDS = \[([^\]]+)\]/)[1].matchAll(/'(\w+)'/g)].map((m) => m[1])
+const looks = (process.env.LOOK || 'nocturne') === 'all' ? allLooks : (process.env.LOOK || 'nocturne').split(',')
 const demo = DEMO_MODE ? null : JSON.parse(execSync(`${seed} ${langs.join(' ')}`, { cwd: backendDir, env: process.env }).toString())
 const screens = ({ workspace, board, launch }) => ({
   home: `/w/${workspace}`,
@@ -51,7 +54,7 @@ async function toWebp(page, png, width, quality) {
     return c.toDataURL('image/webp', quality).split(',')[1]
   }, { b64: png.toString('base64'), width, quality })
 }
-for (const lang of langs) for (const theme of themes) {
+for (const look of looks) for (const lang of langs) for (const theme of themes) {
   const admin = DEMO_MODE ? null : demo[lang].characters.find((c) => c.role === 'admin')
   for (const phone of [false, true]) {
   if (only.length && !only.some((n) => n.startsWith('phone-') === phone)) continue
@@ -84,11 +87,22 @@ for (const lang of langs) for (const theme of themes) {
     // Première visite de l’accueil : fenêtre « Personnaliser » à valider.
     const keep = page.getByRole('button', { name: /Save my home|Enregistrer mon accueil|Enregistrer/ })
     if (name === 'home' && await keep.count()) { await keep.first().click(); await page.waitForTimeout(1200) }
+    // Le thème est forcé après le chargement (le profil du serveur peut en choisir un autre) : jetons, polices et classe clair/sombre.
+    await page.evaluate(async ([look, mode]) => {
+      const d = document.documentElement
+      d.dataset.look = look; d.dataset.accent = 'theme'
+      d.classList.toggle('dark', mode === 'dark'); d.classList.toggle('light', mode === 'light')
+      await document.fonts.ready
+    }, [look, theme])
+    await page.waitForTimeout(700)
     const png = await page.screenshot({ type: 'png' })
     const webp = await toWebp(page, png, phone ? 540 : 1800, 0.82)
-    const file = name.startsWith('phone-') ? `${out}/phone-${name.slice(6)}-${theme}-${lang}.webp` : `${out}/${name}-${theme}-${lang}.webp`
+    const tag = look === 'nocturne' ? '' : `${look}-`
+    const file = name.startsWith('phone-') ? `${out}/phone-${name.slice(6)}-${tag}${theme}-${lang}.webp` : `${out}/${name}-${tag}${theme}-${lang}.webp`
     fs.writeFileSync(file, Buffer.from(webp, 'base64'))
     console.log(file, Math.round(fs.statSync(file).size / 1024) + ' KB')
+    // Version 900 px (srcset) des écrans de bureau.
+    if (!phone && /^(board|calendar|doc|home)$/.test(name)) fs.writeFileSync(file.replace('.webp', '-900.webp'), Buffer.from(await toWebp(page, png, 900, 0.8), 'base64'))
   }
   await ctx.close()
   }

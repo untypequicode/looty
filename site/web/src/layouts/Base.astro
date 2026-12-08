@@ -4,6 +4,7 @@ import interLatin from '@fontsource-variable/inter/files/inter-latin-wght-normal
 import '../styles/global.css'
 import '../styles/pages.css'
 import '../styles/theme-menu.css'
+import themeMedia from '../scripts/theme-media.ts?raw'
 import Icon from '../components/Icon.astro'
 import ThemeMenu from '../components/ThemeMenu.astro'
 import { t, REPO, type Lang } from '../i18n'
@@ -198,5 +199,7 @@ const nav = [
         pre.appendChild(b);
       });
     </script>
+    <!-- Captures et clips : dans le thème du visiteur (scripts/theme-media.ts). -->
+    <script is:inline set:html={themeMedia}></script>
   </body>
 </html>
