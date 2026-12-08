@@ -49,7 +49,7 @@ jobs:
           node-version: 26
       - name: ShellCheck
         run: |
-          shellcheck deploy/render.sh deploy/install.sh deploy/test/stack.sh deploy/test/traefik-public.sh
+          shellcheck deploy/render.sh deploy/install.sh deploy/test/stack.sh deploy/test/traefik-public.sh deploy/demo/update.sh
           # install.sh servi par le site : copie exacte de deploy/install.sh.
           cmp deploy/install.sh site/web/public/install.sh
           rendered=$(mktemp -d)

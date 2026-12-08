@@ -9,6 +9,18 @@
 # conservé : pas de connexion, pas de comptes réels, chaque visiteur a sa copie jetable (supprimée après 24 h).
 # Aucun fournisseur OIDC, aucun SMTP : la démo n'en a pas besoin.
 #
+# Mise à jour automatique (deploy/demo/update.sh, à copier dans le dossier de la démo à côté de ce fichier) :
+#   20 * * * * cd ~/docker/looty-demo && sh update.sh >> update.log 2>&1
+# Chaque heure : pull des images (LOOTY_VERSION, « latest » par défaut), « up -d », attente de la santé des services,
+# suppression des images orphelines de ce projet, contrôle du disque. Une ligne par exécution dans update.log, en UTC.
+# Variables (dans la ligne cron, avant « sh update.sh », ou dans l'environnement) :
+#   DEMO_ALERT_URL=https://ntfy.sh/<sujet>   notification en cas d'échec (vide = journal seulement)
+#   DEMO_DISK_MAX=90                         seuil disque en % (« / » et racine de Docker)
+#   DEMO_HEALTH_TIMEOUT=180                  attente de santé par service, en secondes
+# Pas de mise à jour pendant l'heure de LOOTY_DEMO_RESET_HOUR (lue dans .env). Journal : tournez update.log avec
+# logrotate (une ligne par heure, soit environ 1 Mo par an) ; ex. /etc/logrotate.d/looty-demo : « weekly », « rotate 8 »,
+# « compress », « missingok », « copytruncate ».
+#
 # Les services s'appellent demo-* (et gardent des alias looty-demo-*) : sur un réseau Docker partagé avec une autre pile
 # (ex. traefik-public), « postgres » ou « backend » seraient ambigus. Ne lancez pas « up --remove-orphans » sans donner les
 # deux fichiers -f (le vôtre et celui-ci), sinon les conteneurs de l'autre pile sont supprimés.
@@ -77,6 +89,13 @@ services:
       - "traefik.enable=true"
       - "traefik.http.routers.looty-demo-api.rule=Host(`${DEMO_DOMAIN:-demo.looty.untypequicode.fr}`) && (PathPrefix(`/api`) || PathPrefix(`/uploads`) || PathPrefix(`/pages`) || PathPrefix(`/dav`) || Path(`/.well-known/caldav`))"
       - "traefik.http.services.looty-demo-api.loadbalancer.server.port=8080"
+    # Pas de curl dans debian:trixie-slim : bash ouvre la connexion TCP lui-même (bash est présent dans l'image de base).
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8080 && printf 'GET /api/health HTTP/1.0\\r\\nHost: localhost\\r\\n\\r\\n' >&3 && head -n 1 <&3 | grep -q ' 200 '"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
     # Nom unique pour les appels entre services : sur un réseau Docker partagé entre piles, « backend » désignerait aussi
     # celui des autres piles.
     networks:
@@ -120,6 +139,13 @@ services:
       # La démo n'est pas à référencer (le site officiel l'est) : les moteurs de recherche ne l'indexent pas.
       - "traefik.http.middlewares.looty-demo-noindex.headers.customresponseheaders.X-Robots-Tag=noindex, nofollow"
       - "traefik.http.routers.looty-demo-web.middlewares=looty-demo-noindex"
+    # node:slim n'a pas de curl : même sonde que le collaboration (fetch intégré à Node).
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:'+(process.env.PORT||3000)+'/').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
     mem_limit: 192m
     restart: unless-stopped
 

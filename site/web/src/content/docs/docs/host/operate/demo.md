@@ -23,10 +23,37 @@ The stack has its own database and volumes (`demo_postgres`, `demo_uploads`), it
 
 ## Staying up to date and watched
 
-Run an update every night, after the reset, for example with a cron entry in the stack folder:
+The demo follows the latest published web version automatically. Copy [`deploy/demo/update.sh`](https://github.com/untypequicode/looty/blob/main/deploy/demo/update.sh) into the stack folder, next to `docker-compose.demo.yml`, then add this line to the crontab of the user that runs Docker:
 
-```sh
-30 3 * * * cd /srv/looty-demo && docker compose -f docker-compose.demo.yml pull -q && docker compose -f docker-compose.demo.yml up -d
+```cron
+DEMO_ALERT_URL=https://ntfy.sh/<your-topic>
+20 * * * * cd /srv/looty-demo && sh update.sh >> update.log 2>&1
+```
+
+Every hour the script pulls the images, runs `up -d` (Compose recreates only the containers whose image changed), waits for the health of the backend, frontend and collaboration services, and removes the old images of this project that are no longer tagged. It skips the hour of `LOOTY_DEMO_RESET_HOUR` so it never restarts a service during the reset. It writes one line per run to `update.log`, in UTC, with the versions and the disk usage:
+
+```text
+2026-12-08T10:20:03Z status=ok changed=yes versions=[backend=0.81.0 frontend=0.81.0 collaboration=0.81.0] reclaimed=212MB disk=/:74%,docker:74%
+```
+
+Variables, set in the crontab line or in the environment:
+
+- `DEMO_ALERT_URL`: an [ntfy](https://ntfy.sh) topic URL. On failure the script posts a short plain-text message there. Empty: the log only.
+- `DEMO_DISK_MAX` (default 90): alert threshold, in percent, for `/` and for the Docker data directory.
+- `DEMO_HEALTH_TIMEOUT` (default 180): seconds to wait for each service to become healthy after `up`.
+
+A failure (a service unhealthy after the update, a failed pull, a disk over the threshold) is written to the log and exits with status 1. The hour is the server's local time: set the server time zone to the one of `LOOTY_DEMO_RESET_HOUR`.
+
+**Log rotation.** One line per hour is about 1 MB a year. Rotate `update.log` with `logrotate`, for example in `/etc/logrotate.d/looty-demo`:
+
+```text
+/srv/looty-demo/update.log {
+    weekly
+    rotate 8
+    compress
+    missingok
+    copytruncate
+}
 ```
 
 ## Sharing a Docker network with your real instance

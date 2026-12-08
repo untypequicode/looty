@@ -23,10 +23,37 @@ La pile a sa propre base et ses propres volumes (`demo_postgres`, `demo_uploads`
 
 ## Rester à jour et surveillée
 
-Lancez une mise à jour chaque nuit, après la remise à zéro, par exemple avec une entrée cron dans le dossier de la pile :
+La démo suit automatiquement la dernière version web publiée. Copiez [`deploy/demo/update.sh`](https://github.com/untypequicode/looty/blob/main/deploy/demo/update.sh) dans le dossier de la pile, à côté de `docker-compose.demo.yml`, puis ajoutez cette ligne à la crontab de l'utilisateur qui lance Docker :
 
-```sh
-30 3 * * * cd /srv/looty-demo && docker compose -f docker-compose.demo.yml pull -q && docker compose -f docker-compose.demo.yml up -d
+```cron
+DEMO_ALERT_URL=https://ntfy.sh/<votre-sujet>
+20 * * * * cd /srv/looty-demo && sh update.sh >> update.log 2>&1
+```
+
+Chaque heure, le script télécharge les images, lance « up -d » (Compose ne recrée que les conteneurs dont l'image a changé), attend la santé du serveur, du frontal et de la collaboration, puis supprime les anciennes images de ce projet qui ne sont plus étiquetées. Il saute l'heure de `LOOTY_DEMO_RESET_HOUR` pour ne jamais redémarrer un service pendant la remise à zéro. Il écrit une ligne par exécution dans `update.log`, en UTC, avec les versions et l'espace disque :
+
+```text
+2026-12-08T10:20:03Z status=ok changed=yes versions=[backend=0.81.0 frontend=0.81.0 collaboration=0.81.0] reclaimed=212MB disk=/:74%,docker:74%
+```
+
+Variables, à mettre dans la ligne cron ou dans l'environnement :
+
+- `DEMO_ALERT_URL` : URL d'un sujet [ntfy](https://ntfy.sh). En cas d'échec, le script y poste un court message en texte brut. Vide : seulement le journal.
+- `DEMO_DISK_MAX` (90 par défaut) : seuil d'alerte, en pour cent, pour `/` et pour le dossier de données de Docker.
+- `DEMO_HEALTH_TIMEOUT` (180 par défaut) : secondes d'attente de la santé de chaque service après « up ».
+
+Un échec (service non sain après la mise à jour, pull impossible, disque au-dessus du seuil) est écrit dans le journal et le script sort avec le code 1. L'heure est celle du serveur : réglez son fuseau sur celui de `LOOTY_DEMO_RESET_HOUR`.
+
+**Rotation du journal.** Une ligne par heure fait environ 1 Mo par an. Faites tourner `update.log` avec `logrotate`, par exemple dans `/etc/logrotate.d/looty-demo` :
+
+```text
+/srv/looty-demo/update.log {
+    weekly
+    rotate 8
+    compress
+    missingok
+    copytruncate
+}
 ```
 
 ## Partager un réseau Docker avec votre vraie instance
