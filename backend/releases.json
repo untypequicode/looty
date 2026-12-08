@@ -3,6 +3,23 @@
   "site": "https://looty.untypequicode.fr",
   "releases": [
     {
+      "platform": "desktop",
+      "version": "0.8.8",
+      "date": "2026-12-08",
+      "title": {
+        "en": "Scrollbars stay under menus on Linux",
+        "fr": "Les barres de défilement restent sous les menus sous Linux"
+      },
+      "notes": {
+        "en": [
+          "On Linux, scrollbars were drawn over open menus and panels (for example the “…” menu of a page, or a task opened over the board columns). The app now uses classic thin scrollbars, which stay underneath."
+        ],
+        "fr": [
+          "Sous Linux, les barres de défilement passaient par-dessus les menus et panneaux ouverts (par exemple le menu « … » d’une page, ou une tâche ouverte au-dessus des colonnes). L’application utilise désormais des barres classiques et fines, qui restent dessous."
+        ]
+      }
+    },
+    {
       "platform": "web",
       "version": "0.83.0",
       "date": "2026-12-08",
