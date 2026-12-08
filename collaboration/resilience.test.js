@@ -99,3 +99,10 @@ test('applyAccess: edit to read downgrades a live connection without closing it,
   assert.equal(applyAccess(conn, { can_write: true, level: 'edit' }), 'upgraded')
   assert.equal(conn.readOnly, false)
 })
+
+test('pgText removes the NUL characters PostgreSQL refuses in text columns', () => {
+  const { pgText } = require('./resilience')
+  assert.equal(pgText('a\u0000b\u0000'), 'ab')
+  assert.equal(pgText('## 1\nTitre'), '## 1\nTitre')
+  assert.equal(pgText(''), '')
+})

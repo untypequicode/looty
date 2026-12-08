@@ -133,3 +133,12 @@ function retryFailedStores(failed, loaded, trigger) {
 }
 
 module.exports.retryFailedStores = retryFailedStores
+
+/**
+ * Texte prêt pour une colonne text de PostgreSQL, qui refuse le caractère NUL (« invalid byte sequence
+ * for encoding "UTF8": 0x00 ») : sans ça, un seul NUL dans un résumé fait échouer tout l'enregistrement.
+ */
+function pgText(s) {
+  return s.replace(/\u0000/g, '')
+}
+module.exports.pgText = pgText

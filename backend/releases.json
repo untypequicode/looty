@@ -4,6 +4,23 @@
   "releases": [
     {
       "platform": "web",
+      "version": "0.87.1",
+      "date": "2026-12-08",
+      "title": {
+        "en": "Documents with a NUL character are saved again",
+        "fr": "Les documents contenant un caractère NUL sont de nouveau enregistrés"
+      },
+      "notes": {
+        "en": [
+          "A presentation, canvas or project file whose text contained an invisible NUL character (often brought by a paste) could no longer be saved: the edits stayed only in the server’s memory. That character is now removed from the saved text summary, and the document is saved again."
+        ],
+        "fr": [
+          "Une présentation, un canevas ou un fichier de projet dont le texte contenait un caractère NUL invisible (souvent apporté par un collage) ne pouvait plus être enregistré : les modifications restaient seulement dans la mémoire du serveur. Ce caractère est maintenant retiré du résumé texte enregistré, et le document est de nouveau sauvegardé."
+        ]
+      }
+    },
+    {
+      "platform": "web",
       "version": "0.87.0",
       "date": "2026-12-08",
       "title": {
