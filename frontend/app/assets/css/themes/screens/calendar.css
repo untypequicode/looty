@@ -1,17 +1,28 @@
 /*
  * Écran Calendrier : fidélité aux maquettes (docs/design/simulator.html, pCal), dix thèmes.
- * Les règles communes servent les dix thèmes ; chaque thème ajoute sa signature en dessous.
+ * Dans les maquettes, la teinte d'un événement dépend du thème (--t-*-bg et --t-*) : plage pleine (Métro),
+ * neutre (Nocturne, Grille, Cocon), teinte légère à encre colorée (Sumi, Riso, Départs, Tampon, Graphite),
+ * surligneur (Surligneur). Trois réglages par thème, en clair et en sombre :
+ *   --evt : part de la couleur de l'événement dans le fond ;
+ *   --evi : part de la couleur de l'événement dans l'encre (heure, filet) ;
+ *   --evb : force du filet.
  * Jetons uniquement (aucune couleur en dur).
  */
 
-/* Commun : événements en cartes claires bordées de leur couleur, journée entière sur une ligne. */
-:root[data-look] .wk-ev.wk-ev {
-  background: color-mix(in srgb, var(--c) 9%, var(--bg-card));
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 45%, transparent);
+:root[data-look] { --evt: 9%; --evi: 45%; --evb: 32%; }
+:root.dark[data-look] { --evt: 16%; --evi: 60%; }
+
+/* Commun : événements en cartes, journée entière sur une ligne. */
+:root[data-look] .wk-ev.wk-ev,
+:root[data-look] .wk-cell .chip.filled.chip {
+  --ev-ink: color-mix(in srgb, var(--c) var(--evi), var(--text));
+  background: color-mix(in srgb, var(--c) var(--evt), var(--bg-card));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ev-ink) var(--evb), transparent);
 }
-:root[data-look] .wk-ev.wk-ev:hover { background: color-mix(in srgb, var(--c) 18%, var(--bg-card)); }
-:root[data-look] .wk-ev.wk-ev > span { color: color-mix(in srgb, var(--c) 45%, var(--text)); }
-:root[data-look] .wk-ev.wk-ev > b { color: var(--text); }
+:root[data-look] .wk-ev.wk-ev:hover { background: color-mix(in srgb, var(--c) calc(var(--evt) + 10%), var(--bg-card)); }
+:root[data-look] .wk-ev.wk-ev > span { color: var(--ev-ink); }
+:root[data-look] .wk-ev.wk-ev > b,
+:root[data-look] .wk-ev.wk-ev > b span { color: var(--text); }
 :root[data-look] .wk-cell .chip.chip {
   white-space: nowrap;
   overflow: hidden;
@@ -21,22 +32,55 @@
   height: auto;
 }
 :root[data-look] .wk-cell .chip.filled.chip {
-  background: color-mix(in srgb, var(--c) 9%, var(--bg-card));
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 45%, transparent);
-  color: color-mix(in srgb, var(--c) 45%, var(--text));
+  color: var(--ev-ink);
   font-weight: 500;
   display: block;
 }
-
-/* Sombre : aplats plus marqués, comme les maquettes. */
-:root.dark[data-look] .wk-ev.wk-ev,
-:root.dark[data-look] .wk-cell .chip.filled.chip { background: color-mix(in srgb, var(--c) 28%, var(--bg-card)); }
-:root.dark[data-look] .wk-ev.wk-ev:hover { background: color-mix(in srgb, var(--c) 38%, var(--bg-card)); }
-:root.dark[data-look] .wk-ev.wk-ev > span,
-:root.dark[data-look] .wk-cell .chip.filled.chip { color: var(--text); }
 
 /* Jour courant : colonne grise neutre (puce), numéro en bloc au rayon du thème. */
 :root[data-look] .wk-day.today.wk-day,
 :root[data-look] .wk-cell.today.wk-cell,
 :root[data-look] .wk-col.today.wk-col { background: var(--bg-hover); }
 :root[data-look] .wk-day.today b { border-radius: var(--r-sm); }
+
+/* Réglages par thème (clair puis sombre) */
+:root[data-look='nocturne'], :root[data-look='grille'] { --evt: 0%; --evi: 0%; }
+:root.dark[data-look='nocturne'], :root.dark[data-look='grille'] { --evt: 0%; --evi: 0%; }
+:root[data-look='sumi'] { --evt: 9%; --evi: 70%; }
+:root.dark[data-look='sumi'] { --evt: 12%; --evi: 70%; }
+:root[data-look='cocon'] { --evt: 0%; --evi: 0%; }
+:root.dark[data-look='cocon'] { --evt: 0%; --evi: 0%; }
+:root[data-look='riso'] { --evt: 13%; --evi: 75%; }
+:root.dark[data-look='riso'] { --evt: 16%; --evi: 70%; }
+:root[data-look='surligneur'] { --evt: 50%; --evi: 0%; }
+:root.dark[data-look='surligneur'] { --evt: 32%; --evi: 0%; }
+:root[data-look='departs'], :root[data-look='tampon'] { --evt: 0%; --evi: 85%; }
+:root.dark[data-look='departs'], :root.dark[data-look='tampon'] { --evt: 0%; --evi: 85%; }
+:root[data-look='graphite'] { --evt: 8%; --evi: 75%; }
+:root.dark[data-look='graphite'] { --evt: 15%; --evi: 70%; }
+
+/* Cocon : fonds neutres, la couleur n'est que dans les actions. */
+:root[data-look='cocon'] .wk-ev.wk-ev,
+:root[data-look='cocon'] .wk-cell .chip.filled.chip { background: color-mix(in srgb, var(--text) 5%, var(--bg-card)); }
+:root[data-look='cocon'] .wk-ev.wk-ev:hover { background: color-mix(in srgb, var(--text) 10%, var(--bg-card)); }
+
+/* Métro : plages pleines de la couleur de l'événement, encre noire ou blanche selon la clarté. */
+:root[data-look='metro'] .wk-ev.wk-ev,
+:root[data-look='metro'] .wk-cell .chip.filled.chip {
+  --ev-fg: #ffffff;
+  --ev-fg: oklch(from var(--c) clamp(0, (0.7 - l) * 1000, 1) 0 0);
+  background: var(--c);
+  box-shadow: none;
+  color: var(--ev-fg);
+  font-weight: 700;
+}
+:root[data-look='metro'] .wk-ev.wk-ev:hover { background: var(--c); filter: brightness(1.08); }
+:root[data-look='metro'] .wk-ev.wk-ev > span,
+:root[data-look='metro'] .wk-ev.wk-ev > b,
+:root[data-look='metro'] .wk-ev.wk-ev > b span { color: var(--ev-fg); }
+:root[data-look='metro'] .wk-day.today b,
+:root[data-look='metro'] .mo-cell.today .mo-num { background: var(--accent); color: var(--text-on-accent); border-radius: var(--r-sm); }
+
+/* Surligneur : le numéro du jour suit l'encre du thème, comme dans les maquettes. */
+:root[data-look='surligneur'] .wk-day.today b,
+:root[data-look='surligneur'] .mo-cell.today .mo-num { background: var(--accent); color: var(--text-on-accent); }
