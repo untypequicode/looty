@@ -44,7 +44,7 @@ const personalToggle = computed<MenuItem[]>(() => {
 })
 const { editing, allows } = useAccess(wsId)
 const { user } = useAuth()
-const { updatePage, toggleFavorite, deletePage, duplicatePage, createPage } = usePages()
+const { updatePage, toggleFavorite, deletePage, duplicatePage } = usePages()
 
 const pageId = computed(() => route.params.page as string)
 const { data: page, isLoading, error } = useQuery({
@@ -288,10 +288,6 @@ useShortcuts([
   { keys: 'mod+alt+r', global: true, handler: () => { navigateTo(links.read(wsId.value, pageId.value)) } },
 ])
 
-async function newChild() {
-  const p = await createPage({ parentId: pageId.value })
-  navigateTo(links.doc(wsId.value, p.id))
-}
 
 // Animation d'entrée du document
 const head = ref<HTMLElement | null>(null)
@@ -420,7 +416,7 @@ useHead({ title: () => live.value ? `${live.value.icon ? `${live.value.icon} ` :
                     <span class="child-meta">{{ relativeTime(c.updated_at) }}</span>
                   </span>
                 </NuxtLink>
-                <button v-if="canAddChild" class="child new" @click="newChild"><Plus :size="16" /> {{ t('docs.newChild') }}</button>
+                <DocNewMenu v-if="canAddChild" :parent-id="pageId" placement="bottom-start"><button class="child new"><Plus :size="16" /> {{ t('docs.newChild') }}</button></DocNewMenu>
               </div>
             </section>
             <GraphRelatedPanel v-if="!isGuest" kind="page" :id="pageId" class="doc-related" />
@@ -527,6 +523,8 @@ useHead({ title: () => live.value ? `${live.value.icon ? `${live.value.icon} ` :
 .child-body { display: flex; flex-direction: column; min-width: 0; }
 .child-title { font-weight: 500; }
 .child-meta { font-size: var(--fs-xs); color: var(--text-3); }
+.child-grid :deep(.popover-ref) { display: flex; }
+.child-grid :deep(.popover-ref) > .child { width: 100%; }
 .child.new { color: var(--text-3); box-shadow: inset 0 0 0 1px var(--border-strong); background: transparent; justify-content: center; }
 .child.new:hover { color: var(--text); }
 :deep(.doc-prose) { font-size: 16px; }

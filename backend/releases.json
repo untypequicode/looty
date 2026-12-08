@@ -4,6 +4,25 @@
   "releases": [
     {
       "platform": "web",
+      "version": "0.86.0",
+      "date": "2026-12-08",
+      "title": {
+        "en": "Sub-documents: the same choice as at the root, and a steadier page menu",
+        "fr": "Sous-documents : le même choix qu'à la racine, et un menu de page plus stable"
+      },
+      "notes": {
+        "en": [
+          "The \"+\" next to a page in the tree, \"Add sub-document\" in its \"…\" menu and the button at the bottom of a page now offer the same choice as \"New\" at the root (document, canvas, presentation, template, training, LaTeX project, website, notebook), created under that page.",
+          "Deleting a page from its \"…\" menu now shows the confirmation straight away: closing a menu no longer makes it jump to the top left of the window."
+        ],
+        "fr": [
+          "Le « + » d'une page dans l'arborescence, « Ajouter un sous-document » de son menu « … » et le bouton en bas d'une page proposent maintenant le même choix que « Nouveau » à la racine (document, canevas, présentation, modèle, entraînement, projet LaTeX, site web, notebook), créé sous cette page.",
+          "Supprimer une page depuis son menu « … » affiche tout de suite la confirmation : un menu qui se ferme ne saute plus en haut à gauche de la fenêtre."
+        ]
+      }
+    },
+    {
+      "platform": "web",
       "version": "0.85.0",
       "date": "2026-12-08",
       "title": {
