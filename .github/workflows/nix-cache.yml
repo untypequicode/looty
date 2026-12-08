@@ -1,4 +1,4 @@
-# Paquet Nix et cache binaire (Cachix) : l'application de bureau et son environnement de
+# Paquet Nix et cache binaire (Cachix) : l'application de bureau, l'agent du tunnel PC (looty-bridge) et l'environnement de
 # développement sont construits pour x86_64 et aarch64 (vérifiés sur les pull requests) puis,
 # sur main, poussés dans le cache, pour que `nix run` / `nix profile install` / `nix develop`
 # téléchargent au lieu de compiler. Une nouvelle version de bureau modifie desktop/, donc passe ici.
@@ -11,9 +11,9 @@ name: Nix cache
 on:
   push:
     branches: [main]
-    paths: ['desktop/**', 'flake.nix', 'flake.lock', 'shell.nix', '.github/workflows/nix-cache.yml', '.github/workflows/nix-verify.yml']
+    paths: ['desktop/**', 'bridge/**', 'flake.nix', 'flake.lock', 'shell.nix', '.github/workflows/nix-cache.yml', '.github/workflows/nix-verify.yml']
   pull_request:
-    paths: ['desktop/**', 'flake.nix', 'flake.lock', 'shell.nix', '.github/workflows/nix-cache.yml', '.github/workflows/nix-verify.yml']
+    paths: ['desktop/**', 'bridge/**', 'flake.nix', 'flake.lock', 'shell.nix', '.github/workflows/nix-cache.yml', '.github/workflows/nix-verify.yml']
   workflow_dispatch:
 
 permissions:
@@ -67,6 +67,9 @@ jobs:
           pushFilter: '(-source$|nixpkgs\.tar\.gz$)'
       - name: Desktop package
         run: nix build .#packages.${{ matrix.system }}.looty-desktop -L --accept-flake-config
+      # Agent du tunnel PC : `nix run github:untypequicode/looty#bridge` le télécharge au lieu de le compiler.
+      - name: Bridge package
+        run: nix build .#packages.${{ matrix.system }}.bridge -L --no-link --accept-flake-config
       - name: Desktop dev shell
         run: nix build .#devShells.${{ matrix.system }}.desktop -L --no-link --accept-flake-config
       - name: Server dev shell
@@ -87,5 +90,6 @@ jobs:
             cachix pin "$CACHE" "$1-$SYSTEM" "$2" --keep-revisions 3
           }
           pin main "$(readlink -f result)"
+          pin main-bridge "$(nix build ".#packages.$SYSTEM.bridge" --no-link --print-out-paths --accept-flake-config)"
           pin main-shell-desktop "$(nix build ".#devShells.$SYSTEM.desktop" --no-link --print-out-paths --accept-flake-config)"
           pin main-shell-default "$(nix build ".#devShells.$SYSTEM.default" --no-link --print-out-paths --accept-flake-config)"
