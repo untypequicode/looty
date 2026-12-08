@@ -389,3 +389,7 @@ _Avoid_: slide (dans l'interface française), page (réservé aux pages de docum
 **Élément de diapositive**:
 Objet positionné sur une *diapositive* : zone de texte (texte riche), forme (rectangle, ellipse, ligne), image, ou groupe. Il a une position, une taille, une rotation et un rang d'empilement (z).
 _Avoid_: objet, calque, bloc (réservé aux blocs de l'éditeur de pages)
+
+**Vue présentateur**:
+Fenêtre d'une *présentation*, réservée à la personne qui présente : diapositive courante et suivante, notes de l'orateur, minuteur. Elle reste synchronisée avec le diaporama ouvert dans une autre fenêtre du même navigateur.
+_Avoid_: mode orateur, mode présentateur
