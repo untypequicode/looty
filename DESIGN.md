@@ -113,7 +113,7 @@ components:
 
 **Creative North Star: "One Workbench, Many Cloths"**
 
-Looty is one product with one layout, one navigation and one set of controls, dressed by interchangeable themes. The frontmatter above records **Nocturne**, the built-in theme (dark is the reference on `:root`, light under `html.light`). Every other theme is a set of overrides of the same token contract, written in `frontend/app/assets/css/themes.css` (Graphite and the accent colours) and `frontend/app/assets/css/themes/<id>.css` (the eight characterful themes). A theme changes the cloth, never the workbench: type, palette, radii and density, one signature, one short motion and its loading indicator. Nothing else.
+Looty is one product with one layout, one navigation and one set of controls, dressed by interchangeable themes. The frontmatter above records **Nocturne**, the built-in theme (dark is the reference on `:root`, light under `html.light`). Every other theme is a set of overrides of the same token contract, written in `frontend/app/assets/css/themes.css` (Graphite and the accent colours) and `frontend/app/assets/css/themes/<id>.css` (the eight characterful themes), plus `themes/screens/{calendar,mail,doc}.css` for the rules the ten themes share on those screens. A theme changes the cloth, never the workbench: type, palette, radii and density, one signature, one short motion and its loading indicator. Nothing else.
 
 The base is a dense, quiet professional tool: 13px body text, 30px controls, flat surfaces separated by hairline borders and tonal steps, a single accent reserved for action, selection and focus. Character comes from the theme layer and stays on hook classes that every theme shares (cards, chips, column headers, sidebar items, page header, prose headings and callouts, spinner, skeleton).
 
@@ -130,7 +130,8 @@ The base is a dense, quiet professional tool: 13px body text, 30px controls, fla
 - **Selectors on `<html>`** (set by `composables/useTheme.ts`): class `light` or `dark` (mode), `data-look="<theme id>"` (always set, `nocturne` included), `data-accent="<accent id>"` (absent when the accent is `theme`). The last look and accent are cached in `localStorage` (`looty.look`, `looty.accent`, `looty.theme` for the mode) to avoid a flash on load.
 - **Ids** live in two lists that must stay identical and in the same order: `frontend/app/utils/appearance.ts` (`THEMES`, `ACCENTS`) and `backend/src/theme.rs` (`THEMES`, `ACCENTS`, `MODES`). The server only stores and validates ids (`workspaces.theme`, `workspaces.accent`, member prefs keys `theme` / `accent`); an unknown env value for `LOOTY_DEFAULT_THEME`, `LOOTY_DEFAULT_ACCENT` or `LOOTY_DEFAULT_THEME_MODE` is logged and falls back, it never blocks startup. An unknown id on the client is ignored and resolution moves to the next level.
 - **Theme blocks** are written per mode: `:root:not(.light)[data-look='<id>'] { … }` and `:root.light[data-look='<id>'] { … }`, plus an optional `:root[data-look='<id>'] { … }` for what both modes share (fonts, radii, sizes, easing, durations).
-- **Load order** (`frontend/nuxt.config.ts` `css`): `tokens.css`, `themes.css`, `themes/<id>.css` ×8, `loading.css`, `base.css`, `prose.css`. A new theme file must be added to that list.
+- **Load order** (`frontend/nuxt.config.ts` `css`): `tokens.css`, `themes.css`, `themes/<id>.css` ×8, `themes/screens/calendar.css`, `mail.css`, `doc.css`, `overrides.css`, `loading.css`, `base.css`, `prose.css`. A new theme file must be added to that list.
+- **Per-screen files** (`themes/screens/*.css`): one file per screen that has a mock-up (Calendar, Mail, Document). Common rules come first (event cards bordered in their colour, one-line all-day chips, neutral list selection), then each theme's own touch below, on `:root[data-look]` selectors. Tokens only, no literal colour. The other screens (board, list, home, tasks) are styled in each theme's own file.
 - **Fonts**: `frontend/app/utils/themeFonts.ts` maps each id to dynamic `@fontsource` imports, loaded once when `data-look` is applied; a network failure leaves the fallback stack. Variable families are named `<Name> Variable` in the `--font*` stacks.
 - **Picker**: `components/settings/AppearancePicker.vue` shows each theme as a light/dark split preview (`PREVIEW` map: bg, surface, text, accent per mode) and the accents as swatches (`ACCENT_SWATCH` in `appearance.ts`). Names come from i18n `appearance.themes.<id>` and `appearance.accents.<id>` in `frontend/app/i18n/{fr,en}-settings.ts`.
 
@@ -235,6 +236,12 @@ Gently rounded by default (Nocturne `--r-xs` 4 → `--r-xl` 16px, pills at `--r-
 
 ### Navigation
 - Sidebar items (`.sb-item`, `.sb-icon`, `.sb-label`, `.sb-badge`, `.sb-section-title`); active item on `--bg-active`. Themes whose sidebar stays dark in light mode (Riso, Départs, Métro, Tampon) re-declare text, border and accent tokens on `.sidebar`.
+
+### Tabs
+The top tab bar (`.tabbar-top`, `.tab`, `.tab.active`, `.tab.side` for the split pane, `.tab-close`) keeps the same markup everywhere; each theme gives it its own shape: Nocturne a segmented control (raised active tab, radius `--r-md`), Graphite a thin rule under the active tab, Sumi a vermilion top rule (blue for the side pane), Grille a ruled band with the active tab filled in the accent (black for the side pane), Métro a 3px line-coloured underline (round close buttons), Cocon pill tabs (white, accent ring for the side pane), Riso ink tabs (pink ring for the side pane), Surligneur a plain title with a highlighter stroke behind the active one (pink for the side pane), Départs flap cells (amber when active, dark amber-outlined for the side pane), Tampon tickets (dotted when inactive, solid and slightly tilted when active, dashed red for the side pane).
+
+### Presence and calls
+The people online sit on their own row above the sidebar footer buttons (up to eight avatars, then a `+N` counter that opens the full list), so they never overlap the buttons in the 244px footer. The call bar (`CallBar.vue`: `.callbar`, `.cb-*`) floats over the page and is styled with tokens only; themes do not restyle it beyond the tokens.
 
 ### Loading
 `UiSpinner` (`.spinner`) and `.skeleton`: each theme has its own indicator in `loading.css`; without a rule it is the spinning ring (Graphite). Under reduced motion every indicator stops but stays visible.

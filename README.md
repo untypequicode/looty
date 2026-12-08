@@ -30,7 +30,20 @@
 - **Teams**: fine-grained roles, read-only members, guests, single sign-on (OpenID Connect), activity feed, notifications.
 - **Offline apps**: Android, Linux and Windows keep your data on the device, let you edit offline and sync back.
 
-English and French, light and dark themes.
+English and French. Ten themes, each in light and dark, and six accent colours (a theme changes the look, never the layout):
+
+<table>
+  <tr>
+    <td align="center"><img src="site/web/public/shots/board-sumi-light-en-900.webp" alt="The board in the Sumi theme" width="280"><br><sub>Sumi</sub></td>
+    <td align="center"><img src="site/web/public/shots/board-metro-light-en-900.webp" alt="The board in the Metro theme" width="280"><br><sub>Metro</sub></td>
+    <td align="center"><img src="site/web/public/shots/board-riso-light-en-900.webp" alt="The board in the Riso theme" width="280"><br><sub>Riso</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="site/web/public/shots/board-departs-light-en-900.webp" alt="The board in the Departures theme" width="280"><br><sub>Departures</sub></td>
+    <td align="center"><img src="site/web/public/shots/board-cocon-light-en-900.webp" alt="The board in the Cocoon theme" width="280"><br><sub>Cocoon</sub></td>
+    <td align="center"><img src="site/web/public/shots/board-grille-light-en-900.webp" alt="The board in the Grid theme" width="280"><br><sub>Grid</sub></td>
+  </tr>
+</table>
 
 ## Apps
 
