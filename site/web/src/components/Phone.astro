@@ -1,7 +1,7 @@
 ---
 // Capture de l'application Android native, dans un téléphone.
-interface Props { name: string; lang: string; alt: string; caption?: string; eager?: boolean }
-const { name, lang, alt, caption, eager = false } = Astro.props
+interface Props { name: string; lang: string; alt: string; eager?: boolean }
+const { name, lang, alt, eager = false } = Astro.props
 const src = (theme: string) => `/shots/phone-${name}-${theme}-${lang}.webp`
 const load = eager ? 'eager' : 'lazy'
 ---
@@ -10,5 +10,4 @@ const load = eager ? 'eager' : 'lazy'
     <img class="only-dark" src={src('dark')} alt={alt} width="540" height="1200" loading={load} decoding="async" />
     <img class="only-light" src={src('light')} alt={alt} width="540" height="1200" loading="lazy" decoding="async" />
   </div>
-  {caption && <figcaption class="cap">{caption}</figcaption>}
 </figure>

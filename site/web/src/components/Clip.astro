@@ -31,7 +31,6 @@ const shown = variants.length === 1 ? [{ ...variants[0], cls: 'only-dark only-li
       <img class={v.cls} src={v.poster || ''} alt={caption} width="1024" height="640" loading="lazy" decoding="async" />
     ))}
     <button class="clip-play" type="button" hidden aria-label={play}>▶</button>
-    <figcaption>{caption}</figcaption>
   </figure>
 )}
 <script>
@@ -71,6 +70,5 @@ const shown = variants.length === 1 ? [{ ...variants[0], cls: 'only-dark only-li
 <style>
   .clip { position: relative; margin: 0; border-radius: 14px; overflow: hidden; background: var(--bg-card); box-shadow: var(--shadow); }
   .clip video, .clip img { width: 100%; height: auto; display: block; }
-  .clip figcaption { padding: 8px 14px; font-size: 13px; color: var(--text-3); }
   .clip-play { position: absolute; right: 12px; top: 12px; width: 36px; height: 36px; border-radius: 50%; border: 0; background: rgba(0, 0, 0, .65); color: #fff; font-size: 14px; cursor: pointer; }
 </style>

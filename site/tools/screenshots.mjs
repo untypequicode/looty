@@ -2,13 +2,16 @@
 // « Looty Démo » régénéré à chaque lancement par la commande backend `seed-demo` (dates du jour).
 //   CHROMIUM=<chemin> node site/tools/screenshots.mjs [dossier-de-sortie] [fr|en] [dark|light] [écran…]
 // LOOTY : adresse de Looty (défaut http://localhost:13095), avec LOOTY_DEV_LOGIN=true côté backend.
-// Écrans : home, board, doc, calendar, announcements, notebook.
+// Écrans : home, board, doc, calendar, announcements, notebook, et les écrans téléphone phone-home, phone-tasks, phone-doc,
+// phone-board (fenêtre de 360 x 800 : l'app Android est cette même interface dans une WebView).
+// LOOTY_DEMO=1 : entre par le mode démo du serveur (voir demo-mode.mjs) au lieu de seed-demo ; LOOK : thème (nocturne).
 // SEED : commande qui génère le jeu de données (défaut : backend/target/debug/backend seed-demo, lancé depuis
 // backend/ avec DATABASE_URL), par exemple « docker exec looty-backend /app/backend seed-demo ».
 import { chromium } from 'playwright-core'
 import { execSync } from 'node:child_process'
 import fs from 'node:fs'
 import { fileURLToPath } from 'node:url'
+import { DEMO_MODE, appearanceScript, hideDemoBanner, enterDemo, firstBoard } from './demo-mode.mjs'
 const { CHROMIUM } = process.env
 const B = process.env.LOOTY || 'http://localhost:13095'
 const out = process.argv[2] || 'site/web/public/shots'
@@ -16,13 +19,21 @@ const langs = (process.argv[3] || 'en,fr').split(','), themes = (process.argv[4]
 const only = process.argv.slice(5)
 const backendDir = fileURLToPath(new URL('../../backend/', import.meta.url))
 const seed = process.env.SEED || `${backendDir}target/debug/backend seed-demo`
-const demo = JSON.parse(execSync(`${seed} ${langs.join(' ')}`, { cwd: backendDir, env: process.env }).toString())
+const NO_COLLAB = !!process.env.NO_COLLAB
+const look = process.env.LOOK || 'nocturne'
+const demo = DEMO_MODE ? null : JSON.parse(execSync(`${seed} ${langs.join(' ')}`, { cwd: backendDir, env: process.env }).toString())
 const screens = ({ workspace, board, launch }) => ({
   home: `/w/${workspace}`,
   board: `/w/${workspace}/board/${board}`,
-  doc: `/w/${workspace}/doc/${launch}`,
+  // NO_COLLAB=1 : pas de serveur de collaboration derrière le Looty capturé, l'éditeur resterait « hors ligne » : le
+  // document est alors montré dans sa vue de lecture (même contenu, mêmes polices du thème).
+  doc: `/w/${workspace}/${NO_COLLAB ? 'read' : 'doc'}/${launch}`,
   calendar: `/w/${workspace}/calendar`,
   announcements: `/w/${workspace}/announcements`,
+  'phone-home': `/w/${workspace}`,
+  'phone-tasks': `/w/${workspace}/my-tasks`,
+  'phone-doc': `/w/${workspace}/${NO_COLLAB ? 'read' : 'doc'}/${launch}`,
+  'phone-board': `/w/${workspace}/board/${board}`,
   notebook: async (page) => {
     // Le notebook Pyodide du jeu de données, avec ses sorties (exécutées avant la capture).
     const list = await page.evaluate(async (w) => (await fetch(`/api/workspaces/${w}/projects`)).json(), workspace)
@@ -41,21 +52,26 @@ async function toWebp(page, png, width, quality) {
   }, { b64: png.toString('base64'), width, quality })
 }
 for (const lang of langs) for (const theme of themes) {
-  const admin = demo[lang].characters.find((c) => c.role === 'admin')
-  const ctx = await browser.newContext({ viewport: { width: 1560, height: 960 }, deviceScaleFactor: 1.5, locale: lang === 'fr' ? 'fr-FR' : 'en-US', timezoneId: 'Europe/Paris' })
-  await ctx.addInitScript(([lang, theme]) => { localStorage.setItem('looty.locale', lang); localStorage.setItem('looty.theme', theme) }, [lang, theme])
+  const admin = DEMO_MODE ? null : demo[lang].characters.find((c) => c.role === 'admin')
+  for (const phone of [false, true]) {
+  if (only.length && !only.some((n) => n.startsWith('phone-') === phone)) continue
+  const ctx = await browser.newContext({ viewport: phone ? { width: 360, height: 800 } : { width: 1560, height: 960 }, deviceScaleFactor: 1.5, locale: lang === 'fr' ? 'fr-FR' : 'en-US', timezoneId: 'Europe/Paris', isMobile: phone, hasTouch: phone })
+  await ctx.addInitScript(appearanceScript, [lang, theme, look])
+  if (DEMO_MODE) await ctx.addInitScript(hideDemoBanner)
   const page = await ctx.newPage()
-  // Profil, langue et modes d'affichage : déjà réglés par seed-demo.
-  await page.goto(`${B}/api/auth/dev-login?email=${encodeURIComponent(admin.email)}&redirect=/`); await page.waitForTimeout(800)
+  // Profil, langue et modes d'affichage : déjà réglés par seed-demo (ou par le mode démo).
+  let ids = demo && demo[lang]
+  if (DEMO_MODE) { ids = await enterDemo(page, B, 'maya', lang); ids.board = await firstBoard(page, B, ids.workspace) }
+  else { await page.goto(`${B}/api/auth/dev-login?email=${encodeURIComponent(admin.email)}&redirect=/`); await page.waitForTimeout(800) }
   // Fenêtre « Nouveautés » masquée pour la version du serveur capturé (qui peut différer de celle de SEED).
   await page.evaluate(async () => {
     const { version } = await (await fetch('/api/health')).json()
     await fetch('/api/user/releases/seen', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ version }) })
   })
-  for (const [name, target] of Object.entries(screens(demo[lang]))) {
-    if (only.length && !only.includes(name)) continue
+  for (const [name, target] of Object.entries(screens(ids))) {
+    if ((only.length && !only.includes(name)) || name.startsWith('phone-') !== phone) continue
     const path = typeof target === 'function' ? await target(page) : target
-    await page.goto(B + path, { waitUntil: 'networkidle' }); await page.waitForTimeout(name === 'doc' ? 3500 : 1800)
+    await page.goto(B + path, { waitUntil: 'load' }); await page.waitForTimeout(name === 'doc' ? 5000 : name === 'calendar' ? 6000 : 3500)
     if (name === 'notebook') {
       for (const i of [1, 2, 3]) {
         const cell = page.locator('.nb .cell').nth(i)
@@ -64,15 +80,17 @@ for (const lang of langs) for (const theme of themes) {
       }
       await page.waitForTimeout(1500)
     }
+    if (!NO_COLLAB && (name === 'doc' || name === 'phone-doc')) await page.waitForFunction(() => !/Connecting|Connexion/.test(document.body.innerText) && (document.querySelector('.ProseMirror')?.innerText.length || 0) > 40, null, { timeout: 60000 }).then(() => page.waitForTimeout(1200)).catch(() => console.warn('document non synchronisé :', lang, theme))
     // Première visite de l’accueil : fenêtre « Personnaliser » à valider.
     const keep = page.getByRole('button', { name: /Save my home|Enregistrer mon accueil|Enregistrer/ })
     if (name === 'home' && await keep.count()) { await keep.first().click(); await page.waitForTimeout(1200) }
     const png = await page.screenshot({ type: 'png' })
-    const webp = await toWebp(page, png, 1800, 0.82)
-    const file = `${out}/${name}-${theme}-${lang}.webp`
+    const webp = await toWebp(page, png, phone ? 540 : 1800, 0.82)
+    const file = name.startsWith('phone-') ? `${out}/phone-${name.slice(6)}-${theme}-${lang}.webp` : `${out}/${name}-${theme}-${lang}.webp`
     fs.writeFileSync(file, Buffer.from(webp, 'base64'))
     console.log(file, Math.round(fs.statSync(file).size / 1024) + ' KB')
   }
   await ctx.close()
+  }
 }
 await browser.close()
