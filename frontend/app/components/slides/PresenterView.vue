@@ -84,7 +84,7 @@ onBeforeUnmount(() => clearInterval(clockTimer))
       <section class="pv-cur" :aria-label="t('present.current')">
         <h2 class="pv-h">{{ t('present.current') }}</h2>
         <div class="pv-frame" :style="frameStyle">
-          <PresentSlide v-if="slideId" :key="slideId" :doc="doc" :slide-id="slideId" :tick="tick" :step="pos.step" />
+          <PresentSlide v-if="slideId" :key="slideId" :doc="doc" :slide-id="slideId" :tick="tick" :step="pos.step" interactive />
           <div v-if="screen" class="pv-screen" :class="screen" />
         </div>
         <div class="pv-nav" role="toolbar" :aria-label="t('present.controls')">

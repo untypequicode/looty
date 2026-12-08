@@ -115,3 +115,26 @@ test('the outline includes the text of table cells, code blocks and formulas', (
   empty.set('source', new Y.Text(''))
   assert.equal(slidesSummary(Y.encodeStateAsUpdate(doc)).text, '## 1\nName | Score\nAda |\nls -la\nE=mc^2')
 })
+
+test('summary includes the title and the external address of an embed, not a page id nor an uploaded file', () => {
+  const doc = new Y.Doc()
+  const s = new Y.Map()
+  doc.getMap('slides').set('s1', s)
+  s.set('pos', 1)
+  const els = new Y.Map()
+  s.set('elements', els)
+  const add = (id, z, type, props, alt) => {
+    const e = new Y.Map()
+    els.set(id, e)
+    e.set('z', z)
+    e.set('type', type)
+    e.set('alt', alt)
+    const p = new Y.Map()
+    e.set('props', p)
+    for (const [k, v] of Object.entries(props)) p.set(k, v)
+  }
+  add('v', 0, 'embed', { kind: 'video', src: 'https://example.org/talk.mp4', title: 'Opening talk' }, 'Talk recording')
+  add('f', 1, 'embed', { kind: 'video', src: '/uploads/abc.mp4' }, '')
+  add('p', 2, 'embed', { kind: 'page', ws: 'w', pageId: 'p', title: 'Budget 2027' }, '')
+  assert.equal(slidesSummary(Y.encodeStateAsUpdate(doc)).text, '## 1\nOpening talk\nhttps://example.org/talk.mp4\nTalk recording\nBudget 2027')
+})

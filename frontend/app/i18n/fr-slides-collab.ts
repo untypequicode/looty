@@ -1,6 +1,18 @@
 export default {
   slides: {
-    types: { arrow: 'Flèche', icon: 'Icône', table: 'Tableau', code: 'Bloc de code', math: 'Formule' },
+    types: { arrow: 'Flèche', icon: 'Icône', table: 'Tableau', code: 'Bloc de code', math: 'Formule', embed: 'Intégration' },
+    embed: {
+      button: 'Intégrer', add: 'Intégrer une vidéo ou une page Looty', title: 'Intégrer', tabVideo: 'Vidéo', tabPage: 'Page',
+      urlLabel: 'Adresse de la vidéo (.mp4 ou .webm)', urlPlaceholder: 'https://exemple.org/video.mp4', titleLabel: 'Titre', titleHint: 'Lu par les lecteurs d’écran et utilisé dans le plan',
+      privacy: 'Une vidéo hébergée ailleurs (lien direct, YouTube ou Vimeo) n’est chargée que lorsque vous cliquez sur « Charger la vidéo » pendant la présentation. Un fichier envoyé à Looty se lit directement.',
+      urlEmpty: 'Saisissez l’adresse d’une vidéo.', urlInvalid: 'Cette adresse n’est pas prise en charge. Utilisez un lien direct vers un fichier .mp4, .webm ou .ogv, un lien YouTube ou Vimeo, ou envoyez un fichier.',
+      fileInvalid: 'Ce fichier n’est pas une vidéo prise en charge. Utilisez MP4, WebM ou Ogg.', addVideo: 'Ajouter la vidéo', or: 'ou', upload: 'Envoyer un fichier vidéo',
+      search: 'Rechercher une page ou un projet', pages: 'Pages et projets', noPages: 'Aucune page trouvée.', untitledPage: 'Sans titre',
+      video: 'Vidéo', page: 'Page Looty', invalid: 'Cette intégration ne peut pas être affichée.', load: 'Charger la vidéo', loadsFrom: 'Se charge depuis {host} au clic.', openLink: 'Ouvrir le lien',
+      noAccess: 'Pas d’accès', noAccessHint: 'Vous n’avez pas accès à cette page, ou elle n’existe plus.', loading: 'Chargement…',
+      open: 'Ouvrir la page', openPage: 'Ouvrir {title} dans un nouvel onglet',
+      kind: { doc: 'Page', slides: 'Présentation', canvas: 'Canevas', project: 'Projet' },
+    },
     blocks: {
       addTable: 'Ajouter un tableau', addCode: 'Ajouter un bloc de code', addMath: 'Ajouter une formule (LaTeX)',
       addRow: 'Ajouter une ligne', addCol: 'Ajouter une colonne', delRow: 'Supprimer la ligne', delCol: 'Supprimer la colonne', header: 'Ligne d’en-tête',

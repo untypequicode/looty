@@ -52,6 +52,19 @@ Ce sont les raccourcis de l'éditeur. Quand vous écrivez dans une zone de texte
 
 Sur une miniature du rail ayant le focus, <kbd>Alt</kbd> + <kbd>↑</kbd> / <kbd>↓</kbd> déplace la diapositive, et <kbd>Suppr</kbd> la supprime.
 
+## Intégrer une vidéo ou une page
+
+Le bouton **Intégrer**, à côté d'Image, ouvre une petite fenêtre à deux onglets (Tab et les flèches permettent de s'y déplacer, Entrée valide).
+
+- **Vidéo** : envoyez un fichier vidéo (MP4, WebM ou Ogg ; c'est une pièce jointe de la page, donc il suit ses permissions) ou collez l'adresse d'une vidéo. Un lien direct vers un fichier `.mp4`, `.webm` ou `.ogv` fonctionne, ainsi que les liens YouTube et Vimeo. Donnez-lui un **titre** : il est lu par les lecteurs d'écran et sert au plan et à la recherche.
+- **Page** : choisissez une page ou un projet de l'espace. La diapositive affiche son titre, l'icône de son type et un extrait, tenus à jour.
+
+**Vie privée.** Looty s'héberge chez vous et n'appelle aucun tiers de lui-même. Un fichier envoyé à Looty se lit directement. Une vidéo hébergée ailleurs n'est jamais chargée avant que vous cliquiez sur **Charger la vidéo** pendant la présentation, et YouTube est lu depuis son domaine sans cookies (`youtube-nocookie.com`). Les miniatures, le rail, l'historique des versions, l'impression et tous les exports montrent une image fixe et ne chargent rien. Les autres plateformes ne sont pas intégrées : envoyez le fichier ou utilisez un lien direct.
+
+**Permissions.** Une page intégrée est lue avec les droits de la personne qui regarde la diapositive. Qui ne peut pas lire la page intégrée (ou si elle a été supprimée) ne voit qu'un cadre neutre « Pas d'accès », jamais son extrait ni son contenu ; un lien public en lecture seule n'affiche pas non plus les pages intégrées. En présentation, un clic sur une page intégrée l'ouvre dans un nouvel onglet.
+
+Les exports écrivent une intégration sous forme de lien (Markdown) ou d'image fixe (images et page web).
+
 ## Présenter
 
 **Présenter** (au-dessus du canevas) lance le diaporama depuis la diapositive affichée, en plein écran quand le navigateur le permet.
@@ -92,7 +105,7 @@ Looty permet d'obtenir des images, un fichier Markdown, une page web autonome, u
 Le bouton **Exporter et importer** de la barre de la présentation (à côté de **Présenter**) propose :
 
 - **Cette diapositive en PNG** ou **en SVG**, et **Toutes les diapositives en PNG (zip)** ou **en SVG (zip)**. Un PNG fait 1920 par 1080 pixels. Le SVG garde le texte en texte mais est pensé pour les navigateurs : les logiciels de dessin peuvent ne pas l'ouvrir.
-- **Markdown (.md)** : titres des diapositives, texte avec ses listes et sa mise en forme, tableaux au format GFM, blocs de code avec leur langage, formules entre des lignes `$$`, et les **notes de l'orateur** dans un commentaire HTML (`<!-- notes: ... -->`) après chaque diapositive, donc invisibles quand le fichier est affiché. Les formes, flèches et icônes n'ont pas d'équivalent Markdown et sont laissées de côté ; les images sont listées sous forme de liens `![alt](adresse)`.
+- **Markdown (.md)** : titres des diapositives, texte avec ses listes et sa mise en forme, tableaux au format GFM, blocs de code avec leur langage, formules entre des lignes `$$`, et les **notes de l'orateur** dans un commentaire HTML (`<!-- notes: ... -->`) après chaque diapositive, donc invisibles quand le fichier est affiché. Les formes, flèches et icônes n'ont pas d'équivalent Markdown et sont laissées de côté ; les images sont listées sous forme de liens `![alt](adresse)`, et une vidéo ou une page intégrée devient un lien `[titre](adresse)`.
 - **Page HTML autonome** : un seul fichier avec toutes les diapositives, les polices et les images. Ouvrez-le dans n'importe quel navigateur et avancez avec les flèches, Page précédente et Page suivante, espace, Début et Fin (ou en cliquant sur la moitié droite ou gauche de la fenêtre). Les notes de l'orateur ne sont pas dans ce fichier.
 
 Les images et la page HTML reprennent les couleurs du thème que vous utilisez à ce moment (clair ou sombre), avec les polices, images, formules et couleurs du code incorporées : elles ressemblent à l'application. Les images illisibles (par exemple d'un autre site qui l'interdit) sont laissées de côté, et Looty le dit. Certains navigateurs, comme Safari, peuvent refuser de produire des images PNG ; le SVG et le HTML fonctionnent quand même.
@@ -126,7 +139,8 @@ Le panneau **Vérifier**, en bas des propriétés à droite, liste ce qui peut g
 - un texte **plus petit que 24**, difficile à lire de loin ;
 - un texte de **plus de 60 mots**, ou une diapositive de plus de 150 mots ;
 - un élément lu dans un **ordre différent** de celui de l'écran (les lecteurs d'écran suivent l'ordre des plans, de l'arrière vers l'avant, alors qu'on lit de haut en bas et de gauche à droite) ;
-- une zone de texte **vide**.
+- une zone de texte **vide** ;
+- une **vidéo intégrée sans titre**.
 
 La vérification se fait sur votre appareil seulement : rien n'est envoyé ailleurs. Pour la désactiver, décochez **Vérifier l'accessibilité et la lisibilité** dans le panneau ; le choix est personnel, gardé avec votre compte sur tous vos appareils.
 

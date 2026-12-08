@@ -52,6 +52,19 @@ These are the shortcuts of the editor. When you type in a text box, the text edi
 
 On a focused thumbnail of the rail, <kbd>Alt</kbd> + <kbd>↑</kbd> / <kbd>↓</kbd> moves the slide, and <kbd>Delete</kbd> removes it.
 
+## Embed a video or a page
+
+The **Embed** button next to Image opens a small dialog with two tabs (Tab and the arrow keys move around it, Enter confirms).
+
+- **Video**: send a video file (MP4, WebM or Ogg; it is an attachment of the page, so it follows the page's permissions) or paste the address of a video. A direct link to an `.mp4`, `.webm` or `.ogv` file works, and so do YouTube and Vimeo links. Give it a **title**: it is read by screen readers and used in the outline and the search.
+- **Page**: pick a page or a project of the workspace. The slide shows its title, its type icon and an excerpt, kept up to date.
+
+**Privacy.** Looty is self-hosted and does not call third parties on its own. A file sent to Looty plays directly. A video hosted elsewhere is never loaded until you click **Load video** during the presentation, and YouTube is played from its no-cookie domain (`youtube-nocookie.com`). Thumbnails, the slide rail, the version history, printing and every export show a still frame and load nothing. Other platforms are not embedded: send the file or use a direct link.
+
+**Permissions.** A page embed is read with the rights of the person looking at the slide. Someone who cannot read the embedded page (or when it was deleted) only sees a neutral "No access" frame, never its excerpt or content; a read-only public link never shows page embeds either. In the presentation, clicking an embedded page opens it in a new tab.
+
+Exports write an embed as a link (Markdown) or as a still frame (images and web page).
+
 ## Present
 
 **Present** (above the canvas) starts the slide show from the current slide, full screen when the browser allows it.
@@ -92,7 +105,7 @@ Looty can give you images, a Markdown file, a standalone web page, a printed or 
 The **Export and import** button of the presentation bar (next to **Present**) offers:
 
 - **This slide as PNG** or **as SVG**, and **All slides as PNG (zip)** or **as SVG (zip)**. A PNG is 1920 by 1080 pixels. The SVG keeps text as text but is meant for web browsers: drawing programs may not open it.
-- **Markdown (.md)**: slide titles, text with its lists and formatting, tables as GFM tables, code blocks with their language, formulas between `$$` lines, and the **speaker notes** as an HTML comment (`<!-- notes: ... -->`) after each slide, so they stay invisible when the file is displayed. Shapes, arrows and icons have no Markdown equivalent and are left out; images are listed as `![alt](address)` links.
+- **Markdown (.md)**: slide titles, text with its lists and formatting, tables as GFM tables, code blocks with their language, formulas between `$$` lines, and the **speaker notes** as an HTML comment (`<!-- notes: ... -->`) after each slide, so they stay invisible when the file is displayed. Shapes, arrows and icons have no Markdown equivalent and are left out; images are listed as `![alt](address)` links, and an embedded video or page is a `[title](address)` link.
 - **Standalone HTML page**: one file with all slides, fonts and images inside. Open it in any browser and move with the arrow keys, Page up and Page down, space, Home and End (or click the right or left half of the window). The speaker notes are not in this file.
 
 Images and the HTML page use the colours of the theme you are using at that moment (light or dark), with the fonts, images, formulas and code colours embedded, so they look like the app. Images that cannot be read (for example from another website that forbids it) are left out, and Looty says so. Some browsers, such as Safari, may refuse to produce PNG images; SVG and HTML still work there.
@@ -126,7 +139,8 @@ The **Check** panel, at the bottom of the properties on the right, lists what co
 - text **smaller than 24**, hard to read from afar;
 - a text of **more than 60 words**, or a slide of more than 150 words;
 - an element read in a **different order** than it appears (screen readers follow the layer order, back to front, while people read top to bottom, left to right);
-- an **empty** text box.
+- an **empty** text box;
+- an embedded **video without a title**.
 
 The check runs on your device only: nothing is sent anywhere. To turn it off, clear **Check accessibility and readability** in the panel; the choice is yours, kept with your account on all your devices.
 

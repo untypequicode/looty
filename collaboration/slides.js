@@ -55,6 +55,14 @@ function slidesSummary(state) {
           }
         }
         const alt = e.get('alt')
+        if (e.get('type') === 'embed') {
+          // Intégration (#496) : titre mémorisé et adresse extérieure d'une vidéo ; ni l'identifiant d'une page ni un fichier envoyé.
+          const p = e.get('props')
+          const title = p instanceof Y.Map && typeof p.get('title') === 'string' ? p.get('title').trim() : ''
+          if (title && title !== alt) parts.push(title)
+          const src = p instanceof Y.Map ? p.get('src') : ''
+          if (p instanceof Y.Map && p.get('kind') === 'video' && typeof src === 'string' && /^https?:\/\//i.test(src)) parts.push(src)
+        }
         if (typeof alt === 'string' && alt) parts.push(alt)
       }
       const notes = s.get('notes')

@@ -1,6 +1,18 @@
 export default {
   slides: {
-    types: { arrow: 'Arrow', icon: 'Icon', table: 'Table', code: 'Code block', math: 'Formula' },
+    types: { arrow: 'Arrow', icon: 'Icon', table: 'Table', code: 'Code block', math: 'Formula', embed: 'Embed' },
+    embed: {
+      button: 'Embed', add: 'Embed a video or a Looty page', title: 'Embed', tabVideo: 'Video', tabPage: 'Page',
+      urlLabel: 'Video address (.mp4 or .webm)', urlPlaceholder: 'https://example.org/talk.mp4', titleLabel: 'Title', titleHint: 'Read by screen readers and used in the outline',
+      privacy: 'A video hosted elsewhere (a direct link, YouTube or Vimeo) is loaded only when you click “Load video” during the presentation. A file sent to Looty plays directly.',
+      urlEmpty: 'Type the address of a video.', urlInvalid: 'This address is not supported. Use a direct link to an .mp4, .webm or .ogv file, a YouTube or Vimeo link, or send a file.',
+      fileInvalid: 'This file is not a supported video. Use MP4, WebM or Ogg.', addVideo: 'Add the video', or: 'or', upload: 'Send a video file',
+      search: 'Search pages and projects', pages: 'Pages and projects', noPages: 'No page found.', untitledPage: 'Untitled',
+      video: 'Video', page: 'Looty page', invalid: 'This embed cannot be shown.', load: 'Load video', loadsFrom: 'Loads from {host} when you click.', openLink: 'Open the link',
+      noAccess: 'No access', noAccessHint: 'You do not have access to this page, or it no longer exists.', loading: 'Loading…',
+      open: 'Open the page', openPage: 'Open {title} in a new tab',
+      kind: { doc: 'Page', slides: 'Presentation', canvas: 'Canvas', project: 'Project' },
+    },
     blocks: {
       addTable: 'Add a table', addCode: 'Add a code block', addMath: 'Add a formula (LaTeX)',
       addRow: 'Add a row', addCol: 'Add a column', delRow: 'Delete the row', delCol: 'Delete the column', header: 'Header row',

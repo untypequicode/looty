@@ -4,6 +4,7 @@ import { arrowGeometry, fragmentHtml, slideColor } from '~/slides/render'
 import SlideIcon from './SlideIcon.vue'
 import SlideCode from './SlideCode.vue'
 import SlideMath from './SlideMath.vue'
+import SlideEmbed from './SlideEmbed.vue'
 import { readSource, readTable, textOf, type Slide, type SlideElement } from '~/slides/model'
 import { withShare } from '~/utils/uploadContext'
 
@@ -13,7 +14,7 @@ import { withShare } from '~/utils/uploadContext'
  * Le slot par défaut est dessiné dans le repère logique (sélection, guides) ; `editor` remplace le
  * texte d'un élément en cours d'édition.
  */
-const props = defineProps<{ doc: Y.Doc; slide: Slide; size: { w: number; h: number }; tick: number; editingId?: string | null; liveIds?: readonly string[] }>()
+const props = defineProps<{ doc: Y.Doc; slide: Slide; size: { w: number; h: number }; tick: number; editingId?: string | null; liveIds?: readonly string[]; mode?: 'inert' | 'edit' | 'present' }>()
 /** Jeton du lien public quand la présentation est lue sans compte : ses images en ont besoin (ADR 0022). */
 const shareToken = inject<string | null>('uploadShare', null)
 const imgSrc = (src: string) => withShare(src, shareToken)
@@ -36,7 +37,7 @@ function html(el: SlideElement): string {
 }
 const table = (el: SlideElement) => { void props.tick; return readTable(props.doc, props.slide.id, el.id) }
 const source = (el: SlideElement) => { void props.tick; return readSource(props.doc, props.slide.id, el.id) }
-const KNOWN = ['text', 'rect', 'ellipse', 'line', 'arrow', 'icon', 'image', 'table', 'code', 'math']
+const KNOWN = ['text', 'rect', 'ellipse', 'line', 'arrow', 'icon', 'image', 'table', 'code', 'math', 'embed']
 const num = (v: unknown, d: number) => (typeof v === 'number' && Number.isFinite(v) ? v : d)
 function boxStyle(el: SlideElement) {
   return { left: `${el.x}px`, top: `${el.y}px`, width: `${el.w}px`, height: `${el.h}px`, transform: el.rotation ? `rotate(${el.rotation}deg)` : undefined, zIndex: el.z }
@@ -80,6 +81,7 @@ const label = (el: SlideElement) => el.alt || (el.type === 'text' ? '' : el.type
         </svg>
         <div v-else-if="el.type === 'icon'" class="sv-icon" role="img" :aria-label="label(el) || String(el.props.name ?? '')"><SlideIcon :name="typeof el.props.name === 'string' ? el.props.name : ''" :color="slideColor(el.props.color, 'var(--text)')" :stroke-width="num(el.props.strokeWidth, 2)" /></div>
         <img v-else-if="el.type === 'image' && typeof el.props.src === 'string' && /^(\/|https?:)/.test(el.props.src)" class="sv-img" :src="imgSrc(el.props.src)" :alt="el.alt" draggable="false" />
+        <SlideEmbed v-else-if="el.type === 'embed'" :el="el" :mode="mode ?? 'inert'" :share-token="shareToken" />
         <template v-else-if="el.type === 'table' || el.type === 'code' || el.type === 'math'">
           <slot v-if="editingId === el.id" name="edit" :el="el" />
           <table v-else-if="el.type === 'table'" class="sv-table" :style="{ fontSize: `${num(el.props.fontSize, 32)}px`, color: slideColor(el.props.color, 'var(--text)') }" :aria-label="el.alt || undefined">

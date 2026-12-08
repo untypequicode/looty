@@ -103,7 +103,7 @@ function onKey(e: KeyboardEvent) {
     else if (k.startsWith('Arrow')) { e.preventDefault(); moveGridFocus(k) }
     return
   }
-  const onControl = e.target instanceof HTMLElement && e.target.closest('button, a, input, select')
+  const onControl = e.target instanceof HTMLElement && e.target.closest('button, a, input, select, video')
   if (onControl && (k === ' ' || k === 'Enter')) return
   const done = () => e.preventDefault()
   if (k === 'Escape') { done(); close() }
@@ -147,7 +147,7 @@ function onUp(e: PointerEvent) {
 }
 function onClick(e: MouseEvent) {
   if (swiped || laserOn.value || screen.value) { swiped = false; if (screen.value) P.setScreen(''); return }
-  if ((e.target as HTMLElement).closest('a, button, input, .ps-bar, .ps-grid, .ps-follow')) return
+  if ((e.target as HTMLElement).closest('a, button, input, video, iframe, .ps-bar, .ps-grid, .ps-follow')) return
   P.next()
   restartKiosk()
 }
@@ -221,7 +221,7 @@ onBeforeUnmount(() => {
     <div class="ps-stage" :style="zoomStyle">
       <div class="ps-frame" :style="frameStyle">
         <Transition :name="transName" :css="transName !== 'pt-none'">
-          <PresentSlide v-if="slideId" :key="slideId" class="ps-slide" :doc="doc" :slide-id="slideId" :tick="tick" :step="pos.step" animate />
+          <PresentSlide v-if="slideId" :key="slideId" class="ps-slide" :doc="doc" :slide-id="slideId" :tick="tick" :step="pos.step" animate interactive />
         </Transition>
       </div>
     </div>

@@ -9,7 +9,7 @@ import SlideView from './SlideView.vue'
  * selon l'étape. `animate` joue les entrées (sinon elles sont instantanées : miniatures, retour en
  * arrière, préférence « réduire les animations »).
  */
-const props = defineProps<{ doc: Y.Doc; slideId: string; tick: number; step: number; animate?: boolean }>()
+const props = defineProps<{ doc: Y.Doc; slideId: string; tick: number; step: number; animate?: boolean; interactive?: boolean }>()
 const root = ref<HTMLElement | null>(null)
 const slide = computed(() => { void props.tick; return readSlide(props.doc, props.slideId) })
 const size = computed(() => { void props.tick; return slideSize(props.doc) })
@@ -74,7 +74,7 @@ onBeforeUnmount(() => cancelAnimationFrame(raf))
 
 <template>
   <div ref="root" class="pslide">
-    <SlideView v-if="slide" :doc="doc" :slide="slide" :size="size" :tick="tick" />
+    <SlideView v-if="slide" :doc="doc" :slide="slide" :size="size" :tick="tick" :mode="interactive ? 'present' : 'inert'" />
   </div>
 </template>
 
