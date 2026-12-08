@@ -3,6 +3,23 @@
   "site": "https://looty.untypequicode.fr",
   "releases": [
     {
+      "platform": "web",
+      "version": "0.78.1",
+      "date": "2026-12-08",
+      "title": {
+        "en": "People online no longer crowd the sidebar buttons",
+        "fr": "Les personnes connectées n’écrasent plus les boutons de la barre latérale"
+      },
+      "notes": {
+        "en": [
+          "The avatars of people online now have their own row above the sidebar buttons, up to eight, then a +N counter."
+        ],
+        "fr": [
+          "Les avatars des personnes connectées ont leur propre rangée au-dessus des boutons de la barre latérale, jusqu’à huit, puis un compteur +N."
+        ]
+      }
+    },
+    {
       "platform": "desktop",
       "version": "0.8.7",
       "date": "2026-12-08",
