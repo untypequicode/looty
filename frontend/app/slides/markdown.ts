@@ -1,4 +1,5 @@
 import * as Y from 'yjs'
+import { embedLabel, embedLink } from './embed.ts'
 import {
   LOCAL, MAX_CELL_TEXT, MAX_ELEMENTS, MAX_TABLE_COLS, MAX_TABLE_ROWS, MAX_TEXT, SLIDE_H, SLIDE_W,
   addElement, createSlide, deleteSlide, listSlides, readSource, readTable, setCell, slideIds, slidesOf, textOf, type Slide, type SlideElement,
@@ -14,6 +15,7 @@ import {
  *   - un tableau est un tableau GFM, un bloc de code un bloc clôturé avec son langage, une formule un bloc `$$` ;
  *   - les notes du présentateur sont un commentaire HTML `<!-- notes: ... -->` (invisible dans un rendu
  *     Markdown, et sans conflit avec les citations du texte) ; `-->` y est écrit `--&gt;`.
+ * Les intégrations (vidéo, page) sortent en lien `[titre](adresse)`.
  * Les formes, flèches, icônes et images n'ont pas d'équivalent Markdown : elles sont ignorées à l'export
  * (les images sortent en `![alt](src)` pour mémoire) et l'import ne crée que du texte, des tableaux, du code et des formules.
  */
@@ -150,6 +152,10 @@ export function slideToMarkdown(doc: Y.Doc, slide: Slide): string {
     } else if (e.type === 'math') {
       const src = readSource(doc, slide.id, e.id)
       if (src.trim()) parts.push(mathMd(src))
+    } else if (e.type === 'embed') {
+      // Une vidéo ou une page : un lien (jamais de contenu chargé), avec son titre pour nom.
+      const link = embedLink(e.props)
+      if (link) parts.push(`[${(embedLabel(e) || link).replace(/[[\]]/g, '')}](${link.replace(/ /g, '%20').replace(/\)/g, '%29')})`)
     } else if (e.type === 'image' && typeof e.props.src === 'string') {
       parts.push(`![${e.alt.replace(/[[\]]/g, '')}](${e.props.src.replace(/ /g, '%20').replace(/\)/g, '%29')})`)
     }

@@ -48,7 +48,7 @@ onBeforeUnmount(() => { window.removeEventListener('afterprint', afterPrint); do
     <p v-if="!ids.length" class="empty">{{ t('present.empty') }}</p>
     <template v-else>
       <div class="pub-frame" :style="frameStyle">
-        <PresentSlide :key="ids[cur]" :doc="doc" :slide-id="ids[cur]!" :tick="0" :step="steps[cur] ?? 0" />
+        <PresentSlide :key="ids[cur]" :doc="doc" :slide-id="ids[cur]!" :tick="0" :step="steps[cur] ?? 0" interactive />
       </div>
       <div class="pub-bar" role="toolbar" :aria-label="t('present.controls')">
         <button type="button" class="b" :aria-label="t('present.prev')" :disabled="cur === 0" @click="cur--"><ChevronLeft :size="18" /></button>

@@ -4,6 +4,7 @@ import {
   setCell, setSection, slidesOf, textOf, updateElement, type ElementType, type Props, type SlideElement,
 } from './model.ts'
 import { safeHref } from './render.ts'
+import { cleanEmbedProps } from './embed.ts'
 
 /**
  * Presse-papiers des présentations (ADR 0023, issue #495) : copier des éléments ou des diapositives d'une
@@ -66,7 +67,7 @@ export interface ClipPayload {
 export type ClipFailure = 'not-looty' | 'invalid' | 'newer' | 'too-large'
 export type ClipResult = { ok: true; payload: ClipPayload } | { ok: false; reason: ClipFailure }
 
-const TYPES = new Set<string>(['text', 'rect', 'ellipse', 'line', 'arrow', 'icon', 'image', 'table', 'code', 'math'])
+const TYPES = new Set<string>(['text', 'rect', 'ellipse', 'line', 'arrow', 'icon', 'image', 'table', 'code', 'math', 'embed'])
 const NODES = new Set(['paragraph', 'bulletList', 'orderedList', 'listItem', 'blockquote', 'hardBreak', 'heading', 'codeBlock'])
 const FORBIDDEN_KEYS = new Set(['__proto__', 'constructor', 'prototype'])
 const UPLOAD = /^\/uploads\/[A-Za-z0-9._-]+$/
@@ -218,11 +219,17 @@ function cleanProps(raw: unknown): Props {
 function cleanElement(raw: unknown): ClipElement | null {
   if (!isObj(raw) || typeof raw.type !== 'string' || !TYPES.has(raw.type)) return null
   const type = raw.type as ElementType
-  const props = cleanProps(raw.props)
+  let props = cleanProps(raw.props)
   // Seul un fichier envoyé à Looty est accepté : pas d'adresse extérieure ni de schéma exotique.
   if (type === 'image') {
     const src = props.src
     if (typeof src !== 'string' || !UPLOAD.test(src) || src.includes('..')) return null
+  }
+  // Une intégration est revalidée (vidéo admise ou identifiants de page) : le reste de ses propriétés est écarté.
+  if (type === 'embed') {
+    const clean = cleanEmbedProps(props)
+    if (!clean) return null
+    props = clean
   }
   const e: ClipElement = {
     type, x: fin(raw.x, -MAX_COORD, MAX_COORD, 0), y: fin(raw.y, -MAX_COORD, MAX_COORD, 0), w: fin(raw.w, 1, MAX_COORD, 100), h: fin(raw.h, 1, MAX_COORD, 100),
@@ -306,7 +313,7 @@ export function decodeClip(raw: string): ClipResult {
 /** Fichiers envoyés (`/uploads/...`) utilisés par les images de la charge utile. */
 export function clipImageSources(p: ClipPayload): string[] {
   const out = new Set<string>()
-  const scan = (els: readonly ClipElement[]) => { for (const e of els) if (e.type === 'image' && typeof e.props.src === 'string') out.add(e.props.src) }
+  const scan = (els: readonly ClipElement[]) => { for (const e of els) if ((e.type === 'image' || (e.type === 'embed' && e.props.kind === 'video')) && typeof e.props.src === 'string' && UPLOAD.test(e.props.src)) out.add(e.props.src) }
   scan(p.elements)
   for (const s of p.slides) scan(s.elements)
   return [...out]
@@ -318,7 +325,7 @@ export function clipImageSources(p: ClipPayload): string[] {
  */
 export function remapImages(p: ClipPayload, map: ReadonlyMap<string, string | null>): ClipPayload {
   const fix = (els: ClipElement[]) => els.flatMap((e): ClipElement[] => {
-    if (e.type !== 'image' || typeof e.props.src !== 'string' || !map.has(e.props.src)) return [e]
+    if ((e.type !== 'image' && !(e.type === 'embed' && e.props.kind === 'video')) || typeof e.props.src !== 'string' || !map.has(e.props.src)) return [e]
     const to = map.get(e.props.src)
     return to ? [{ ...e, props: { ...e.props, src: to } }] : []
   })

@@ -4,6 +4,29 @@
   "releases": [
     {
       "platform": "web",
+      "version": "0.88.0",
+      "date": "2026-12-08",
+      "title": {
+        "en": "Presentations: embed a video or a Looty page",
+        "fr": "Présentations : intégrer une vidéo ou une page Looty"
+      },
+      "notes": {
+        "en": [
+          "A new \"Embed\" button next to Image: add a video (a file sent to Looty, or a direct .mp4 / .webm link; YouTube and Vimeo links also work) or a page or project of your workspace.",
+          "A video from another site is never loaded on its own: during the presentation you click \"Load video\" first, and YouTube plays from its no-cookie domain. Thumbnails, the slide rail and exports never load anything.",
+          "An embedded page shows its title, type and an excerpt, up to date, and opens when you click it during the presentation. Someone without access to that page only sees \"No access\".",
+          "Exports write an embed as a link, and the accessibility check warns about a video without a title."
+        ],
+        "fr": [
+          "Un nouveau bouton « Intégrer » à côté d'Image : ajoutez une vidéo (un fichier envoyé à Looty, ou un lien direct .mp4 / .webm ; les liens YouTube et Vimeo fonctionnent aussi) ou une page ou un projet de votre espace.",
+          "Une vidéo d'un autre site n'est jamais chargée toute seule : pendant la présentation, vous cliquez d'abord sur « Charger la vidéo », et YouTube se lit depuis son domaine sans cookies. Les miniatures, le rail et les exports ne chargent rien.",
+          "Une page intégrée affiche son titre, son type et un extrait à jour, et s'ouvre au clic pendant la présentation. Une personne sans accès à cette page voit seulement « Pas d'accès ».",
+          "Les exports écrivent une intégration sous forme de lien, et la vérification d'accessibilité signale une vidéo sans titre."
+        ]
+      }
+    },
+    {
+      "platform": "web",
       "version": "0.87.1",
       "date": "2026-12-08",
       "title": {

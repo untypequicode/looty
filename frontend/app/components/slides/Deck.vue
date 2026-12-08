@@ -3,7 +3,7 @@ import * as Y from 'yjs'
 import { HocuspocusProvider } from '@hocuspocus/provider'
 import type { Editor as TEditor } from '@tiptap/vue-3'
 import {
-  Circle, Code, ChevronDown, ChevronRight, ChevronUp, Copy, FolderPlus, Grid3x3, Image as ImageIcon, MessageSquare, MessageSquarePlus, Minus, MoveRight, Pencil, Plus, Redo2, Shapes, Sigma, Square, Table as TableIcon, Trash2, Type, Undo2, X, ZoomIn, ZoomOut,
+  Circle, Code, ChevronDown, Clapperboard, ChevronRight, ChevronUp, Copy, FolderPlus, Grid3x3, Image as ImageIcon, MessageSquare, MessageSquarePlus, Minus, MoveRight, Pencil, Plus, Redo2, Shapes, Sigma, Square, Table as TableIcon, Trash2, Type, Undo2, X, ZoomIn, ZoomOut,
 } from 'lucide-vue-next'
 import { useDebounceFn, useLocalStorage } from '@vueuse/core'
 import { socketBase } from '~/composables/useRealtime'
@@ -34,6 +34,7 @@ import A11yPanel from './A11yPanel.vue'
 import LazyThumb from './LazyThumb.vue'
 import SlidesHistory from './History.vue'
 import IconPicker from './IconPicker.vue'
+import EmbedDialog from './EmbedDialog.vue'
 
 /**
  * Présentation d'une page (ADR 0023) : rail de miniatures, canevas et panneau de propriétés, édités
@@ -416,6 +417,11 @@ const addMath = () => {
   const id = insert({ type: 'math', ...place(960, 240), text: 'E = mc^2', props: { fontSize: 56, color: 'default' } })
   if (id) editingId.value = id
 }
+/** « Intégrer » (#496) : une vidéo ou une page / un projet de l'espace, posés au centre de la diapositive. */
+const embedOpen = ref(false)
+function addEmbed(v: { props: Record<string, string>; alt: string; kind: 'video' | 'page' }) {
+  insert({ type: 'embed', ...(v.kind === 'video' ? place(960, 540) : place(960, 240)), alt: v.alt, props: v.props })
+}
 const BLOCKS = ['table', 'code', 'math']
 /** Cellule où se trouve le curseur dans le tableau en cours d'édition : les boutons de ligne et de colonne agissent dessus. */
 const activeCell = ref<{ row: string; col: string } | null>(null)
@@ -658,7 +664,8 @@ async function rehost(p: ClipPayload): Promise<ClipPayload> {
       const res = await fetch(src, { credentials: 'same-origin' })
       if (!res.ok) throw new Error('fetch')
       const blob = await res.blob()
-      if (!blob.type.startsWith('image/') || blob.size > 10 * 1024 * 1024) throw new Error('type')
+      const video = blob.type.startsWith('video/')
+      if ((!video && !blob.type.startsWith('image/')) || blob.size > (video ? 200 : 10) * 1024 * 1024) throw new Error('type')
       map.set(src, (await uploadFile(new File([blob], src.split('/').pop() || 'image', { type: blob.type }))).url)
     } catch { map.set(src, null) }
   }))
@@ -875,6 +882,7 @@ defineExpose({ undo: doUndo, redo: doRedo })
         <button type="button" class="tb" :title="t('slides.blocks.addMath')" :aria-label="t('slides.blocks.addMath')" data-add-math @click="addMath"><Sigma :size="16" /></button>
         <button type="button" class="tb" :title="t('slides.addImage')" @click="fileEl?.click()"><ImageIcon :size="16" /><span>{{ t('slides.image') }}</span></button>
         <input ref="fileEl" type="file" accept="image/*" hidden @change="onFile" />
+        <button type="button" class="tb" :title="t('slides.embed.add')" data-add-embed aria-haspopup="dialog" @click="embedOpen = true"><Clapperboard :size="16" /><span>{{ t('slides.embed.button') }}</span></button>
         <span class="sep" />
         <button type="button" class="tb" :title="t('slides.undo')" :aria-label="t('slides.undo')" :disabled="!canUndo" @click="doUndo"><Undo2 :size="16" /></button>
         <button type="button" class="tb" :title="t('slides.redo')" :aria-label="t('slides.redo')" :disabled="!canRedo" @click="doRedo"><Redo2 :size="16" /></button>
@@ -897,7 +905,7 @@ defineExpose({ undo: doUndo, redo: doRedo })
           v-if="curSlide" ref="frameEl" class="frame" :style="frameStyle" role="group" tabindex="0" :aria-label="t('slides.canvasLabel', { n: slides.findIndex((s) => s.id === curSlide!.id) + 1 })" :aria-describedby="`kbhint-${pageId}`"
           @pointerdown="onStageDown" @pointermove="onStageMove" @pointerup="onStageUp" @pointercancel="onStageUp" @pointerleave="onStageLeave" @dblclick="onDouble"
         >
-          <SlideView ref="view" :doc="ydoc" :slide="curSlide" :size="size" :tick="tick" :editing-id="editingId" :live-ids="liveIds">
+          <SlideView ref="view" :doc="ydoc" :slide="curSlide" :size="size" :tick="tick" mode="edit" :editing-id="editingId" :live-ids="liveIds">
             <template #editor="{ el, textStyle }">
               <TextEdit
                 v-if="frag(el.id)" :key="`${el.id}:${el.id === editingId ? 'w' : 'r'}:${fragKey(frag(el.id))}`" :fragment="frag(el.id)!" :provider="provider" :user="user" :readonly="el.id !== editingId"
@@ -953,6 +961,7 @@ defineExpose({ undo: doUndo, redo: doRedo })
     </Inspector>
     <SlidesHistory v-model:open="historyOpen" :page-id="pageId" :doc="ydoc" :can-edit="canWrite" @restore="onRestore" />
     <IconPicker v-model:open="iconOpen" @pick="addIcon" />
+    <EmbedDialog v-if="canWrite" v-model:open="embedOpen" :page-id="pageId" @insert="addEmbed" />
   </div>
 </template>
 

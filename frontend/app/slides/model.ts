@@ -1,4 +1,5 @@
 import * as Y from 'yjs'
+import { embedText } from './embed.ts'
 import { align as alignBoxes, distribute as distributeBoxes, type AlignMode, type Box } from './geometry.ts'
 
 /**
@@ -33,7 +34,7 @@ export const LOCAL = 'looty-slides-local'
  */
 export const INITIAL_SLIDE_ID = '00000000-0000-4000-8000-000000000001'
 
-export type ElementType = 'text' | 'rect' | 'ellipse' | 'line' | 'arrow' | 'icon' | 'image' | 'group' | 'table' | 'code' | 'math'
+export type ElementType = 'text' | 'rect' | 'ellipse' | 'line' | 'arrow' | 'icon' | 'image' | 'group' | 'table' | 'code' | 'math' | 'embed'
 export type PropValue = string | number | boolean
 export type Props = Record<string, PropValue>
 
@@ -641,6 +642,7 @@ export function removeTableColumn(doc: Y.Doc, slideId: string, elementId: string
 /** Texte d'un élément tableau, code ou formule (comparaison de versions, plan, recherche). */
 function elementContent(doc: Y.Doc, slideId: string, e: SlideElement): string {
   if (e.type === 'code' || e.type === 'math') return readSource(doc, slideId, e.id)
+  if (e.type === 'embed') return embedText(e)
   if (e.type === 'table') {
     const text = readTable(doc, slideId, e.id)?.cells.map((r) => r.join(' | ')).join('\n') ?? ''
     return text.replace(/[\s|]/g, '') ? text.trim() : ''
