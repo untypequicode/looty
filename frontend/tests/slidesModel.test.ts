@@ -6,6 +6,7 @@ import {
   LOCAL, MAX_ELEMENTS, SLIDES_SCHEMA, addElement, alignElements, createSlide, createUndo, deleteElements, deleteSlide, distributeElements, docSchema, duplicateElements, duplicateSlide,
   expandGroups, groupElements, initDoc, isNewerThanClient, listSlides, moveSlide, moveZ, outline, posBetween, readSlide, reorderIds, slideIds, textOf,
   ungroupElements, updateElement,
+  INITIAL_SLIDE_ID, MAX_SLIDES, MAX_TEXT, diffSlides, fragmentText, groupSlides, migrate, restoreFrom, setSection, slidesOf,
 } from '../app/slides/model.ts'
 
 const fresh = () => { const d = new Y.Doc(); initDoc(d); return d }
@@ -207,4 +208,166 @@ test('undo only reverts the local person changes', () => {
   undo.redo()
   assert.ok(readSlide(a, s)!.elements.some((e) => e.id === mine))
   assert.equal(LOCAL, 'looty-slides-local')
+})
+
+test('ADR 0023 limits: 300 slides, 500 elements per slide, 20 000 characters per text element', () => {
+  assert.deepEqual([MAX_SLIDES, MAX_ELEMENTS, MAX_TEXT], [300, 500, 20000])
+  const d = fresh()
+  while (slideIds(d).length < MAX_SLIDES) assert.ok(createSlide(d))
+  assert.equal(createSlide(d), null)
+  assert.equal(duplicateSlide(d, slideIds(d)[0]!), null)
+  assert.equal(slideIds(d).length, MAX_SLIDES)
+})
+
+test('duplicating elements stops at the per-slide element limit', () => {
+  const d = fresh()
+  const s = slideIds(d)[0]!
+  const ids: string[] = []
+  for (let i = 0; i < MAX_ELEMENTS - 1; i++) ids.push(addElement(d, s, rect())!)
+  assert.equal(duplicateElements(d, s, ids.slice(0, 3)).length, 1)
+  assert.equal(readSlide(d, s)!.elements.length, MAX_ELEMENTS)
+})
+
+test('a text element keeps at most 20 000 characters', () => {
+  const d = fresh()
+  const s = slideIds(d)[0]!
+  const id = addElement(d, s, { type: 'text', x: 0, y: 0, w: 10, h: 10, text: 'a'.repeat(MAX_TEXT + 50) })!
+  assert.equal(fragmentText(textOf(d, s, id)!).length, MAX_TEXT)
+})
+
+test('slide positions are fractional between neighbours and keep their order', () => {
+  const d = fresh()
+  const first = slideIds(d)[0]!
+  const last = createSlide(d)!
+  const mid = createSlide(d, { afterId: first })!
+  assert.deepEqual(slideIds(d), [first, mid, last])
+  const pos = (id: string) => readSlide(d, id)!.pos
+  assert.equal(pos(mid), 1.5)
+  moveSlide(d, last, 1)
+  assert.deepEqual(slideIds(d), [first, last, mid])
+  assert.ok(pos(last) > pos(first) && pos(last) < pos(mid))
+  assert.ok(!Number.isInteger(pos(last)))
+})
+
+test('after many insertions in one place, positions stay strictly increasing and distinct', () => {
+  const d = fresh()
+  const first = slideIds(d)[0]!
+  for (let i = 0; i < 60; i++) createSlide(d, { afterId: first })
+  const ps = listSlides(d).map((s) => s.pos)
+  assert.equal(ps.length, 61)
+  assert.ok(ps.every((p, i) => i === 0 || p - ps[i - 1]! >= 1e-6))
+})
+
+test('two people inserting at the same place converge: equal positions are ordered by id', () => {
+  const a = fresh()
+  const first = slideIds(a)[0]!
+  const b = new Y.Doc()
+  sync(a, b)
+  createSlide(a, { afterId: first })
+  createSlide(b, { afterId: first })
+  sync(a, b)
+  sync(b, a)
+  assert.deepEqual(slideIds(a), slideIds(b))
+  assert.equal(slideIds(a).length, 3)
+  const ps = listSlides(a).map((s) => s.pos)
+  assert.equal(ps[1], ps[2])
+  assert.deepEqual(listSlides(b).map((s) => s.pos), ps)
+})
+
+test('an uninitialised document has schema 0, is not newer than the client, and init sets the current schema', () => {
+  const d = new Y.Doc()
+  assert.equal(docSchema(d), 0)
+  assert.equal(isNewerThanClient(d), false)
+  initDoc(d)
+  assert.equal(docSchema(d), SLIDES_SCHEMA)
+  assert.deepEqual(slideIds(d), [INITIAL_SLIDE_ID])
+})
+
+test('migrate is a no-op at the current schema', () => {
+  const d = fresh()
+  const before = slideIds(d).join()
+  assert.equal(migrate(d), false)
+  assert.equal(docSchema(d), SLIDES_SCHEMA)
+  assert.equal(slideIds(d).join(), before)
+})
+
+test('a newer document is not downgraded by init, is flagged, and cannot be restored over', () => {
+  const newer = new Y.Doc()
+  newer.getMap('meta').set('schema', SLIDES_SCHEMA + 1)
+  initDoc(newer)
+  assert.equal(docSchema(newer), SLIDES_SCHEMA + 1)
+  assert.equal(isNewerThanClient(newer), true)
+  const mine = fresh()
+  const before = slideIds(mine).join()
+  assert.equal(restoreFrom(mine, newer), false)
+  assert.equal(slideIds(mine).join(), before)
+})
+
+test('restoring a version re-creates deleted slides, drops new ones and leaves identical slides untouched', () => {
+  const d = fresh()
+  const [a, b] = [slideIds(d)[0]!, createSlide(d)!]
+  const x = createSlide(d)!
+  addElement(d, a, rect())
+  const snapshot = new Y.Doc()
+  Y.applyUpdate(snapshot, Y.encodeStateAsUpdate(d))
+  const untouched = slidesOf(d).get(x)
+  deleteSlide(d, b)
+  addElement(d, a, rect())
+  createSlide(d)
+  assert.equal(restoreFrom(d, snapshot), true)
+  assert.deepEqual(slideIds(d), [a, b, x])
+  assert.equal(readSlide(d, a)!.elements.length, 1)
+  assert.equal(slidesOf(d).get(x), untouched)
+})
+
+test('restoring an empty version leaves one blank slide', () => {
+  const d = fresh()
+  assert.equal(restoreFrom(d, new Y.Doc()), true)
+  assert.deepEqual(slideIds(d), [INITIAL_SLIDE_ID])
+})
+
+test('sections start at titled slides, and deleting a titled slide hands its title to the next one', () => {
+  const d = fresh()
+  const [a] = slideIds(d)
+  const b = createSlide(d)!
+  const c = createSlide(d)!
+  setSection(d, a!, 'Intro')
+  setSection(d, c, 'Results')
+  assert.deepEqual(groupSlides(listSlides(d)).map((g) => [g.title, g.ids]), [['Intro', [a, b]], ['Results', [c]]])
+  setSection(d, a!, '  ')
+  assert.deepEqual(groupSlides(listSlides(d)).map((g) => [g.title, g.ids]), [['', [a, b]], ['Results', [c]]])
+  setSection(d, a!, 'Intro')
+  deleteSlide(d, a!)
+  assert.equal(readSlide(d, b)!.section, 'Intro')
+})
+
+test('diffSlides reports slides added, removed and changed between two states', () => {
+  const before = fresh()
+  const [a, b] = [slideIds(before)[0]!, createSlide(before)!]
+  const after = new Y.Doc()
+  Y.applyUpdate(after, Y.encodeStateAsUpdate(before))
+  addElement(after, a, rect())
+  deleteSlide(after, b)
+  const c = createSlide(after)!
+  assert.deepEqual(Object.fromEntries(diffSlides(before, after)), { [a]: 'changed', [b]: 'removed', [c]: 'added' })
+})
+
+test('equal z values are ordered by id, and moving a selection rewrites ranks to 0..n-1', () => {
+  const d = fresh()
+  const s = slideIds(d)[0]!
+  const ids = [addElement(d, s, rect())!, addElement(d, s, rect())!, addElement(d, s, rect())!]
+  const setZ = (id: string, z: number) => d.transact(() => slidesOf(d).get(s)!.get('elements').get(id).set('z', z))
+  setZ(ids[0]!, 7)
+  setZ(ids[1]!, 7)
+  setZ(ids[2]!, 3)
+  const tie = [ids[0]!, ids[1]!].sort()
+  assert.deepEqual(readSlide(d, s)!.elements.map((e) => e.id), [ids[2], ...tie])
+  moveZ(d, s, [ids[2]!], 'front')
+  const after = readSlide(d, s)!.elements
+  assert.deepEqual(after.map((e) => e.id), [...tie, ids[2]])
+  assert.deepEqual(after.map((e) => e.z), [0, 1, 2])
+})
+
+test('reordering an empty selection changes nothing', () => {
+  for (const m of ['front', 'back', 'forward', 'backward'] as const) assert.deepEqual(reorderIds(['a', 'b', 'c'], new Set(), m), ['a', 'b', 'c'])
 })
