@@ -3,7 +3,9 @@
 //   CHROMIUM=<chemin> node site/tools/videos.mjs [dossier-de-sortie] [fr|en] [dark|light] [scénario…]
 // LOOTY : adresse de Looty (défaut http://localhost:13095), avec LOOTY_DEV_LOGIN=true côté backend.
 // SEED : commande qui génère le jeu de données (voir screenshots.mjs).
-// Sortie, par scénario S, langue L et thème T : S-T-L.webm (VP9), S-T-L.mp4 (H.264) et S-T-L.webp (affiche).
+// Sortie, par scénario S, langue L et mode T : S-T-L.webm (VP9) et S-T-L.webp (affiche) pour Nocturne ; S-LOOK-T-L.* pour
+// les autres thèmes (LOOK=sumi…). MP4=1 ajoute S-T-L.mp4 (H.264), que le dépôt ne garde pas.
+// Collaboration (call, collab, latex) : le serveur de collaboration doit tourner (COLLAB_URL=http://127.0.0.1:<port> côté Nuxt).
 // Budget : chaque fichier vidéo reste sous BUDGET_KB (600 par défaut) : l'encodage est refait avec une qualité plus
 // basse puis une taille réduite tant qu'il le dépasse.
 // LOOTY_DEMO=1 : entre par le mode démo du serveur (voir demo-mode.mjs) au lieu de seed-demo ; LOOK : thème (nocturne).
@@ -11,6 +13,7 @@
 // DRY_RUN=1 : liste les fichiers attendus sans rien lancer.
 import { chromium } from 'playwright-core'
 import { execFileSync, execSync } from 'node:child_process'
+import { randomBytes } from 'node:crypto'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
@@ -24,6 +27,7 @@ const BUDGET_KB = Number(process.env.BUDGET_KB || 600)
 const out = process.argv[2] || 'site/web/public/clips'
 const langs = (process.argv[3] || 'en,fr').split(','), themes = (process.argv[4] || 'dark').split(',')
 const only = process.argv.slice(5)
+const look = process.env.LOOK || 'nocturne'
 const SIZE = { width: 1280, height: 800 }
 const backendDir = fileURLToPath(new URL('../../backend/', import.meta.url))
 
@@ -37,6 +41,18 @@ const cursorScript = () => {
   addEventListener('mousemove', (e) => { dot.style.left = e.clientX + 'px'; dot.style.top = e.clientY + 'px' }, true)
   addEventListener('mousedown', () => { dot.style.transform = 'rotate(-45deg) scale(.8)' }, true)
   addEventListener('mouseup', () => { dot.style.transform = 'rotate(-45deg)' }, true)
+}
+
+// Couleur d'accent du thème (et non celle du compte) pour que le thème choisi s'applique en entier.
+// Le serveur impose ensuite son propre thème (espace, instance) : on remet le nôtre sur <html> tant que la page vit.
+const accentScript = ([look, mode]) => {
+  localStorage.setItem('looty.accent', 'theme')
+  setInterval(() => {
+    const root = document.documentElement
+    if (root.dataset.look !== look) root.dataset.look = look
+    delete root.dataset.accent
+    root.classList.toggle('dark', mode === 'dark'); root.classList.toggle('light', mode !== 'dark')
+  }, 30)
 }
 
 const pause = (page, ms = 700) => page.waitForTimeout(ms)
@@ -90,7 +106,8 @@ const scenarios = {
   // Une formule LaTeX dans un document.
   latex: async ({ page, url, demo, api, lang, ready }) => {
     const doc = await api(`/api/workspaces/${demo.workspace}/pages`, 'POST', { title: 'Maths' })
-    await page.goto(url(`/w/${demo.workspace}/doc/${doc.id}`), { waitUntil: 'load' }); await pause(page, 1500)
+    await page.goto(url(`/w/${demo.workspace}/doc/${doc.id}`), { waitUntil: 'load' })
+    await page.locator('.ProseMirror').first().waitFor({ timeout: 30000 }); await pause(page, 2500)
     await ready()
     await click(page, page.locator('.ProseMirror').first())
     await type(page, lang === 'fr' ? 'Une intégrale simple :' : 'A simple integral:', 70); await page.keyboard.press('Enter')
@@ -110,9 +127,11 @@ const scenarios = {
   // Édition à deux : une seconde personne (autre contexte, non filmé) écrit dans le même document.
   collab: async ({ page, url, demo, api, second, lang, ready }) => {
     const doc = await api(`/api/workspaces/${demo.workspace}/pages`, 'POST', { title: lang === 'fr' ? 'Notes de réunion' : 'Meeting notes' })
-    await page.goto(url(`/w/${demo.workspace}/doc/${doc.id}`), { waitUntil: 'load' }); await pause(page, 1500)
+    await page.goto(url(`/w/${demo.workspace}/doc/${doc.id}`), { waitUntil: 'load' })
+    await page.locator('.ProseMirror').first().waitFor({ timeout: 30000 }); await pause(page, 1500)
     const other = await second(demo.characters.find((c) => c.role === 'member').email)
-    await other.goto(url(`/w/${demo.workspace}/doc/${doc.id}`), { waitUntil: 'load' }); await pause(page, 1500); await ready()
+    await other.goto(url(`/w/${demo.workspace}/doc/${doc.id}`), { waitUntil: 'load' })
+    await other.locator('.ProseMirror').first().waitFor({ timeout: 30000 }); await pause(page, 2500); await ready()
     const editor = page.locator('.ProseMirror').first()
     await click(page, editor)
     await type(page, lang === 'fr' ? 'Ordre du jour : le lancement.' : 'Agenda: the launch.', 70)
@@ -199,7 +218,7 @@ function encode(src, base, cut = 0) {
     webm: (crf) => ['-c:v', 'libvpx-vp9', '-b:v', '0', '-crf', String(crf), '-row-mt', '1'],
     mp4: (crf) => ['-c:v', 'libx264', '-crf', String(crf - 8), '-preset', 'slow', '-pix_fmt', 'yuv420p', '-movflags', '+faststart'],
   }
-  for (const ext of ['webm', 'mp4']) {
+  for (const ext of process.env.MP4 ? ['webm', 'mp4'] : ['webm']) {
     for (const [crf, width] of attempts) {
       execFileSync(FFMPEG, ['-y', '-loglevel', 'error', '-ss', String(cut), '-i', src, '-an', '-vf', `scale=${width}:-2,fps=20`, ...codecs[ext](crf), `${base}.${ext}`])
       if (kb(`${base}.${ext}`) <= BUDGET_KB) break
@@ -215,11 +234,10 @@ function encode(src, base, cut = 0) {
 
 const names = Object.keys(scenarios).filter((n) => !only.length || only.includes(n))
 if (process.env.DRY_RUN) {
-  for (const lang of langs) for (const theme of themes) for (const n of names) console.log(`${n}-${theme}-${lang}`)
+  for (const lang of langs) for (const theme of themes) for (const n of names) console.log(`${n}-${look === 'nocturne' ? '' : look + '-'}${theme}-${lang}`)
   process.exit(0)
 }
 const seed = process.env.SEED || `${backendDir}target/debug/backend seed-demo`
-const look = process.env.LOOK || 'nocturne'
 const demo = DEMO_MODE ? null : JSON.parse(execSync(`${seed} ${langs.join(' ')}`, { cwd: backendDir, env: process.env }).toString())
 fs.mkdirSync(out, { recursive: true })
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'looty-clips-'))
@@ -229,6 +247,17 @@ const browser = await chromium.launch({
   args: ['--no-sandbox', '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', '--allow-loopback-in-peer-connection', '--disable-features=WebRtcHideLocalIpsWithMdns'],
 })
 let failed = 0
+
+/** Démo : une personne de plus dans LA MÊME copie de l'espace. Entrer change l'identifiant de session (l'ancien est
+ * supprimé), donc la première personne serait déconnectée : on clone d'abord sa ligne de session (DEMO_PSQL : commande
+ * psql de la base du serveur, ex. « docker exec -i looty-dev-pg psql -U postgres looty_db »). */
+async function cloneSession(ctx) {
+  const cookie = (await ctx.cookies()).find((c) => c.name === 'looty_session')
+  if (!process.env.DEMO_PSQL || !cookie) throw new Error('DEMO_PSQL requis pour les scénarios à deux personnes en mode démo')
+  const id = randomBytes(16).toString('base64url')
+  execSync(process.env.DEMO_PSQL, { input: `INSERT INTO tower_sessions.session SELECT '${id}', data, expiry_date FROM tower_sessions.session WHERE id = '${cookie.value.replace(/[^\w-]/g, '')}'` })
+  return { cookies: [{ ...cookie, value: id }], origins: [] }
+}
 
 async function signIn(page, email, lang) {
   if (DEMO_MODE) { const ids = await enterDemo(page, B, email, lang); ids.board = await firstBoard(page, B, ids.workspace); return ids }
@@ -241,17 +270,20 @@ async function signIn(page, email, lang) {
 
 for (const lang of langs) for (const theme of themes) for (const name of names) {
   const admin = DEMO_MODE ? demoCharacters[0] : demo[lang].characters.find((c) => c.role === 'admin')
-  const dir = path.join(tmp, `${name}-${theme}-${lang}`)
+  const stem = `${name}-${look === 'nocturne' ? '' : look + '-'}${theme}-${lang}`
+  const dir = path.join(tmp, stem)
   const opts = { viewport: SIZE, locale: lang === 'fr' ? 'fr-FR' : 'en-US', timezoneId: 'Europe/Paris', permissions: ['microphone'] }
   const init = appearanceScript
   const ctx = await browser.newContext({ ...opts, recordVideo: { dir, size: SIZE } })
   await ctx.addInitScript(init, [lang, theme, look])
+  await ctx.addInitScript(accentScript, [look, theme])
   await ctx.addInitScript(cursorScript)
   if (DEMO_MODE) await ctx.addInitScript(hideDemoBanner)
   const extra = []
   const second = async (email) => {
-    const c = await browser.newContext(opts)
+    const c = await browser.newContext({ ...opts, ...(DEMO_MODE ? { storageState: await cloneSession(ctx) } : {}) })
     await c.addInitScript(init, [lang, theme, look])
+    await c.addInitScript(accentScript, [look, theme])
     if (DEMO_MODE) await c.addInitScript(hideDemoBanner)
     extra.push(c)
     const p = await c.newPage()
@@ -271,7 +303,7 @@ for (const lang of langs) for (const theme of themes) for (const name of names) 
     await scenarios[name]({ page, demo: DEMO_MODE ? { ...ids, characters: demoCharacters } : demo[lang], lang, api, second, ready, url: (p) => B + p })
   } catch (e) {
     failed++
-    console.error(`${name}-${theme}-${lang}: ${e.message.split('\n')[0]}`)
+    console.error(`${stem}: ${e.message.split('\n')[0]}`)
     for (const c of extra) await c.close()
     await ctx.close()
     continue
@@ -279,7 +311,7 @@ for (const lang of langs) for (const theme of themes) for (const name of names) 
   const video = page.video()
   for (const c of extra) await c.close()
   await ctx.close()
-  encode(await video.path(), `${out}/${name}-${theme}-${lang}`, cut)
+  encode(await video.path(), `${out}/${stem}`, cut)
 }
 await browser.close()
 fs.rmSync(tmp, { recursive: true, force: true })

@@ -2,8 +2,9 @@
 // Mini-vidéo d'une fonction (voir site/tools/videos.mjs, #156) : muette, en boucle, lue seulement quand elle est à
 // l'écran. Ne télécharge rien avant le défilement (preload="none", les sources ne sont lues qu'au premier play).
 // Se replie sans erreur quand les fichiers manquent (ils ne sont pas versionnés) : rien n'est rendu sans vidéo, et
-// l'affiche seule s'il n'y a que l'affiche. Variante choisie selon la langue de la page et son thème (sombre par
-// défaut ; si un seul thème a été enregistré, il sert aux deux).
+// l'affiche seule s'il n'y a que l'affiche. Variante choisie selon la langue de la page et son mode (sombre par
+// défaut ; si un seul mode a été enregistré, il sert aux deux). Les attributs data-media-* servent au script commun qui
+// remplace les fichiers (Nocturne par défaut) par ceux du thème choisi par la personne, au moment où elle le choisit.
 // `prefers-reduced-motion` : l'affiche seule, avec un bouton de lecture.
 import fs from 'node:fs'
 import path from 'node:path'
@@ -23,7 +24,7 @@ const shown = variants.length === 1 ? [{ ...variants[0], cls: 'only-dark only-li
 {shown.length > 0 && (
   <figure class="clip">
     {shown.map((v) => (v.webm || v.mp4) ? (
-      <video class={v.cls} muted loop playsinline preload="none" data-poster={v.poster || undefined} aria-label={caption} width="1024" height="640">
+      <video class={v.cls} muted loop playsinline preload="none" data-poster={v.poster || undefined} data-media-dir="clips" data-media-name={name} data-media-mode={v.theme} data-media-lang={lang} aria-label={caption} width="1024" height="640">
         {v.webm && <source src={v.webm} type="video/webm" />}
         {v.mp4 && <source src={v.mp4} type="video/mp4" />}
       </video>
@@ -49,7 +50,7 @@ const shown = variants.length === 1 ? [{ ...variants[0], cls: 'only-dark only-li
         if (!e.isIntersecting) return
         const v = e.target as HTMLVideoElement
         posters!.unobserve(v)
-        if (v.dataset.poster) v.poster = v.dataset.poster
+        if (v.dataset.poster && !v.getAttribute('poster')) v.poster = v.dataset.poster
       }), { rootMargin: '400px 0px' })
     : null
   document.querySelectorAll<HTMLVideoElement>('figure.clip video').forEach((v) => { if (posters) posters.observe(v); else if (v.dataset.poster) v.poster = v.dataset.poster })
