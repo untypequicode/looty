@@ -6,7 +6,7 @@ import { useWorkspace } from '~/composables/useWorkspace'
 import { confirmDialog } from '~/composables/useConfirm'
 import { toast } from '~/composables/useToast'
 import {
-  bridgeCommands, instanceUrl, tunnelPhase, formatLatency, machineLabel, validLocalUrl,
+  bridgeCommands, jupyterCommand, newJupyterToken, instanceUrl, tunnelPhase, formatLatency, machineLabel, validLocalUrl,
   DEFAULT_JUPYTER_URL, DEFAULT_LATEX_URL, COMPOSE_URL, RELEASES_URL, type TunnelLive,
 } from '~/utils/tunnel'
 
@@ -37,6 +37,8 @@ const confirmed = ref(false)
 const busy = ref(false)
 const error = ref('')
 const token = ref('')
+// Jeton du Jupyter du PC, créé avec le tunnel et enregistré dans le projet : la commande de lancement de Jupyter l'inclut.
+const jupyterTok = ref('')
 const created = ref<string | null>(null)
 const fresh = ref(false)
 const tab = ref<'nix' | 'compose' | 'binary'>('nix')
@@ -45,7 +47,8 @@ const nixMode = ref<'run' | 'install'>('run')
 
 const phase = computed(() => tunnelPhase(props.tunnel, fresh.value && props.tunnel?.id === created.value))
 const owner = computed(() => !!props.tunnel?.mine)
-const commands = computed(() => bridgeCommands(instanceUrl(typeof location === 'undefined' ? '' : location.origin), token.value, [{ name: props.service, url: localUrl.value.trim() }]))
+const commands = computed(() => bridgeCommands(instanceUrl(typeof location === 'undefined' ? '' : location.origin), token.value, [{ name: props.service, url: localUrl.value.trim() }], jupyterTok.value || undefined))
+const jupyterLine = computed(() => (jupyterTok.value ? jupyterCommand(localUrl.value, jupyterTok.value, tab.value === 'nix') : ''))
 const line = computed(() => (tab.value === 'nix' && nixMode.value === 'install' ? commands.value.binary : commands.value[tab.value]))
 const urlOk = computed(() => validLocalUrl(localUrl.value))
 const canCreate = computed(() => confirmed.value && urlOk.value && !busy.value)
@@ -70,7 +73,9 @@ async function create() {
     })
     id = r.id
     token.value = r.token
-    await api(attachUrl.value, { method: 'PUT', silent: true, body: isLatex.value ? { tunnel_id: r.id, tunnel_service: 'latex' } : { tunnel_id: r.id, tunnel_service: 'jupyter', kernel: props.kernel || 'python3' } })
+    const jt = isLatex.value ? '' : newJupyterToken()
+    await api(attachUrl.value, { method: 'PUT', silent: true, body: isLatex.value ? { tunnel_id: r.id, tunnel_service: 'latex' } : { tunnel_id: r.id, tunnel_service: 'jupyter', kernel: props.kernel || 'python3', token: jt } })
+    jupyterTok.value = jt
     created.value = r.id
     fresh.value = true
     step.value = 'launch'
@@ -221,6 +226,15 @@ async function stop() {
         <code data-testid="tunnel-token">{{ token }}</code>
       </div>
       <UiSegmented v-model="tab" size="sm" :aria-label="t('tunnel.launchWith')" :options="[{ value: 'nix', label: 'nix run' }, { value: 'compose', label: 'Docker Compose' }, { value: 'binary', label: t('tunnel.binary') }]" />
+      <template v-if="jupyterLine && tab !== 'compose'">
+        <p class="tb-meta tb-step">{{ t('tunnel.jupyterStep') }}</p>
+        <div class="tb-line">
+          <code data-testid="tunnel-jupyter-line" tabindex="0" :aria-label="t('tunnel.jupyterLineLabel')">{{ jupyterLine }}</code>
+          <UiButton size="sm" :icon="Copy" data-testid="tunnel-jupyter-copy" @click="copy(jupyterLine)">{{ t('common.copy') }}</UiButton>
+        </div>
+        <p class="tb-meta">{{ t('tunnel.jupyterStepHint') }}</p>
+        <p class="tb-meta tb-step">{{ t('tunnel.agentStep') }}</p>
+      </template>
       <UiSegmented v-if="tab === 'nix'" v-model="nixMode" size="sm" :aria-label="t('tunnel.nixMode')" :options="[{ value: 'run', label: t('tunnel.nixRun') }, { value: 'install', label: t('tunnel.nixInstall') }]" />
       <template v-if="tab === 'nix' && nixMode === 'install'">
         <p class="tb-meta tb-step">{{ t('tunnel.nixStep1') }}</p>
