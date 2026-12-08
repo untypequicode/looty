@@ -1,0 +1,86 @@
+/* Accueil du site, d'après la maquette (sHome). Jetons de l'application uniquement ; aucune animation. */
+
+.hm h1, .hm h2, .hm h3 { text-wrap: balance; }
+.hm em { font-style: normal; color: var(--accent-text); }
+.hm-sec { padding: 96px 0; }
+.hm-stack { display: grid; gap: 48px; }
+.hm h2 { max-width: 20ch; margin: 0; font-size: clamp(30px, 4.2vw, 46px); line-height: 1.04; letter-spacing: -.028em; }
+.hm h3 { margin: 0; }
+.hm-sub { margin: 12px 0 0; max-width: 56ch; color: var(--text-2); font-size: 17px; line-height: 1.55; }
+.hm-more { margin: 0; }
+
+/* Héros : texte à gauche, capture du tableau à droite, qui déborde du cadre. */
+.hm-hero { padding: 72px 0 88px; overflow: hidden; }
+.hm-hero-grid { display: grid; grid-template-columns: minmax(0, 470px) minmax(0, 1fr); gap: 40px; align-items: start; }
+.hm-hero-text { display: grid; align-content: start; gap: 22px; padding-top: 20px; }
+.hm-hero h1 { margin: 0; max-width: none; font-size: clamp(38px, 4.6vw, 54px); line-height: 1.02; letter-spacing: -.03em; font-weight: 700; }
+.hm-lead { margin: 0; max-width: 40ch; color: var(--text-2); font-size: 17px; line-height: 1.5; }
+.hm-btns { display: flex; flex-wrap: wrap; gap: 10px; }
+.hm-btns .btn { height: 46px; padding: 0 18px; font-size: 15px; }
+.hm-facts { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 0; color: var(--text-2); font-size: 13.5px; }
+.hm-facts a { color: var(--text-2); text-decoration: underline; text-underline-offset: 2px; }
+.hm-facts a:hover { color: var(--text); }
+.hm-hero-shot { min-width: 0; }
+.hm-hero-shot .frame { width: min(960px, 100%); }
+@media (min-width: 1001px) { .hm-hero-shot .frame { width: 960px; max-width: none; } }
+@media (max-width: 1000px) {
+  .hm-hero { padding: 48px 0 64px; }
+  .hm-hero-grid { grid-template-columns: minmax(0, 1fr); gap: 40px; }
+  .hm-hero-text { padding-top: 0; }
+}
+
+/* Captures sans fenêtre de navigateur. */
+.frame.bare { border: 1px solid var(--border); box-shadow: var(--shadow); }
+
+/* À qui s'adresse Looty : trois colonnes, un filet en tête, pas de cartes. */
+.hm-who { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 40px; }
+.hm-who > div { display: grid; gap: 8px; align-content: start; padding-top: 18px; border-top: 2px solid var(--text); }
+.hm-who h3 { font-size: 24px; line-height: 1.2; letter-spacing: -.02em; }
+.hm-who p { margin: 0; color: var(--text-2); font-size: 15.5px; line-height: 1.55; }
+@media (max-width: 800px) { .hm-who { grid-template-columns: minmax(0, 1fr); gap: 28px; } }
+
+/* Texte et capture, en alternance. */
+.hm-pair { display: grid; grid-template-columns: 400px minmax(0, 1fr); gap: 56px; align-items: center; }
+.hm-pair.rev { grid-template-columns: minmax(0, 1fr) 400px; }
+.hm-pair.rev .hm-ptext { order: 2; }
+.hm-ptext { display: grid; gap: 14px; align-content: start; min-width: 0; }
+.hm-ptext h3 { font-size: clamp(24px, 2.6vw, 30px); line-height: 1.12; letter-spacing: -.02em; }
+.hm-ptext > p { margin: 0; color: var(--text-2); font-size: 16px; line-height: 1.55; }
+.hm-ptext ul.ticks { gap: 7px; }
+.hm-ptext ul.ticks li { align-items: center; color: var(--text); font-size: 14.5px; }
+.hm-ptext ul.ticks li::before { margin-top: 0; background: var(--accent-text); }
+.hm-pair .frame { min-width: 0; }
+@media (max-width: 900px) {
+  .hm-pair, .hm-pair.rev { grid-template-columns: minmax(0, 1fr); gap: 28px; }
+  .hm-pair.rev .hm-ptext { order: 0; }
+}
+
+/* Appareils : le téléphone, puis quatre plateformes. */
+.hm-dev { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 64px; align-items: center; }
+.hm-phone .phone { width: 250px; margin-inline: auto; transform: none; }
+.hm-plat { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 8px 0 0; padding: 0; list-style: none; }
+.hm-plat a { display: grid; gap: 4px; height: 100%; padding: 16px 18px; border: 1px solid var(--border); border-radius: var(--r-md); background: var(--bg-card); box-shadow: var(--shadow-card); color: var(--text-2); font-size: 13.5px; line-height: 1.45; }
+.hm-plat a:hover { border-color: var(--border-strong); text-decoration: none; }
+.hm-plat b { display: flex; align-items: center; gap: 8px; color: var(--text); font: 600 16px var(--font-display); }
+.hm-plat b svg { flex: none; color: var(--text-2); }
+@media (max-width: 900px) { .hm-dev { grid-template-columns: minmax(0, 1fr); gap: 40px; } }
+@media (max-width: 520px) { .hm-plat { grid-template-columns: minmax(0, 1fr); } }
+
+/* Thèmes : une pastille par thème. */
+.hm-chips { display: flex; flex-wrap: wrap; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.hm li a:not(.btn), .hm li a:not(.btn):hover { text-decoration: none; }
+.hm-chips a { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border: 1px solid var(--border); border-radius: var(--r-full); background: var(--bg-card); color: var(--text); font-size: 13.5px; }
+.hm-chips a:hover { border-color: var(--border-strong); text-decoration: none; }
+.hm-chips .dots i { width: 16px; height: 16px; margin-left: -5px; box-shadow: 0 0 0 2px var(--bg-card); }
+.hm-chips .dots i:first-child { margin-left: 0; }
+
+/* Hébergement : la commande, puis quatre faits. */
+.hm-host { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 56px; align-items: start; }
+.hm-host pre[data-copy] { margin-top: 10px; padding: 22px 76px 22px 26px; font-size: 14px; line-height: 1.75; white-space: pre-wrap; overflow-wrap: anywhere; }
+.hm-host pre .c { color: var(--text-3); }
+.hm-links { display: flex; flex-wrap: wrap; gap: 6px 20px; margin: 4px 0 0; font-size: 14.5px; }
+.hm-facts4 { display: grid; gap: 18px; margin: 0; }
+.hm-facts4 > div { display: grid; gap: 2px; padding-top: 14px; border-top: 1px solid var(--border); }
+.hm-facts4 dt { color: var(--text); font: 600 19px var(--font-display); }
+.hm-facts4 dd { margin: 0; color: var(--text-2); font-size: 14.5px; }
+@media (max-width: 900px) { .hm-host { grid-template-columns: minmax(0, 1fr); gap: 40px; } }
