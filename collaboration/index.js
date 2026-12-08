@@ -3,7 +3,7 @@ const { Database } = require('@hocuspocus/extension-database')
 const { Pool } = require('pg')
 const Y = require('yjs')
 const { CallRooms, isCallRoom, parseRoom, limitsOf } = require('./calls')
-const { withRetry, authErrorForStatus, retryFailedStores, describeRefusal, nextRevalidation, applyAccess, sessionCookieInfo, createRefusalLimiter } = require('./resilience')
+const { withRetry, pgText, authErrorForStatus, retryFailedStores, describeRefusal, nextRevalidation, applyAccess, sessionCookieInfo, createRefusalLimiter } = require('./resilience')
 
 const pool = new Pool({
   connectionString: process.env.DATABASE_URL || 'postgresql://postgres:postgres@localhost:5432/looty_db',
@@ -514,7 +514,7 @@ async function storeDocument({ documentName, state, context, lastContext }) {
     const { count, text } = canvasSummary(state)
     await retry(() => pool.query(
       'UPDATE pages SET canvas_state = $1, canvas_count = $2, canvas_text = $3, canvas_updated_at = NOW(), updated_by = COALESCE($5::uuid, updated_by) WHERE id = $4',
-      [state, count, text, cid, userId],
+      [state, count, pgText(text), cid, userId],
     ))
     return
   }
@@ -523,7 +523,7 @@ async function storeDocument({ documentName, state, context, lastContext }) {
     const { count, text } = slidesSummary(state)
     await retry(() => pool.query(
       'UPDATE pages SET slides_state = $1, slides_count = $2, slides_text = $3, slides_updated_at = NOW(), updated_by = COALESCE($5::uuid, updated_by) WHERE id = $4',
-      [state, count, text, sid, userId],
+      [state, count, pgText(text), sid, userId],
     ))
     // Versions (historique) : même mécanisme que les pages, l'état des diapositives à la place du texte.
     await recordRevision(sid, state, userId)
@@ -535,7 +535,7 @@ async function storeDocument({ documentName, state, context, lastContext }) {
     if ((loadedAt.get(documentName) ?? 0) < (resetAt.get(documentName) ?? 0)) return
     await retry(async () => {
       const isNb = isNotebookPath((await pool.query('SELECT path FROM project_files WHERE id = $1', [fid])).rows[0]?.path)
-      const text = isNb ? notebookText(state) : stateText(state)
+      const text = pgText(isNb ? notebookText(state) : stateText(state))
       const r = await pool.query(
         'UPDATE project_files SET yjs_state = $1, content = $2, size = octet_length($2), updated_at = NOW(), updated_by = COALESCE($4::uuid, updated_by) WHERE id = $3 RETURNING project_id',
         [state, text, fid, userId],
