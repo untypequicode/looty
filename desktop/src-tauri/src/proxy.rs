@@ -581,6 +581,23 @@ async fn local_route(p: &Shared, rest: &str, req: Request) -> Response {
                 _ => StatusCode::BAD_REQUEST.into_response(),
             }
         }
+        // Une page du serveur dans le navigateur par défaut (appels : le WebKitGTK des distributions est
+        // compilé sans WebRTC). Chemin relatif uniquement : jamais un autre site.
+        (Method::POST, "open-browser") => {
+            let body = axum::body::to_bytes(req.into_body(), 16 * 1024).await.unwrap_or_default();
+            let v = serde_json::from_slice::<serde_json::Value>(&body).unwrap_or_default();
+            let path = v["path"].as_str().filter(|s| s.starts_with('/') && !s.starts_with("//"));
+            match (path, p.server(), p.hooks.get()) {
+                (Some(path), Some(server), Some(h)) => match server.join(path) {
+                    Ok(url) if url.origin() == server.origin() => {
+                        (h.open_url)(url.as_str());
+                        StatusCode::NO_CONTENT.into_response()
+                    }
+                    _ => StatusCode::BAD_REQUEST.into_response(),
+                },
+                _ => StatusCode::BAD_REQUEST.into_response(),
+            }
+        }
         (Method::GET, "sso-status") => {
             let g = p.sso.lock().unwrap();
             match g.as_ref() {

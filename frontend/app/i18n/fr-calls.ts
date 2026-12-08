@@ -15,6 +15,8 @@ export default {
     ptt: 'Appuyer pour parler', pttHint: 'Micro coupé tant que vous ne maintenez pas la touche {key}.', pttChange: 'Changer la touche', pttPress: 'Appuyez sur une touche…',
     qualityLabel: 'Qualité de connexion : {quality}',
     quality: { good: 'bonne', fair: 'moyenne', poor: 'mauvaise', unknown: 'mesure en cours' },
+    openBrowser: 'Ouvrir dans le navigateur',
+    openBrowserFailed: 'Impossible d’ouvrir le navigateur. Mettez à jour l’application de bureau, ou ouvrez Looty dans votre navigateur.',
     errors: {
       'cam-denied': 'L’accès à la caméra est bloqué. Autorisez-le dans les réglages du navigateur, puis réessayez.',
       'cam-missing': 'Aucune caméra trouvée.',
@@ -25,6 +27,7 @@ export default {
       'mic-denied': 'L’accès au micro est bloqué. Autorisez-le dans les réglages du navigateur, puis réessayez.',
       'mic-missing': 'Aucun micro trouvé. Branchez-en un, puis réessayez.',
       'mic-busy': 'Le micro est utilisé par une autre application.',
+      'desktop-no-webrtc': 'L’application de bureau ne peut pas passer d’appel sous Linux (son moteur web n’a pas WebRTC). Rejoignez l’appel dans votre navigateur.',
       'mic-unsupported': 'Ce navigateur ou cette connexion (HTTPS requis) ne permet pas les appels vocaux.',
       'mic-failed': 'Le micro est inutilisable.',
       'mic-lost': 'Le micro a été débranché. Vous pouvez toujours écouter ; choisissez-en un autre pour parler.',

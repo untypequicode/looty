@@ -15,6 +15,8 @@ export default {
     ptt: 'Push to talk', pttHint: 'Muted until you hold the {key} key.', pttChange: 'Change key', pttPress: 'Press a key…',
     qualityLabel: 'Connection quality: {quality}',
     quality: { good: 'good', fair: 'fair', poor: 'poor', unknown: 'measuring' },
+    openBrowser: 'Open in browser',
+    openBrowserFailed: 'Couldn’t open the browser. Update the desktop app, or open Looty in your browser.',
     errors: {
       'cam-denied': 'Camera access is blocked. Allow it in your browser settings, then try again.',
       'cam-missing': 'No camera found.',
@@ -25,6 +27,7 @@ export default {
       'mic-denied': 'Microphone access is blocked. Allow it in your browser settings, then try again.',
       'mic-missing': 'No microphone found. Plug one in, then try again.',
       'mic-busy': 'The microphone is used by another application.',
+      'desktop-no-webrtc': 'The desktop app can’t make calls on Linux (its web engine has no WebRTC). Join the call in your browser.',
       'mic-unsupported': 'This browser or connection (HTTPS required) can’t make voice calls.',
       'mic-failed': 'The microphone can’t be used.',
       'mic-lost': 'The microphone was unplugged. You can still listen; pick another one to speak.',

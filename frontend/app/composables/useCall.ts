@@ -3,6 +3,7 @@ import * as Y from 'yjs'
 import { HocuspocusProvider } from '@hocuspocus/provider'
 import { api } from './api'
 import { socketBase } from './useRealtime'
+import { isDesktop } from './useDesktop'
 import {
   type CallKind, type LinkSample, type Quality, type RawCounters,
   roomName, tuneOpusSdp, rmsLevel, speakingNext, micError, audioConstraints, isInitiator, newPeerId, DEFAULT_ICE,
@@ -41,6 +42,8 @@ export const callState = reactive({
   selfSpeaking: false,
   /** Code d'erreur affiché dans la barre (calls.errors.*), null si tout va bien. */
   error: null as string | null,
+  /** Page de l'appel à rouvrir dans le navigateur (application de bureau sans WebRTC), sinon null. */
+  browserPath: null as string | null,
   devices: [] as CallDevice[],
   inputId: '',
   max: 6,
@@ -630,7 +633,10 @@ export async function joinCall(kind: CallKind, id: string, label: string, to: st
     await leave()
   }
   callState.error = null
+  callState.browserPath = null
   initCollabUrl()
+  // Application de bureau Linux : WebKitGTK des distributions compilé sans WebRTC. L'appel se fait dans le navigateur.
+  if (isDesktop && typeof RTCPeerConnection === 'undefined') { callState.error = 'desktop-no-webrtc'; callState.browserPath = to; return }
   if (!navigator.mediaDevices?.getUserMedia || typeof RTCPeerConnection === 'undefined') { callState.error = 'mic-unsupported'; return }
   callState.status = 'joining'
   try {
@@ -913,3 +919,16 @@ export function resumeAudio() {
 export const inCall = computed(() => callState.status !== 'idle')
 export const peerList = computed(() => Object.values(callState.peers))
 export const isInRoom = (kind: CallKind, id: string) => callState.room?.kind === kind && callState.room.id === id && callState.status !== 'idle'
+
+/** Application de bureau : rouvre la page de l'appel dans le navigateur par défaut (route du proxy local). */
+export async function openCallInBrowser() {
+  const path = callState.browserPath
+  if (!path) return false
+  try {
+    const r = await fetch('/__looty/open-browser', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ path }) })
+    if (!r.ok) return false
+    callState.error = null
+    callState.browserPath = null
+    return true
+  } catch { return false }
+}
