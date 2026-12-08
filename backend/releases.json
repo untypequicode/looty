@@ -3,6 +3,40 @@
   "site": "https://looty.untypequicode.fr",
   "releases": [
     {
+      "platform": "desktop",
+      "version": "0.8.7",
+      "date": "2026-12-08",
+      "title": {
+        "en": "Calls open in your browser on Linux",
+        "fr": "Les appels s’ouvrent dans le navigateur sous Linux"
+      },
+      "notes": {
+        "en": [
+          "On Linux the app’s web engine has no WebRTC, so starting a call now offers to open it in your default browser instead of failing."
+        ],
+        "fr": [
+          "Sous Linux, le moteur web de l’application n’a pas WebRTC : lancer un appel propose désormais de l’ouvrir dans votre navigateur par défaut au lieu d’échouer."
+        ]
+      }
+    },
+    {
+      "platform": "web",
+      "version": "0.78.0",
+      "date": "2026-12-08",
+      "title": {
+        "en": "Calls from the Linux desktop app",
+        "fr": "Appels depuis l’application de bureau Linux"
+      },
+      "notes": {
+        "en": [
+          "The call bar explains why the Linux desktop app can’t make calls and offers an “Open in browser” button."
+        ],
+        "fr": [
+          "La barre d’appel explique pourquoi l’application de bureau Linux ne peut pas passer d’appel et propose un bouton « Ouvrir dans le navigateur »."
+        ]
+      }
+    },
+    {
       "platform": "web",
       "version": "0.77.0",
       "date": "2026-12-07",

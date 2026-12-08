@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { Phone, PhoneOff, Mic, MicOff, Video, VideoOff, MonitorUp, Settings2, AlertCircle, X } from 'lucide-vue-next'
+import { Phone, PhoneOff, Mic, MicOff, Video, VideoOff, MonitorUp, Settings2, AlertCircle, X, ExternalLink } from 'lucide-vue-next'
 import { useI18n } from '~/composables/useI18n'
 import { useShortcuts } from '~/composables/useShortcuts'
-import { callState, inCall, peerList, leave, toggleMute, chooseInput, setVolume, resumeAudio, toggleCamera, chooseCamera, startShare, stopShare, canShareScreen, setPtt, setPttKey } from '~/composables/useCall'
+import { callState, inCall, peerList, leave, toggleMute, chooseInput, setVolume, resumeAudio, toggleCamera, chooseCamera, startShare, stopShare, canShareScreen, setPtt, setPttKey, openCallInBrowser } from '~/composables/useCall'
+import { toast } from '~/composables/useToast'
 import { formatBitrate } from '~/utils/callRtc'
 
 /**
@@ -25,6 +26,9 @@ const pickKey = () => { capturing.value = true; window.addEventListener('keydown
 const keyLabel = computed(() => callState.pttKey.replace(/^Key|^Digit/, '').replace('Backquote', '`'))
 const sharers = computed(() => [...(callState.localShare ? [t('calls.you')] : []), ...peerList.value.filter((p) => p.share).map((p) => p.name || t('calls.unknown'))])
 const diagnostics = ref(false)
+async function inBrowser() {
+  if (!(await openCallInBrowser())) toast(t('calls.openBrowserFailed'))
+}
 const qualityLabel = computed(() => t(`calls.quality.${callState.quality}`))
 
 function stateText(p: { state: string; self: boolean; reconnecting?: boolean }) {
@@ -48,6 +52,7 @@ onMounted(() => document.addEventListener('visibilitychange', () => { if (!docum
     <p v-if="inCall && callState.signalingLost" class="cb-warn" role="status">{{ t('calls.signalingLost') }}</p>
     <p v-if="callState.error" class="cb-error" role="alert">
       <AlertCircle :size="15" /> <span>{{ errorText }}</span>
+      <UiButton v-if="callState.browserPath" size="xs" variant="secondary" :icon="ExternalLink" class="cb-browser" @click="inBrowser">{{ t('calls.openBrowser') }}</UiButton>
       <button type="button" class="cb-icon" :aria-label="t('common.close')" @click="callState.error = null"><X :size="14" /></button>
     </p>
     <div v-if="open && inCall" class="cb-panel">
