@@ -109,12 +109,17 @@ test('keep ratio from an edge handle scales the other side with it', () => {
   assert.deepEqual([c.x, c.w, c.h], [-20, 220, 110])
 })
 
-test('keep ratio is kept when the minimum size clamps a shrinking box', { todo: 'suspected bug: 200x100 shrunk past the minimum comes back 8x8, not 2:1' }, () => {
-  // resizeBox clamps w and h to MIN_SIZE after applying the ratio, so the ratio is lost below the minimum.
-  // The smallest box honouring both the minimum and 2:1 is 16x8.
+test('keep ratio is kept when the minimum size clamps a shrinking box', () => {
+  // The smallest box honouring both the minimum and 2:1 is 16x8: the ratio is applied first, then the box is scaled up.
   const b = resizeBox({ x: 0, y: 0, w: 200, h: 100 }, 'e', -195, 0, { keepRatio: true })
-  assert.ok(b.w >= 8 && b.h >= 8)
-  assert.equal(b.w / b.h, 2)
+  assert.deepEqual([b.w, b.h], [16, 8])
+})
+
+test('keep ratio with a corner handle shrunk past the minimum keeps both the minimum and the ratio', () => {
+  // Shrinking the south-east corner of a 200x100 box by (-300, -300): the box must stay at least 8 on each side and keep 2:1.
+  const b = resizeBox({ x: 0, y: 0, w: 200, h: 100 }, 'se', -300, -300, { keepRatio: true })
+  assert.ok(b.w >= 8 && b.h >= 8, `${b.w}x${b.h} is below the minimum`)
+  near(b.w / b.h, 2)
 })
 
 test('snap guides span both the moving box and the neighbour they line up with', () => {

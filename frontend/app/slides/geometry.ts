@@ -108,9 +108,13 @@ export function resizeBox(box: Box, handle: Handle, dx: number, dy: number, opts
       else w = h * ratio
     } else if (sx) h = w / ratio
     else w = h * ratio
+    // The minimum comes after the ratio and keeps it: the width grows until both sides reach the minimum.
+    w = Math.max(w, min, min * ratio)
+    h = w / ratio
+  } else {
+    w = Math.max(min, w)
+    h = Math.max(min, h)
   }
-  w = Math.max(min, w)
-  h = Math.max(min, h)
   const c0 = centerOf(box)
   let cx: number
   let cy: number
