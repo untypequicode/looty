@@ -1,6 +1,12 @@
 export default {
   slides: {
-    types: { arrow: 'Arrow', icon: 'Icon' },
+    types: { arrow: 'Arrow', icon: 'Icon', table: 'Table', code: 'Code block', math: 'Formula' },
+    blocks: {
+      addTable: 'Add a table', addCode: 'Add a code block', addMath: 'Add a formula (LaTeX)',
+      addRow: 'Add a row', addCol: 'Add a column', delRow: 'Delete the row', delCol: 'Delete the column', header: 'Header row',
+      tableLimit: 'A table can have at most 40 rows and 12 columns.', tableEdit: 'Table', cell: 'Row {row}, column {col}',
+      language: 'Language', codeEdit: 'Code', mathEdit: 'LaTeX formula', codePlaceholder: 'Type or paste code',
+    },
     collab: {
       commentElement: 'Comment on the selected element', commentSlide: 'Comment on this slide', onSlide: 'Slide {n}', onElement: 'Slide {n} · {name}', detached: 'Deleted element or slide',
       openComments: { one: '1 open comment thread', other: '{count} open comment threads' },

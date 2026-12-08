@@ -1,0 +1,2 @@
+/** Langages proposés pour les blocs de code (pages et présentations) : ceux du jeu `common` de lowlight. */
+export const CODE_LANGUAGES = ['plaintext', 'bash', 'c', 'cpp', 'csharp', 'css', 'diff', 'go', 'graphql', 'ini', 'java', 'javascript', 'json', 'kotlin', 'less', 'lua', 'makefile', 'markdown', 'objectivec', 'perl', 'php', 'python', 'r', 'ruby', 'rust', 'scss', 'shell', 'sql', 'swift', 'typescript', 'xml', 'yaml']

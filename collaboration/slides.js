@@ -41,6 +41,19 @@ function slidesSummary(state) {
           const text = nodeText(t).replace(/\n{2,}/g, '\n').trim()
           if (text) parts.push(text)
         }
+        const source = e.get('source')
+        if (source instanceof Y.Text && source.length) parts.push(source.toString())
+        const table = e.get('table')
+        if (table instanceof Y.Map) {
+          const rowIds = table.get('rows')
+          const colIds = table.get('cols')
+          const cells = table.get('cells')
+          if (rowIds instanceof Y.Array && colIds instanceof Y.Array && cells instanceof Y.Map) {
+            const lines = rowIds.toArray().map((r) => colIds.toArray().map((c) => { const t = cells.get(`${r}:${c}`); return t instanceof Y.Text ? t.toString() : '' }).join(' | '))
+            const text = lines.join('\n').trim()
+            if (text.replace(/[\s|]/g, '')) parts.push(text)
+          }
+        }
         const alt = e.get('alt')
         if (typeof alt === 'string' && alt) parts.push(alt)
       }

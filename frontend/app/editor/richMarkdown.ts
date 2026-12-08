@@ -98,7 +98,8 @@ function hastToNodes(children: any[]): Node[] {
   })
 }
 
-function code(el: HTMLElement) {
+/** Colore un seul élément `<code class="language-x">` (blocs de code des présentations). */
+export function highlightCode(el: HTMLElement) {
   const lang = /(?:^|\s)language-([\w+#.-]+)/.exec(el.className)?.[1]
   const text = el.textContent ?? ''
   if (!lang || !text.trim() || text.length > 20000) return
@@ -119,5 +120,5 @@ function code(el: HTMLElement) {
 /** Colore le code et dessine les diagrammes sous `root` (HTML issu de `renderChatMarkdown`). */
 export function enhanceRich(root: HTMLElement, o: EnhanceOptions) {
   root.querySelectorAll<HTMLElement>('.rich-diagram').forEach((box) => diagram(box, o))
-  root.querySelectorAll<HTMLElement>('pre > code').forEach((el) => { if (!el.closest('.rich-diagram')) code(el) })
+  root.querySelectorAll<HTMLElement>('pre > code').forEach((el) => { if (!el.closest('.rich-diagram')) highlightCode(el) })
 }
