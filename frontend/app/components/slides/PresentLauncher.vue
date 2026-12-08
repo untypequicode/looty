@@ -1,8 +1,12 @@
 <script setup lang="ts">
 import type * as Y from 'yjs'
 import type { HocuspocusProvider } from '@hocuspocus/provider'
-import { MonitorPlay, Play, Printer, Radio } from 'lucide-vue-next'
-import { slideIds, slidesOf } from '~/slides/model'
+import { useQueryClient } from '@tanstack/vue-query'
+import { Download, FileCode2, FileImage, FileText, FileUp, Images, MonitorPlay, Play, Printer, Radio } from 'lucide-vue-next'
+import { MAX_SLIDES, isNewerThanClient, slideIds, slidesOf } from '~/slides/model'
+import { deckToMarkdown, hasTruncation, importMarkdown, type ImportReport } from '~/slides/markdown'
+import { toast, dismissToast } from '~/composables/useToast'
+import type { MenuItem } from '~/components/ui/Menu.vue'
 import { pickPresenter, type Presenter } from '~/slides/presentSync'
 import { useI18n } from '~/composables/useI18n'
 import PresentShow from './PresentShow.vue'
@@ -21,6 +25,12 @@ const startId = ref<string | null>(null)
 const follow = ref(false)
 const presenter = ref<Presenter | null>(null)
 const printing = ref(false)
+const menuOpen = ref(false)
+const busy = ref(false)
+const fileEl = ref<HTMLInputElement | null>(null)
+const appContext = getCurrentInstance()!.appContext
+const queryClient = useQueryClient()
+const deckTitle = () => queryClient.getQueryData<{ title?: string }>(['page', props.pageId])?.title || t('slides.untitled')
 
 const base = computed(() => `/w/${route.params.ws}/present/${props.pageId}`)
 const presenterUrl = computed(() => `${base.value}?mode=presenter`)
@@ -51,6 +61,70 @@ async function print() {
   await new Promise((r) => requestAnimationFrame(() => r(null)))
   window.print()
 }
+// Export (issue #497) : tout se fait dans le navigateur ; le rendu image est chargé à la demande.
+async function run(job: () => Promise<{ blob: Blob; filename: string; warnings: string[] }>) {
+  if (busy.value) return
+  busy.value = true
+  const id = toast(t('present.export.working'), { duration: 0 })
+  try {
+    const { downloadBlob } = await import('~/slides/exportImage')
+    const r = await job()
+    downloadBlob(r.blob, r.filename)
+    dismissToast(id)
+    toast.success(t('present.export.done', { name: r.filename }))
+    if (r.warnings.length) toast(t('present.export.imagesMissing', { count: r.warnings.length }), { duration: 8000 })
+  } catch {
+    dismissToast(id)
+    toast.error(t('present.export.failed'))
+  } finally {
+    busy.value = false
+  }
+}
+const images = (format: 'png' | 'svg', all: boolean) => run(async () => {
+  const { exportSlideImages } = await import('~/slides/exportImage')
+  return exportSlideImages(appContext, props.doc, { format, ids: all ? slideIds(props.doc) : [props.currentId], title: deckTitle() })
+})
+const exportHtml = () => run(async () => (await import('~/slides/exportImage')).exportHtml(appContext, props.doc, deckTitle()))
+const exportMd = () => run(async () => {
+  const { fileSlug } = await import('~/slides/exportImage')
+  return { blob: new Blob([deckToMarkdown(props.doc)], { type: 'text/markdown;charset=utf-8' }), filename: `${fileSlug(deckTitle())}.md`, warnings: [] }
+})
+
+const MAX_IMPORT_BYTES = 1024 * 1024
+function limitsMessage(r: ImportReport): string {
+  const parts: string[] = []
+  if (r.skippedSlides) parts.push(t('present.export.limitSlides', { count: r.skippedSlides, max: MAX_SLIDES }))
+  if (r.truncatedTexts) parts.push(t('present.export.limitTexts', { count: r.truncatedTexts }))
+  if (r.truncatedTables) parts.push(t('present.export.limitTables', { count: r.truncatedTables }))
+  if (r.skippedElements) parts.push(t('present.export.limitElements', { count: r.skippedElements }))
+  return t('present.export.importLimits', { details: parts.join(', ') })
+}
+async function onImportFile(e: Event) {
+  const input = e.target as HTMLInputElement
+  const file = input.files?.[0]
+  input.value = ''
+  if (!file) return
+  if (file.size > MAX_IMPORT_BYTES) { toast.error(t('present.export.importTooBig')); return }
+  if (isNewerThanClient(props.doc)) { toast.error(t('slides.newerFormat')); return }
+  let text: string
+  try { text = await file.text() } catch { toast.error(t('present.export.importFailed')); return }
+  const report = importMarkdown(props.doc, text)
+  if (!report) { toast.error(t('present.export.importEmpty')); return }
+  toast.success(t('present.export.importDone', { count: report.slides }))
+  if (hasTruncation(report)) toast(limitsMessage(report), { duration: 10000 })
+}
+
+const exportItems = computed<MenuItem[]>(() => [
+  { label: t('present.export.png'), icon: FileImage, onSelect: () => images('png', false) },
+  { label: t('present.export.pngAll'), icon: Images, onSelect: () => images('png', true) },
+  { label: t('present.export.svg'), icon: FileImage, onSelect: () => images('svg', false) },
+  { label: t('present.export.svgAll'), icon: Images, onSelect: () => images('svg', true) },
+  { label: t('present.export.markdown'), icon: FileText, onSelect: exportMd },
+  { label: t('present.export.html'), icon: FileCode2, onSelect: exportHtml },
+  { divider: true },
+  { label: t('present.export.importOutline'), icon: FileUp, disabled: !props.canEdit, onSelect: () => fileEl.value?.click() },
+])
+
 function beforePrint() { printing.value = true }
 function afterPrint() { printing.value = false }
 onMounted(() => { window.addEventListener('beforeprint', beforePrint); window.addEventListener('afterprint', afterPrint) })
@@ -61,6 +135,10 @@ onBeforeUnmount(() => { window.removeEventListener('beforeprint', beforePrint); 
   <div class="pl" role="group" :aria-label="t('present.panel')">
     <button type="button" class="pb primary" data-present-start :disabled="!hasSlides" :title="t('present.startFrom')" @click="start()"><Play :size="15" /> {{ t('present.start') }}</button>
     <button type="button" class="pb" data-present-presenter :disabled="!hasSlides" :title="t('present.presenterWindow')" :aria-label="t('present.presenterWindow')" @click="start(true)"><MonitorPlay :size="15" /><span>{{ t('present.presenterView') }}</span></button>
+    <UiMenu v-model:open="menuOpen" :items="exportItems" placement="bottom-end" :width="260">
+      <button type="button" class="pb" data-export-menu :disabled="!hasSlides || busy" :title="t('present.export.menu')" :aria-label="t('present.export.menu')" aria-haspopup="menu" :aria-expanded="menuOpen"><Download :size="15" /><span>{{ t('present.export.menu') }}</span></button>
+    </UiMenu>
+    <input ref="fileEl" type="file" accept=".md,.markdown,.txt,text/markdown,text/plain" hidden data-import-outline @change="onImportFile" />
     <button type="button" class="pb" :disabled="!hasSlides" :title="t('present.print')" :aria-label="t('present.print')" @click="print"><Printer :size="15" /></button>
     <span v-if="presenter && !open" class="pf" role="status">
       <Radio :size="14" /> {{ t('present.presenting', { name: presenter.name }) }}

@@ -4,6 +4,27 @@
   "releases": [
     {
       "platform": "web",
+      "version": "0.84.0",
+      "date": "2026-12-08",
+      "title": {
+        "en": "Presentations: export PNG, SVG, Markdown and HTML, import an outline",
+        "fr": "Présentations : export PNG, SVG, Markdown et HTML, import d'un plan"
+      },
+      "notes": {
+        "en": [
+          "New **Export and import** menu in the presentation bar: save one slide or all of them as PNG or SVG images (all slides come in a zip), as a Markdown file, or as a standalone HTML page you can open anywhere and browse with the arrow keys. Exports use the colours of the theme you are in, with the fonts, images, formulas and code colours embedded.",
+          "**Import an outline**: choose a Markdown file and each `#` or `##` heading becomes a slide, with its lists, paragraphs, tables, code blocks and `$$` formulas turned into slide elements. Slides are added after the existing ones (a new empty presentation is replaced), and a message tells you if something was cut to respect the limits of a presentation.",
+          "The Markdown export keeps titles, text, lists, tables, code with its language, formulas and speaker notes (in `<!-- notes: ... -->` comments); the HTML page never contains the notes."
+        ],
+        "fr": [
+          "Nouveau menu **Exporter et importer** dans la barre de la présentation : enregistrez une diapositive ou toutes en images PNG ou SVG (toutes ensemble dans un zip), en fichier Markdown, ou en page HTML autonome qui s'ouvre partout et se parcourt avec les flèches. Les exports reprennent les couleurs du thème actif, avec les polices, images, formules et couleurs du code incorporées.",
+          "**Importer un plan** : choisissez un fichier Markdown et chaque titre `#` ou `##` devient une diapositive, avec ses listes, paragraphes, tableaux, blocs de code et formules `$$` transformés en éléments. Les diapositives sont ajoutées après les existantes (une présentation neuve et vide est remplacée), et un message indique si quelque chose a été coupé pour respecter les limites d'une présentation.",
+          "L'export Markdown garde les titres, le texte, les listes, les tableaux, le code avec son langage, les formules et les notes du présentateur (dans des commentaires `<!-- notes: ... -->`) ; la page HTML ne contient jamais les notes."
+        ]
+      }
+    },
+    {
+      "platform": "web",
       "version": "0.83.0",
       "date": "2026-12-08",
       "title": {

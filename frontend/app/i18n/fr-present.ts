@@ -16,5 +16,13 @@ export default {
     kinds: { appear: 'Apparition', fade: 'Fondu', move: 'Entrée en glissant' }, triggers: { click: 'Au clic', after: 'Après la précédente' }, animKind: 'Effet', animTrigger: 'Démarrage', animRemove: 'Supprimer l’animation', animUp: 'Jouer plus tôt', animDown: 'Jouer plus tard',
     animElement: 'Animation {n} : {name}', speakerNotes: 'Notes de l’orateur', speakerNotesHint: 'Affichées dans la vue présentateur, jamais sur la diapositive.',
     publicTitle: 'Présentation partagée', kiosk: 'Boucle', kioskOn: 'Défilement automatique en boucle', kioskEvery: 'Secondes par diapositive', startShow: 'Lancer le diaporama', empty: 'Cette présentation est vide.', embed: 'Présentation', print: 'Imprimer',
+    export: {
+      menu: 'Exporter et importer', png: 'Cette diapositive en PNG', pngAll: 'Toutes les diapositives en PNG (zip)', svg: 'Cette diapositive en SVG', svgAll: 'Toutes les diapositives en SVG (zip)', markdown: 'Markdown (.md)', html: 'Page HTML autonome', importOutline: 'Importer un plan…',
+      working: 'Export en cours…', progress: 'Export de la diapositive {done} sur {total}…', done: '{name} exporté', failed: 'L’export a échoué. Réessayez.',
+      imagesMissing: { one: '1 image n’a pas pu être incorporée et manque dans l’export.', other: '{count} images n’ont pas pu être incorporées et manquent dans l’export.' },
+      importDone: { one: '1 diapositive importée.', other: '{count} diapositives importées.' }, importEmpty: 'Aucune diapositive trouvée. Commencez chaque diapositive par un titre # ou ##.', importFailed: 'Ce fichier n’a pas pu être lu.', importTooBig: 'Ce fichier est trop volumineux (1 Mo au plus).', importLimits: 'Une partie du contenu a été laissée de côté pour respecter les limites d’une présentation : {details}.',
+      limitSlides: { one: '1 diapositive au-delà de la limite de {max}', other: '{count} diapositives au-delà de la limite de {max}' }, limitTexts: { one: '1 texte coupé à sa longueur maximale', other: '{count} textes coupés à leur longueur maximale' },
+      limitTables: { one: '1 tableau coupé à sa taille maximale', other: '{count} tableaux coupés à leur taille maximale' }, limitElements: { one: '1 élément au-delà de la limite par diapositive', other: '{count} éléments au-delà de la limite par diapositive' },
+    },
   },
 }
