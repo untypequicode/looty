@@ -116,6 +116,20 @@ Les limites d'une présentation s'appliquent (voir [Limites](#limites)). Si le f
 
 Une présentation partagée par lien public s'ouvre dans une visionneuse en lecture seule, sans compte, avec un bouton **Lancer le diaporama**. Ajoutez `?kiosk=8` au lien (ou cochez **Défilement automatique en boucle**) pour que la présentation défile seule, 8 secondes par diapositive, pour un écran d'événement. Le nombre est la durée par diapositive, au minimum 2 secondes. Les personnes connectées peuvent aussi ouvrir `/w/<espace>/present/<page>` pour le diaporama seul, avec `?mode=presenter` pour la vue présentateur. La visionneuse publique a le même bouton **Imprimer**.
 
+## Vérifier l'accessibilité et la lisibilité
+
+Le panneau **Vérifier**, en bas des propriétés à droite, liste ce qui peut gêner une personne qui lit ou un lecteur d'écran, groupé par diapositive, avec un compteur à côté de son titre. Choisissez un avertissement pour aller à sa diapositive et à son élément. Les avertissements ne bloquent jamais rien : vous pouvez présenter et exporter avec eux.
+
+- une diapositive **sans titre**, ou dont le titre est lu après d'autres contenus (le titre est un texte court et grand, de 56 ou plus) ;
+- une image **sans texte alternatif**, ou dont le texte est encore le nom du fichier (vous pouvez le saisir directement dans le panneau) ;
+- un texte dont le **contraste** avec son fond est inférieur à 4,5:1, ou 3:1 pour un grand texte (36 et plus), calculé avec les couleurs du thème actif ;
+- un texte **plus petit que 24**, difficile à lire de loin ;
+- un texte de **plus de 60 mots**, ou une diapositive de plus de 150 mots ;
+- un élément lu dans un **ordre différent** de celui de l'écran (les lecteurs d'écran suivent l'ordre des plans, de l'arrière vers l'avant, alors qu'on lit de haut en bas et de gauche à droite) ;
+- une zone de texte **vide**.
+
+La vérification se fait sur votre appareil seulement : rien n'est envoyé ailleurs. Pour la désactiver, décochez **Vérifier l'accessibilité et la lisibilité** dans le panneau ; le choix est personnel, gardé avec votre compte sur tous vos appareils.
+
 ## Commentaires
 
 Sélectionnez un élément (ou rien, pour toute la diapositive) et pressez le bouton **commentaire** de la barre d'outils : le panneau des commentaires de la page s'ouvre à droite avec une pastille qui dit ce que concerne le commentaire. Écrivez-le, mentionnez des personnes avec @, répondez, résolvez un fil, comme sur n'importe quelle page. Les fils ouverts apparaissent en pastilles jaunes sur les miniatures et sur les éléments ; cliquer un fil dans le panneau mène à sa diapositive et sélectionne l'élément. Si un élément est supprimé, ses fils restent dans le panneau, marqués comme concernant un élément supprimé. Les personnes en lecture seule ne commentent pas ; celles qui ont le droit de commenter le peuvent, et les mentions et notifications n'atteignent que les personnes qui peuvent lire la page.

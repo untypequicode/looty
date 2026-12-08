@@ -16,5 +16,21 @@ export default {
     distributeH: 'Distribute horizontally', distributeV: 'Distribute vertically',
     group: 'Group', ungroup: 'Ungroup', duplicate: 'Duplicate', delete: 'Delete', lock: 'Lock', unlock: 'Unlock',
     altText: 'Alternative text', altHint: 'Describe it for screen readers',
+    a11y: {
+      title: 'Check', panel: 'Accessibility and readability check', enable: 'Check accessibility and readability', off: 'The check is off for you. Turn it on to see warnings about titles, alternative text, contrast and size.',
+      none: 'No warnings. This presentation passes every check.', count: { one: '1 warning', other: '{count} warnings' },
+      hint: 'Warnings never block anything. Select one to go to its slide and element.', altLabel: 'Alternative text', altSave: 'Save', slideWide: 'Whole slide',
+      rules: {
+        noTitle: 'No title. Add a short text in size 56 or larger, so screen readers and the outline can find it.',
+        titleNotFirst: 'The title is read after other content. Send it to the back so it comes first.',
+        imageAlt: 'No alternative text. Describe this image for people who cannot see it.',
+        contrast: 'Contrast {ratio}:1 is below {min}:1 against the background. Pick a darker or lighter color.',
+        smallText: 'Text in size {size} is smaller than {min} and hard to read from afar. Make it larger.',
+        tooLong: 'This text has {words} words (more than {max}). Shorten it or split it across slides.',
+        tooLongSlide: 'This slide has {words} words (more than {max}). Split it across slides.',
+        readingOrder: 'Screen readers read this element in a different order than it appears. Rearrange the layers (front and back).',
+        emptyText: 'This text box is empty. Type in it or delete it.',
+      },
+    },
   },
 }

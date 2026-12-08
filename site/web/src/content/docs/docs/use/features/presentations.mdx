@@ -116,6 +116,20 @@ The limits of a presentation apply (see [Limits](#limits)). If the file is large
 
 A presentation shared by public link opens a read-only viewer without any account, with a **Start the slide show** button. Add `?kiosk=8` to the link (or tick **Loop automatically**) to loop on its own, 8 seconds per slide, for a screen at an event. The number is the seconds per slide, and at least 2. Signed-in people can also open `/w/<workspace>/present/<page>` for the slide show alone, with `?mode=presenter` for the presenter view. The public viewer has the same **Print** button.
 
+## Check accessibility and readability
+
+The **Check** panel, at the bottom of the properties on the right, lists what could trip up a reader or a screen reader, grouped by slide, with a count next to its title. Select a warning to go to its slide and element. Warnings never block anything: you can present and export with them.
+
+- a slide **without a title**, or a title read after other content (the title is a short, large text of 56 or more);
+- an image **without alternative text**, or one whose text is still the file name (you can type the text right in the panel);
+- text whose **contrast** with its background is under 4.5:1, or 3:1 for large text (36 and more), computed with the colors of the active theme;
+- text **smaller than 24**, hard to read from afar;
+- a text of **more than 60 words**, or a slide of more than 150 words;
+- an element read in a **different order** than it appears (screen readers follow the layer order, back to front, while people read top to bottom, left to right);
+- an **empty** text box.
+
+The check runs on your device only: nothing is sent anywhere. To turn it off, clear **Check accessibility and readability** in the panel; the choice is yours, kept with your account on all your devices.
+
 ## Comments
 
 Select an element (or nothing, for the whole slide) and press the **comment** button of the toolbar: the comments panel of the page opens on the right with a chip that says what the comment is about. Write it, mention people with @, reply, resolve a thread, like on any page. Open threads appear as yellow badges on the thumbnails and on the elements; clicking a thread in the panel takes you to its slide and selects the element. If an element is deleted, its threads stay in the panel marked as about a deleted element. People who can only read cannot comment; people with a comment right can, and mentions and notifications only reach people who can read the page.

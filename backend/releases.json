@@ -4,6 +4,25 @@
   "releases": [
     {
       "platform": "web",
+      "version": "0.87.0",
+      "date": "2026-12-08",
+      "title": {
+        "en": "Presentations: a check for accessibility and readability",
+        "fr": "Présentations : une vérification de l'accessibilité et de la lisibilité"
+      },
+      "notes": {
+        "en": [
+          "A new \"Check\" panel in the presentation properties lists, slide by slide, what could trip up a reader or a screen reader: a slide without a title, an image without alternative text (which you can type right in the panel), low text contrast, text that is too small or too long, an element read in a different order than it appears, an empty text box. Select a warning to go to the element. Warnings never block anything and the check runs on your device only.",
+          "You can turn the check off for yourself in the same panel; the choice follows you on all your devices."
+        ],
+        "fr": [
+          "Un nouveau panneau « Vérifier » dans les propriétés d'une présentation liste, diapositive par diapositive, ce qui peut gêner une personne qui lit ou un lecteur d'écran : une diapositive sans titre, une image sans texte alternatif (que vous pouvez saisir directement dans le panneau), un texte trop peu contrasté, trop petit ou trop long, un élément lu dans un autre ordre que celui de l'écran, une zone de texte vide. Choisissez un avertissement pour aller à l'élément. Les avertissements ne bloquent jamais rien et la vérification se fait sur votre appareil seulement.",
+          "Vous pouvez désactiver la vérification pour vous-même dans le même panneau ; le choix vous suit sur tous vos appareils."
+        ]
+      }
+    },
+    {
+      "platform": "web",
       "version": "0.86.1",
       "date": "2026-12-08",
       "title": {
