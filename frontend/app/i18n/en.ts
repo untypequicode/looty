@@ -89,6 +89,7 @@ export default {
     byDue: 'By due date', byBoard: 'By board', overdue: 'Overdue', thisWeek: 'This week', later: 'Later',
     noDate: 'No due date', empty: 'No assigned tasks', emptyHint: 'Tasks assigned to you will show up here.',
     mine: 'Mine to do', allPending: 'All pending', emptyAll: 'No pending tasks in this workspace', doneByMe: 'Done on my side',
+    colTask: 'Task', colBoard: 'Board', colLabels: 'Labels', colDue: 'Due',
   },
   docs: {
     new: 'New document', newChild: 'Add sub-document', untitled: 'Untitled', createFirst: 'Create a document',

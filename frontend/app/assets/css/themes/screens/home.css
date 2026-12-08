@@ -1,0 +1,50 @@
+/*
+ * Écran « accueil » : on rapproche chaque thème de sa maquette (docs/design/simulator.html, pHome).
+ * Tout est limité à :root[data-look] ; les jetons font le reste (clair et sombre).
+ */
+
+/* ----------------------------------------------------------- Tous les thèmes */
+/* La date du jour : première lettre en capitale seulement (« Mardi 8 décembre »). */
+:root[data-look] .greet-date { text-transform: none; }
+:root[data-look] .greet-date::first-letter { text-transform: uppercase; }
+
+/* ---------------------------------------------------------------------- Métro */
+/* La maquette garde l'accueil calme : pas de pastilles de ligne ni de rail de stations
+   (la ligne de jalons est réservée au tableau). */
+:root[data-look='metro'] .spanel-h > svg:first-child,
+:root[data-look='metro'] .home-panel:nth-child(n) .spanel-h > svg:first-child {
+  box-sizing: border-box;
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--text-2);
+}
+:root[data-look='metro'] .spanel .srow { padding-left: 16px; }
+:root[data-look='metro'] .spanel .srow::before,
+:root[data-look='metro'] .spanel .srow::after { content: none; }
+
+/* ---------------------------------------------------------------------- Riso */
+/* Titres de panneau à l'encre (le bleu reste aux colonnes et aux liens). */
+:root[data-look='riso'] .spanel-h h2 { color: var(--text); }
+
+/* ----------------------------------------------------------------- Surligneur */
+:root[data-look='surligneur'] .spanel-h h2 { font-style: normal; }
+
+/* -------------------------------------------------------------------- Départs */
+/* Condensée, mais en casse normale comme la maquette (les capitales restent aux plaques de date). */
+:root[data-look='departs'] .greet-title,
+:root[data-look='departs'] .spanel-h h2 {
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+/* --------------------------------------------------------------------- Tampon */
+/* Titres de panneau en titre ordinaire ; les petites capitales restent aux groupes et aux rubriques. */
+:root[data-look='tampon'] .spanel-h h2 {
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: normal;
+  text-transform: none;
+  color: var(--text);
+}

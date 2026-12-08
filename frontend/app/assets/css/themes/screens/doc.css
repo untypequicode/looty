@@ -52,3 +52,18 @@
   font-weight: 400;
 }
 :root[data-look='surligneur'] .prose .callout-info { --hl-callout: var(--hl-yellow); }
+
+/* ------------------------------------------------- Sommaire (colonne de droite) */
+/* Comme la maquette : un petit titre en capitales espacées, des entrées discrètes en texte
+   secondaire, l'entrée courante en gras. Les thèmes gardent leur repère sur l'entrée courante
+   (barre, plaque, surligneur). */
+:root[data-look] .toc-title.toc-title {
+  font-family: var(--font);
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 600;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--text-2);
+}
+:root[data-look] .toc-item:not(.active, :hover) { color: var(--text-2); }

@@ -89,6 +89,7 @@ export default {
     byDue: 'Par échéance', byBoard: 'Par tableau', overdue: 'En retard', thisWeek: 'Cette semaine', later: 'Plus tard',
     noDate: 'Sans échéance', empty: 'Aucune tâche assignée', emptyHint: 'Les tâches qui vous sont assignées apparaîtront ici.',
     mine: 'À faire par moi', allPending: 'Tout ce qui est en cours', emptyAll: 'Aucune tâche en cours dans cet espace', doneByMe: 'Fait de mon côté',
+    colTask: 'Tâche', colBoard: 'Tableau', colLabels: 'Étiquettes', colDue: 'Échéance',
   },
   docs: {
     new: 'Nouveau document', newChild: 'Ajouter un sous-document', untitled: 'Sans titre', createFirst: 'Créer un document',

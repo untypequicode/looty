@@ -1,0 +1,41 @@
+/*
+ * Écran « tableau » : on rapproche chaque thème de sa maquette (docs/design/simulator.html, pBoard).
+ * Les règles valent pour tous les thèmes ; les jetons font le reste (clair et sombre).
+ */
+
+/* Fil d'Ariane du tableau : « Tableaux › Nom du tableau », le rayon en texte secondaire et le nom
+   du tableau en titre (comme la maquette), au lieu de deux titres côte à côte. */
+.ph-crumbs:has(.board-title, .board-title-input) .ph-crumb.last {
+  color: var(--text-2);
+  font-family: var(--font);
+  font-size: var(--fs-md);
+  font-weight: 500;
+  flex-shrink: 0;
+}
+.ph-crumbs:has(.board-title, .board-title-input) .ph-crumb.last::after {
+  content: '';
+  width: 13px;
+  height: 13px;
+  margin-left: 2px;
+  background-color: var(--text-4);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m9 18 6-6-6-6'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m9 18 6-6-6-6'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+.ph-crumbs .board-title,
+.ph-crumbs .board-title-input {
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+/* Le sélecteur de vue garde ses libellés (Tableau, Liste, Chronologie, Calendrier) ; les icônes seules
+   reviennent quand la place manque. */
+@media (max-width: 1099px) {
+  .ph-actions .views.seg .seg-btn span { display: none; }
+}
+
+/* Les pastilles de membres cèdent la place au nom du tableau quand l'en-tête est étroit. */
+@media (max-width: 1399px) {
+  .ph-actions .members { display: none; }
+}
