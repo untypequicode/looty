@@ -83,7 +83,7 @@ export default {
   },
   panelGrid: { move: 'Drag to move', rename: 'Rename', remove: 'Remove the panel' },
   dashboard: {
-    title: 'Customize your home', customize: 'Customize',
+    title: 'Customize your home', customize: 'Customize', lock: 'Lock the layout', unlock: 'Unlock the layout',
     hint: "Choose which widgets are shown (only for you, in this workspace). Move and resize them right on the home page.",
     unread: '{n} unread', upToDate: 'Up to date',
     widgets: { classes: 'Classes', greeting: 'Greeting', stats: 'My numbers', agenda: 'Upcoming events', myTasks: 'My tasks', docs: 'Documents', boards: 'Boards', activity: 'Activity',

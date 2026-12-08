@@ -4,6 +4,27 @@
   "releases": [
     {
       "platform": "web",
+      "version": "0.81.0",
+      "date": "2026-12-08",
+      "title": {
+        "en": "Home: lock the layout, current class at the height of its content",
+        "fr": "Accueil : verrouiller la disposition, cours en cours à la hauteur de son contenu"
+      },
+      "notes": {
+        "en": [
+          "A lock button next to Customize locks the home layout: widgets can no longer be moved or resized by mistake. Saved with your account.",
+          "The current class widget takes the height of its content: small when there is nothing, taller as the class, its documents and the rest of the day appear. You still choose its width.",
+          "The greeting and the line of figures keep a fixed height, so they no longer leave empty space when stretched."
+        ],
+        "fr": [
+          "Un bouton cadenas à côté de Personnaliser verrouille la disposition de l’accueil : les widgets ne se déplacent plus et ne se redimensionnent plus par erreur. Enregistré avec votre compte.",
+          "Le widget du cours en cours prend la hauteur de son contenu : petit quand il n’y a rien, plus grand à mesure que le cours, ses documents et la suite de la journée apparaissent. Vous choisissez toujours sa largeur.",
+          "La salutation et la ligne de chiffres gardent une hauteur fixe : elles ne laissent plus de vide quand on les étire."
+        ]
+      }
+    },
+    {
+      "platform": "web",
       "version": "0.80.0",
       "date": "2026-12-08",
       "title": {
