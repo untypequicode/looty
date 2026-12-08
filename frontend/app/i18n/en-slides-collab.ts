@@ -18,5 +18,18 @@ export default {
       addArrow: 'Add an arrow', heads: 'Arrowheads', head: { none: 'None', end: 'End', both: 'Both' },
       addIcon: 'Add an icon', iconTitle: 'Choose an icon', iconSearch: 'Search icons', iconNone: 'No icon found.',
     },
+    kb: {
+      list: 'Elements of the slide', hint: 'Tab selects the next element, the arrow keys move it, Enter edits it. Press ? for all shortcuts.',
+      typeAlt: '{type}: {alt}', noAlt: '{type}, no alternative text', selected: '{label}, {n} of {total}', multi: '{count} elements selected',
+      none: 'Selection cleared', editing: 'Editing: {label}', moved: 'Moved to {x}, {y}',
+    },
+    clip: {
+      copied: { one: 'Copied 1 element', other: 'Copied {count} elements' }, copiedSlide: 'Copied the slide',
+      pasted: { one: 'Pasted 1 element', other: 'Pasted {count} elements' }, pastedSlides: { one: 'Pasted 1 slide', other: 'Pasted {count} slides' },
+      newer: 'This content was copied from a newer version of Looty. Reload the page, then try again.',
+      tooLarge: 'This content is too large to paste: it exceeds the limits of a presentation.',
+      invalid: 'This content cannot be pasted: it is damaged.',
+      imagesLost: { one: '1 image could not be copied and was left out.', other: '{count} images could not be copied and were left out.' },
+    },
   },
 }

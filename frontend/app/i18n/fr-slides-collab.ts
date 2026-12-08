@@ -18,5 +18,18 @@ export default {
       addArrow: 'Ajouter une flèche', heads: 'Pointes', head: { none: 'Aucune', end: 'Fin', both: 'Les deux' },
       addIcon: 'Ajouter une icône', iconTitle: 'Choisir une icône', iconSearch: 'Rechercher une icône', iconNone: 'Aucune icône trouvée.',
     },
+    kb: {
+      list: 'Éléments de la diapositive', hint: 'Tab sélectionne l’élément suivant, les flèches le déplacent, Entrée le modifie. Appuyez sur ? pour tous les raccourcis.',
+      typeAlt: '{type} : {alt}', noAlt: '{type}, sans texte alternatif', selected: '{label}, {n} sur {total}', multi: '{count} éléments sélectionnés',
+      none: 'Sélection effacée', editing: 'Modification : {label}', moved: 'Déplacé en {x}, {y}',
+    },
+    clip: {
+      copied: { one: '1 élément copié', other: '{count} éléments copiés' }, copiedSlide: 'Diapositive copiée',
+      pasted: { one: '1 élément collé', other: '{count} éléments collés' }, pastedSlides: { one: '1 diapositive collée', other: '{count} diapositives collées' },
+      newer: 'Ce contenu a été copié depuis une version plus récente de Looty. Rechargez la page, puis réessayez.',
+      tooLarge: 'Ce contenu est trop volumineux pour être collé : il dépasse les limites d’une présentation.',
+      invalid: 'Ce contenu ne peut pas être collé : il est endommagé.',
+      imagesLost: { one: '1 image n’a pas pu être copiée et a été laissée de côté.', other: '{count} images n’ont pas pu être copiées et ont été laissées de côté.' },
+    },
   },
 }

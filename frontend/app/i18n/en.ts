@@ -127,6 +127,10 @@ export default {
     nextTask: 'Next task', prevTask: 'Previous task', nextColumn: 'Next column', prevColumn: 'Previous column',
     openTask: 'Open task', toggleDone: 'Complete / reopen', assign: 'Assign', priority: 'Priority', filter: 'Filter',
     blockMenu: 'Block menu', findInPage: 'Find in page', moveBlockUp: 'Move block',
+    slides: 'Presentations', slidesCopy: 'Copy the selection (or the slide)', slidesCut: 'Cut', slidesPaste: 'Paste (also from another presentation)',
+    slidesSelectAll: 'Select all elements', slidesNext: 'Select the next element', slidesPrev: 'Select the previous element',
+    slidesEdit: 'Edit the selected text, table, code or formula', slidesClear: 'Clear the selection',
+    slidesNudge1: 'Move by 1 unit', slidesNudge10: 'Move by 10 units', slidesSlide: 'Previous / next slide',
   },
   editor: { bold: 'Bold', italic: 'Italic', link: 'Link' },
   settings: {

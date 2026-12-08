@@ -4,6 +4,29 @@
   "releases": [
     {
       "platform": "web",
+      "version": "0.83.0",
+      "date": "2026-12-08",
+      "title": {
+        "en": "Presentations: copy between decks, full shortcuts, keyboard navigation",
+        "fr": "Présentations : copier entre présentations, raccourcis complets, navigation au clavier"
+      },
+      "notes": {
+        "en": [
+          "Copy and paste elements or whole slides from one presentation to another with Ctrl + C, X and V. Tables, code, formulas, formatted text, groups and images come along; images are copied as attachments of the new presentation. Pasting text or an image from elsewhere adds a text box or an image.",
+          "More shortcuts: Ctrl + ] and [ (with Shift for front and back) for the stacking order, Alt + Shift + arrows, H and V to align, Tab and Shift + Tab to select the next or previous element, and 1 or 10 unit moves with the arrows. They are all listed in the shortcuts window (press ?).",
+          "Keyboard navigation of the canvas: visible focus on the element, and a screen reader announces the selected element with its type and alternative text, and the result of your actions.",
+          "Fixed: double-clicking a table, a code block or a formula now opens it for editing, like Enter."
+        ],
+        "fr": [
+          "Copiez et collez des éléments ou des diapositives entières d’une présentation à l’autre avec Ctrl + C, X et V. Tableaux, code, formules, texte mis en forme, groupes et images suivent ; les images sont copiées comme pièces jointes de la nouvelle présentation. Coller du texte ou une image venus d’ailleurs ajoute une zone de texte ou une image.",
+          "Plus de raccourcis : Ctrl + ] et [ (avec Maj pour le premier plan et l’arrière-plan) pour l’ordre d’empilement, Alt + Maj + flèches, H et V pour aligner, Tab et Maj + Tab pour sélectionner l’élément suivant ou précédent, et déplacements de 1 ou 10 unités avec les flèches. Ils sont tous listés dans la fenêtre des raccourcis (touche ?).",
+          "Navigation au clavier sur le canevas : focus visible sur l’élément, et un lecteur d’écran annonce l’élément sélectionné avec son type et son texte alternatif, ainsi que le résultat de vos actions.",
+          "Corrigé : un double-clic sur un tableau, un bloc de code ou une formule les ouvre maintenant en édition, comme la touche Entrée."
+        ]
+      }
+    },
+    {
+      "platform": "web",
       "version": "0.82.1",
       "date": "2026-12-08",
       "title": {
