@@ -21,11 +21,11 @@ export default {
       none: 'Aucun avertissement. Cette présentation passe toutes les vérifications.', count: { one: '1 avertissement', other: '{count} avertissements' },
       hint: 'Les avertissements ne bloquent jamais rien. Sélectionnez-en un pour aller à sa diapositive et à son élément.', altLabel: 'Texte alternatif', altSave: 'Enregistrer', slideWide: 'Toute la diapositive',
       rules: {
-        noTitle: 'Pas de titre. Ajoutez un texte court d’au moins 56 pour que les lecteurs d’écran et le plan le trouvent.',
+        noTitle: 'Pas de titre. Ajoutez un texte court en taille 56 ou plus, pour que les lecteurs d’écran et le plan le trouvent.',
         titleNotFirst: 'Le titre est lu après d’autres contenus. Envoyez-le à l’arrière-plan pour qu’il passe en premier.',
         imageAlt: 'Pas de texte alternatif. Décrivez cette image pour les personnes qui ne la voient pas.',
         contrast: 'Le contraste de {ratio}:1 est inférieur à {min}:1 avec le fond. Choisissez une couleur plus foncée ou plus claire.',
-        smallText: 'Un texte de {size} est plus petit que {min} et se lit mal de loin. Agrandissez-le.',
+        smallText: 'Un texte en taille {size} est plus petit que {min} et se lit mal de loin. Agrandissez-le.',
         tooLong: 'Ce texte compte {words} mots (plus de {max}). Raccourcissez-le ou répartissez-le sur plusieurs diapositives.',
         tooLongSlide: 'Cette diapositive compte {words} mots (plus de {max}). Répartissez-la sur plusieurs diapositives.',
         readingOrder: 'Les lecteurs d’écran lisent cet élément dans un autre ordre que celui de l’écran. Réorganisez les plans (devant et derrière).',
