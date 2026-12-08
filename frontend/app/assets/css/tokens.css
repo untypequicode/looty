@@ -20,6 +20,14 @@
   --bg-card-hover: #191a20;
   --bg-column: rgba(200, 210, 255, 0.025);
   --bg-code: #15161b;
+  /* Coloration du code : >= 4.5:1 sur --bg-code, tous thèmes (tests/codeContrast.test.ts) */
+  --code-keyword: #c792ea;
+  --code-string: #9ece6a;
+  --code-number: #ff9e64;
+  --code-variable: #7dcfff;
+  --code-function: #7aa2f7;
+  --code-comment: var(--text-3);
+  --code-deletion: var(--red);
 
   /* Bordures */
   --border: rgba(200, 210, 255, 0.085);
@@ -145,6 +153,13 @@ html.light {
   --bg-card-hover: #fafafb;
   --bg-column: #f5f6f8;
   --bg-code: #f3f4f6;
+  --code-keyword: #7a2fd0;
+  --code-string: #2d6e1f;
+  --code-number: #a84300;
+  --code-variable: #04688f;
+  --code-function: #1a56d0;
+  --code-comment: #585b68;
+  --code-deletion: #b3261e;
 
   --border: #e3e4ea;
   --border-strong: #d3d5dd;
