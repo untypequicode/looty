@@ -40,7 +40,7 @@ const nix = (await dialog.locator('[data-testid=tunnel-line]').textContent()).tr
 ok('nix line has the instance and the token filled in', nix.startsWith('nix run github:untypequicode/looty#bridge -- --instance ') && nix.includes(token) && nix.includes(new URL(B).origin) && nix.includes('--service jupyter=http://127.0.0.1:8888'), nix)
 await dialog.getByRole('tab', { name: 'Docker Compose' }).click()
 const compose = (await dialog.locator('[data-testid=tunnel-line]').textContent()).trim()
-ok('compose line uses the environment variables', compose.includes('LOOTY_INSTANCE=') && compose.includes(`LOOTY_TOKEN=${token}`) && compose.includes('docker compose -f docker-compose.bridge.yml up'), compose)
+ok('compose line uses the environment variables and starts Jupyter with its token', compose.includes('LOOTY_INSTANCE=') && compose.includes(`LOOTY_TOKEN=${token}`) && /JUPYTER_TOKEN=[0-9a-f]{48} docker compose -f docker-compose.bridge.yml --profile jupyter up$/.test(compose), compose)
 ok('status is waiting for the agent', (await dialog.locator('[data-testid=tunnel-status]').getAttribute('data-phase')) === 'waiting')
 await p.screenshot({ path: OUT + 'tunnel-launch.png' })
 
