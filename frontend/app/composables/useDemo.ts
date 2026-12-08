@@ -9,11 +9,13 @@ import { translate } from './useI18n'
  */
 export function useDemo() {
   // Même requête que `app.vue` : un seul appel à /api/settings.
-  const { data } = useQuery({
+  const { data, isError, refetch } = useQuery({
     queryKey: ['public-settings'],
     queryFn: () => api<{ app_name: string; demo?: boolean }>('/api/settings', { silent: true }),
     staleTime: 10 * 60_000,
   })
   const isDemo = computed(() => !!data.value?.demo)
-  return { isDemo, unavailableLabel: () => translate('demo.unavailable') }
+  // settingsLoaded / settingsFailed : la page de connexion attend la réponse avant de choisir entre démo et fournisseurs.
+  const settingsLoaded = computed(() => data.value !== undefined)
+  return { isDemo, settingsLoaded, settingsFailed: isError, refetchSettings: refetch, unavailableLabel: () => translate('demo.unavailable') }
 }

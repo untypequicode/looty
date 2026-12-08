@@ -4,6 +4,23 @@
   "releases": [
     {
       "platform": "web",
+      "version": "0.78.2",
+      "date": "2026-12-08",
+      "title": {
+        "en": "Sign-in page recovers when the server restarts",
+        "fr": "La page de connexion se rétablit quand le serveur redémarre"
+      },
+      "notes": {
+        "en": [
+          "If the server doesn’t answer, the sign-in page says so and tries again every few seconds, instead of claiming no sign-in provider is configured (the demo showed this during a restart)."
+        ],
+        "fr": [
+          "Si le serveur ne répond pas, la page de connexion le dit et réessaie toutes les quelques secondes, au lieu d’annoncer qu’aucun fournisseur n’est configuré (la démo l’affichait pendant un redémarrage)."
+        ]
+      }
+    },
+    {
+      "platform": "web",
       "version": "0.78.1",
       "date": "2026-12-08",
       "title": {
