@@ -25,6 +25,16 @@ async function openDeck(title) {
   await p.waitForTimeout(1000)
   return deck
 }
+// Les changements passent par Yjs puis le rendu : on attend la valeur au lieu de la lire tout de suite.
+const until = async (read, want, tries = 30) => {
+  let v
+  for (let i = 0; i < tries; i++) {
+    v = await read()
+    if (want(v)) return true
+    await new Promise((r) => setTimeout(r, 100))
+  }
+  return false
+}
 const blank = () => p.locator('.frame').click({ position: { x: 5, y: 5 } })
 const els = () => p.locator('.frame .sv-el')
 
@@ -48,7 +58,12 @@ ok('source : 3 éléments', await settle(els(), 3))
 // Copier tous les éléments (Ctrl+A puis Ctrl+C).
 await p.keyboard.press(`${mod}+a`)
 await p.keyboard.press(`${mod}+c`)
-const live = await p.evaluate(() => document.querySelector('[data-live]')?.textContent ?? '')
+// L'annonce arrive après l'écriture dans le presse-papiers : on l'attend.
+let live = ''
+for (let i = 0; i < 20 && !live; i++) {
+  live = await p.evaluate(() => document.querySelector('[data-live]')?.textContent ?? '')
+  if (!live) await p.waitForTimeout(150)
+}
 ok('copie annoncée aux lecteurs d’écran', live.length > 0, live)
 
 // --- Autre présentation : coller les éléments.
@@ -67,6 +82,15 @@ await p.keyboard.press(`${mod}+Shift+z`)
 ok('rétablir', await settle(els(), 3))
 
 // --- Double-clic : entre en édition (tableau, code, formule).
+// Les trois éléments sont créés au centre et se chevauchent : on les écarte avec les raccourcis d'alignement
+// (Tab les sélectionne dans l'ordre : tableau, code, formule), pour que chaque double-clic tombe sur le bon.
+await blank()
+await p.locator('.frame').focus()
+for (const keys of [['Alt+Shift+ArrowUp', 'Alt+Shift+ArrowLeft'], ['Alt+Shift+ArrowDown', 'Alt+Shift+ArrowLeft'], ['Alt+Shift+ArrowDown', 'Alt+Shift+ArrowRight']]) {
+  await p.keyboard.press('Tab')
+  for (const k of keys) await p.keyboard.press(k)
+}
+await p.keyboard.press('Escape')
 await blank()
 await p.locator('.frame .sv-el[data-type="table"]').dblclick()
 ok('double-clic : tableau en édition', await settle(p.locator('.frame .ee-table'), 1))
@@ -79,15 +103,15 @@ await blank()
 await p.locator('.frame .sv-el[data-type="math"]').dblclick()
 ok('double-clic : formule en édition', await settle(p.locator('.frame .ee-src'), 1))
 await p.keyboard.press('Escape')
+ok('Échap : le focus revient au canevas', await until(() => p.evaluate(() => document.activeElement?.classList.contains('frame') ?? false), (v) => v))
 await blank()
 
 // --- Navigation au clavier : Tab sélectionne l'élément suivant, annoncé avec son type ; focus visible.
 await p.keyboard.press('Escape')
 await p.locator('.frame').focus()
 await p.keyboard.press('Tab')
-await p.waitForTimeout(500)
-const said = await p.evaluate(() => document.querySelector('[data-live]')?.textContent ?? '')
-ok('Tab : le premier élément est annoncé avec son type et sa position', /1/.test(said) && /3/.test(said), said)
+const announced = () => p.evaluate(() => document.querySelector('[data-live]')?.textContent ?? '')
+ok('Tab : le premier élément est annoncé avec son type et sa position', await until(announced, (t) => /1/.test(t) && /3/.test(t)), await announced())
 ok('Tab : focus clavier visible sur l’élément', await settle(p.locator('[data-kb-ring]'), 1))
 await p.keyboard.press('Tab')
 ok('Tab : le suivant est sélectionné', (await p.locator('.kb button[aria-pressed="true"]').count()) === 1)
@@ -101,11 +125,11 @@ await code.click()
 const left = async () => parseFloat(await code.evaluate((n) => n.style.left))
 const x0 = await left()
 await p.keyboard.press('ArrowRight')
-ok('flèche : 1 unité', (await left()) === x0 + 1)
+ok('flèche : 1 unité', await until(left, (x) => x === x0 + 1))
 await p.keyboard.press('Shift+ArrowRight')
-ok('Maj + flèche : 10 unités', (await left()) === x0 + 11)
+ok('Maj + flèche : 10 unités', await until(left, (x) => x === x0 + 11))
 await p.keyboard.press('Alt+Shift+ArrowLeft')
-ok('Alt+Maj+gauche : aligné à gauche de la diapositive', (await left()) === 0)
+ok('Alt+Maj+gauche : aligné à gauche de la diapositive', await until(left, (x) => x === 0))
 await p.keyboard.press(`${mod}+d`)
 ok('Ctrl+D : duplique', await settle(els(), 4))
 await p.keyboard.press(`${mod}+g`)

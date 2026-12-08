@@ -76,11 +76,18 @@ const selected = computed(() => (curSlide.value ? curSlide.value.elements.filter
 
 // --- Annonces pour les lecteurs d'écran (région aria-live) ---
 const live = ref('')
-let said = 0
+/** Vrai pendant le tour où une action vient d'être annoncée : la sélection qu'elle change ne recouvre pas son annonce. */
+let actionTick = false
 const sayNow = (msg: string) => { live.value = ''; void nextTick(() => { live.value = msg }) }
 const sayDebounced = useDebounceFn(sayNow, 150)
-/** Annonce une action (déplacement, ordre, collage...) : prioritaire sur l'annonce de la sélection qui la suit. */
-function say(msg: string) { said = Date.now(); void sayDebounced(msg) }
+/**
+ * Annonce aux lecteurs d'écran. Une action (copier, déplacer…) marque le tour en cours : la sélection qu'elle change
+ * dans ce même tour ne recouvre pas son annonce. Une touche suivante, même très rapide, s'annonce toujours.
+ */
+function say(msg: string, selection = false) {
+  if (!selection) { actionTick = true; void nextTick(() => { actionTick = false }) }
+  void sayDebounced(msg)
+}
 const typeLabel = (e: SlideElement) => t(`slides.types.${e.type}`)
 /** « Image : texte alternatif » ; une image sans texte alternatif le dit. */
 const describe = (e: SlideElement) => (e.alt ? t('slides.kb.typeAlt', { type: typeLabel(e), alt: e.alt }) : e.type === 'image' ? t('slides.kb.noAlt', { type: typeLabel(e) }) : typeLabel(e))
@@ -96,12 +103,12 @@ function onKbClick(id: string) {
   sel.value = expandGroups(curSlide.value.elements, sel.value.includes(id) ? sel.value.filter((i) => i !== id) : [...sel.value, id])
 }
 watch(sel, (ids, prev) => {
-  if (editingId.value || Date.now() - said < 300) return
+  if (editingId.value || actionTick) return
   const els = curSlide.value?.elements ?? []
-  if (!ids.length) { if (prev.length) say(t('slides.kb.none')); return }
-  if (ids.length > 1) { say(t('slides.kb.multi', { count: ids.length })); return }
+  if (!ids.length) { if (prev.length) say(t('slides.kb.none'), true); return }
+  if (ids.length > 1) { say(t('slides.kb.multi', { count: ids.length }), true); return }
   const i = els.findIndex((x) => x.id === ids[0])
-  if (i >= 0) say(t('slides.kb.selected', { label: describe(els[i]!), n: i + 1, total: els.length }))
+  if (i >= 0) say(t('slides.kb.selected', { label: describe(els[i]!), n: i + 1, total: els.length }), true)
 })
 watch(editingId, (id) => {
   const e = id ? curSlide.value?.elements.find((x) => x.id === id) : null
@@ -753,6 +760,14 @@ function onTab(e: KeyboardEvent, t0: HTMLElement | null) {
 }
 const root = ref<HTMLElement | null>(null)
 const frameEl = ref<HTMLElement | null>(null)
+/** Fin de l'édition d'un élément : le focus revient au canevas s'il n'est allé nulle part ailleurs (Échap), pour que le clavier continue. */
+function endEdit() {
+  editingId.value = null
+  void nextTick(() => {
+    const a = document.activeElement
+    if (!a || a === document.body) frameEl.value?.focus({ preventScroll: true })
+  })
+}
 onMounted(() => {
   window.addEventListener('keydown', onKey)
   window.addEventListener('copy', onCopy)
@@ -878,11 +893,11 @@ defineExpose({ undo: doUndo, redo: doRedo })
             <template #editor="{ el, textStyle }">
               <TextEdit
                 v-if="frag(el.id)" :key="`${el.id}:${el.id === editingId ? 'w' : 'r'}:${fragKey(frag(el.id))}`" :fragment="frag(el.id)!" :provider="provider" :user="user" :readonly="el.id !== editingId"
-                :text-style="{ ...textStyle, ...textStyleOf(el) }" @done="editingId = null" @editor="textEditor = $event"
+                :text-style="{ ...textStyle, ...textStyleOf(el) }" @done="endEdit" @editor="textEditor = $event"
               />
             </template>
             <template #edit="{ el }">
-              <ElementEdit :doc="ydoc" :slide-id="curSlide.id" :el="el" :tick="tick" @done="editingId = null" @undo="doUndo" @redo="doRedo" @cell="activeCell = $event" />
+              <ElementEdit :doc="ydoc" :slide-id="curSlide.id" :el="el" :tick="tick" @done="endEdit" @undo="doUndo" @redo="doRedo" @cell="activeCell = $event" />
             </template>
             <div v-if="grid" class="grid-ov" :style="{ backgroundSize: `${GRID}px ${GRID}px`, '--lw': `${Math.max(1, 1 / Math.max(0.1, scale))}px` }" />
             <!-- Sélection des autres personnes -->
