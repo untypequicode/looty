@@ -85,7 +85,28 @@ While you present, the people who have the presentation open see **"Someone is p
 
 ## Export and sharing
 
-Looty can give you a printed or PDF copy and a read-only link today. Import and export of other file formats is planned (see [Planned](#planned)).
+Looty can give you images, a Markdown file, a standalone web page, a printed or PDF copy and a read-only link. Everything is made in your browser: nothing is sent to a server. PowerPoint (PPTX) is planned (see [Planned](#planned)).
+
+### Export as images, Markdown or a web page
+
+The **Export and import** button of the presentation bar (next to **Present**) offers:
+
+- **This slide as PNG** or **as SVG**, and **All slides as PNG (zip)** or **as SVG (zip)**. A PNG is 1920 by 1080 pixels. The SVG keeps text as text but is meant for web browsers: drawing programs may not open it.
+- **Markdown (.md)**: slide titles, text with its lists and formatting, tables as GFM tables, code blocks with their language, formulas between `$$` lines, and the **speaker notes** as an HTML comment (`<!-- notes: ... -->`) after each slide, so they stay invisible when the file is displayed. Shapes, arrows and icons have no Markdown equivalent and are left out; images are listed as `![alt](address)` links.
+- **Standalone HTML page**: one file with all slides, fonts and images inside. Open it in any browser and move with the arrow keys, Page up and Page down, space, Home and End (or click the right or left half of the window). The speaker notes are not in this file.
+
+Images and the HTML page use the colours of the theme you are using at that moment (light or dark), with the fonts, images, formulas and code colours embedded, so they look like the app. Images that cannot be read (for example from another website that forbids it) are left out, and Looty says so. Some browsers, such as Safari, may refuse to produce PNG images; SVG and HTML still work there.
+
+### Import an outline
+
+**Import an outline…** in the same menu reads a Markdown file (1 MB at most) and adds slides after the existing ones; a new empty presentation is replaced. The undo button removes the whole import at once.
+
+- Each `#` or `##` heading starts a slide and becomes its title. Text before the first heading makes a first slide without a title.
+- Paragraphs, bulleted and numbered lists (nested too), quotes and bold, italic, code and links become a text box. A heading of level 3 or more becomes bold text.
+- A fenced code block (with its language), a `$$` block and a GFM table each become their own element, in order, from top to bottom.
+- A `<!-- notes: ... -->` comment becomes the speaker notes of the slide. Images and other HTML are ignored.
+
+The limits of a presentation apply (see [Limits](#limits)). If the file is larger, Looty imports what fits and shows a message that says what was left out: slides beyond 300, text beyond 20,000 characters, tables beyond 40 rows, 12 columns or 500 characters per cell.
 
 ### Print to PDF
 
@@ -135,5 +156,5 @@ The arrow is a shape: it is not glued to other shapes yet.
 
 These features are planned. There is no date yet.
 
-- Import and export of PowerPoint (PPTX), PNG images and Markdown.
+- Import and export of PowerPoint (PPTX).
 - Themes and layouts for presentations.

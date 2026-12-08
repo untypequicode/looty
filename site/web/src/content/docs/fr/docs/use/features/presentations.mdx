@@ -85,7 +85,28 @@ Pendant que vous présentez, les personnes qui ont la présentation ouverte voie
 
 ## Export et partage
 
-Looty permet déjà d'obtenir une copie imprimée ou un PDF, et un lien en lecture seule. L'import et l'export d'autres formats sont prévus (voir la section Prévu, plus bas).
+Looty permet d'obtenir des images, un fichier Markdown, une page web autonome, une copie imprimée ou un PDF, et un lien en lecture seule. Tout est fabriqué dans votre navigateur : rien n'est envoyé à un serveur. PowerPoint (PPTX) est prévu (voir la section Prévu, plus bas).
+
+### Exporter en images, en Markdown ou en page web
+
+Le bouton **Exporter et importer** de la barre de la présentation (à côté de **Présenter**) propose :
+
+- **Cette diapositive en PNG** ou **en SVG**, et **Toutes les diapositives en PNG (zip)** ou **en SVG (zip)**. Un PNG fait 1920 par 1080 pixels. Le SVG garde le texte en texte mais est pensé pour les navigateurs : les logiciels de dessin peuvent ne pas l'ouvrir.
+- **Markdown (.md)** : titres des diapositives, texte avec ses listes et sa mise en forme, tableaux au format GFM, blocs de code avec leur langage, formules entre des lignes `$$`, et les **notes de l'orateur** dans un commentaire HTML (`<!-- notes: ... -->`) après chaque diapositive, donc invisibles quand le fichier est affiché. Les formes, flèches et icônes n'ont pas d'équivalent Markdown et sont laissées de côté ; les images sont listées sous forme de liens `![alt](adresse)`.
+- **Page HTML autonome** : un seul fichier avec toutes les diapositives, les polices et les images. Ouvrez-le dans n'importe quel navigateur et avancez avec les flèches, Page précédente et Page suivante, espace, Début et Fin (ou en cliquant sur la moitié droite ou gauche de la fenêtre). Les notes de l'orateur ne sont pas dans ce fichier.
+
+Les images et la page HTML reprennent les couleurs du thème que vous utilisez à ce moment (clair ou sombre), avec les polices, images, formules et couleurs du code incorporées : elles ressemblent à l'application. Les images illisibles (par exemple d'un autre site qui l'interdit) sont laissées de côté, et Looty le dit. Certains navigateurs, comme Safari, peuvent refuser de produire des images PNG ; le SVG et le HTML fonctionnent quand même.
+
+### Importer un plan
+
+**Importer un plan…** dans le même menu lit un fichier Markdown (1 Mo au plus) et ajoute des diapositives après les existantes ; une présentation neuve et vide est remplacée. Le bouton annuler retire tout l'import d'un coup.
+
+- Chaque titre `#` ou `##` commence une diapositive et en devient le titre. Le texte avant le premier titre forme une première diapositive sans titre.
+- Les paragraphes, listes à puces et numérotées (imbriquées aussi), citations et le gras, l'italique, le code et les liens deviennent une zone de texte. Un titre de niveau 3 ou plus devient du texte en gras.
+- Un bloc de code clôturé (avec son langage), un bloc `$$` et un tableau GFM deviennent chacun leur propre élément, dans l'ordre, de haut en bas.
+- Un commentaire `<!-- notes: ... -->` devient les notes de l'orateur de la diapositive. Les images et les autres balises HTML sont ignorées.
+
+Les limites d'une présentation s'appliquent (voir [Limites](#limites)). Si le fichier est plus grand, Looty importe ce qui rentre et affiche un message qui dit ce qui a été laissé de côté : diapositives au-delà de 300, texte au-delà de 20 000 caractères, tableaux au-delà de 40 lignes, 12 colonnes ou 500 caractères par cellule.
 
 ### Imprimer en PDF
 
@@ -135,5 +156,5 @@ La flèche est une forme : elle n'est pas encore collée aux autres formes.
 
 Ces fonctions sont prévues. Aucune date n'est fixée.
 
-- Import et export au format PowerPoint (PPTX), en images PNG et en Markdown.
+- Import et export au format PowerPoint (PPTX).
 - Thèmes et mises en page pour les présentations.
