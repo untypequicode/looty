@@ -14,12 +14,14 @@
         "en": [
           "Creating a tunnel for a notebook now generates a Jupyter token and shows the command to start Jupyter with it, in a separate terminal, before the agent command. Looty already knows the token, so nothing else to enter.",
           "With Docker Compose, the command starts Jupyter in a container with that token.",
-          "Themes: documents, home, board and my tasks are closer to the mock-ups."
+          "Themes: documents, home, board and my tasks are closer to the mock-ups.",
+          "Mail: folders open in a drawer from the header, and the message has an actions row (create a task, reply, archive). Calendar: a Day view, and the calendars panel closed by default."
         ],
         "fr": [
           "Créer un tunnel pour un notebook génère désormais un jeton Jupyter et affiche la commande pour lancer Jupyter avec, dans un terminal à part, avant celle de l’agent. Looty connaît déjà le jeton : rien d’autre à saisir.",
           "Avec Docker Compose, la commande lance Jupyter dans un conteneur avec ce jeton.",
-          "Thèmes : documents, accueil, tableau et mes tâches sont plus proches des maquettes."
+          "Thèmes : documents, accueil, tableau et mes tâches sont plus proches des maquettes.",
+          "Mail : les dossiers s’ouvrent dans un tiroir depuis l’en-tête, et le message a une rangée d’actions (créer une tâche, répondre, archiver). Agenda : une vue Jour, et le panneau des agendas fermé par défaut."
         ]
       }
     },
