@@ -20,7 +20,7 @@ export default {
   calendar: {
     workspaceCal: 'Calendrier de l’espace',
     title: 'Calendrier', calendars: 'Calendriers', today: 'Aujourd’hui', previous: 'Précédent', next: 'Suivant',
-    week: 'Semaine', month: 'Mois', agenda: 'Agenda', allDay: 'Journée', due: 'Échéance',
+    day: 'Jour', week: 'Semaine', month: 'Mois', agenda: 'Agenda', allDay: 'Journée', due: 'Échéance',
     group: { shared: 'Espace de travail', personal: 'Personnels' },
     empty: { shared: 'Aucun calendrier partagé.', personal: 'Aucun calendrier personnel.' },
     other: 'Autres', myTasks: 'Mes tâches (échéances)', untitled: '(Sans titre)', openLink: 'Ouvrir le lien',
