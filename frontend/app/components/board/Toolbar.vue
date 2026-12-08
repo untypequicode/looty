@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Search, ListFilter, SlidersHorizontal, X, Check, UserRound, Tag, Signal, CalendarDays, ArrowUpDown } from 'lucide-vue-next'
+import { Search, ListFilter, SlidersHorizontal, X, Check, UserRound, Tag, Signal, CalendarDays, ArrowUpDown, Ban } from 'lucide-vue-next'
 import type { Board } from '~/types'
 import type { DueFilter, BoardFilters } from '~/composables/useBoardFilters'
 import { useWorkspace } from '~/composables/useWorkspace'
@@ -15,7 +15,7 @@ const f = props.filters as BoardFilters
 const filterOpen = ref(false)
 const displayOpen = ref(false)
 const sortOpen = ref(false)
-const tab = ref<'assignee' | 'label' | 'priority' | 'due'>('assignee')
+const tab = ref<'assignee' | 'label' | 'priority' | 'due' | 'wontdo'>('assignee')
 const search = ref<HTMLInputElement | null>(null)
 const searchOpen = ref(!!f.q.value)
 
@@ -28,6 +28,7 @@ const tabs = computed(() => [
   { key: 'label' as const, label: t('task.labels'), icon: Tag, count: f.labels.value.length },
   { key: 'priority' as const, label: t('task.priority'), icon: Signal, count: f.priorities.value.length },
   { key: 'due' as const, label: t('task.dueDate'), icon: CalendarDays, count: f.due.value.length },
+  { key: 'wontdo' as const, label: t('task.wontDo'), icon: Ban, count: f.wontDo.value ? 1 : 0 },
 ])
 const dueOptions: DueFilter[] = ['overdue', 'today', 'week', 'none']
 
@@ -35,11 +36,12 @@ const chips = computed<{ key: string; label: string; color?: string; remove: () 
   ...f.assignees.value.map((a) => ({ key: `a${a}`, label: a === 'none' ? t('filters.unassigned') : member(a)?.name ?? '?', remove: () => toggle(f.assignees, a) })),
   ...f.labels.value.map((l) => ({ key: `l${l}`, label: props.board.labels.find((x) => x.id === l)?.name ?? '?', color: props.board.labels.find((x) => x.id === l)?.color, remove: () => toggle(f.labels, l) })),
   ...f.priorities.value.map((p) => ({ key: `p${p}`, label: t(`priority.${p}`), remove: () => toggle(f.priorities, p) })),
+  ...(f.wontDo.value ? [{ key: 'wont', label: t('task.wontDoState'), remove: () => (f.wontDo.value = false) }] : []),
   ...f.due.value.map((d) => ({ key: `d${d}`, label: t(`filters.due.${d}`), remove: () => toggle(f.due as any, d) })),
 ])
 
 // Libellés du sens selon le type de valeur triée.
-const dirKind = (k: TaskSortKey) => (['due', 'start', 'created', 'updated'].includes(k) ? 'date' : k === 'priority' || k === 'status' ? k : 'text')
+const dirKind = (k: TaskSortKey) => (['due', 'start', 'created', 'updated'].includes(k) ? 'date' : k === 'priority' || k === 'status' || k === 'wontdo' ? k : 'text')
 const dirOptions = computed(() => (['asc', 'desc'] as SortDir[]).map((d) => ({ value: d, label: t(`boardSort.dir.${dirKind(f.sort.value)}.${d}`) })))
 
 function openSearch() {
@@ -88,6 +90,13 @@ defineExpose({ openSearch, openFilters: () => (filterOpen.value = true) })
                 <span class="fm-check" :class="{ on: f.priorities.value.includes(String(p)) }"><Check :size="11" :stroke-width="3" /></span>
                 <TaskPriorityIcon :priority="p" :size="15" /> {{ t(`priority.${p}`) }}
               </button>
+            </template>
+            <template v-else-if="tab === 'wontdo'">
+              <button class="fm-opt" data-filter="wontdo" @click="f.wontDo.value = !f.wontDo.value">
+                <span class="fm-check" :class="{ on: f.wontDo.value }"><Check :size="11" :stroke-width="3" /></span>
+                {{ t('task.wontDo') }}
+              </button>
+              <p class="faint fm-empty">{{ t('filters.wontDoHint') }}</p>
             </template>
             <template v-else>
               <button v-for="d in dueOptions" :key="d" class="fm-opt" @click="toggle(f.due as any, d)">

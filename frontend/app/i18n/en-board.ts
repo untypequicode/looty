@@ -18,17 +18,18 @@ export default {
   },
   filters: {
     clear: 'Clear all', searchTasks: 'Search tasks…', completed: 'Completed tasks', doneShow: 'Show', doneHide: 'Hide', doneMine: 'Hide mine',
-    showSubtasks: 'Show sub-tasks as cards', showing: '{shown} of {total}', unassigned: 'Unassigned',
+    showSubtasks: 'Show sub-tasks as cards', showing: '{shown} of {total}', wontDoHint: 'Only the tasks you marked "I won\'t do this".', unassigned: 'Unassigned',
     due: { overdue: 'Overdue', today: 'Today', week: 'This week', none: 'No due date' },
   },
   boardSort: {
     label: 'Sort', by: 'Sort: {key}', direction: 'Order',
     keys: {
       manual: 'Manual order', due: 'Due date', start: 'Start date', created: 'Created', updated: 'Last updated',
-      priority: 'Priority', title: 'Title', status: 'Status', assignee: 'Assignee', label: 'Label', group: 'Group',
+      priority: 'Priority', title: 'Title', status: 'Status', assignee: 'Assignee', label: 'Label', group: 'Group', wontdo: "My won't do",
     },
     dir: {
       date: { asc: 'Earliest first', desc: 'Latest first' }, text: { asc: 'A → Z', desc: 'Z → A' },
+      wontdo: { asc: 'My "Won\'t do" first', desc: 'My "Won\'t do" last' },
       priority: { asc: 'Urgent first', desc: 'Low first' }, status: { asc: 'To do first', desc: 'Done first' },
     },
     manualHint: 'Drag and drop cards to reorder them.',
