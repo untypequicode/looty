@@ -1,6 +1,12 @@
 export default {
   slides: {
-    types: { arrow: 'Flèche', icon: 'Icône' },
+    types: { arrow: 'Flèche', icon: 'Icône', table: 'Tableau', code: 'Bloc de code', math: 'Formule' },
+    blocks: {
+      addTable: 'Ajouter un tableau', addCode: 'Ajouter un bloc de code', addMath: 'Ajouter une formule (LaTeX)',
+      addRow: 'Ajouter une ligne', addCol: 'Ajouter une colonne', delRow: 'Supprimer la ligne', delCol: 'Supprimer la colonne', header: 'Ligne d’en-tête',
+      tableLimit: 'Un tableau compte au plus 40 lignes et 12 colonnes.', tableEdit: 'Tableau', cell: 'Ligne {row}, colonne {col}',
+      language: 'Langage', codeEdit: 'Code', mathEdit: 'Formule LaTeX', codePlaceholder: 'Saisissez ou collez du code',
+    },
     collab: {
       commentElement: 'Commenter l’élément sélectionné', commentSlide: 'Commenter cette diapositive', onSlide: 'Diapositive {n}', onElement: 'Diapositive {n} · {name}', detached: 'Élément ou diapositive supprimé',
       openComments: { one: '1 fil de commentaires ouvert', other: '{count} fils de commentaires ouverts' },

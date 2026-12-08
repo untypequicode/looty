@@ -23,7 +23,7 @@ Decision:
 
 **Schema versioning and migration policy.** `meta.schema` is written when the document is created. The collaboration server refuses clients announcing an older schema than `SLIDES_SCHEMA` (query parameter `schema`, `outdated-client`), the same mechanism as `DOC_SCHEMA` for pages. A change that older clients could damage (new required field, changed meaning) bumps `SLIDES_SCHEMA` in `model.ts` and `collaboration/index.js` together and ships a pure `migrate(doc)` step run on load; additive optional fields do not bump it, and unknown element types or props are preserved and rendered as an inert placeholder rather than dropped. A client older than the document becomes read-only.
 
-**Limits** (enforced by the helpers): 300 slides, 500 elements per slide, 20 000 characters of text per element, 10 MB per image (existing upload limit).
+**Limits** (enforced by the helpers): 300 slides, 500 elements per slide, 20 000 characters of text per element, 10 MB per image (existing upload limit), 40 rows and 12 columns per table, 500 characters per table cell.
 
 **Undo** is per person: a Yjs UndoManager tracking only the local transaction origin (and the text editor's), scoped to the slides and meta maps.
 
@@ -37,5 +37,6 @@ Not decided here (later issues): themes and masters (#302; `layout` and `backgro
 - *First slide*: a brand-new presentation is initialised by the collaboration server (`initialSlidesState`) with a fixed slide id (`INITIAL_SLIDE_ID`), and clients that still initialise write the same key, so simultaneous opens converge on one slide.
 - *Presence*: awareness also carries the element being edited; people editing a text box are shown live (read-only editors bound to the same fragment, with the same caret extension as pages), keyed on the fragment identity so a restoration recreates them.
 - *Sections* are a `section` title on the first slide of each group (additive field, no schema bump); *arrow* and *icon* are new element types (older clients show the inert placeholder). View settings (zoom, grid) are personal.
+- *Table, code and math* (#494) are additive element types (no `SLIDES_SCHEMA` bump; an older client shows the inert placeholder, and the document keeps them). A table is a `table` Y.Map on the element: `rows` and `cols` (Y.Array of ids) and `cells` (Y.Map `rowId:colId` -> Y.Text), so two people typing in different cells, or adding a row while another types, merge; a deleted row or column wins over a concurrent keystroke in it. A code block and a formula keep their text in a `source` Y.Text (`props.language`, `fontSize`, `color`). Code is coloured with the lowlight set used by pages and formulas rendered with KaTeX and the page preamble parser, both loaded on demand; colours come from theme tokens. Their text joins the derived `slides_text` outline.
 
 Consequences: slides behave like pages for permissions, trash, search and links with little backend code; the document is a single unit (no per-slide lazy loading), bounded by the slide limit; PowerPoint-level fidelity (arbitrary fonts, effects) is out of scope in favor of Looty tokens and the page text schema.

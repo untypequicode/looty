@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import { NodeViewWrapper, NodeViewContent, nodeViewProps } from '@tiptap/vue-3'
 import { Copy, Check, ChevronDown } from 'lucide-vue-next'
+import { CODE_LANGUAGES } from '~/editor/codeLanguages'
 
 const props = defineProps(nodeViewProps)
 const copied = ref(false)
 const open = ref(false)
 
-const LANGS = ['plaintext', 'bash', 'c', 'cpp', 'csharp', 'css', 'diff', 'go', 'graphql', 'ini', 'java', 'javascript', 'json', 'kotlin', 'less', 'lua', 'makefile', 'markdown', 'objectivec', 'perl', 'php', 'python', 'r', 'ruby', 'rust', 'scss', 'shell', 'sql', 'swift', 'typescript', 'xml', 'yaml']
-const items = LANGS.map((l) => ({ value: l, label: l }))
+const items = CODE_LANGUAGES.map((l) => ({ value: l, label: l }))
 const lang = computed({
   get: () => props.node.attrs.language || 'plaintext',
   set: (v: string) => props.updateAttributes({ language: v === 'plaintext' ? null : v }),

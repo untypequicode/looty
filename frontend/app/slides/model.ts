@@ -21,6 +21,10 @@ export const SLIDE_H = 1080
 export const MAX_SLIDES = 300
 export const MAX_ELEMENTS = 500
 export const MAX_TEXT = 20000
+/** Tableau : taille et texte d'une cellule bornés (ADR 0023). */
+export const MAX_TABLE_ROWS = 40
+export const MAX_TABLE_COLS = 12
+export const MAX_CELL_TEXT = 500
 export const LOCAL = 'looty-slides-local'
 /**
  * Identifiant de la première diapositive d'un document neuf : le même pour tout le monde (et pour le
@@ -29,7 +33,7 @@ export const LOCAL = 'looty-slides-local'
  */
 export const INITIAL_SLIDE_ID = '00000000-0000-4000-8000-000000000001'
 
-export type ElementType = 'text' | 'rect' | 'ellipse' | 'line' | 'arrow' | 'icon' | 'image' | 'group'
+export type ElementType = 'text' | 'rect' | 'ellipse' | 'line' | 'arrow' | 'icon' | 'image' | 'group' | 'table' | 'code' | 'math'
 export type PropValue = string | number | boolean
 export type Props = Record<string, PropValue>
 
@@ -68,8 +72,11 @@ export interface ElementSpec {
   rotation?: number
   props?: Props
   alt?: string
-  /** Texte initial d'une zone de texte (un paragraphe par ligne). */
+  /** Texte initial d'une zone de texte (un paragraphe par ligne) ; source d'un bloc de code ou d'une formule. */
   text?: string
+  /** Dimensions initiales d'un tableau (3 x 3 par défaut, bornées). */
+  rows?: number
+  cols?: number
 }
 
 export type ElementPatch = Partial<Pick<SlideElement, 'x' | 'y' | 'w' | 'h' | 'rotation' | 'locked' | 'groupId' | 'alt'>> & { props?: Record<string, PropValue | undefined> }
@@ -221,14 +228,7 @@ export function createSlide(doc: Y.Doc, spec: SlideSpec = {}): string | null {
 
 function cloneElement(src: Y.Map<any>, id: string, z: number, dx = 0, dy = 0): Y.Map<any> {
   const m = new Y.Map<any>()
-  src.forEach((v, k) => {
-    if (k === 'props' && v instanceof Y.Map) {
-      const p = new Y.Map<any>()
-      v.forEach((pv, pk) => p.set(pk, pv))
-      m.set('props', p)
-    } else if (v instanceof Y.XmlFragment) m.set(k, v.clone())
-    else m.set(k, v)
-  })
+  src.forEach((v, k) => m.set(k, cloneDeep(v)))
   m.set('id', id)
   m.set('z', z)
   m.set('x', num(src.get('x')) + dx)
@@ -346,6 +346,8 @@ export function addElement(doc: Y.Doc, slideId: string, spec: ElementSpec): stri
         }
       }
     }
+    if (spec.type === 'code' || spec.type === 'math') m.set('source', new Y.Text((spec.text ?? '').slice(0, MAX_TEXT)))
+    if (spec.type === 'table') m.set('table', newTable(spec.rows ?? 3, spec.cols ?? 3))
   }, LOCAL)
   return id
 }
@@ -484,6 +486,167 @@ export function fragmentText(f: Y.XmlFragment): string {
   return out.join('').replace(/\n{2,}/g, '\n').trim()
 }
 
+// --- Tableau, bloc de code et formule (ADR 0023) ---
+
+/**
+ * Un tableau est un Y.Map `table` de l'élément : `rows` et `cols` (Y.Array d'identifiants, dans l'ordre) et
+ * `cells` (Y.Map `ligne:colonne` -> Y.Text). Chaque cellule est son propre texte : deux personnes qui écrivent
+ * dans deux cellules (ou ajoutent une ligne pendant qu'une autre écrit) fusionnent. Supprimer une ligne ou
+ * une colonne gagne sur une frappe concurrente dans elle. Un bloc de code et une formule ont leur source
+ * dans un Y.Text `source` (langage et taille de police dans `props`).
+ */
+export interface TableData {
+  rowIds: string[]
+  colIds: string[]
+  /** Texte des cellules, `cells[ligne][colonne]`. */
+  cells: string[][]
+}
+
+const cellKey = (r: string, c: string) => `${r}:${c}`
+
+function newTable(rows: number, cols: number): Y.Map<any> {
+  const nr = Math.max(1, Math.min(MAX_TABLE_ROWS, Math.floor(rows) || 1))
+  const nc = Math.max(1, Math.min(MAX_TABLE_COLS, Math.floor(cols) || 1))
+  const t = new Y.Map<any>()
+  const rowIds = Array.from({ length: nr }, () => newId())
+  const colIds = Array.from({ length: nc }, () => newId())
+  const r = new Y.Array<string>()
+  const c = new Y.Array<string>()
+  const cells = new Y.Map<Y.Text>()
+  t.set('rows', r)
+  t.set('cols', c)
+  t.set('cells', cells)
+  r.push(rowIds)
+  c.push(colIds)
+  for (const ri of rowIds) for (const ci of colIds) cells.set(cellKey(ri, ci), new Y.Text())
+  return t
+}
+
+function tableOf(doc: Y.Doc, slideId: string, elementId: string): { rows: Y.Array<string>; cols: Y.Array<string>; cells: Y.Map<Y.Text> } | null {
+  const t = elementsMap(doc, slideId)?.get(elementId)?.get('table')
+  if (!(t instanceof Y.Map)) return null
+  const rows = t.get('rows')
+  const cols = t.get('cols')
+  const cells = t.get('cells')
+  return rows instanceof Y.Array && cols instanceof Y.Array && cells instanceof Y.Map ? { rows, cols, cells } : null
+}
+
+/** Contenu d'un tableau (null si l'élément n'en est pas un). */
+export function readTable(doc: Y.Doc, slideId: string, elementId: string): TableData | null {
+  const t = tableOf(doc, slideId, elementId)
+  if (!t) return null
+  const rowIds = t.rows.toArray()
+  const colIds = t.cols.toArray()
+  return { rowIds, colIds, cells: rowIds.map((r) => colIds.map((c) => t.cells.get(cellKey(r, c))?.toString() ?? '')) }
+}
+
+const oneLine = (s: string) => s.replace(/\s*\n\s*/g, ' ')
+
+/** Remplace le contenu d'un Y.Text en n'écrivant que la partie qui change (la frappe concurrente fusionne). */
+export function replaceText(t: Y.Text, value: string): void {
+  const old = t.toString()
+  if (old === value) return
+  let a = 0
+  while (a < old.length && a < value.length && old[a] === value[a]) a++
+  let b = 0
+  while (b < old.length - a && b < value.length - a && old[old.length - 1 - b] === value[value.length - 1 - b]) b++
+  if (old.length - a - b > 0) t.delete(a, old.length - a - b)
+  const ins = value.slice(a, value.length - b)
+  if (ins) t.insert(a, ins)
+}
+
+/** Source (Y.Text) d'un bloc de code ou d'une formule. */
+export function sourceOf(doc: Y.Doc, slideId: string, elementId: string): Y.Text | null {
+  const s = elementsMap(doc, slideId)?.get(elementId)?.get('source')
+  return s instanceof Y.Text ? s : null
+}
+
+export function readSource(doc: Y.Doc, slideId: string, elementId: string): string {
+  return sourceOf(doc, slideId, elementId)?.toString() ?? ''
+}
+
+/** Écrit la source d'un bloc de code ou d'une formule (bornée à MAX_TEXT, écrite en différence). */
+export function setSource(doc: Y.Doc, slideId: string, elementId: string, value: string): void {
+  const m = elementsMap(doc, slideId)?.get(elementId)
+  if (!m) return
+  doc.transact(() => {
+    let t = m.get('source')
+    if (!(t instanceof Y.Text)) { t = new Y.Text(); m.set('source', t) }
+    replaceText(t, value.slice(0, MAX_TEXT))
+  }, LOCAL)
+}
+
+/** Écrit une cellule (bornée à MAX_CELL_TEXT, sur une ligne). Sans effet si la ligne ou la colonne n'existe plus. */
+export function setCell(doc: Y.Doc, slideId: string, elementId: string, rowId: string, colId: string, value: string): void {
+  const t = tableOf(doc, slideId, elementId)
+  if (!t || !t.rows.toArray().includes(rowId) || !t.cols.toArray().includes(colId)) return
+  doc.transact(() => {
+    let c = t.cells.get(cellKey(rowId, colId))
+    if (!c) { c = new Y.Text(); t.cells.set(cellKey(rowId, colId), c) }
+    replaceText(c, oneLine(value).slice(0, MAX_CELL_TEXT))
+  }, LOCAL)
+}
+
+/** Insère une ligne après `afterId` (à la fin par défaut). Renvoie son identifiant, ou null au-delà de la limite. */
+export function addTableRow(doc: Y.Doc, slideId: string, elementId: string, afterId?: string | null): string | null {
+  const t = tableOf(doc, slideId, elementId)
+  if (!t || t.rows.length >= MAX_TABLE_ROWS) return null
+  const id = newId()
+  doc.transact(() => {
+    const at = afterId ? t.rows.toArray().indexOf(afterId) : -1
+    t.rows.insert(at >= 0 ? at + 1 : t.rows.length, [id])
+    for (const c of t.cols.toArray()) t.cells.set(cellKey(id, c), new Y.Text())
+  }, LOCAL)
+  return id
+}
+
+/** Insère une colonne après `afterId` (à la fin par défaut). Renvoie son identifiant, ou null au-delà de la limite. */
+export function addTableColumn(doc: Y.Doc, slideId: string, elementId: string, afterId?: string | null): string | null {
+  const t = tableOf(doc, slideId, elementId)
+  if (!t || t.cols.length >= MAX_TABLE_COLS) return null
+  const id = newId()
+  doc.transact(() => {
+    const at = afterId ? t.cols.toArray().indexOf(afterId) : -1
+    t.cols.insert(at >= 0 ? at + 1 : t.cols.length, [id])
+    for (const r of t.rows.toArray()) t.cells.set(cellKey(r, id), new Y.Text())
+  }, LOCAL)
+  return id
+}
+
+/** Supprime une ligne et ses cellules ; la dernière ligne reste. */
+export function removeTableRow(doc: Y.Doc, slideId: string, elementId: string, rowId: string): boolean {
+  const t = tableOf(doc, slideId, elementId)
+  const at = t ? t.rows.toArray().indexOf(rowId) : -1
+  if (!t || at < 0 || t.rows.length <= 1) return false
+  doc.transact(() => {
+    t.rows.delete(at, 1)
+    for (const c of t.cols.toArray()) t.cells.delete(cellKey(rowId, c))
+  }, LOCAL)
+  return true
+}
+
+/** Supprime une colonne et ses cellules ; la dernière colonne reste. */
+export function removeTableColumn(doc: Y.Doc, slideId: string, elementId: string, colId: string): boolean {
+  const t = tableOf(doc, slideId, elementId)
+  const at = t ? t.cols.toArray().indexOf(colId) : -1
+  if (!t || at < 0 || t.cols.length <= 1) return false
+  doc.transact(() => {
+    t.cols.delete(at, 1)
+    for (const r of t.rows.toArray()) t.cells.delete(cellKey(r, colId))
+  }, LOCAL)
+  return true
+}
+
+/** Texte d'un élément tableau, code ou formule (comparaison de versions, plan, recherche). */
+function elementContent(doc: Y.Doc, slideId: string, e: SlideElement): string {
+  if (e.type === 'code' || e.type === 'math') return readSource(doc, slideId, e.id)
+  if (e.type === 'table') {
+    const text = readTable(doc, slideId, e.id)?.cells.map((r) => r.join(' | ')).join('\n') ?? ''
+    return text.replace(/[\s|]/g, '') ? text.trim() : ''
+  }
+  return ''
+}
+
 /** Plan textuel de la présentation (recherche, graphe, export de compte) : une rubrique par diapositive. */
 export function outline(doc: Y.Doc): string {
   return listSlides(doc).map((s, i) => {
@@ -492,6 +655,9 @@ export function outline(doc: Y.Doc): string {
       if (e.type === 'text') {
         const f = textOf(doc, s.id, e.id)
         const t = f ? fragmentText(f) : ''
+        if (t) parts.push(t)
+      } else {
+        const t = elementContent(doc, s.id, e)
         if (t) parts.push(t)
       }
       if (e.alt) parts.push(e.alt)
@@ -544,7 +710,7 @@ export function slideSignature(doc: Y.Doc, slideId: string): string {
     s.elements.map((e) => [
       e.id, e.type, e.x, e.y, e.w, e.h, e.rotation, e.z, e.locked, e.groupId, e.alt,
       Object.entries(e.props).sort(([a], [b]) => (a < b ? -1 : 1)),
-      e.type === 'text' ? fragmentText(textOf(doc, slideId, e.id) ?? new Y.XmlFragment()) : '',
+      e.type === 'text' ? fragmentText(textOf(doc, slideId, e.id) ?? new Y.XmlFragment()) : elementContent(doc, slideId, e),
     ]),
   ])
 }
@@ -569,6 +735,11 @@ function cloneDeep(v: unknown): unknown {
     const m = new Y.Map<any>()
     v.forEach((x, k) => m.set(k, cloneDeep(x)))
     return m
+  }
+  if (v instanceof Y.Array) {
+    const a = new Y.Array<any>()
+    a.push(v.toArray().map(cloneDeep))
+    return a
   }
   if (v instanceof Y.XmlFragment) return v.clone()
   if (v instanceof Y.Text) return new Y.Text(v.toString())

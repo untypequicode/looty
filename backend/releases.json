@@ -4,6 +4,27 @@
   "releases": [
     {
       "platform": "web",
+      "version": "0.82.0",
+      "date": "2026-12-08",
+      "title": {
+        "en": "Presentations: table, code and math elements",
+        "fr": "Présentations : éléments tableau, code et formule"
+      },
+      "notes": {
+        "en": [
+          "New slide elements: a table (add and remove rows and columns, optional header row; two people can edit different cells at the same time), a code block with the same syntax colouring as documents, and a LaTeX formula rendered like in documents.",
+          "Double-click one of them to type in it; the properties panel sets the language, size, colour and the rows and columns. They show the same in the editor, thumbnails, presenter view, public link and print, in every theme.",
+          "Their text is part of the presentation outline, so search finds it."
+        ],
+        "fr": [
+          "Nouveaux éléments de diapositive : un tableau (ajout et suppression de lignes et de colonnes, ligne d’en-tête facultative ; deux personnes peuvent modifier des cellules différentes en même temps), un bloc de code avec la même coloration que les documents, et une formule LaTeX rendue comme dans les documents.",
+          "Double-cliquez sur l’un d’eux pour y écrire ; le panneau de propriétés règle le langage, la taille, la couleur et les lignes et colonnes. Ils s’affichent à l’identique dans l’éditeur, les miniatures, le mode présentateur, le lien public et l’impression, dans tous les thèmes.",
+          "Leur texte fait partie du plan de la présentation : la recherche le trouve."
+        ]
+      }
+    },
+    {
+      "platform": "web",
       "version": "0.81.0",
       "date": "2026-12-08",
       "title": {

@@ -2,7 +2,9 @@
 import type * as Y from 'yjs'
 import { arrowGeometry, fragmentHtml, slideColor } from '~/slides/render'
 import SlideIcon from './SlideIcon.vue'
-import { textOf, type Slide, type SlideElement } from '~/slides/model'
+import SlideCode from './SlideCode.vue'
+import SlideMath from './SlideMath.vue'
+import { readSource, readTable, textOf, type Slide, type SlideElement } from '~/slides/model'
 import { withShare } from '~/utils/uploadContext'
 
 /**
@@ -32,6 +34,9 @@ function html(el: SlideElement): string {
   const f = textOf(props.doc, props.slide.id, el.id)
   return f ? fragmentHtml(f) : ''
 }
+const table = (el: SlideElement) => { void props.tick; return readTable(props.doc, props.slide.id, el.id) }
+const source = (el: SlideElement) => { void props.tick; return readSource(props.doc, props.slide.id, el.id) }
+const KNOWN = ['text', 'rect', 'ellipse', 'line', 'arrow', 'icon', 'image', 'table', 'code', 'math']
 const num = (v: unknown, d: number) => (typeof v === 'number' && Number.isFinite(v) ? v : d)
 function boxStyle(el: SlideElement) {
   return { left: `${el.x}px`, top: `${el.y}px`, width: `${el.w}px`, height: `${el.h}px`, transform: el.rotation ? `rotate(${el.rotation}deg)` : undefined, zIndex: el.z }
@@ -75,6 +80,20 @@ const label = (el: SlideElement) => el.alt || (el.type === 'text' ? '' : el.type
         </svg>
         <div v-else-if="el.type === 'icon'" class="sv-icon" role="img" :aria-label="label(el) || String(el.props.name ?? '')"><SlideIcon :name="typeof el.props.name === 'string' ? el.props.name : ''" :color="slideColor(el.props.color, 'var(--text)')" :stroke-width="num(el.props.strokeWidth, 2)" /></div>
         <img v-else-if="el.type === 'image' && typeof el.props.src === 'string' && /^(\/|https?:)/.test(el.props.src)" class="sv-img" :src="imgSrc(el.props.src)" :alt="el.alt" draggable="false" />
+        <template v-else-if="el.type === 'table' || el.type === 'code' || el.type === 'math'">
+          <slot v-if="editingId === el.id" name="edit" :el="el" />
+          <table v-else-if="el.type === 'table'" class="sv-table" :style="{ fontSize: `${num(el.props.fontSize, 32)}px`, color: slideColor(el.props.color, 'var(--text)') }" :aria-label="el.alt || undefined">
+            <tbody v-if="table(el)">
+              <tr v-for="(row, ri) in table(el)!.cells" :key="table(el)!.rowIds[ri]" :style="{ height: `${100 / table(el)!.rowIds.length}%` }">
+                <component :is="ri === 0 && el.props.header !== false ? 'th' : 'td'" v-for="(cell, ci) in row" :key="table(el)!.colIds[ci]" :class="{ head: ri === 0 && el.props.header !== false }">{{ cell }}</component>
+              </tr>
+            </tbody>
+          </table>
+          <SlideCode v-else-if="el.type === 'code'" :source="source(el)" :language="typeof el.props.language === 'string' ? el.props.language : 'plaintext'" :font-size="num(el.props.fontSize, 28)" :aria-label="el.alt || undefined" />
+          <SlideMath v-else :source="source(el)" :font-size="num(el.props.fontSize, 56)" :color="slideColor(el.props.color, 'var(--text)')" role="img" :aria-label="el.alt || source(el)" />
+        </template>
+        <!-- Type écrit par une version plus récente : conservé dans le document, affiché comme un cadre inerte. -->
+        <div v-else-if="!KNOWN.includes(el.type) && el.type !== 'group'" class="sv-unknown" role="img" :aria-label="label(el)" />
       </div>
       <slot />
     </div>
@@ -88,6 +107,10 @@ const label = (el: SlideElement) => el.alt || (el.type === 'text' ? '' : el.type
 .sv-text { width: 100%; height: 100%; overflow: hidden; line-height: 1.2; overflow-wrap: anywhere; }
 .sv-svg { width: 100%; height: 100%; display: block; overflow: visible; }
 .sv-icon { width: 100%; height: 100%; }
+.sv-unknown { width: 100%; height: 100%; box-sizing: border-box; border: 2px dashed var(--border-strong); border-radius: var(--r-sm); }
+.sv-table { width: 100%; height: 100%; border-collapse: collapse; table-layout: fixed; line-height: 1.25; }
+.sv-table th, .sv-table td { border: 2px solid var(--border-strong); padding: 0.25em 0.5em; text-align: left; vertical-align: middle; overflow: hidden; overflow-wrap: anywhere; font-weight: 400; }
+.sv-table th.head { background: var(--bg-code); font-weight: 600; }
 .sv-img { width: 100%; height: 100%; object-fit: contain; display: block; user-select: none; }
 .slide-text :deep(p), .slide-text :deep(h1), .slide-text :deep(h2), .slide-text :deep(h3), .slide-text :deep(h4), .slide-text :deep(ul), .slide-text :deep(ol), .slide-text :deep(blockquote), .slide-text :deep(pre) { margin: 0 0 0.35em; }
 .slide-text :deep(h1) { font-size: 1.6em; } .slide-text :deep(h2) { font-size: 1.35em; } .slide-text :deep(h3), .slide-text :deep(h4) { font-size: 1.15em; }

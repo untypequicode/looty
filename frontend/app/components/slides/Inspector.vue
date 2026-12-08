@@ -5,6 +5,7 @@ import {
   Bold, Italic, Underline, Strikethrough, List, ListOrdered, AlignLeft, AlignCenter, AlignRight,
 } from 'lucide-vue-next'
 import type { Editor } from '@tiptap/vue-3'
+import { CODE_LANGUAGES } from '~/editor/codeLanguages'
 import type { AlignMode } from '~/slides/geometry'
 import type { ElementPatch, Slide, SlideElement, ZMove } from '~/slides/model'
 import { useI18n } from '~/composables/useI18n'
@@ -25,6 +26,7 @@ const emit = defineEmits<{
   (e: 'ungroup'): void
   (e: 'duplicate'): void
   (e: 'delete'): void
+  (e: 'table', op: 'addRow' | 'addCol' | 'delRow' | 'delCol'): void
 }>()
 const { t } = useI18n()
 const one = computed(() => (props.selected.length === 1 ? props.selected[0]! : null))
@@ -35,11 +37,14 @@ const hasText = computed(() => kinds.value.has('text'))
 const hasLine = computed(() => kinds.value.has('line') || kinds.value.has('arrow'))
 const hasArrow = computed(() => kinds.value.has('arrow'))
 const hasIcon = computed(() => kinds.value.has('icon'))
+const hasTable = computed(() => kinds.value.has('table'))
+const hasCode = computed(() => kinds.value.has('code'))
+const hasMath = computed(() => kinds.value.has('math'))
 const grouped = computed(() => props.selected.some((e) => e.groupId))
 const locked = computed(() => props.selected.length > 0 && props.selected.every((e) => e.locked))
 const str = (k: string, d: string) => (typeof first.value?.props[k] === 'string' ? (first.value!.props[k] as string) : d)
 const numProp = (k: string, d: number) => (typeof first.value?.props[k] === 'number' ? (first.value!.props[k] as number) : d)
-const setProp = (k: string, v: string | number) => emit('patch', { props: { [k]: v } })
+const setProp = (k: string, v: string | number | boolean) => emit('patch', { props: { [k]: v } })
 function setNum(k: 'x' | 'y' | 'w' | 'h' | 'rotation', e: Event) {
   const v = Number((e.target as HTMLInputElement).value)
   if (Number.isFinite(v)) emit('patch', { [k]: k === 'w' || k === 'h' ? Math.max(8, v) : v })
@@ -109,6 +114,35 @@ const aligns = [['left', AlignLeft], ['center', AlignCenter], ['right', AlignRig
         <label class="num"><span>{{ t('slides.strokeWidth') }}</span><input type="number" min="0.5" max="6" step="0.5" :value="numProp('strokeWidth', 2)" @change="setProp('strokeWidth', Math.min(6, Math.max(0.5, Number(($event.target as HTMLInputElement).value) || 2)))" /></label>
       </fieldset>
 
+      <fieldset v-if="canWrite && hasTable" class="grp" data-table-props>
+        <legend>{{ t('slides.types.table') }}</legend>
+        <div v-if="one" class="row">
+          <button type="button" class="ib wide" data-table-op="addRow" @click="emit('table', 'addRow')">{{ t('slides.blocks.addRow') }}</button>
+          <button type="button" class="ib wide" data-table-op="addCol" @click="emit('table', 'addCol')">{{ t('slides.blocks.addCol') }}</button>
+        </div>
+        <div v-if="one" class="row">
+          <button type="button" class="ib wide" data-table-op="delRow" @click="emit('table', 'delRow')">{{ t('slides.blocks.delRow') }}</button>
+          <button type="button" class="ib wide" data-table-op="delCol" @click="emit('table', 'delCol')">{{ t('slides.blocks.delCol') }}</button>
+        </div>
+        <label class="chk"><input type="checkbox" :checked="first?.props.header !== false" @change="setProp('header', ($event.target as HTMLInputElement).checked)" /> <span>{{ t('slides.blocks.header') }}</span></label>
+        <label class="num"><span>{{ t('slides.fontSize') }}</span><input type="number" min="8" max="200" step="2" :value="numProp('fontSize', 32)" @change="setProp('fontSize', Math.min(200, Math.max(8, Number(($event.target as HTMLInputElement).value) || 32)))" /></label>
+        <ColorField :label="t('slides.textColor')" :model-value="str('color', 'default')" @update:model-value="setProp('color', $event)" />
+      </fieldset>
+
+      <fieldset v-if="canWrite && hasCode" class="grp">
+        <legend>{{ t('slides.types.code') }}</legend>
+        <label class="num"><span>{{ t('slides.blocks.language') }}</span>
+          <select data-code-language :value="str('language', 'plaintext')" @change="setProp('language', ($event.target as HTMLSelectElement).value)"><option v-for="l in CODE_LANGUAGES" :key="l" :value="l">{{ l }}</option></select>
+        </label>
+        <label class="num"><span>{{ t('slides.fontSize') }}</span><input type="number" min="8" max="200" step="2" :value="numProp('fontSize', 28)" @change="setProp('fontSize', Math.min(200, Math.max(8, Number(($event.target as HTMLInputElement).value) || 28)))" /></label>
+      </fieldset>
+
+      <fieldset v-if="canWrite && hasMath" class="grp">
+        <legend>{{ t('slides.types.math') }}</legend>
+        <label class="num"><span>{{ t('slides.fontSize') }}</span><input type="number" min="8" max="400" step="2" :value="numProp('fontSize', 56)" @change="setProp('fontSize', Math.min(400, Math.max(8, Number(($event.target as HTMLInputElement).value) || 56)))" /></label>
+        <ColorField :label="t('slides.textColor')" :model-value="str('color', 'default')" @update:model-value="setProp('color', $event)" />
+      </fieldset>
+
       <fieldset v-if="one" class="grp">
         <legend>{{ t('slides.position') }}</legend>
         <div class="grid2">
@@ -165,6 +199,8 @@ h3 { margin: 0; font-family: var(--font-display); font-size: 16px; font-weight: 
 .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 .num { display: flex; align-items: center; gap: 6px; font-size: var(--fs-sm); color: var(--text-2); }
 .num.sm { margin-left: auto; }
+.num select { flex: 1; min-width: 0; height: 28px; font-size: var(--fs-sm); padding: 0 6px; border-radius: var(--r-sm); background: var(--bg-input); border: 1px solid var(--border); color: var(--text); }
+.chk { display: flex; align-items: center; gap: 6px; font-size: var(--fs-sm); color: var(--text-2); }
 .num input:hover { border-color: var(--border-strong); }
 .num input { width: 100%; min-width: 0; height: 28px; font-family: var(--font-mono); font-size: var(--fs-sm); padding: 0 6px; border-radius: var(--r-sm); background: var(--bg-input); border: 1px solid var(--border); color: var(--text); }
 .num.sm input { width: 56px; }

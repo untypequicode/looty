@@ -3,7 +3,7 @@ import * as Y from 'yjs'
 import { HocuspocusProvider } from '@hocuspocus/provider'
 import type { Editor as TEditor } from '@tiptap/vue-3'
 import {
-  Circle, ChevronDown, ChevronRight, ChevronUp, Copy, FolderPlus, Grid3x3, Image as ImageIcon, MessageSquare, MessageSquarePlus, Minus, MoveRight, Pencil, Plus, Redo2, Shapes, Square, Trash2, Type, Undo2, X, ZoomIn, ZoomOut,
+  Circle, Code, ChevronDown, ChevronRight, ChevronUp, Copy, FolderPlus, Grid3x3, Image as ImageIcon, MessageSquare, MessageSquarePlus, Minus, MoveRight, Pencil, Plus, Redo2, Shapes, Sigma, Square, Table as TableIcon, Trash2, Type, Undo2, X, ZoomIn, ZoomOut,
 } from 'lucide-vue-next'
 import { useLocalStorage } from '@vueuse/core'
 import { socketBase } from '~/composables/useRealtime'
@@ -16,8 +16,8 @@ import { promptDialog } from '~/composables/useConfirm'
 import { toast } from '~/composables/useToast'
 import { HANDLES, angleFromCenter, boundsOf, marquee, normalizeAngle, resizeBox, rotatedBounds, snap, type Box, type Guide, type Handle, type Rect } from '~/slides/geometry'
 import {
-  SLIDES_SCHEMA, addElement, alignElements, createSlide, createUndo, deleteElements, deleteSlide, distributeElements, duplicateElements, duplicateSlide, expandGroups, groupElements, initDoc,
-  groupSlides, isNewerThanClient, listSlides, metaOf, moveSlide, moveZ, restoreFrom, setSection, slideSize, slidesOf, setSlideBackground, textOf, ungroupElements, updateElement, updateElements, type ElementPatch, type SlideElement, type ZMove,
+  SLIDES_SCHEMA, addElement, addTableColumn, addTableRow, alignElements, createSlide, createUndo, deleteElements, deleteSlide, distributeElements, duplicateElements, duplicateSlide, expandGroups, groupElements, initDoc,
+  groupSlides, isNewerThanClient, listSlides, metaOf, moveSlide, moveZ, readTable, removeTableColumn, removeTableRow, restoreFrom, setSection, slideSize, slidesOf, setSlideBackground, textOf, ungroupElements, updateElement, updateElements, type ElementPatch, type SlideElement, type ZMove,
 } from '~/slides/model'
 import { anchorCounts, anchorTarget, elementAnchor, parseAnchor, slideAnchor } from '~/slides/comments'
 import { GRID, midpoint, distance, pinchZoom, snapMove, snapRect, stepZoom, wheelZoom, clampZoom } from '~/slides/view'
@@ -26,6 +26,7 @@ import SlideView from './SlideView.vue'
 import PresentLauncher from './PresentLauncher.vue'
 import PresentPanel from './PresentPanel.vue'
 import TextEdit from './TextEdit.vue'
+import ElementEdit from './ElementEdit.vue'
 import Inspector from './Inspector.vue'
 import LazyThumb from './LazyThumb.vue'
 import SlidesHistory from './History.vue'
@@ -359,6 +360,36 @@ const addLine = () => insert({ type: 'line', ...place(600, 24), props: { stroke:
 const addArrow = () => insert({ type: 'arrow', ...place(600, 64), props: { stroke: 'default', strokeWidth: 8, head: 'end' } })
 const iconOpen = ref(false)
 const addIcon = (name: string) => insert({ type: 'icon', ...place(200, 200), alt: name.replace(/([a-z0-9])([A-Z])/g, '$1 $2'), props: { name, color: 'default', strokeWidth: 2 } })
+const addTable = () => {
+  const id = insert({ type: 'table', ...place(960, 360), rows: 3, cols: 3, props: { fontSize: 32, color: 'default', header: true } })
+  if (id) editingId.value = id
+}
+const addCode = () => {
+  const id = insert({ type: 'code', ...place(960, 360), text: '', props: { language: 'plaintext', fontSize: 28 } })
+  if (id) editingId.value = id
+}
+const addMath = () => {
+  const id = insert({ type: 'math', ...place(960, 240), text: 'E = mc^2', props: { fontSize: 56, color: 'default' } })
+  if (id) editingId.value = id
+}
+const BLOCKS = ['table', 'code', 'math']
+/** Cellule où se trouve le curseur dans le tableau en cours d'édition : les boutons de ligne et de colonne agissent dessus. */
+const activeCell = ref<{ row: string; col: string } | null>(null)
+function onTable(op: 'addRow' | 'addCol' | 'delRow' | 'delCol') {
+  const el = selected.value.length === 1 && selected.value[0]!.type === 'table' ? selected.value[0]! : null
+  if (!canWrite.value || !el) return
+  const tbl = readTable(ydoc, slideId(), el.id)
+  if (!tbl) return
+  const cell = activeCell.value && tbl.rowIds.includes(activeCell.value.row) && tbl.colIds.includes(activeCell.value.col) ? activeCell.value : null
+  const row = cell?.row ?? tbl.rowIds[tbl.rowIds.length - 1]!
+  const col = cell?.col ?? tbl.colIds[tbl.colIds.length - 1]!
+  undo.stopCapturing()
+  if (op === 'addRow') { if (!addTableRow(ydoc, slideId(), el.id, row)) toast.error(t('slides.blocks.tableLimit')) }
+  else if (op === 'addCol') { if (!addTableColumn(ydoc, slideId(), el.id, col)) toast.error(t('slides.blocks.tableLimit')) }
+  else if (op === 'delRow') removeTableRow(ydoc, slideId(), el.id, row)
+  else removeTableColumn(ydoc, slideId(), el.id, col)
+  undo.stopCapturing()
+}
 const fileEl = ref<HTMLInputElement | null>(null)
 async function onFile(e: Event) {
   const input = e.target as HTMLInputElement
@@ -484,7 +515,7 @@ function onDouble(e: MouseEvent) {
   if (!canWrite.value) return
   const id = (e.target as HTMLElement).closest('[data-el]')?.getAttribute('data-el')
   const el = curSlide.value?.elements.find((x) => x.id === id)
-  if (el?.type === 'text' && !el.locked) { sel.value = [el.id]; editingId.value = el.id }
+  if (el && (el.type === 'text' || BLOCKS.includes(el.type)) && !el.locked) { sel.value = [el.id]; editingId.value = el.id }
 }
 
 // --- Actions du panneau et du clavier ---
@@ -548,7 +579,7 @@ function onKey(e: KeyboardEvent) {
   if (mod && k === 'g') { e.preventDefault(); e.shiftKey ? onUngroup() : onGroup(); return }
   if (e.key === 'Escape') { sel.value = []; return }
   if (e.key === 'Delete' || e.key === 'Backspace') { if (sel.value.length) { e.preventDefault(); removeSel() } return }
-  if (e.key === 'Enter' && selected.value.length === 1 && selected.value[0]!.type === 'text' && canWrite.value) { e.preventDefault(); editingId.value = selected.value[0]!.id; return }
+  if (e.key === 'Enter' && selected.value.length === 1 && (selected.value[0]!.type === 'text' || BLOCKS.includes(selected.value[0]!.type)) && canWrite.value) { e.preventDefault(); editingId.value = selected.value[0]!.id; return }
   if (e.key.startsWith('Arrow') && sel.value.length && canWrite.value) {
     e.preventDefault()
     const step = e.shiftKey ? 10 : 1
@@ -649,6 +680,9 @@ defineExpose({ undo: doUndo, redo: doRedo })
         <button type="button" class="tb" :title="t('slides.addLine')" :aria-label="t('slides.addLine')" @click="addLine"><Minus :size="16" /></button>
         <button type="button" class="tb" :title="t('slides.collab.addArrow')" :aria-label="t('slides.collab.addArrow')" data-add-arrow @click="addArrow"><MoveRight :size="16" /></button>
         <button type="button" class="tb" :title="t('slides.collab.addIcon')" :aria-label="t('slides.collab.addIcon')" data-add-icon @click="iconOpen = true"><Shapes :size="16" /></button>
+        <button type="button" class="tb" :title="t('slides.blocks.addTable')" :aria-label="t('slides.blocks.addTable')" data-add-table @click="addTable"><TableIcon :size="16" /></button>
+        <button type="button" class="tb" :title="t('slides.blocks.addCode')" :aria-label="t('slides.blocks.addCode')" data-add-code @click="addCode"><Code :size="16" /></button>
+        <button type="button" class="tb" :title="t('slides.blocks.addMath')" :aria-label="t('slides.blocks.addMath')" data-add-math @click="addMath"><Sigma :size="16" /></button>
         <button type="button" class="tb" :title="t('slides.addImage')" @click="fileEl?.click()"><ImageIcon :size="16" /><span>{{ t('slides.image') }}</span></button>
         <input ref="fileEl" type="file" accept="image/*" hidden @change="onFile" />
         <span class="sep" />
@@ -679,6 +713,9 @@ defineExpose({ undo: doUndo, redo: doRedo })
                 v-if="frag(el.id)" :key="`${el.id}:${el.id === editingId ? 'w' : 'r'}:${fragKey(frag(el.id))}`" :fragment="frag(el.id)!" :provider="provider" :user="user" :readonly="el.id !== editingId"
                 :text-style="{ ...textStyle, ...textStyleOf(el) }" @done="editingId = null" @editor="textEditor = $event"
               />
+            </template>
+            <template #edit="{ el }">
+              <ElementEdit :doc="ydoc" :slide-id="curSlide.id" :el="el" :tick="tick" @done="editingId = null" @undo="doUndo" @redo="doRedo" @cell="activeCell = $event" />
             </template>
             <div v-if="grid" class="grid-ov" :style="{ backgroundSize: `${GRID}px ${GRID}px`, '--lw': `${Math.max(1, 1 / Math.max(0.1, scale))}px` }" />
             <!-- Sélection des autres personnes -->
@@ -716,7 +753,7 @@ defineExpose({ undo: doUndo, redo: doRedo })
 
     <Inspector
       v-if="curSlide" :slide="curSlide" :selected="selected" :can-write="canWrite" :text-editor="editingId ? textEditor : null"
-      @patch="patchSel" @background="onBackground" @z="onZ" @align="onAlign" @distribute="onDistribute" @group="onGroup" @ungroup="onUngroup" @duplicate="dupSel" @delete="removeSel"
+      @patch="patchSel" @background="onBackground" @z="onZ" @align="onAlign" @distribute="onDistribute" @group="onGroup" @ungroup="onUngroup" @duplicate="dupSel" @delete="removeSel" @table="onTable"
     >
       <PresentPanel :doc="ydoc" :slide="curSlide" :selected="selected" :tick="tick" :can-write="canWrite" />
     </Inspector>
