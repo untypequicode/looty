@@ -28,7 +28,7 @@ export const THEME_INFO: Record<ThemeId, Info> = {
     fr: { line: 'Chaque tableau est une ligne de couleur, chaque jalon une station.', signature: 'La vue liste se lit comme des stations sur une ligne verticale, avec la pastille de ligne sur l’élément actif.', motion: 'Une station se remplit de couleur quand sa tâche est faite.' },
   },
   cocon: {
-    name: { en: 'Cocoon', fr: 'Cocon' }, fonts: ['Figtree', 'JetBrains Mono'],
+    name: { en: 'Cocoon', fr: 'Cocon' }, fonts: ['Figtree'],
     en: { line: 'Soft and welcoming: colour is only used for what you can touch.', signature: 'One vivid colour, kept for actions, and a white pill for the active item in the navigation.', motion: 'Buttons and tick boxes sink under your finger, then come back with a slight bounce.' },
     fr: { line: 'Doux et accueillant : la couleur ne sert qu’à ce que l’on peut toucher.', signature: 'Une seule couleur vive, réservée aux actions, et une pastille blanche pour l’élément actif de la navigation.', motion: 'Boutons et cases s’enfoncent sous le doigt, puis reviennent avec un léger rebond.' },
   },
