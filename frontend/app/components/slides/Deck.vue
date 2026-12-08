@@ -30,6 +30,7 @@ import PresentPanel from './PresentPanel.vue'
 import TextEdit from './TextEdit.vue'
 import ElementEdit from './ElementEdit.vue'
 import Inspector from './Inspector.vue'
+import A11yPanel from './A11yPanel.vue'
 import LazyThumb from './LazyThumb.vue'
 import SlidesHistory from './History.vue'
 import IconPicker from './IconPicker.vue'
@@ -580,6 +581,13 @@ function onDouble(e: MouseEvent) {
 
 // --- Actions du panneau et du clavier ---
 const slideId = () => curSlide.value?.id ?? ''
+/** Un avertissement du vérificateur : ouvre la diapositive et sélectionne l'élément (la sélection suit le changement de diapositive). */
+async function onA11ySelect(toSlide: string, elementId: string) {
+  editingId.value = null
+  if (cur.value !== toSlide) { cur.value = toSlide; await nextTick() }
+  const els = slides.value.find((s) => s.id === toSlide)?.elements ?? []
+  sel.value = els.some((e) => e.id === elementId) ? expandGroups(els, [elementId]) : []
+}
 function patchSel(p: ElementPatch) {
   if (!canWrite.value || !curSlide.value) return
   const ids = p.locked !== undefined ? sel.value : selected.value.filter((e) => !e.locked).map((e) => e.id)
@@ -941,6 +949,7 @@ defineExpose({ undo: doUndo, redo: doRedo })
       @patch="patchSel" @background="onBackground" @z="onZ" @align="onAlign" @distribute="onDistribute" @group="onGroup" @ungroup="onUngroup" @duplicate="dupSel" @delete="removeSel" @table="onTable"
     >
       <PresentPanel :doc="ydoc" :slide="curSlide" :selected="selected" :tick="tick" :can-write="canWrite" />
+      <A11yPanel :doc="ydoc" :slides="slides" :tick="tick" :can-write="canWrite" :selected-id="selected.length === 1 ? selected[0]!.id : null" @select="onA11ySelect" />
     </Inspector>
     <SlidesHistory v-model:open="historyOpen" :page-id="pageId" :doc="ydoc" :can-edit="canWrite" @restore="onRestore" />
     <IconPicker v-model:open="iconOpen" @pick="addIcon" />
