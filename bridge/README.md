@@ -41,6 +41,20 @@ export LOOTY_TOKEN=lty_tun_...
 nix run github:untypequicode/looty#bridge -- --instance https://looty.example.org --service jupyter=http://127.0.0.1:8888
 ```
 
+The agent is downloaded from the binary cache `looty.cachix.org` instead of compiled, once Nix trusts that cache.
+As a regular user, Nix ignores the flake's cache settings (`ignoring the client-specified setting 'trusted-public-keys'`).
+On NixOS, add it to your configuration:
+
+```nix
+nix.settings = {
+  extra-substituters = [ "https://looty.cachix.org" ];
+  extra-trusted-public-keys = [ "looty.cachix.org-1:xEEH96rXQvBMpS4Flzu1yAfe1Wt4Pz2nKssc1ga5eYc=" ];
+};
+```
+
+Elsewhere, add the same two lines to `/etc/nix/nix.conf` (`extra-substituters = …`, `extra-trusted-public-keys = …`) and restart the Nix daemon.
+To keep `looty-bridge` on your PATH, use `nix profile install github:untypequicode/looty#bridge`.
+
 ### Binary
 
 Download `looty-bridge-<version>-<os>-<arch>` (Linux x86_64 and aarch64, macOS, Windows) from the releases tagged `bridge-v*`, then:
