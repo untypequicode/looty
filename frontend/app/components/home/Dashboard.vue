@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useCalendars, useCalendarEvents, useCalendarPrefs, startOfDay, addDays, sameDay } from '~/composables/useCalendar'
-import { Home, CircleUserRound, AlertTriangle, CheckCircle2, FileText, Kanban, ArrowRight, Plus, Activity, Sun, CalendarDays, MapPin, LayoutGrid, Star, Inbox as InboxIcon, NotebookPen, Users, Mail, BadgeCheck, CalendarHeart, CalendarRange, GraduationCap, BookOpenText, GripVertical, X, Megaphone, Pin } from 'lucide-vue-next'
+import { Home, CircleUserRound, AlertTriangle, CheckCircle2, FileText, Kanban, ArrowRight, Plus, Activity, Sun, CalendarDays, MapPin, LayoutGrid, Star, Inbox as InboxIcon, NotebookPen, Users, Mail, BadgeCheck, CalendarHeart, CalendarRange, GraduationCap, BookOpenText, GripVertical, X, Megaphone, Pin, Lock, LockOpen } from 'lucide-vue-next'
 import { useTodayClasses, useClassLinks } from '~/composables/useClasses'
 import { useMemberPrefs } from '~/composables/usePrefs'
 import { useDashboard } from '~/composables/useDashboard'
@@ -167,6 +167,7 @@ const evTime = (e: { all_day: boolean; starts_at: string }) => {
 <template>
   <div class="page">
     <AppPageHeader :crumbs="[{ label: t('nav.home') }]">
+      <UiTooltip v-if="dash.saved.value" :text="dash.locked.value ? t('dashboard.unlock') : t('dashboard.lock')"><UiButton size="sm" variant="ghost" :icon="dash.locked.value ? Lock : LockOpen" :aria-label="dash.locked.value ? t('dashboard.unlock') : t('dashboard.lock')" :aria-pressed="dash.locked.value" data-testid="home-lock" @click="dash.setLocked(!dash.locked.value)" /></UiTooltip>
       <UiTooltip :text="t('dashboard.customize')"><UiButton size="sm" variant="ghost" :icon="LayoutGrid" :aria-label="t('dashboard.customize')" @click="customizeOpen = true" /></UiTooltip>
       <UiButton v-if="can.editTasks" size="sm" variant="primary" :icon="Plus" @click="openCreateTask()">{{ t('task.new') }}</UiButton>
     </AppPageHeader>
@@ -237,7 +238,7 @@ const evTime = (e: { all_day: boolean; starts_at: string }) => {
           </div>
         </div>
       </div>
-      <AppPanelGrid v-else :items="shown" :row-height="28" @change="dash.move">
+      <AppPanelGrid v-else :items="shown" :row-height="28" :locked="dash.locked.value" @change="dash.move">
         <template #default="{ item: w, stacked }">
           <section v-if="w.i === 'greeting'" class="bare hero" data-reveal>
             <template v-if="!stacked"><span class="pg-handle bare-grip" :title="t('panelGrid.move')"><GripVertical :size="14" /></span><button class="bare-x" :aria-label="t('panelGrid.remove')" :title="t('panelGrid.remove')" @click="dash.remove(w.i)"><X :size="14" /></button></template>
@@ -509,7 +510,7 @@ const evTime = (e: { all_day: boolean; starts_at: string }) => {
 .home > * { max-width: 1120px; margin-left: auto; margin-right: auto; }
 .hero .date { margin: 0; color: var(--text-2); font-size: var(--fs-sm); text-transform: capitalize; }
 .hero h1 { margin: 4px 0 0; font-family: var(--font-display); font-size: 32px; font-weight: var(--h-w, 700); letter-spacing: var(--h-ls, -0.02em); line-height: 1.15; }
-.home-summary { height: auto; }
+.home-summary { display: flex; align-items: center; }
 
 .bare { position: relative; height: 100%; overflow-y: auto; }
 .bare-grip, .bare-x { position: absolute; top: 2px; opacity: 0; transition: opacity var(--dur-fast); color: var(--text-3); z-index: 1; }

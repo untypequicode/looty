@@ -83,7 +83,7 @@ export default {
   },
   panelGrid: { move: 'Glisser pour déplacer', rename: 'Renommer', remove: 'Retirer le panneau' },
   dashboard: {
-    title: 'Personnaliser votre accueil', customize: 'Personnaliser',
+    title: 'Personnaliser votre accueil', customize: 'Personnaliser', lock: 'Verrouiller la disposition', unlock: 'Déverrouiller la disposition',
     hint: "Choisissez les widgets affichés (pour vous seul, dans cet espace). Déplacez-les et redimensionnez-les directement sur l'accueil.",
     unread: '{n} non lu(s)', upToDate: 'À jour',
     widgets: { classes: 'Cours', greeting: 'Salutation', stats: 'Mes chiffres', agenda: 'Prochains événements', myTasks: 'Mes tâches', docs: 'Documents', boards: 'Tableaux', activity: 'Activité',
