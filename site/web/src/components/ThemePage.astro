@@ -2,7 +2,8 @@
 // Page d'un thème : toute la page porte ce thème (Base `look`), avec description, palette, polices, signature et mouvement.
 import Base from '../layouts/Base.astro'
 import Icon from './Icon.astro'
-import ThemePreview from './ThemePreview.astro'
+import Shot from './Shot.astro'
+import Phone from './Phone.astro'
 import { t, DEMO, type Lang } from '../i18n'
 import { pg, fmt } from '../i18n-pages'
 import { THEME_IDS, palette, type ThemeId } from '../themeCss'
@@ -19,7 +20,7 @@ const prev = THEME_IDS[(i + THEME_IDS.length - 1) % THEME_IDS.length]
 const next = THEME_IDS[(i + 1) % THEME_IDS.length]
 const path = (lg: Lang) => `${lg === 'fr' ? '/fr' : ''}/themes/${id}/`
 ---
-<Base lang={lang} title={fmt(m.pageTitle, { name })} description={fmt(m.pageDescription, { name, line: info[lang].line })} alternates={{ en: path('en'), fr: path('fr') }} crumbs={[[l.nav.themes, `${base}themes/`], [name, path(lang)]]} look={id} previews>
+<Base lang={lang} title={fmt(m.pageTitle, { name })} description={fmt(m.pageDescription, { name, line: info[lang].line })} alternates={{ en: path('en'), fr: path('fr') }} crumbs={[[l.nav.themes, `${base}themes/`], [name, path(lang)]]} look={id}>
   <main id="main">
     <section class="thero">
       <div class="wrap">
@@ -42,7 +43,10 @@ const path = (lg: Lang) => `${lg === 'fr' ? '/fr' : ''}/themes/${id}/`
     </section>
 
     <section class="tbig" style="padding:24px 0 64px">
-      <div class="wrap"><ThemePreview id={id} lang={lang} big /></div>
+      <div class="wrap tshots">
+        <Shot name="board" lang={lang} look={id} alt={fmt(m.previewLabel, { name })} bare eager sizes="(max-width: 900px) 92vw, 900px" />
+        <Phone name="home" lang={lang} look={id} alt={fmt(m.previewLabel, { name })} />
+      </div>
     </section>
 
     <section class="alt tight">

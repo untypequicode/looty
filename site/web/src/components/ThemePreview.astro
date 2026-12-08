@@ -6,13 +6,13 @@ import type { Lang } from '../i18n'
 import type { ThemeId } from '../themeCss'
 import { themeName } from '../themes'
 import { pg, fmt } from '../i18n-pages'
-interface Props { id: ThemeId; lang: Lang; big?: boolean }
-const { id, lang, big = false } = Astro.props
+interface Props { id: ThemeId; lang: Lang }
+const { id, lang } = Astro.props
 const m = pg[lang].themes
 const label = fmt(m.previewLabel, { name: themeName(id, lang) })
 const [a, b, c, d] = m.mini.tasks
 ---
-<div class:list={['pv', { big }]} data-pv={id} role="img" aria-label={label}>
+<div class="pv" data-pv={id} role="img" aria-label={label}>
   <div class="pv-side" aria-hidden="true">
     <b class="pv-brand"><i></i>Looty</b>
     <span class="pv-nav"><span>{m.mini.my}</span><span class="on">{m.mini.board}</span><span>{m.mini.docs}</span><span>{m.mini.cal}</span><span>{m.mini.mail}</span></span>
@@ -39,7 +39,6 @@ const [a, b, c, d] = m.mini.tasks
 
 <style is:global>
   .pv { container-type: inline-size; display: grid; grid-template-columns: 27% minmax(0, 1fr); background: var(--bg); color: var(--text); font-family: var(--font); font-size: 11px; line-height: 1.35; border: 1px solid var(--border-strong); border-radius: var(--r-lg); overflow: hidden; text-align: left; box-shadow: var(--shadow-md); }
-  .pv.big { font-size: 14px; }
   .pv-side { background: var(--bg-sidebar); border-right: 1px solid var(--border); padding: 0.9em 0.7em; display: grid; gap: 0.9em; align-content: start; color: var(--text); }
   .pv-brand { display: flex; align-items: center; gap: 0.5em; font-family: var(--font-display); font-size: 1.1em; }
   .pv-brand i { width: 1.2em; height: 1.2em; border-radius: var(--r-sm); background: var(--accent); }
