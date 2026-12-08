@@ -75,6 +75,8 @@ function toggleSection(k: string) {
   sectionsCollapsed.value = { ...sectionsCollapsed.value, [k]: !sectionsCollapsed.value[k] }
 }
 
+// Avatars visibles avant le compteur « +N » (rangée à part : la barre d'icônes reste fixe).
+const PRESENCE_MAX = 8
 const online = computed(() =>
   [...(members.data.value ?? []), ...(guests.data.value ?? [])].filter((m) => presence.value[m.user_id] && m.user_id !== user.value?.id),
 )
@@ -313,7 +315,7 @@ async function onRootDrop(e: DragEvent) {
 
     <div class="sb-bottom">
       <div v-if="online.length" class="sb-presence">
-        <UiPopover v-for="m in online.slice(0, 6)" :key="m.user_id" :open="cardFor === m.user_id" :width="300" placement="top-start" @update:open="(o: boolean) => (cardFor = o ? m.user_id : null)">
+        <UiPopover v-for="m in online.slice(0, PRESENCE_MAX)" :key="m.user_id" :open="cardFor === m.user_id" :width="300" placement="top-start" @update:open="(o: boolean) => (cardFor = o ? m.user_id : null)">
           <template #trigger>
             <button class="sb-avatar" :class="{ idle: presence[m.user_id]?.status === 'idle', followed: following === m.user_id, guest: m.role === 'guest' }" :aria-label="m.name" :title="presence[m.user_id]?.following === user?.id ? `${m.name} · ${t('presence.followsYou')}` : m.name">
               <UiAvatar :name="m.name" :src="m.avatar_url" :size="22" online ring />
@@ -322,8 +324,8 @@ async function onRootDrop(e: DragEvent) {
           </template>
           <AppMemberCard :member="m" :presence="presence[m.user_id]" @close="cardFor = null" />
         </UiPopover>
-        <UiPopover v-if="online.length > 6" v-model:open="moreOpen" :width="260" placement="top-start">
-          <template #trigger><button class="faint sb-more">+{{ online.length - 6 }}</button></template>
+        <UiPopover v-if="online.length > PRESENCE_MAX" v-model:open="moreOpen" :width="260" placement="top-start">
+          <template #trigger><button class="faint sb-more">+{{ online.length - PRESENCE_MAX }}</button></template>
           <div class="sb-online">
             <AppPresenceRow v-for="m in online" :key="m.user_id" :member="m" :presence="presence[m.user_id]!" @select="moreOpen = false; navigateTo(`/w/${wsId}/activity?user=${m.user_id}`)" />
           </div>
@@ -435,13 +437,15 @@ async function onRootDrop(e: DragEvent) {
 .rm-on { color: var(--accent); background: var(--accent-soft); }
 .sb-bottom {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 2px;
   padding: 8px;
   padding-bottom: calc(8px + var(--safe-bottom));
   border-top: 1px solid var(--border);
 }
-.sb-presence { display: flex; align-items: center; }
+/* Rangée à part au-dessus des icônes : le nombre de personnes connectées ne pousse plus les boutons. */
+.sb-presence { flex: 1 0 100%; display: flex; align-items: center; min-width: 0; padding: 2px 4px 6px; }
 .sb-avatar { display: block; border-radius: 50%; transition: transform var(--dur-fast); }
 .sb-avatar:hover { transform: translateY(-2px); position: relative; z-index: 1; }
 .sb-avatar.idle { opacity: .55; }
