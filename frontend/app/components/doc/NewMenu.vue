@@ -12,12 +12,14 @@ import { useWorkspaceId, useWorkspace, links } from '~/composables/useWorkspace'
  * « Nouveau » des documents : une page, une page qui porte un projet (LaTeX, site,
  * notebook) et s'ouvre sur ses fichiers et son aperçu, ou un entraînement.
  */
+/** `parentId` : le choix crée sous cette page, sans document personnel (qui n'a pas de sens sous une page). */
 /** `personalOnly` : rôle en lecture seule, qui ne peut créer que des documents personnels. */
 const props = withDefaults(defineProps<{ parentId?: string | null; placement?: Placement; personalOnly?: boolean }>(), { parentId: null, placement: 'bottom-end', personalOnly: false })
 const emit = defineEmits<{ (e: 'created', id: string): void }>()
 const { t } = useI18n()
 const { createAndOpen, createPage } = usePages()
-const open = ref(false)
+// Ouvrable de l'extérieur (« Ajouter un sous-document » du menu « … » d'une page).
+const open = defineModel<boolean>('open', { default: false })
 const wsId = useWorkspaceId()
 const { workspace } = useWorkspace()
 // Dans l'espace perso, tout est déjà privé.
@@ -59,7 +61,7 @@ const items = computed<MenuItem[]>(() => props.personalOnly
   { label: t('slides.newPresentation'), icon: Presentation, onSelect: createSlides },
   ...(pageTemplates.value.length ? [{ label: t('tpl.fromTemplate'), icon: LayoutTemplate, onSelect: () => (tplOpen.value = true) }] : []),
   // Document visible de soi seul, rangé ici (ex. son TP sous la page du cours).
-  ...(personalSpace.value ? [] : [{ label: t('personalItem.newPersonalDoc'), icon: LockKeyhole, onSelect: () => create(undefined, true) }]),
+  ...(personalSpace.value || props.parentId ? [] : [{ label: t('personalItem.newPersonalDoc'), icon: LockKeyhole, onSelect: () => create(undefined, true) }]),
   // Entraînement (QCM, questionnaire, fiches, synthèse) : un élément de l'arbre comme une page.
   { label: t('study.new'), icon: BookCheck, onSelect: () => openStudyCreate(wsId.value, { parentId: props.parentId }) },
   { divider: true },

@@ -35,7 +35,10 @@ const { floatingStyles } = useFloating(computed(() => (virtualEl.value as any) ?
   open,
   // left/top plutôt que transform : les animations GSAP manipulent transform.
   transform: false,
-  whileElementsMounted: autoUpdate,
+  // Une fois fermé, le panneau (qui s'efface 100 ms) garde sa place : si le déclencheur
+  // disparaît entre-temps (actions d'une ligne qui ne s'affichent qu'au survol, ouverture
+  // d'une confirmation), il ne saute pas en haut à gauche de la fenêtre.
+  whileElementsMounted: (ref, fl, update) => autoUpdate(ref, fl, () => { if (open.value) update() }),
   middleware: computed(() => [
     offset(props.offset),
     flip({ padding: 8 }),

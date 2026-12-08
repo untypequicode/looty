@@ -22,7 +22,7 @@ const { can } = useAccess(wsId)
 const canWrite = computed(() => can.value.editDocs)
 // Sous-page : rôle qui crée des documents, ou partage « peut créer des sous-pages ».
 const canAddChild = computed(() => (canWrite.value && props.node.can_edit !== false) || !!props.node.can_add_child)
-const { createPage, movePage, deletePage, toggleFavorite, duplicatePage, updatePage } = usePages()
+const { movePage, deletePage, toggleFavorite, duplicatePage, updatePage } = usePages()
 const route = useRoute()
 const { move: crossMove, moveStudy } = useMovePage()
 // Entraînement (ADR 0011) : même arbre, mêmes gestes, sans sous-éléments.
@@ -62,11 +62,10 @@ async function commitRename() {
   } else await updatePage(props.node.id, { title: draft.value.trim() })
 }
 
-async function addChild() {
-  const p = await createPage({ parentId: props.node.id })
-  expanded.value = true
-  navigateTo(links.doc(wsId.value, p.id))
-}
+// « + » et « Ajouter un sous-document » : le même choix que « Nouveau » à la racine, sous cette page.
+const chooserOpen = ref(false)
+function addChild() { chooserOpen.value = true }
+function onChildCreated() { expanded.value = true }
 
 const { isTablet } = useBreakpoint()
 const menuOpen = ref(false)
@@ -162,11 +161,14 @@ async function onDrop(e: DragEvent) {
       <LockKeyhole v-if="node.private_to" :size="12" class="tree-perm" :aria-label="$t('personalItem.title')"><title>{{ $t('personalItem.title') }}</title></LockKeyhole>
       <UsersRound v-if="node.has_permissions" :size="12" class="tree-perm" :aria-label="$t('pagePerms.badge')"><title>{{ $t('pagePerms.badge') }}</title></UsersRound>
       <Globe v-if="node.is_public" :size="12" class="tree-perm" :aria-label="$t('share.public')"><title>{{ $t('share.public') }}</title></Globe>
-      <span class="tree-actions" @click.prevent.stop>
+      <!-- Les actions restent affichées tant qu'un de leurs menus est ouvert : ils s'ancrent dessus. -->
+      <span class="tree-actions" :class="{ keep: menuOpen || chooserOpen }" @click.prevent.stop>
         <UiMenu v-model:open="menuOpen" :items="menuItems">
           <button class="tree-act" :aria-label="$t('common.more')"><MoreHorizontal :size="14" /></button>
         </UiMenu>
-        <button v-if="canAddChild && !isStudy" class="tree-act" :aria-label="$t('docs.newChild')" @click="addChild"><Plus :size="14" /></button>
+        <DocNewMenu v-if="canAddChild && !isStudy" v-model:open="chooserOpen" :parent-id="node.id" placement="bottom-start" @created="onChildCreated">
+          <button class="tree-act" :aria-label="$t('docs.newChild')"><Plus :size="14" /></button>
+        </DocNewMenu>
       </span>
     </NuxtLink>
     <div v-if="expanded && node.children.length" class="tree-children">
@@ -232,7 +234,7 @@ async function onDrop(e: DragEvent) {
   outline: none;
 }
 .tree-actions { display: none; gap: 1px; }
-.tree-row:hover .tree-actions, .tree-row:focus-within .tree-actions { display: flex; }
+.tree-row:hover .tree-actions, .tree-row:focus-within .tree-actions, .tree-actions.keep { display: flex; }
 .tree-act {
   width: 22px;
   height: 22px;
