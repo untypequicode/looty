@@ -36,11 +36,12 @@ async function setCalColor(c: CalendarSource, color: string | null) {
 }
 const { t, locale } = useI18n()
 const { isMobile } = useBreakpoint()
-const view = useLocalStorage<'month' | 'week' | 'agenda'>('looty.calendar.view', 'week')
+const view = useLocalStorage<'month' | 'week' | 'day' | 'agenda'>('looty.calendar.view', 'week')
 const cursor = ref(startOfDay(new Date()))
-const sideOpen = ref(!isMobile.value)
+// Panneau des calendriers : replié par défaut (les maquettes montrent la grille seule), ouvert par le bouton de l'en-tête.
+const sideOpen = ref(false)
 const addOpen = ref(false)
-watch(isMobile, (m) => { if (m && view.value === 'week') view.value = 'agenda' }, { immediate: true })
+watch(isMobile, (m) => { if (m && (view.value === 'week' || view.value === 'day')) view.value = 'agenda' }, { immediate: true })
 
 const { data: calendars } = useCalendars(wsId)
 const { hiddenIds, toggle, showTasks } = useCalendarPrefs(wsId)
@@ -58,6 +59,7 @@ const range = computed(() => {
     const start = startOfWeek(c)
     return { from: start, to: addDays(start, 7) }
   }
+  if (view.value === 'day') return { from: startOfDay(c), to: addDays(startOfDay(c), 1) }
   return { from: startOfDay(c), to: addDays(startOfDay(c), 60) }
 })
 const from = computed(() => range.value.from)
@@ -150,7 +152,7 @@ function clickDay(day: Date, ev: MouseEvent, allDay: boolean) {
 
 function move(dir: number) {
   const c = cursor.value
-  cursor.value = view.value === 'month' ? new Date(c.getFullYear(), c.getMonth() + dir, 1) : addDays(c, view.value === 'week' ? 7 * dir : 30 * dir)
+  cursor.value = view.value === 'month' ? new Date(c.getFullYear(), c.getMonth() + dir, 1) : addDays(c, view.value === 'week' ? 7 * dir : view.value === 'day' ? dir : 30 * dir)
 }
 const fmt = (o: Intl.DateTimeFormatOptions, d: Date) => new Intl.DateTimeFormat(locale.value, o).format(d)
 const time = (d: Date) => fmt({ hour: '2-digit', minute: '2-digit' }, d)
@@ -178,9 +180,9 @@ function dayItems(day: Date) {
 
 // --- Semaine ---
 const HOUR = 44
-const weekDays = computed(() => Array.from({ length: 7 }, (_, i) => addDays(startOfWeek(cursor.value), i)))
+const weekDays = computed(() => (view.value === 'day' ? [startOfDay(cursor.value)] : Array.from({ length: 7 }, (_, i) => addDays(startOfWeek(cursor.value), i))))
 const grid = ref<HTMLElement | null>(null)
-watch([view, grid], () => nextTick(() => { if (grid.value && view.value === 'week') grid.value.scrollTop = HOUR * 7.5 }), { immediate: true })
+watch([view, grid], () => nextTick(() => { if (grid.value && (view.value === 'week' || view.value === 'day')) grid.value.scrollTop = HOUR * 7.5 }), { immediate: true })
 /** Événements horaires d'un jour, disposés en colonnes quand ils se chevauchent. */
 function timed(day: Date) {
   const d0 = startOfDay(day), d1 = addDays(d0, 1)
@@ -300,7 +302,7 @@ useHead({ title: () => t('calendar.title') })
         <Filter :size="13" />
         <input v-model="filterText" :placeholder="t('classes.filter')" :aria-label="t('classes.filter')" @keydown.escape="filterText = ''" />
       </label>
-      <UiSegmented v-model="view" :options="[...(isMobile ? [] : [{ value: 'week' as const, label: t('calendar.week') }]), { value: 'month' as const, label: t('calendar.month') }, { value: 'agenda' as const, label: t('calendar.agenda') }]" />
+      <UiSegmented v-model="view" :options="[...(isMobile ? [] : [{ value: 'day' as const, label: t('calendar.day') }, { value: 'week' as const, label: t('calendar.week') }]), { value: 'month' as const, label: t('calendar.month') }, { value: 'agenda' as const, label: t('calendar.agenda') }]" />
       <UiTooltip :text="t('calendar.addTitle')"><UiButton size="sm" variant="ghost" :icon="CalendarPlus" :aria-label="t('calendar.addTitle')" @click="addOpen = true" /></UiTooltip>
       <AppEditToggle area="calendar" />
       <UiButton v-if="canWrite" size="sm" variant="primary" :icon="Plus" @click="newEvent()">{{ isMobile ? '' : t('event.new') }}</UiButton>
@@ -354,7 +356,7 @@ useHead({ title: () => t('calendar.title') })
       </aside>
 
       <!-- Semaine -->
-      <div v-if="view === 'week'" class="wk">
+      <div v-if="view === 'week' || view === 'day'" class="wk" :style="{ '--wk-cols': weekDays.length }">
         <div class="wk-head">
           <div class="wk-gutter" />
           <div v-for="d in weekDays" :key="+d" class="wk-day" :class="{ today: sameDay(d, today) }">
@@ -474,13 +476,14 @@ useHead({ title: () => t('calendar.title') })
 </template>
 
 <style scoped>
-.cal-filter { display: inline-flex; align-items: center; gap: 6px; height: 28px; width: 170px; padding: 0 8px; border-radius: var(--r-md); box-shadow: inset 0 0 0 1px var(--border); color: var(--text-3); transition: width var(--dur-fast); }
-.cal-filter:focus-within, .cal-filter.on { width: 230px; color: var(--text); box-shadow: inset 0 0 0 1.5px var(--border-focus); }
+.cal-filter { display: inline-flex; align-items: center; gap: 6px; height: 28px; width: 34px; cursor: text; overflow: hidden; padding: 0 8px; border-radius: var(--r-md); box-shadow: inset 0 0 0 1px var(--border); color: var(--text-3); transition: width var(--dur-fast); }
+.cal-filter:focus-within, .cal-filter.on { width: 220px; color: var(--text); box-shadow: inset 0 0 0 1.5px var(--border-focus); }
 .cal-filter input { flex: 1; min-width: 0; border: none; outline: none; background: transparent; font: inherit; font-size: var(--fs-sm); color: var(--text); }
+.cal-filter:not(:focus-within):not(.on) input { opacity: 0; }
 .cal-selbar { display: flex; align-items: center; gap: 8px; padding: 6px 16px; background: var(--accent-soft); color: var(--accent-text); font-size: var(--fs-sm); font-weight: 500; }
 .dim { opacity: .28; }
 .sel { box-shadow: 0 0 0 2px var(--accent) !important; }
-@media (max-width: 639px) { .cal-filter { width: 120px; } .cal-filter:focus-within, .cal-filter.on { width: 160px; } }
+@media (max-width: 639px) { .cal-filter:focus-within, .cal-filter.on { width: 160px; } }
 .ev-labels { display: flex; flex-wrap: wrap; gap: 3px; margin: 2px 0; }
 .ev-label { padding: 0 6px; border-radius: var(--r-full); font-size: 10.5px; font-style: normal; font-weight: 600; line-height: 16px; color: var(--lc); background: color-mix(in srgb, var(--lc) 18%, var(--bg-elevated, transparent)); }
 .wk-title { display: flex; align-items: center; gap: 4px; min-width: 0; }
@@ -519,14 +522,14 @@ useHead({ title: () => t('calendar.title') })
 
 /* Semaine */
 .wk { display: flex; flex-direction: column; min-height: 0; }
-.wk-head, .wk-allday { display: grid; grid-template-columns: 52px repeat(7, minmax(0, 1fr)); border-bottom: 1px solid var(--border); }
+.wk-head, .wk-allday { display: grid; grid-template-columns: 52px repeat(var(--wk-cols, 7), minmax(0, 1fr)); border-bottom: 1px solid var(--border); }
 .wk-day { display: flex; align-items: baseline; justify-content: center; gap: 6px; padding: 8px 0; color: var(--text-3); font-size: var(--fs-sm); text-transform: capitalize; }
 .wk-day b { font-family: var(--font-display); font-size: 20px; color: var(--text); font-weight: 600; line-height: 26px; min-width: 26px; text-align: center; }
 .wk-day.today { color: var(--accent-text); }
 .wk-day.today b { color: var(--text-on-accent); background: var(--accent); border-radius: var(--r-full); padding: 0 7px; }
 .wk-gutter { font-family: var(--font-mono); font-size: 10.5px; display: flex; align-items: center; justify-content: flex-end; padding-right: 6px; }
 .wk-cell { border-left: 1px solid var(--border); padding: 3px; display: flex; flex-direction: column; gap: 2px; min-height: 26px; }
-.wk-grid { flex: 1; overflow-y: auto; display: grid; grid-template-columns: 52px repeat(7, minmax(0, 1fr)); position: relative; }
+.wk-grid { flex: 1; overflow-y: auto; display: grid; grid-template-columns: 52px repeat(var(--wk-cols, 7), minmax(0, 1fr)); position: relative; }
 .wk-hour { position: relative; font-family: var(--font-mono); font-size: 10.5px; color: var(--text-3); text-align: right; padding-right: 6px; }
 .wk-hour span { position: relative; top: -7px; }
 .wk-col { position: relative; border-left: 1px solid var(--border); }

@@ -2,7 +2,7 @@
 import {
   Mail, MailOpen, RefreshCw, ExternalLink, Plus, MoreHorizontal, Pencil, Trash2, Paperclip, AlertTriangle, ArrowLeft, Image, Star,
   Inbox, Send, FileText, Archive, ShieldAlert, Folder, FolderPlus, ChevronRight, Reply, ReplyAll, Forward, FolderInput, Search, X,
-  CornerUpLeft, PenSquare, Eraser, CheckCheck, Menu as MenuIcon, Download,
+  CornerUpLeft, PenSquare, Eraser, CheckCheck, Menu as MenuIcon, Download, CirclePlus,
 } from 'lucide-vue-next'
 import type { Component } from 'vue'
 import { useQueryClient, type InfiniteData } from '@tanstack/vue-query'
@@ -12,6 +12,7 @@ import { useAppHandoff } from '~/composables/useAppHandoff'
 import { api, errorMessage } from '~/composables/api'
 import { useI18n } from '~/composables/useI18n'
 import { useBreakpoint } from '~/composables/useBreakpoint'
+import { useWorkspace } from '~/composables/useWorkspace'
 import { confirmDialog, promptDialog } from '~/composables/useConfirm'
 import { toast } from '~/composables/useToast'
 import {
@@ -50,7 +51,7 @@ function go(accId: string, folder = 'INBOX') {
   router.replace({ query: { ...route.query, account: accId, folder: folder === 'INBOX' ? undefined : folder } })
   accountId.value = accId
   folderName.value = folder
-  if (isMobile.value) foldersOpen.value = false
+  foldersOpen.value = false
 }
 const { data: folderData, error: foldersError } = useMailFolders(accountId)
 const folders = computed(() => folderData.value?.folders ?? [])
@@ -367,6 +368,27 @@ async function removeAccount() {
   invalidate()
 }
 const readMoreOpen = ref(false)
+
+// Actions rapides sous l'en-tête : archiver (dossier d'archives du compte) et créer une tâche à partir du message.
+const archiveFolder = computed(() => folders.value.find((f) => f.role === 'archive' && f.selectable) ?? null)
+const { boards, wsId } = useWorkspace()
+const taskOpen = ref(false)
+async function createTask(boardId: string) {
+  const m = message.value
+  if (!m) return
+  try {
+    const board = await api<{ name: string; columns: { id: string; position: number }[] }>(`/api/boards/${boardId}`)
+    const col = [...board.columns].sort((a, b) => a.position - b.position)[0]
+    if (!col) return
+    await api(`/api/boards/columns/${col.id}/tasks`, { method: 'POST', body: { title: m.subject || current.value?.subject || t('mail.noSubject') } })
+    qc.invalidateQueries({ queryKey: ['board', boardId] })
+    qc.invalidateQueries({ queryKey: ['ws', wsId.value, 'my-tasks'] })
+    toast.success(t('mail.taskCreated', { board: board.name }))
+  } catch (e) { toast.error(errorMessage(e)) }
+}
+const taskItems = computed<MenuItem[]>(() => (boards.data.value ?? []).length
+  ? (boards.data.value ?? []).map((b) => ({ label: b.name, onSelect: () => createTask(b.id) }))
+  : [{ label: t('mail.taskNoBoard'), disabled: true, onSelect: () => {} }])
 function openWebmail() { if (account.value?.webmail_url) window.open(account.value.webmail_url, '_blank', 'noopener') }
 
 // --- Raccourcis clavier ---
@@ -402,9 +424,9 @@ useHead({ title: () => (folder.value ? `${folderLabel(folder.value)} · ${t('mai
 <template>
   <div class="page">
     <AppDemoLock>
-    <AppPageHeader :crumbs="[{ label: t('mail.title'), icon: Mail }]">
+    <AppPageHeader :crumbs="[{ label: t('mail.title'), icon: Mail }, ...(account && folder ? [{ label: folderLabel(folder) }] : [])]">
       <template v-if="account">
-        <UiButton v-if="isMobile" size="sm" variant="ghost" :icon="MenuIcon" :aria-label="t('mail.foldersTitle')" @click="foldersOpen = !foldersOpen" />
+        <UiButton size="sm" variant="ghost" :icon="MenuIcon" :aria-label="t('mail.foldersTitle')" :aria-expanded="foldersOpen" @click="foldersOpen = !foldersOpen" />
         <UiTooltip :text="t('mail.refresh')">
           <UiButton size="sm" variant="ghost" :icon="RefreshCw" :loading="refreshing" :aria-label="t('mail.refresh')" @click="refresh" />
         </UiTooltip>
@@ -422,7 +444,7 @@ useHead({ title: () => (folder.value ? `${folderLabel(folder.value)} · ${t('mai
 
     <div v-else class="mail" :class="{ reading: selected != null, 'folders-open': foldersOpen }">
       <!-- Comptes et dossiers -->
-      <nav class="m-nav" :aria-label="t('mail.foldersTitle')">
+      <nav class="m-nav" :aria-label="t('mail.foldersTitle')" :inert="!foldersOpen || undefined" @keydown.esc="foldersOpen = false">
         <template v-for="a in accounts" :key="a.id">
           <button class="n-account" :class="{ on: a.id === accountId }" @click="a.id !== accountId && go(a.id)">
             <span class="n-acc-label truncate">{{ a.label }}</span>
@@ -453,7 +475,7 @@ useHead({ title: () => (folder.value ? `${folderLabel(folder.value)} · ${t('mai
           </template>
         </template>
       </nav>
-      <div v-if="isMobile && foldersOpen" class="m-nav-backdrop" @click="foldersOpen = false" />
+      <div v-if="foldersOpen" class="m-nav-backdrop" @click="foldersOpen = false" />
 
       <!-- Liste -->
       <section class="m-list">
@@ -490,7 +512,7 @@ useHead({ title: () => (folder.value ? `${folderLabel(folder.value)} · ${t('mai
           <div
             v-for="m in messages" v-else :key="m.uid" class="m-row" role="button" tabindex="0" draggable="true"
             :class="{ unread: !m.seen, on: m.uid === selected, checked: selection.has(m.uid), selecting: selection.size > 0 }"
-            @click="selection.size ? toggleSelect(m.uid, $event) : open(m)" @keydown.enter="open(m)" @dragstart="onDragStart($event, m)"
+            @click="selection.size ? toggleSelect(m.uid, $event) : open(m)" @keydown.enter="open(m)" @dragstart="onDragStart($event, m); foldersOpen = true" @dragend="dropTarget = null"
           >
             <input type="checkbox" class="m-check" :checked="selection.has(m.uid)" :aria-label="t('mail.select')" @click.stop="toggleSelect(m.uid, $event)" />
             <span class="m-main">
@@ -521,9 +543,31 @@ useHead({ title: () => (folder.value ? `${folderLabel(folder.value)} · ${t('mai
       <section class="m-read">
         <div v-if="selected == null" class="m-placeholder"><Mail :size="28" /><span>{{ t('mail.pick') }}</span></div>
         <template v-else>
-          <div class="r-bar">
+          <header class="r-head">
+            <h2 class="r-subject">{{ message?.subject || current?.subject || t('mail.noSubject') }}</h2>
+            <div class="r-meta">
+              <UiAvatar :name="who(message?.from[0]) || current?.from_name || current?.from_addr || '?'" :size="32" />
+              <div class="r-people">
+                <div class="r-from"><b>{{ who(message?.from[0]) || current?.from_name }}</b> <span v-if="message?.from[0]?.address" class="r-addr">&lt;{{ message.from[0].address }}&gt;</span></div>
+                <div v-if="message?.to.length" class="r-to truncate" :title="list(message.to)">{{ t('mail.to') }} {{ list(message.to) }}<template v-if="message.cc.length"> · {{ t('mail.cc') }} {{ list(message.cc) }}</template></div>
+              </div>
+              <time class="r-date">{{ fullDate(message?.date || current?.sent_at) }}</time>
+            </div>
+            <div v-if="message?.attachments.length || hasRemoteImages" class="r-extra">
+              <a v-for="a in message?.attachments" :key="a.index" class="r-att" :href="attachmentUrl(account.id, message!.folder, message!.uid, a.index)" :download="a.name">
+                <Paperclip :size="12" />{{ a.name }} <small>{{ size(a.size) }}</small><Download :size="12" class="r-att-dl" />
+              </a>
+              <UiButton v-if="hasRemoteImages && !showImages" size="xs" variant="ghost" :icon="Image" @click="showImages = true">{{ t('mail.showImages') }}</UiButton>
+            </div>
+          </header>
+          <div class="r-acts" role="toolbar" :aria-label="t('mail.actions')">
             <UiButton v-if="isMobile" size="sm" variant="ghost" :icon="ArrowLeft" :aria-label="t('common.close')" @click="selected = null" />
-            <UiTooltip :text="t('mail.reply')" shortcut="R"><UiButton size="sm" variant="ghost" :icon="Reply" :disabled="!message" :aria-label="t('mail.reply')" @click="reply(false)" /></UiTooltip>
+            <UiMenu v-model:open="taskOpen" :items="taskItems" placement="bottom-start">
+              <UiButton size="sm" variant="primary" :icon="CirclePlus" :disabled="!message">{{ t('mail.createTask') }}</UiButton>
+            </UiMenu>
+            <UiTooltip :text="t('mail.reply')" shortcut="R"><UiButton size="sm" variant="ghost" :icon="Reply" :disabled="!message" @click="reply(false)">{{ t('mail.reply') }}</UiButton></UiTooltip>
+            <UiButton v-if="archiveFolder && current && folderName !== archiveFolder.name" size="sm" variant="ghost" :icon="Archive" @click="moveTo([current], archiveFolder.name)">{{ t('mail.archiveAction') }}</UiButton>
+            <span class="l-spacer" />
             <UiTooltip :text="t('mail.replyAll')" shortcut="A"><UiButton size="sm" variant="ghost" :icon="ReplyAll" :disabled="!message" :aria-label="t('mail.replyAll')" @click="reply(true)" /></UiTooltip>
             <UiTooltip :text="t('mail.forward')" shortcut="F"><UiButton size="sm" variant="ghost" :icon="Forward" :disabled="!message" :aria-label="t('mail.forward')" @click="forward" /></UiTooltip>
             <span class="r-sep" />
@@ -544,23 +588,6 @@ useHead({ title: () => (folder.value ? `${folderLabel(folder.value)} · ${t('mai
               <UiButton size="sm" variant="ghost" :icon="MoreHorizontal" :aria-label="t('mail.more')" />
             </UiMenu>
           </div>
-          <header class="r-head">
-            <h2 class="r-subject">{{ message?.subject || current?.subject || t('mail.noSubject') }}</h2>
-            <div class="r-meta">
-              <UiAvatar :name="who(message?.from[0]) || current?.from_name || current?.from_addr || '?'" :size="32" />
-              <div class="r-people">
-                <div class="r-from"><b>{{ who(message?.from[0]) || current?.from_name }}</b> <span v-if="message?.from[0]?.address" class="r-addr">&lt;{{ message.from[0].address }}&gt;</span></div>
-                <div v-if="message?.to.length" class="r-to truncate" :title="list(message.to)">{{ t('mail.to') }} {{ list(message.to) }}<template v-if="message.cc.length"> · {{ t('mail.cc') }} {{ list(message.cc) }}</template></div>
-              </div>
-              <time class="r-date">{{ fullDate(message?.date || current?.sent_at) }}</time>
-            </div>
-            <div v-if="message?.attachments.length || hasRemoteImages" class="r-extra">
-              <a v-for="a in message?.attachments" :key="a.index" class="r-att" :href="attachmentUrl(account.id, message!.folder, message!.uid, a.index)" :download="a.name">
-                <Paperclip :size="12" />{{ a.name }} <small>{{ size(a.size) }}</small><Download :size="12" class="r-att-dl" />
-              </a>
-              <UiButton v-if="hasRemoteImages && !showImages" size="xs" variant="ghost" :icon="Image" @click="showImages = true">{{ t('mail.showImages') }}</UiButton>
-            </div>
-          </header>
           <div v-if="loadingMessage && !message" class="r-loading"><UiSpinner /></div>
           <p v-else-if="messageError" class="r-failed">{{ t('mail.loadFailed') }}</p>
           <iframe v-else-if="message" class="r-body" :class="{ html: !!message.html }" sandbox="allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer" :srcdoc="srcdoc" :title="message.subject || ''" />
@@ -577,9 +604,12 @@ useHead({ title: () => (folder.value ? `${folderLabel(folder.value)} · ${t('mai
 <style scoped>
 .page { display: flex; flex-direction: column; height: 100%; min-height: 0; }
 .mail-empty { flex: 1; display: grid; place-items: center; }
-.mail { flex: 1; min-height: 0; display: grid; grid-template-columns: 210px minmax(280px, 380px) 1fr; position: relative; }
+.mail { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(280px, 380px) 1fr; position: relative; }
 
-.m-nav { overflow-y: auto; border-right: 1px solid var(--border); padding: 8px 6px; display: flex; flex-direction: column; gap: 1px; background: var(--bg-panel); }
+.m-nav { overflow-y: auto; border-right: 1px solid var(--border); padding: 8px 6px; display: flex; flex-direction: column; gap: 1px; background: var(--bg-panel); position: absolute; inset: 0 auto 0 0; width: 260px; z-index: 20; transform: translateX(-100%); visibility: hidden; transition: transform .18s, visibility 0s .18s; box-shadow: var(--shadow-lg); }
+.mail.folders-open .m-nav { transform: none; visibility: visible; transition: transform .18s; }
+.m-nav-backdrop { position: absolute; inset: 0; z-index: 19; background: var(--bg-overlay); }
+@media (prefers-reduced-motion: reduce) { .m-nav { transition: none; } }
 .n-account { display: flex; align-items: center; gap: 6px; padding: 6px 8px 4px; font-family: var(--font-display); font-size: var(--fs-md); font-weight: 600; color: var(--text-2); text-align: left; border-radius: var(--r-sm); }
 .n-account:not(:first-child) { margin-top: 8px; }
 .n-account:not(.on):hover { background: var(--bg-hover); color: var(--text-2); }
@@ -647,10 +677,10 @@ useHead({ title: () => (folder.value ? `${folderLabel(folder.value)} · ${t('mai
 
 .m-read { min-width: 0; min-height: 0; display: flex; flex-direction: column; }
 .m-placeholder { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; color: var(--text-3); }
-.r-bar { display: flex; align-items: center; gap: 2px; padding: 8px 28px; border-bottom: 1px solid var(--border); }
+.r-acts { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; padding: 10px 32px; border-bottom: 1px solid var(--border); }
 .r-sep { width: 1px; height: 18px; background: var(--border); margin: 0 4px; }
-.r-bar :deep(.starred) { color: var(--yellow); }
-.r-bar :deep(.starred svg) { fill: currentColor; }
+.r-acts :deep(.starred) { color: var(--yellow); }
+.r-acts :deep(.starred svg) { fill: currentColor; }
 .r-head { padding: 22px 32px 16px; border-bottom: 1px solid var(--border); display: flex; flex-direction: column; gap: 10px; }
 .r-subject { margin: 0; font-family: var(--font-display); font-size: 24px; font-weight: 700; letter-spacing: -.01em; line-height: 1.2; }
 .r-meta { display: flex; align-items: center; gap: 10px; }
@@ -667,13 +697,10 @@ useHead({ title: () => (folder.value ? `${folderLabel(folder.value)} · ${t('mai
 .r-body.html { background: #fff; }
 
 @media (max-width: 1100px) and (min-width: 768px) {
-  .mail { grid-template-columns: 180px minmax(240px, 320px) 1fr; }
+  .mail { grid-template-columns: minmax(240px, 320px) 1fr; }
 }
 @media (max-width: 767px) {
   .mail { grid-template-columns: 1fr; }
-  .m-nav { position: absolute; inset: 0 auto 0 0; width: 260px; z-index: 20; transform: translateX(-100%); transition: transform .18s; box-shadow: var(--shadow-lg); }
-  .mail.folders-open .m-nav { transform: none; }
-  .m-nav-backdrop { position: absolute; inset: 0; z-index: 19; background: var(--bg-overlay); }
   .m-list { border-right: 0; }
   .mail.reading .m-list, .mail:not(.reading) .m-read { display: none; }
 }

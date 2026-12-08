@@ -20,7 +20,7 @@ export default {
   calendar: {
     workspaceCal: 'Workspace calendar',
     title: 'Calendar', calendars: 'Calendars', today: 'Today', previous: 'Previous', next: 'Next',
-    week: 'Week', month: 'Month', agenda: 'Agenda', allDay: 'All day', due: 'Due',
+    day: 'Day', week: 'Week', month: 'Month', agenda: 'Agenda', allDay: 'All day', due: 'Due',
     group: { shared: 'Workspace', personal: 'Personal' },
     empty: { shared: 'No shared calendar.', personal: 'No personal calendar.' },
     other: 'Other', myTasks: 'My tasks (due dates)', untitled: '(No title)', openLink: 'Open link',

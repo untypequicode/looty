@@ -39,7 +39,7 @@ export default {
     trashed: { one: 'Message placé dans la corbeille', other: '{count} messages placés dans la corbeille' },
     deletedForever: { one: 'Message supprimé définitivement', other: '{count} messages supprimés définitivement' },
     deleteForever: 'Supprimer définitivement', deleteForeverTitle: { one: 'Supprimer définitivement ce message ?', other: 'Supprimer définitivement {count} messages ?' }, deleteForeverHint: 'Cette action est irréversible.',
-    write: 'Écrire', reply: 'Répondre', replyAll: 'Répondre à tous', forward: 'Transférer',
+    write: 'Écrire', actions: 'Actions du message', archiveAction: 'Archiver', createTask: 'Créer une tâche', taskCreated: 'Tâche créée dans {board}', taskNoBoard: 'Aucun tableau disponible', reply: 'Répondre', replyAll: 'Répondre à tous', forward: 'Transférer',
     compose: { new: 'Nouveau message', reply: 'Réponse', replyAll: 'Réponse à tous', forward: 'Transfert' },
     from: 'De', date: 'Date', subject: 'Objet', bcc: 'Cci', ccBcc: 'Cc/Cci', writePlaceholder: 'Votre message…',
     showQuote: 'Afficher le message cité', hideQuote: 'Masquer le message cité', wrote: 'Le {date}, {who} a écrit :', forwardedHeader: 'Message transféré',

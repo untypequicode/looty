@@ -39,7 +39,7 @@ export default {
     trashed: { one: 'Message moved to trash', other: '{count} messages moved to trash' },
     deletedForever: { one: 'Message permanently deleted', other: '{count} messages permanently deleted' },
     deleteForever: 'Delete permanently', deleteForeverTitle: { one: 'Permanently delete this message?', other: 'Permanently delete {count} messages?' }, deleteForeverHint: 'This can’t be undone.',
-    write: 'Write', reply: 'Reply', replyAll: 'Reply all', forward: 'Forward',
+    write: 'Write', actions: 'Message actions', archiveAction: 'Archive', createTask: 'Create a task', taskCreated: 'Task created in {board}', taskNoBoard: 'No board available', reply: 'Reply', replyAll: 'Reply all', forward: 'Forward',
     compose: { new: 'New message', reply: 'Reply', replyAll: 'Reply all', forward: 'Forward' },
     from: 'From', date: 'Date', subject: 'Subject', bcc: 'Bcc', ccBcc: 'Cc/Bcc', writePlaceholder: 'Your message…',
     showQuote: 'Show quoted message', hideQuote: 'Hide quoted message', wrote: 'On {date}, {who} wrote:', forwardedHeader: 'Forwarded message',
