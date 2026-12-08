@@ -13,7 +13,7 @@ const dave = await t.person('dave-slides@x.io')
 const deck = await t.mk('Présentation partagée', null, { default_view: 'slides', content: undefined })
 await t.open(alice, deck.id)
 await alice.waitForSelector('.deck .rail-item', { timeout: 20000 })
-await alice.locator('input[type=file]').first().setInputFiles({ name: 'p.png', mimeType: 'image/png', buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64') })
+await alice.locator('input[type=file][accept="image/*"]').first().setInputFiles({ name: 'p.png', mimeType: 'image/png', buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64') })
 await alice.waitForSelector('.frame .sv-el[data-type="image"] img', { timeout: 15000 })
 const imgUrl = await alice.locator('.frame .sv-el[data-type="image"] img').first().getAttribute('src')
 const imgPath = new URL(imgUrl, B).pathname
