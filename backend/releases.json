@@ -4,6 +4,23 @@
   "releases": [
     {
       "platform": "web",
+      "version": "0.82.1",
+      "date": "2026-12-08",
+      "title": {
+        "en": "Code highlighting readable in every theme",
+        "fr": "Coloration du code lisible dans tous les thèmes"
+      },
+      "notes": {
+        "en": [
+          "Code colours in pages and slides now come from the theme and are darker in light mode: keywords, strings, numbers, variables, functions, comments and deletions all reach a 4.5:1 contrast on the code block, in the ten themes, light and dark."
+        ],
+        "fr": [
+          "Les couleurs du code dans les pages et les diapositives viennent maintenant du thème et sont plus foncées en mode clair : mots-clés, chaînes, nombres, variables, fonctions, commentaires et suppressions atteignent un contraste de 4,5:1 sur le bloc de code, dans les dix thèmes, en clair et en sombre."
+        ]
+      }
+    },
+    {
+      "platform": "web",
       "version": "0.82.0",
       "date": "2026-12-08",
       "title": {
