@@ -525,6 +525,12 @@ fn main() {
     if std::path::Path::new("/proc/driver/nvidia").exists() && std::env::var_os("WEBKIT_DISABLE_DMABUF_RENDERER").is_none() {
         std::env::set_var("WEBKIT_DISABLE_DMABUF_RENDERER", "1");
     }
+    // Barres de défilement flottantes de GTK : WebKitGTK les peint après toute la page, donc par-dessus
+    // les menus et panneaux ouverts (#514). Des barres classiques, fines (base.css), restent dessous.
+    #[cfg(target_os = "linux")]
+    if std::env::var_os("GTK_OVERLAY_SCROLLING").is_none() {
+        std::env::set_var("GTK_OVERLAY_SCROLLING", "0");
+    }
     // Lancement à l'ouverture de session (--hidden) ou ajout rapide : sans la fenêtre.
     let args: Vec<String> = std::env::args().collect();
     let first_action = action_from(&args);
