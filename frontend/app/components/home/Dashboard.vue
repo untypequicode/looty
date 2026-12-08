@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useCalendars, useCalendarEvents, useCalendarPrefs, startOfDay, addDays, sameDay } from '~/composables/useCalendar'
-import { Home, CircleUserRound, AlertTriangle, CheckCircle2, FileText, Kanban, ArrowRight, Plus, Activity, Sun, CalendarDays, MapPin, LayoutGrid, Star, Inbox as InboxIcon, NotebookPen, Users, Mail, BadgeCheck, CalendarHeart, CalendarRange, GraduationCap, Clock, BookOpenText, GripVertical, X, Megaphone, Pin } from 'lucide-vue-next'
+import { Home, CircleUserRound, AlertTriangle, CheckCircle2, FileText, Kanban, ArrowRight, Plus, Activity, Sun, CalendarDays, MapPin, LayoutGrid, Star, Inbox as InboxIcon, NotebookPen, Users, Mail, BadgeCheck, CalendarHeart, CalendarRange, GraduationCap, BookOpenText, GripVertical, X, Megaphone, Pin } from 'lucide-vue-next'
 import { useTodayClasses, useClassLinks } from '~/composables/useClasses'
 import { useMemberPrefs } from '~/composables/usePrefs'
 import { useDashboard } from '~/composables/useDashboard'
@@ -247,46 +247,44 @@ const evTime = (e: { all_day: boolean; starts_at: string }) => {
             </div>
           </section>
 
-          <section v-else-if="w.i === 'classes'" class="bare classes" data-reveal>
-            <template v-if="!stacked"><span class="pg-handle bare-grip" :title="t('panelGrid.move')"><GripVertical :size="14" /></span><button class="bare-x" :aria-label="t('panelGrid.remove')" :title="t('panelGrid.remove')" @click="dash.remove(w.i)"><X :size="14" /></button></template>
-            <article v-for="c in classNow" :key="c.id + c.starts_at" class="class-now" :style="{ '--cc': c.color || 'var(--accent)' }">
-              <div class="cn-head">
-                <span class="cn-badge"><GraduationCap :size="13" /> {{ t('classes.now') }}</span>
-                <span class="cn-time"><Clock :size="12" /> {{ hm(c.starts_at) }} – {{ hm(c.ends_at) }} · {{ t('classes.left', { n: minutesLeft(c) }) }}</span>
-              </div>
-              <h2 class="cn-title">{{ c.summary }}</h2>
-              <p v-if="c.location" class="cn-loc"><MapPin :size="12" /> {{ c.location }}</p>
-              <div class="cn-progress"><span :style="{ transform: `scaleX(${classProgress(c)})` }" /></div>
-              <div class="cn-docs">
-                <div v-for="d in c.documents" :key="d.link_id" class="cn-doc">
-                  <NuxtLink :to="links.doc(wsId, d.id)" class="cn-doc-main"><span class="cn-ic">{{ d.icon || '📄' }}</span><b class="truncate">{{ d.title || t('docs.untitled') }}</b></NuxtLink>
-                  <NuxtLink :to="links.read(wsId, d.id)" class="cn-read" :title="t('reader.open')"><BookOpenText :size="13" /></NuxtLink>
-                  <div v-if="d.children.length" class="cn-sub">
-                    <NuxtLink v-for="s in d.children" :key="s.id" :to="links.doc(wsId, s.id)" class="cn-subpage" :style="{ paddingLeft: `${(s.depth - 1) * 12 + 8}px` }">
-                      <span>{{ s.icon || '·' }}</span><span class="truncate">{{ s.title || t('docs.untitled') }}</span>
-                    </NuxtLink>
-                  </div>
-                </div>
-              </div>
-            </article>
-            <div v-if="classNext.length" class="class-next">
-              <h3>{{ classNow.length ? t('classes.after') : t('classes.today') }}</h3>
-              <div v-for="c in classNext" :key="c.id + c.starts_at" class="cx-row">
-                <span class="cx-bar" :style="{ background: c.color || 'var(--accent)' }" />
-                <span class="cx-time tabular">{{ hm(c.starts_at) }}</span>
-                <span class="cx-title truncate">{{ c.summary }}</span>
-                <span v-if="c.location" class="cx-loc truncate"><MapPin :size="11" /> {{ c.location }}</span>
-                <span class="cx-docs">
-                  <NuxtLink v-for="d in c.documents" :key="d.link_id" :to="links.doc(wsId, d.id)" class="cx-doc">{{ d.icon || '📄' }} <span class="truncate">{{ d.title || t('docs.untitled') }}</span></NuxtLink>
-                </span>
-              </div>
-            </div>
-            <div v-if="!classNow.length && !classNext.length" class="class-empty">
-              <GraduationCap :size="18" />
+          <AppGridPanel v-else-if="w.i === 'classes'" :title="classNow.length ? t('classes.now') : t('classes.today')" :icon="GraduationCap" :fixed="stacked" class="home-panel home-classes" data-reveal @remove="dash.remove(w.i)">
+            <template #actions><NuxtLink :to="links.calendar(wsId)" class="panel-link">{{ t('common.viewAll') }} <ArrowRight :size="13" /></NuxtLink></template>
+            <div v-if="!classNow.length && !classNext.length" class="panel-empty">
+              <GraduationCap :size="20" />
               <span v-if="classLinks?.length">{{ t('classes.noneToday') }}</span>
               <span v-else>{{ t('classes.setupHint') }} <NuxtLink :to="links.calendar(wsId)">{{ t('classes.setupLink') }}</NuxtLink></span>
             </div>
-          </section>
+            <div v-else class="cls">
+              <template v-for="c in classNow" :key="c.id + c.starts_at">
+                <div class="cls-now" :style="{ '--cc': c.color || 'var(--accent)' }">
+                  <p class="cls-title"><span class="sdot" /><b class="truncate" :title="c.summary">{{ c.summary }}</b></p>
+                  <p class="cls-meta">
+                    <span class="cls-time">{{ hm(c.starts_at) }} – {{ hm(c.ends_at) }} · {{ t('classes.left', { n: minutesLeft(c) }) }}</span>
+                    <span v-if="c.location" class="cls-loc" :title="c.location"><MapPin :size="12" /><span class="truncate">{{ c.location }}</span></span>
+                  </p>
+                  <div class="cls-progress"><span :style="{ transform: `scaleX(${classProgress(c)})` }" /></div>
+                </div>
+                <template v-for="d in c.documents" :key="d.link_id">
+                  <div class="srow cls-doc">
+                    <NuxtLink :to="links.doc(wsId, d.id)" class="cls-doc-main"><span class="sicon">{{ d.icon || '' }}<FileText v-if="!d.icon" :size="15" /></span><span class="stitle truncate"><b>{{ d.title || t('docs.untitled') }}</b></span></NuxtLink>
+                    <UiTooltip :text="t('reader.open')"><NuxtLink :to="links.read(wsId, d.id)" class="cls-read" :aria-label="t('reader.open')"><BookOpenText :size="14" /></NuxtLink></UiTooltip>
+                  </div>
+                  <NuxtLink v-for="s in d.children" :key="s.id" :to="links.doc(wsId, s.id)" class="srow cls-subpage" :style="{ paddingLeft: `${16 + s.depth * 18}px` }">
+                    <span class="sicon">{{ s.icon || '·' }}</span><span class="stitle truncate">{{ s.title || t('docs.untitled') }}</span>
+                  </NuxtLink>
+                </template>
+              </template>
+              <template v-if="classNext.length">
+                <p v-if="classNow.length" class="cls-group">{{ t('classes.after') }}</p>
+                <div v-for="c in classNext" :key="c.id + c.starts_at" class="srow">
+                  <span class="stime">{{ hm(c.starts_at) }}</span>
+                  <span class="sdot" :style="{ background: c.color || 'var(--accent)' }" />
+                  <span class="stitle truncate" :title="c.summary">{{ c.summary }}</span>
+                  <span v-if="c.location" class="smeta truncate" :title="c.location">{{ c.location }}</span>
+                </div>
+              </template>
+            </div>
+          </AppGridPanel>
 
           <section v-else-if="w.i === 'stats'" class="bare stats home-summary" data-reveal>
             <template v-if="!stacked"><span class="pg-handle bare-grip" :title="t('panelGrid.move')"><GripVertical :size="14" /></span><button class="bare-x" :aria-label="t('panelGrid.remove')" :title="t('panelGrid.remove')" @click="dash.remove(w.i)"><X :size="14" /></button></template>
@@ -479,38 +477,33 @@ const evTime = (e: { all_day: boolean; starts_at: string }) => {
 </template>
 
 <style scoped>
-.classes { display: flex; flex-direction: column; gap: 12px; }
-.class-now { position: relative; padding: 16px 18px; border-radius: var(--r-lg); background: color-mix(in srgb, var(--cc) 9%, var(--bg-elevated)); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--cc) 55%, transparent), var(--shadow-card); }
-.cn-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
-.cn-badge { display: inline-flex; align-items: center; gap: 5px; padding: 2px 9px; border-radius: var(--r-full); background: var(--cc); color: var(--text-on-accent); font-size: var(--fs-xs); font-weight: 600; }
-.cn-time { display: inline-flex; align-items: center; gap: 5px; color: var(--text-2); font-size: var(--fs-sm); font-variant-numeric: tabular-nums; }
-.cn-title { margin: 10px 0 2px; font-family: var(--font-display); font-size: 22px; font-weight: var(--h-w, 700); letter-spacing: var(--h-ls, -.01em); }
-.cn-loc { display: flex; align-items: center; gap: 5px; margin: 0; color: var(--text-3); font-size: var(--fs-sm); }
-.cn-progress { height: 3px; margin: 12px 0; border-radius: 2px; background: color-mix(in srgb, var(--cc) 18%, transparent); overflow: hidden; }
-.cn-progress span { display: block; height: 100%; background: var(--cc); transform-origin: left; transition: transform 1s linear; }
-.cn-docs { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 8px; }
-.cn-doc { position: relative; padding: 8px; border-radius: var(--r-md); background: var(--bg-elevated); box-shadow: 0 0 0 1px var(--border); }
-.cn-doc-main { display: flex; align-items: center; gap: 8px; padding: 4px 26px 4px 4px; border-radius: var(--r-sm); color: var(--text); min-width: 0; }
-.cn-doc-main:hover { background: var(--bg-hover); }
-.cn-ic { font-size: 16px; }
-.cn-read { position: absolute; top: 10px; right: 8px; color: var(--text-3); padding: 3px; border-radius: var(--r-sm); }
-.cn-read:hover { color: var(--text); background: var(--bg-hover); }
-.cn-sub { display: flex; flex-direction: column; margin-top: 4px; max-height: 220px; overflow-y: auto; }
-.cn-subpage { display: flex; align-items: center; gap: 6px; padding-top: 3px; padding-bottom: 3px; padding-right: 6px; border-radius: var(--r-sm); color: var(--text-2); font-size: var(--fs-sm); min-width: 0; }
-.cn-subpage:hover { background: var(--bg-hover); color: var(--text); }
-.class-next { padding: 10px 14px; border-radius: var(--r-lg); background: var(--bg-elevated); box-shadow: var(--shadow-card); }
-.class-next h3 { margin: 0 0 6px; font-family: var(--font-display); font-size: var(--fs-lg, 16px); font-weight: var(--colh-w, 600); color: var(--text); }
-.cx-row { display: flex; align-items: center; gap: 10px; min-height: 32px; font-size: var(--fs-sm); }
-.cx-bar { flex: none; width: 3px; height: 18px; border-radius: 2px; }
-.cx-time { flex: none; font-family: var(--font-mono); min-width: 44px; white-space: nowrap; color: var(--text-2); }
-.cx-title { flex: 1; min-width: 0; font-weight: 500; }
-.cx-loc { flex: none; max-width: 160px; display: inline-flex; align-items: center; gap: 4px; color: var(--text-3); }
-.cx-docs { display: flex; gap: 6px; flex: none; max-width: 45%; overflow: hidden; }
-.cx-doc { display: inline-flex; align-items: center; gap: 4px; max-width: 200px; padding: 1px 8px; border-radius: var(--r-full); background: var(--bg-hover); color: var(--text-2); }
-.cx-doc:hover { color: var(--text); }
-.class-empty { display: flex; align-items: center; gap: 8px; padding: 12px 14px; border-radius: var(--r-lg); background: var(--bg-elevated); color: var(--text-3); font-size: var(--fs-sm); box-shadow: var(--shadow-card); }
-.class-empty a { color: var(--accent-text); }
-@media (max-width: 639px) { .cx-loc, .cx-docs { display: none; } }
+/* Cours en cours : un panneau comme les autres (en-tête, rangées), le cours en tête avec sa progression,
+   ses documents en rangées, puis la suite de la journée. Le corps défile dans la case ; tout se raccourcit en largeur. */
+.cls { container: cls / inline-size; }
+.cls-now { padding: 4px 16px 14px; }
+.cls-title { display: flex; align-items: center; gap: 8px; margin: 0; min-width: 0; font-family: var(--font-display); font-size: 18px; line-height: 1.3; color: var(--text); }
+.cls-title .sdot { background: var(--cc); }
+.cls-title b { font-weight: var(--h-w, 650); min-width: 0; }
+.cls-meta { display: flex; align-items: center; gap: 6px 14px; flex-wrap: wrap; margin: 4px 0 0 16px; min-width: 0; font-size: var(--fs-sm); color: var(--text-2); }
+.cls-time { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.cls-loc { display: inline-flex; align-items: center; gap: 4px; min-width: 0; max-width: 100%; color: var(--text-3); }
+.cls-loc svg { flex: none; }
+.cls-progress { height: 3px; margin: 10px 0 0 16px; border-radius: 2px; background: color-mix(in srgb, var(--cc) 20%, transparent); overflow: hidden; }
+.cls-progress span { display: block; height: 100%; background: var(--cc); transform-origin: left; transition: transform 1s linear; }
+.srow.cls-doc { padding-top: 0; padding-bottom: 0; padding-right: 8px; }
+.cls-doc-main { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; padding: 10px 0; color: var(--text); }
+.cls-doc:hover, a.cls-subpage:hover { background: var(--bg-hover); }
+.cls-read { display: inline-grid; place-items: center; padding: 4px; border-radius: var(--r-sm); color: var(--text-3); }
+.cls-read:hover { color: var(--text); background: var(--bg-active, var(--bg-hover)); }
+.srow.cls-subpage { padding-top: 6px; padding-bottom: 6px; border-top: 0; font-size: var(--fs-sm); color: var(--text-2); }
+.cls-subpage:hover { color: var(--text); }
+.cls-group { margin: 0; padding: 12px 16px 4px; border-top: 1px solid var(--border); font-size: var(--fs-xs); font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--text-3); }
+.cls-group + .srow { border-top: 0; }
+@container cls (max-width: 360px) {
+  .cls .smeta { display: none; }
+  .cls-meta { margin-left: 0; }
+  .cls-progress { margin-left: 0; }
+}
 .ev-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
 .home { flex: 1; overflow-y: auto; padding: 32px 40px 64px; }
 .home > * { max-width: 1120px; margin-left: auto; margin-right: auto; }

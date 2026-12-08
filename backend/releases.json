@@ -4,6 +4,25 @@
   "releases": [
     {
       "platform": "web",
+      "version": "0.80.0",
+      "date": "2026-12-08",
+      "title": {
+        "en": "Home: the current class is a panel like the others",
+        "fr": "Accueil : le cours en cours devient un panneau comme les autres"
+      },
+      "notes": {
+        "en": [
+          "The current class widget follows the home design: a panel with its header, the class with its progress, its documents as rows, then the rest of the day.",
+          "It fits any size you give it: long titles and places are shortened, and the panel scrolls instead of overflowing."
+        ],
+        "fr": [
+          "Le widget du cours en cours suit le design de l’accueil : un panneau avec son en-tête, le cours avec sa progression, ses documents en rangées, puis la suite de la journée.",
+          "Il s’adapte à toutes les tailles : les titres et lieux trop longs sont raccourcis, et le panneau défile au lieu de déborder."
+        ]
+      }
+    },
+    {
+      "platform": "web",
       "version": "0.79.0",
       "date": "2026-12-08",
       "title": {
