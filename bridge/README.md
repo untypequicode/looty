@@ -53,7 +53,7 @@ nix.settings = {
 ```
 
 Elsewhere, add the same two lines to `/etc/nix/nix.conf` (`extra-substituters = …`, `extra-trusted-public-keys = …`) and restart the Nix daemon.
-To keep `looty-bridge` on your PATH, use `nix profile install github:untypequicode/looty#bridge`.
+To keep `looty-bridge` on your PATH, use `nix profile add github:untypequicode/looty#bridge` (`nix profile install` on Nix older than 2.27).
 
 ### Binary
 

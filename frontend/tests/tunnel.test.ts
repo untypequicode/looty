@@ -6,7 +6,7 @@ import { bridgeCommands, jupyterCommand, newJupyterToken, instanceUrl, shellQuot
 test('the nix line has the instance and token filled in', () => {
   const c = bridgeCommands('https://looty.example.org', 'example-token-123', [{ name: 'jupyter', url: 'http://127.0.0.1:8888' }])
   assert.equal(c.nix, 'nix run github:untypequicode/looty#bridge -- --instance https://looty.example.org --token example-token-123 --service jupyter=http://127.0.0.1:8888')
-  assert.equal(c.nixInstall, 'nix profile install github:untypequicode/looty#bridge')
+  assert.equal(c.nixInstall, 'nix profile add github:untypequicode/looty#bridge')
   assert.match(c.compose, /^LOOTY_INSTANCE=https:\/\/looty\.example\.org LOOTY_TOKEN=example-token-123 .*docker compose -f docker-compose\.bridge\.yml up$/)
   assert.ok(c.binary.startsWith('looty-bridge --instance'))
 })

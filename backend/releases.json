@@ -35,11 +35,11 @@
       },
       "notes": {
         "en": [
-          "The tunnel window offers to install looty-bridge once with nix profile install, then gives the command to run it, as well as nix run.",
+          "The tunnel window offers to install looty-bridge once with nix profile add, then gives the command to run it, as well as nix run.",
           "Notebooks: when your PC's Jupyter needs a token, enter it in the tunnel box. It is kept encrypted by the server, as for a project server."
         ],
         "fr": [
-          "La fenêtre du tunnel propose d’installer looty-bridge une fois avec nix profile install, puis donne la commande pour le lancer, en plus de nix run.",
+          "La fenêtre du tunnel propose d’installer looty-bridge une fois avec nix profile add, puis donne la commande pour le lancer, en plus de nix run.",
           "Notebooks : si le Jupyter de votre PC demande un jeton, saisissez-le dans l’encadré du tunnel. Le serveur le garde chiffré, comme pour un serveur du projet."
         ]
       }

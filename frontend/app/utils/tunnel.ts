@@ -50,7 +50,7 @@ export function validLocalUrl(raw: string): boolean {
 }
 
 /**
- * Lignes à copier : `nix run` (sans installation), `nix profile install` (installe `looty-bridge` une fois, à lancer
+ * Lignes à copier : `nix run` (sans installation), `nix profile add` (installe `looty-bridge` une fois, à lancer
  * ensuite avec la ligne `binary`), Docker Compose et binaire téléchargé.
  */
 export function bridgeCommands(instance: string, token: string, services: BridgeService[], jupyterToken?: string): BridgeCommands {
@@ -59,7 +59,7 @@ export function bridgeCommands(instance: string, token: string, services: Bridge
   // Compose : les services se règlent dans docker-compose.bridge.yml (adresses locales vues du conteneur) ; seuls l'instance et le jeton passent par l'environnement.
   return {
     nix: `nix run ${BRIDGE_FLAKE} -- ${flags}`,
-    nixInstall: `nix profile install ${BRIDGE_FLAKE}`,
+    nixInstall: `nix profile add ${BRIDGE_FLAKE}`,
     // Avec le jeton Jupyter : le profil `jupyter` du fichier démarre Jupyter dans un conteneur avec ce jeton.
     compose: jupyterToken
       ? `${env.join(' ')} JUPYTER_TOKEN=${shellQuote(jupyterToken)} docker compose -f ${BRIDGE_COMPOSE_FILE} --profile jupyter up`
