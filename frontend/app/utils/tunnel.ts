@@ -50,19 +50,44 @@ export function validLocalUrl(raw: string): boolean {
 }
 
 /**
- * Lignes à copier : `nix run` (sans installation), `nix profile install` (installe `looty-bridge` une fois, à lancer
+ * Lignes à copier : `nix run` (sans installation), `nix profile add` (installe `looty-bridge` une fois, à lancer
  * ensuite avec la ligne `binary`), Docker Compose et binaire téléchargé.
  */
-export function bridgeCommands(instance: string, token: string, services: BridgeService[]): BridgeCommands {
+export function bridgeCommands(instance: string, token: string, services: BridgeService[], jupyterToken?: string): BridgeCommands {
   const flags = [`--instance ${shellQuote(instance)}`, `--token ${shellQuote(token)}`, ...services.map((s) => `--service ${shellQuote(`${s.name}=${s.url}`)}`)].join(' ')
   const env = [`LOOTY_INSTANCE=${shellQuote(instance)}`, `LOOTY_TOKEN=${shellQuote(token)}`]
   // Compose : les services se règlent dans docker-compose.bridge.yml (adresses locales vues du conteneur) ; seuls l'instance et le jeton passent par l'environnement.
   return {
     nix: `nix run ${BRIDGE_FLAKE} -- ${flags}`,
-    nixInstall: `nix profile install ${BRIDGE_FLAKE}`,
-    compose: `${env.join(' ')} docker compose -f ${BRIDGE_COMPOSE_FILE} up`,
+    nixInstall: `nix profile add ${BRIDGE_FLAKE}`,
+    // Avec le jeton Jupyter : le profil `jupyter` du fichier démarre Jupyter dans un conteneur avec ce jeton.
+    compose: jupyterToken
+      ? `${env.join(' ')} JUPYTER_TOKEN=${shellQuote(jupyterToken)} docker compose -f ${BRIDGE_COMPOSE_FILE} --profile jupyter up`
+      : `${env.join(' ')} docker compose -f ${BRIDGE_COMPOSE_FILE} up`,
     binary: `looty-bridge ${flags}`,
   }
+}
+
+/** Jeton du Jupyter du PC, créé dans le navigateur avec le tunnel puis gardé chiffré par le serveur Looty. */
+export function newJupyterToken(): string {
+  const b = new Uint8Array(24)
+  crypto.getRandomValues(b)
+  return Array.from(b, (x) => x.toString(16).padStart(2, '0')).join('')
+}
+
+/**
+ * Lancement de Jupyter sur le PC avec ce jeton, sur le port de l'adresse locale du tunnel (8888 par défaut).
+ * Sans jeton, Jupyter refuse de démarrer un noyau pour une requête relayée (protection XSRF) : le jeton est obligatoire.
+ * `nix` : dans un environnement `nix shell` (JupyterLab seul ; les bibliothèques s'ajoutent à cet environnement).
+ */
+export function jupyterCommand(localUrl: string, token: string, nix = false): string {
+  let port = '8888'
+  try {
+    const u = new URL(localUrl.trim())
+    if (u.port) port = u.port
+  } catch {}
+  const line = `jupyter lab --no-browser --ServerApp.ip=127.0.0.1 --ServerApp.port=${port} --IdentityProvider.token=${shellQuote(token)}`
+  return nix ? `nix shell nixpkgs#python3Packages.jupyterlab --command ${line}` : line
 }
 
 /**
