@@ -274,7 +274,7 @@ useHead({ title: () => board.value?.name ?? t('nav.boards') })
       <UiSegmented
         v-model="view"
         class="views"
-        :options="[{ value: 'board', icon: Columns3, title: t('board.views.board') }, { value: 'list', icon: List, title: t('board.views.list') }, { value: 'timeline', icon: GanttChart, title: t('board.views.timeline') }, { value: 'calendar', icon: CalendarRange, title: t('planning.boardCalendar') }]"
+        :options="[{ value: 'board', icon: Columns3, label: t('board.views.board'), title: t('board.views.board') }, { value: 'list', icon: List, label: t('board.views.list'), title: t('board.views.list') }, { value: 'timeline', icon: GanttChart, label: t('board.views.timeline'), title: t('board.views.timeline') }, { value: 'calendar', icon: CalendarRange, label: t('planning.boardCalendar'), title: t('planning.boardCalendar') }]"
       />
       <UiMenu v-model:open="boardMenuOpen" :items="boardMenu" placement="bottom-end">
         <UiButton size="sm" variant="ghost" :icon="MoreHorizontal" />

@@ -109,6 +109,15 @@ useHead({ title: () => t('nav.myTasks') })
       <div v-if="isLoading" class="mt-inner"><div v-for="i in 6" :key="i" class="skeleton" style="height: 38px; margin: 6px 0" /></div>
       <UiEmpty v-else-if="!tasks?.length" :icon="CheckCircle2" :title="scope === 'all' ? t('myTasks.emptyAll') : t('myTasks.empty')" :description="scope === 'all' ? '' : t('myTasks.emptyHint')" />
       <div v-else class="mt-inner">
+        <div class="mt-head" aria-hidden="true">
+          <span class="mt-h-sp" />
+          <span class="mt-h-title">{{ t('myTasks.colTask') }}</span>
+          <span v-if="groupBy === 'due'" class="mt-h-board">{{ t('myTasks.colBoard') }}</span>
+          <span class="mt-h-labels">{{ t('myTasks.colLabels') }}</span>
+          <span class="mt-h-col" />
+          <span v-if="scope === 'all'" class="mt-h-people" />
+          <span class="mt-h-due">{{ t('myTasks.colDue') }}</span>
+        </div>
         <section v-for="g in groups" :key="g.key" class="mt-group">
           <h2 class="mt-group-title" :class="g.tone">{{ g.label }} <span class="faint tabular">{{ g.items.length }}</span></h2>
           <NuxtLink v-for="tk in g.items" :key="tk.id" :to="openTaskQuery(tk.id)" :data-task-id="tk.id" class="mt-row" :class="{ done: isDone(tk), open: tk.id === taskId }">
@@ -119,7 +128,7 @@ useHead({ title: () => t('nav.myTasks') })
             <span v-else class="mt-check" />
             <TaskPriorityIcon :priority="tk.priority" :size="14" />
             <span class="mt-title truncate">{{ tk.title }}</span>
-            <span v-if="tk.labels?.length" class="mt-labels">
+            <span class="mt-labels">
               <span v-for="l in tk.labels.slice(0, 3)" :key="l.id" class="mt-label" :style="{ '--label': l.color }"><span class="mt-dot" :style="{ background: l.color }" />{{ l.name }}</span>
               <span v-if="tk.labels.length > 3" class="mt-label">+{{ tk.labels.length - 3 }}</span>
             </span>
@@ -129,7 +138,7 @@ useHead({ title: () => t('nav.myTasks') })
             </span>
             <span class="mt-col">{{ tk.column_name }}</span>
             <span v-if="groupBy === 'due'" class="mt-board truncate">{{ tk.board_name }}</span>
-            <span v-if="tk.due_date" class="mt-due tabular"><UiFlap :text="formatDate(tk.due_date)" /></span>
+            <span class="mt-due tabular"><UiFlap v-if="tk.due_date" :text="formatDate(tk.due_date)" /></span>
             <span v-if="dueRel(tk.due_date, isDone(tk))" class="due-rel" :data-rel="dueRel(tk.due_date, isDone(tk))!.kind">{{ dueRel(tk.due_date, isDone(tk))!.text }}</span>
           </NuxtLink>
         </section>
@@ -143,14 +152,14 @@ useHead({ title: () => t('nav.myTasks') })
 </template>
 
 <style scoped>
-.mt-labels { display: inline-flex; gap: 4px; flex: none; width: 120px; overflow: hidden; }
-.mt-label { display: inline-flex; align-items: center; gap: 5px; height: 20px; padding: 0 8px; border-radius: var(--r-full); border: 1px solid var(--border); font-size: var(--fs-xs); color: var(--text-2); white-space: nowrap; }
+.mt-labels { display: inline-flex; gap: 4px; flex: none; width: 120px; overflow: hidden; order: 3; }
+.mt-label { display: inline-flex; align-items: center; gap: 5px; height: 20px; padding: 0 8px; border-radius: var(--r-sm); border: 0; background: color-mix(in srgb, var(--label, var(--text-3)) 16%, transparent); font-size: var(--fs-xs); font-weight: 500; color: var(--text); white-space: nowrap; }
 .mt-dot { width: 7px; height: 7px; border-radius: 50%; flex: none; }
-@media (max-width: 767px) { .mt-labels { display: none; } }
+@media (max-width: 767px) { .mt-labels, .mt-h-labels { display: none; } }
 .mt-area { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
 .mt-row.open { background: var(--bg-hover); }
 .mt { flex: 1; overflow-y: auto; padding: 4px 20px 48px; }
-.mt-inner { max-width: 960px; margin: 0 auto; }
+.mt-inner { max-width: 1280px; margin: 0 auto; }
 .mt-group { margin-top: 8px; }
 .mt-group-title { display: flex; align-items: center; gap: 8px; margin: 0; padding: 16px 12px 6px; font-family: var(--font-display); font-size: 14px; font-weight: 600; color: var(--text); }
 .mt-group-title .faint { font-family: var(--font); font-size: 12px; font-weight: 400; }
@@ -162,17 +171,26 @@ useHead({ title: () => t('nav.myTasks') })
 }
 .mt-row:hover { background: var(--bg-hover); }
 .mt-row.done { opacity: 0.45; }
-.mt-mine { font-size: var(--fs-sm); color: var(--accent-text, var(--accent)); flex: none; }
-.mt-people { display: flex; flex: none; }
+.mt-mine { font-size: var(--fs-sm); color: var(--accent-text, var(--accent)); flex: none; order: 4; }
+.mt-people { display: flex; flex: none; width: 54px; order: 6; }
 .mt-people > * + * { margin-left: -5px; }
 .mt-row.done .mt-title { text-decoration: line-through; }
 .mt-check { width: 22px; height: 22px; display: grid; place-items: center; color: var(--text-3); border-radius: 50%; flex: none; }
 .mt-check:hover { color: var(--accent); }
 .ok { color: var(--accent); }
-.mt-title { flex: 1; min-width: 0; font-weight: 500; }
-.mt-col { font-size: var(--fs-sm); color: var(--text-3); padding: 1px 7px; border-radius: var(--r-full); border: 1px solid var(--border); flex: none; }
-.mt-board { font-size: var(--fs-sm); color: var(--text-3); width: 150px; flex: none; }
+.mt-title { flex: 1; min-width: 0; font-weight: 500; order: 1; }
+.mt-col { font-size: var(--fs-sm); color: var(--text-3); padding: 1px 7px; border-radius: var(--r-full); border: 1px solid var(--border); flex: none; order: 5; width: 92px; box-sizing: border-box; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mt-board { font-size: var(--fs-sm); color: var(--text-2); width: 150px; flex: none; order: 2; }
 .due-rel { display: none; }
-.mt-due { font-size: var(--fs-sm); color: var(--text-2); flex: none; width: 110px; text-align: right; }
-@media (max-width: 639px) { .mt-board, .mt-col, .mt-people { display: none; } .mt { padding: 4px 8px 32px; } }
+/* En-tête de colonnes : mêmes largeurs et même ordre que les lignes (case et priorité, titre, tableau, étiquettes, état, personnes, échéance). */
+.mt-head { display: flex; align-items: center; gap: 12px; padding: 8px 12px; border-bottom: 1px solid var(--border); font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-2); }
+.mt-h-sp { flex: none; width: 48px; }
+.mt-h-title { flex: 1; min-width: 0; order: 1; }
+.mt-h-board { flex: none; width: 150px; order: 2; }
+.mt-h-labels { flex: none; width: 120px; order: 3; }
+.mt-h-col { flex: none; width: 92px; order: 5; }
+.mt-h-people { flex: none; width: 54px; order: 6; }
+.mt-h-due { flex: none; width: 90px; order: 7; }
+.mt-due { font-size: var(--fs-sm); color: var(--text-2); flex: none; width: 90px; text-align: left; order: 7; }
+@media (max-width: 639px) { .mt-board, .mt-col, .mt-people, .mt-head { display: none; } .mt { padding: 4px 8px 32px; } }
 </style>
