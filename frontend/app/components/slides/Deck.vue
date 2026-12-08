@@ -5,7 +5,7 @@ import type { Editor as TEditor } from '@tiptap/vue-3'
 import {
   Circle, Code, ChevronDown, ChevronRight, ChevronUp, Copy, FolderPlus, Grid3x3, Image as ImageIcon, MessageSquare, MessageSquarePlus, Minus, MoveRight, Pencil, Plus, Redo2, Shapes, Sigma, Square, Table as TableIcon, Trash2, Type, Undo2, X, ZoomIn, ZoomOut,
 } from 'lucide-vue-next'
-import { useLocalStorage } from '@vueuse/core'
+import { useDebounceFn, useLocalStorage } from '@vueuse/core'
 import { socketBase } from '~/composables/useRealtime'
 import { uploadFile } from '~/composables/api'
 import { useI18n } from '~/composables/useI18n'
@@ -16,9 +16,11 @@ import { promptDialog } from '~/composables/useConfirm'
 import { toast } from '~/composables/useToast'
 import { HANDLES, angleFromCenter, boundsOf, marquee, normalizeAngle, resizeBox, rotatedBounds, snap, type Box, type Guide, type Handle, type Rect } from '~/slides/geometry'
 import {
-  SLIDES_SCHEMA, addElement, addTableColumn, addTableRow, alignElements, createSlide, createUndo, deleteElements, deleteSlide, distributeElements, duplicateElements, duplicateSlide, expandGroups, groupElements, initDoc,
+  SLIDES_SCHEMA, addElement, addTableColumn, addTableRow, alignElements, createSlide, createUndo, deleteElements, deleteSlide, distributeElements, duplicateElements, duplicateSlide, expandGroups, groupElements, initDoc, MAX_TEXT,
   groupSlides, isNewerThanClient, listSlides, metaOf, moveSlide, moveZ, readTable, removeTableColumn, removeTableRow, restoreFrom, setSection, slideSize, slidesOf, setSlideBackground, textOf, ungroupElements, updateElement, updateElements, type ElementPatch, type SlideElement, type ZMove,
 } from '~/slides/model'
+import { CLIP_MIME, clipImageSources, copyElements, copySlides, decodeClip, encodeClip, pasteElements, pasteSlides, remapImages, type ClipPayload } from '~/slides/clipboard'
+import { keyAction, nextElementId, nudgeOf } from '~/slides/keyboard'
 import { anchorCounts, anchorTarget, elementAnchor, parseAnchor, slideAnchor } from '~/slides/comments'
 import { GRID, midpoint, distance, pinchZoom, snapMove, snapRect, stepZoom, wheelZoom, clampZoom } from '~/slides/view'
 import type { AlignMode } from '~/slides/geometry'
@@ -71,6 +73,47 @@ const editingId = ref<string | null>(null)
 const textEditor = shallowRef<TEditor | null>(null)
 const curSlide = computed(() => slides.value.find((s) => s.id === cur.value) ?? slides.value[0] ?? null)
 const selected = computed(() => (curSlide.value ? curSlide.value.elements.filter((e) => sel.value.includes(e.id)) : []))
+
+// --- Annonces pour les lecteurs d'écran (région aria-live) ---
+const live = ref('')
+/** Vrai pendant le tour où une action vient d'être annoncée : la sélection qu'elle change ne recouvre pas son annonce. */
+let actionTick = false
+const sayNow = (msg: string) => { live.value = ''; void nextTick(() => { live.value = msg }) }
+const sayDebounced = useDebounceFn(sayNow, 150)
+/**
+ * Annonce aux lecteurs d'écran. Une action (copier, déplacer…) marque le tour en cours : la sélection qu'elle change
+ * dans ce même tour ne recouvre pas son annonce. Une touche suivante, même très rapide, s'annonce toujours.
+ */
+function say(msg: string, selection = false) {
+  if (!selection) { actionTick = true; void nextTick(() => { actionTick = false }) }
+  void sayDebounced(msg)
+}
+const typeLabel = (e: SlideElement) => t(`slides.types.${e.type}`)
+/** « Image : texte alternatif » ; une image sans texte alternatif le dit. */
+const describe = (e: SlideElement) => (e.alt ? t('slides.kb.typeAlt', { type: typeLabel(e), alt: e.alt }) : e.type === 'image' ? t('slides.kb.noAlt', { type: typeLabel(e) }) : typeLabel(e))
+/** Élément qui a le focus clavier (bouton invisible de la liste) : encadré, même en lecture seule. */
+const kbFocus = ref<string | null>(null)
+const kbFocusEl = computed(() => curSlide.value?.elements.find((e) => e.id === kbFocus.value) ?? null)
+function onKbFocus(id: string) {
+  kbFocus.value = id
+  if (!editingId.value && curSlide.value) sel.value = expandGroups(curSlide.value.elements, [id])
+}
+function onKbClick(id: string) {
+  if (editingId.value || !curSlide.value) return
+  sel.value = expandGroups(curSlide.value.elements, sel.value.includes(id) ? sel.value.filter((i) => i !== id) : [...sel.value, id])
+}
+watch(sel, (ids, prev) => {
+  if (editingId.value || actionTick) return
+  const els = curSlide.value?.elements ?? []
+  if (!ids.length) { if (prev.length) say(t('slides.kb.none'), true); return }
+  if (ids.length > 1) { say(t('slides.kb.multi', { count: ids.length }), true); return }
+  const i = els.findIndex((x) => x.id === ids[0])
+  if (i >= 0) say(t('slides.kb.selected', { label: describe(els[i]!), n: i + 1, total: els.length }), true)
+})
+watch(editingId, (id) => {
+  const e = id ? curSlide.value?.elements.find((x) => x.id === id) : null
+  if (e) say(t('slides.kb.editing', { label: describe(e) }))
+})
 const canUndo = ref(false)
 const canRedo = ref(false)
 const syncUndo = () => { canUndo.value = undo.undoStack.length > 0; canRedo.value = undo.redoStack.length > 0 }
@@ -395,7 +438,11 @@ async function onFile(e: Event) {
   const input = e.target as HTMLInputElement
   const file = input.files?.[0]
   input.value = ''
-  if (!file || !file.type.startsWith('image/') || !canWrite.value) return
+  if (file) await addImageFile(file)
+}
+/** Envoie l'image (pièce jointe de cette page) et l'insère à sa taille, bornée à la diapositive. */
+async function addImageFile(file: File) {
+  if (!file.type.startsWith('image/') || !canWrite.value) return
   const r = await uploadFile(file)
   const dims = await new Promise<{ w: number; h: number }>((res) => {
     const img = new window.Image()
@@ -511,11 +558,24 @@ function onStageLeave() {
   pointer = null
   if (cur.value) provider.setAwarenessField('slides', { slide: cur.value, sel: sel.value })
 }
+/**
+ * Élément sous un clic. Le cadre capte le pointeur pendant un glissement : le navigateur lui envoie alors le
+ * clic et le double-clic au lieu de l'élément, d'où le repli sur ce qui se trouve réellement sous le curseur.
+ */
+function elementAtEvent(e: MouseEvent): string | undefined {
+  const direct = (e.target as HTMLElement | null)?.closest?.('[data-el]')?.getAttribute('data-el')
+  if (direct) return direct
+  for (const n of document.elementsFromPoint(e.clientX, e.clientY)) {
+    const id = (n as HTMLElement).closest?.('[data-el]')?.getAttribute('data-el')
+    if (id) return id
+  }
+  return undefined
+}
+const isEditable = (type: string) => type === 'text' || BLOCKS.includes(type)
 function onDouble(e: MouseEvent) {
   if (!canWrite.value) return
-  const id = (e.target as HTMLElement).closest('[data-el]')?.getAttribute('data-el')
-  const el = curSlide.value?.elements.find((x) => x.id === id)
-  if (el && (el.type === 'text' || BLOCKS.includes(el.type)) && !el.locked) { sel.value = [el.id]; editingId.value = el.id }
+  const el = curSlide.value?.elements.find((x) => x.id === elementAtEvent(e))
+  if (el && isEditable(el.type) && !el.locked) { sel.value = [el.id]; editingId.value = el.id }
 }
 
 // --- Actions du panneau et du clavier ---
@@ -536,19 +596,108 @@ function dupSel() {
   if (!canWrite.value || !sel.value.length) return
   undo.stopCapturing()
   sel.value = duplicateElements(ydoc, slideId(), sel.value)
+  say(t('slides.duplicate'))
 }
-let clip: { slide: string; ids: string[] } | null = null
-function copySel() { if (sel.value.length) clip = { slide: slideId(), ids: [...sel.value] } }
-function pasteClip() {
-  if (!canWrite.value || !clip || !slides.value.some((s) => s.id === clip!.slide)) return
-  const sameSlide = clip.slide === slideId()
-  sel.value = duplicateElements(ydoc, clip.slide, clip.ids, slideId(), sameSlide ? 24 : 0, sameSlide ? 24 : 0)
-}
-const onZ = (m: ZMove) => canWrite.value && moveZ(ydoc, slideId(), sel.value, m)
-const onAlign = (m: AlignMode) => canWrite.value && alignElements(ydoc, slideId(), sel.value, m)
+const onZ = (m: ZMove) => { if (canWrite.value && sel.value.length) { moveZ(ydoc, slideId(), sel.value, m); say(t(`slides.${{ front: 'toFront', forward: 'forward', backward: 'backward', back: 'toBack' }[m]}`)) } }
+const onAlign = (m: AlignMode) => { if (canWrite.value && sel.value.length) { alignElements(ydoc, slideId(), sel.value, m); say(t(`slides.align${m[0]!.toUpperCase()}${m.slice(1)}`)) } }
 const onDistribute = (a: 'x' | 'y') => canWrite.value && distributeElements(ydoc, slideId(), sel.value, a)
-const onGroup = () => canWrite.value && groupElements(ydoc, slideId(), sel.value)
-const onUngroup = () => canWrite.value && ungroupElements(ydoc, slideId(), sel.value)
+const onGroup = () => { if (canWrite.value && groupElements(ydoc, slideId(), sel.value)) say(t('slides.group')) }
+const onUngroup = () => { if (canWrite.value && sel.value.length) { ungroupElements(ydoc, slideId(), sel.value); say(t('slides.ungroup')) } }
+
+// --- Presse-papiers système (ADR 0023, issue #495) ---
+// Les événements copy, cut et paste du navigateur portent le contenu : un JSON Looty versionné (type MIME propre et
+// repli text/plain avec marqueur) qui passe d'une présentation à l'autre, ou, venant de l'extérieur, du texte ou une image.
+let lastRaw = ''
+let pasteN = 0
+/** Le copier-coller est pour le canevas : pas dans un champ de saisie, ni pendant l'édition d'un texte, ni sur une sélection de texte de la page. */
+function clipFor(e: Event): boolean {
+  const el = e.target as HTMLElement | null
+  if (el?.closest?.('input, textarea, select, [contenteditable="true"]')) return false
+  if (!root.value || !root.value.getClientRects().length) return false
+  if (!root.value.contains(el) && el !== document.body) return false
+  return !editingId.value && !window.getSelection()?.toString()
+}
+/** Éléments sélectionnés, sinon la diapositive affichée. */
+function clipPayload(): ClipPayload | null {
+  if (sel.value.length) return copyElements(ydoc, slideId(), sel.value, props.pageId)
+  return curSlide.value ? copySlides(ydoc, [curSlide.value.id], props.pageId) : null
+}
+function onCopy(e: ClipboardEvent, cut = false) {
+  if (!clipFor(e) || !e.clipboardData) return
+  const payload = clipPayload()
+  if (!payload) return
+  const enc = encodeClip(payload)
+  e.preventDefault()
+  if (!enc) { toastLimit(); return }
+  e.clipboardData.setData(CLIP_MIME, enc.json)
+  e.clipboardData.setData('text/plain', enc.text)
+  lastRaw = ''
+  pasteN = 0
+  say(t(payload.kind === 'slides' ? 'slides.clip.copiedSlide' : 'slides.clip.copied', { count: payload.elements.length }))
+  if (cut && canWrite.value) {
+    if (payload.kind === 'slides') removeSlide()
+    else removeSel()
+  }
+}
+/** Images d'une présentation copiée ailleurs : recopiées comme pièces jointes de celle-ci (l'accès à un fichier suit sa page). */
+async function rehost(p: ClipPayload): Promise<ClipPayload> {
+  const srcs = clipImageSources(p)
+  if (!srcs.length || (p.page === props.pageId && (!p.origin || p.origin === location.origin))) return p
+  const map = new Map<string, string | null>()
+  await Promise.all(srcs.map(async (src) => {
+    try {
+      if (p.origin && p.origin !== location.origin) throw new Error('origin')
+      const res = await fetch(src, { credentials: 'same-origin' })
+      if (!res.ok) throw new Error('fetch')
+      const blob = await res.blob()
+      if (!blob.type.startsWith('image/') || blob.size > 10 * 1024 * 1024) throw new Error('type')
+      map.set(src, (await uploadFile(new File([blob], src.split('/').pop() || 'image', { type: blob.type }))).url)
+    } catch { map.set(src, null) }
+  }))
+  const lost = [...map.values()].filter((v) => v === null).length
+  if (lost) toast.error(t('slides.clip.imagesLost', { count: lost }))
+  return remapImages(p, map)
+}
+async function pasteLooty(payload: ClipPayload, raw: string) {
+  const target = slideId()
+  const afterId = curSlide.value?.id ?? null
+  const p = await rehost(payload)
+  if (!canWrite.value) return
+  undo.stopCapturing()
+  if (p.kind === 'slides') {
+    const ids = pasteSlides(ydoc, afterId, p)
+    if (ids.length < p.slides.length) toastLimit()
+    if (ids[0]) cur.value = ids[0]
+    say(t('slides.clip.pastedSlides', { count: ids.length }))
+  } else {
+    if (!slides.value.some((s) => s.id === target)) return
+    const same = p.page === props.pageId && p.slide === target
+    pasteN = raw === lastRaw ? pasteN + 1 : 1
+    lastRaw = raw
+    const ids = pasteElements(ydoc, target, p, same ? 24 * pasteN : 0, same ? 24 * pasteN : 0)
+    if (ids.length < p.elements.length) toastLimit()
+    if (target === cur.value) sel.value = expandGroups(curSlide.value?.elements ?? [], ids)
+    say(t('slides.clip.pasted', { count: ids.length }))
+  }
+  undo.stopCapturing()
+}
+function onPaste(e: ClipboardEvent) {
+  if (!clipFor(e) || !e.clipboardData) return
+  const dt = e.clipboardData
+  const raw = dt.getData(CLIP_MIME) || dt.getData('text/plain')
+  const image = [...dt.files].find((f) => f.type.startsWith('image/'))
+  if (!raw && !image) return
+  e.preventDefault()
+  if (!canWrite.value) return
+  const r = raw ? decodeClip(raw) : null
+  if (r?.ok) { void pasteLooty(r.payload, raw); return }
+  if (r && r.reason !== 'not-looty') { toast.error(t(`slides.clip.${r.reason === 'newer' ? 'newer' : r.reason === 'too-large' ? 'tooLarge' : 'invalid'}`)); return }
+  // Venu de l'extérieur : du texte devient une zone de texte, une image est envoyée puis insérée.
+  const txt = raw.trim()
+  if (txt) insert({ type: 'text', ...place(800, 140), text: txt.slice(0, MAX_TEXT), props: { fontSize: 48, color: 'default', align: 'left' } })
+  else if (image) void addImageFile(image)
+}
+const onCut = (e: ClipboardEvent) => onCopy(e, true)
 const onBackground = (v: string) => canWrite.value && curSlide.value && setSlideBackground(ydoc, curSlide.value.id, v)
 function onRestore(snapshot: Y.Doc) {
   if (!canWrite.value) return
@@ -561,6 +710,7 @@ function doUndo() { if (canWrite.value) { editingId.value = null; undo.undo() } 
 function doRedo() { if (canWrite.value) { editingId.value = null; undo.redo() } }
 
 function onKey(e: KeyboardEvent) {
+  if (e.defaultPrevented) return
   const t0 = e.target as HTMLElement | null
   if (t0?.closest('input, textarea, select, [contenteditable="true"]')) return
   if (!root.value?.contains(t0) && t0 !== document.body) return
@@ -573,32 +723,63 @@ function onKey(e: KeyboardEvent) {
   if (mod && e.key === '0') { e.preventDefault(); zoom.value = 'fit'; return }
   if (mod && k === 'a' && curSlide.value) { e.preventDefault(); sel.value = curSlide.value.elements.map((x) => x.id); return }
   if (mod && k === 'd') { e.preventDefault(); dupSel(); return }
-  if (mod && k === 'c') { copySel(); return }
-  if (mod && k === 'x') { copySel(); removeSel(); return }
-  if (mod && k === 'v') { pasteClip(); return }
+  // Copier, couper et coller passent par les événements copy, cut et paste (presse-papiers système).
   if (mod && k === 'g') { e.preventDefault(); e.shiftKey ? onUngroup() : onGroup(); return }
+  const act = canWrite.value && sel.value.length ? keyAction(e) : null
+  if (act) { e.preventDefault(); if (act.kind === 'z') onZ(act.move); else onAlign(act.mode); return }
   if (e.key === 'Escape') { sel.value = []; return }
+  if (e.key === 'Tab' && !mod && !e.altKey) { onTab(e, t0); return }
   if (e.key === 'Delete' || e.key === 'Backspace') { if (sel.value.length) { e.preventDefault(); removeSel() } return }
-  if (e.key === 'Enter' && selected.value.length === 1 && (selected.value[0]!.type === 'text' || BLOCKS.includes(selected.value[0]!.type)) && canWrite.value) { e.preventDefault(); editingId.value = selected.value[0]!.id; return }
-  if (e.key.startsWith('Arrow') && sel.value.length && canWrite.value) {
+  const onCanvas = t0 === document.body || t0 === root.value || !!t0?.closest('.frame')
+  if (e.key === 'Enter' && onCanvas && selected.value.length === 1 && isEditable(selected.value[0]!.type) && canWrite.value) { e.preventDefault(); editingId.value = selected.value[0]!.id; return }
+  const nudge = !mod && !e.altKey ? nudgeOf(e.key, e.shiftKey) : null
+  if (nudge && sel.value.length && canWrite.value) {
     e.preventDefault()
-    const step = e.shiftKey ? 10 : 1
-    const dx = e.key === 'ArrowLeft' ? -step : e.key === 'ArrowRight' ? step : 0
-    const dy = e.key === 'ArrowUp' ? -step : e.key === 'ArrowDown' ? step : 0
-    updateElements(ydoc, slideId(), new Map(selected.value.filter((x) => !x.locked).map((x) => [x.id, { x: x.x + dx, y: x.y + dy }])))
+    const moving = selected.value.filter((x) => !x.locked)
+    updateElements(ydoc, slideId(), new Map(moving.map((x) => [x.id, { x: x.x + nudge.dx, y: x.y + nudge.dy }])))
+    if (moving[0]) say(t('slides.kb.moved', { x: moving[0].x + nudge.dx, y: moving[0].y + nudge.dy }))
     return
   }
+  if (e.altKey || mod) return
   const idx = slides.value.findIndex((s) => s.id === cur.value)
   if (e.key === 'PageDown' || (e.key === 'ArrowDown' && !sel.value.length)) { const n = slides.value[idx + 1]; if (n) { e.preventDefault(); cur.value = n.id } }
   else if (e.key === 'PageUp' || (e.key === 'ArrowUp' && !sel.value.length)) { const n = slides.value[idx - 1]; if (n) { e.preventDefault(); cur.value = n.id } }
   else if (e.key === 'Home') { cur.value = slides.value[0]?.id ?? cur.value }
   else if (e.key === 'End') { cur.value = slides.value[slides.value.length - 1]?.id ?? cur.value }
 }
+/** Tab et Maj+Tab sur le canevas : élément suivant ou précédent. En bout de liste la touche garde son rôle (le focus quitte le canevas). */
+function onTab(e: KeyboardEvent, t0: HTMLElement | null) {
+  if (!curSlide.value || !frameEl.value || !t0 || !frameEl.value.contains(t0)) return
+  const from = (t0.closest('[data-kb]') as HTMLElement | null)?.dataset.kb ?? single.value?.id ?? null
+  const next = nextElementId(curSlide.value.elements, from, e.shiftKey ? -1 : 1)
+  if (!next) return
+  e.preventDefault()
+  const btn = frameEl.value.querySelector<HTMLElement>(`[data-kb="${next}"]`)
+  if (btn) btn.focus()
+  else sel.value = [next]
+}
 const root = ref<HTMLElement | null>(null)
-onMounted(() => window.addEventListener('keydown', onKey))
+const frameEl = ref<HTMLElement | null>(null)
+/** Fin de l'édition d'un élément : le focus revient au canevas s'il n'est allé nulle part ailleurs (Échap), pour que le clavier continue. */
+function endEdit() {
+  editingId.value = null
+  void nextTick(() => {
+    const a = document.activeElement
+    if (!a || a === document.body) frameEl.value?.focus({ preventScroll: true })
+  })
+}
+onMounted(() => {
+  window.addEventListener('keydown', onKey)
+  window.addEventListener('copy', onCopy)
+  window.addEventListener('cut', onCut)
+  window.addEventListener('paste', onPaste)
+})
 
 onBeforeUnmount(() => {
   window.removeEventListener('keydown', onKey)
+  window.removeEventListener('copy', onCopy)
+  window.removeEventListener('cut', onCut)
+  window.removeEventListener('paste', onPaste)
   ro?.disconnect()
   if (raf) cancelAnimationFrame(raf)
   recovery.stop()
@@ -618,7 +799,6 @@ const hpos = (h: Handle, el: SlideElement) => {
 }
 const cursors: Record<Handle, string> = { nw: 'nwse-resize', se: 'nwse-resize', ne: 'nesw-resize', sw: 'nesw-resize', n: 'ns-resize', s: 'ns-resize', e: 'ew-resize', w: 'ew-resize' }
 const frag = (id: string) => textOf(ydoc, slideId(), id)
-const elLabel = (e: SlideElement) => e.alt || t(`slides.types.${e.type}`)
 const textStyleOf = (e: SlideElement) => ({
   fontSize: `${typeof e.props.fontSize === 'number' ? e.props.fontSize : 48}px`,
   textAlign: (typeof e.props.align === 'string' ? e.props.align : 'left') as string,
@@ -628,6 +808,8 @@ defineExpose({ undo: doUndo, redo: doRedo })
 
 <template>
   <div ref="root" class="deck" :class="{ ro: !canWrite }" tabindex="-1">
+    <p class="sr" role="status" aria-live="polite" aria-atomic="true" data-live>{{ live }}</p>
+    <p :id="`kbhint-${pageId}`" class="sr">{{ t('slides.kb.hint') }}</p>
     <nav class="rail" :aria-label="t('slides.slides')">
       <div v-if="canWrite" class="rail-head">
         <button type="button" class="rb primary" @click="addSlide"><Plus :size="15" /> {{ t('slides.newSlide') }}</button>
@@ -704,18 +886,18 @@ defineExpose({ undo: doUndo, redo: doRedo })
         <div v-if="!synced" class="loading"><UiSpinner /></div>
         <p v-else-if="!curSlide" class="empty">{{ t('slides.empty') }}</p>
         <div
-          v-if="curSlide" class="frame" :style="frameStyle" role="group" :aria-label="t('slides.canvasLabel', { n: slides.findIndex((s) => s.id === curSlide!.id) + 1 })"
+          v-if="curSlide" ref="frameEl" class="frame" :style="frameStyle" role="group" tabindex="0" :aria-label="t('slides.canvasLabel', { n: slides.findIndex((s) => s.id === curSlide!.id) + 1 })" :aria-describedby="`kbhint-${pageId}`"
           @pointerdown="onStageDown" @pointermove="onStageMove" @pointerup="onStageUp" @pointercancel="onStageUp" @pointerleave="onStageLeave" @dblclick="onDouble"
         >
           <SlideView ref="view" :doc="ydoc" :slide="curSlide" :size="size" :tick="tick" :editing-id="editingId" :live-ids="liveIds">
             <template #editor="{ el, textStyle }">
               <TextEdit
                 v-if="frag(el.id)" :key="`${el.id}:${el.id === editingId ? 'w' : 'r'}:${fragKey(frag(el.id))}`" :fragment="frag(el.id)!" :provider="provider" :user="user" :readonly="el.id !== editingId"
-                :text-style="{ ...textStyle, ...textStyleOf(el) }" @done="editingId = null" @editor="textEditor = $event"
+                :text-style="{ ...textStyle, ...textStyleOf(el) }" @done="endEdit" @editor="textEditor = $event"
               />
             </template>
             <template #edit="{ el }">
-              <ElementEdit :doc="ydoc" :slide-id="curSlide.id" :el="el" :tick="tick" @done="editingId = null" @undo="doUndo" @redo="doRedo" @cell="activeCell = $event" />
+              <ElementEdit :doc="ydoc" :slide-id="curSlide.id" :el="el" :tick="tick" @done="endEdit" @undo="doUndo" @redo="doRedo" @cell="activeCell = $event" />
             </template>
             <div v-if="grid" class="grid-ov" :style="{ backgroundSize: `${GRID}px ${GRID}px`, '--lw': `${Math.max(1, 1 / Math.max(0.1, scale))}px` }" />
             <!-- Sélection des autres personnes -->
@@ -738,14 +920,17 @@ defineExpose({ undo: doUndo, redo: doRedo })
                 <div class="sel multi" :style="{ left: `${multiBounds.x}px`, top: `${multiBounds.y}px`, width: `${multiBounds.w}px`, height: `${multiBounds.h}px`, outlineWidth: `${2 / Math.max(0.1, scale)}px` }" />
               </template>
             </template>
+            <div v-if="kbFocusEl" class="kbring" data-kb-ring :style="{ left: `${kbFocusEl.x}px`, top: `${kbFocusEl.y}px`, width: `${kbFocusEl.w}px`, height: `${kbFocusEl.h}px`, transform: `rotate(${kbFocusEl.rotation}deg)`, outlineWidth: `${3 / Math.max(0.1, scale)}px`, outlineOffset: `${4 / Math.max(0.1, scale)}px` }" />
             <button v-for="b in elementBubbles" :key="`cb${b.id}`" type="button" class="cbubble" data-el-comments :style="b.style" :aria-label="t('slides.collab.openComments', { count: b.n })" @pointerdown.stop @click.stop="openThreadsAt(elementAnchor(curSlide.id, b.id))"><MessageSquare :size="12" /> {{ b.n }}</button>
             <button v-if="slideOnlyComments" type="button" class="cbubble slide" data-slide-bubble :style="{ left: '0px', top: '0px', '--k': String(1 / Math.max(0.1, scale)) }" :aria-label="t('slides.collab.openComments', { count: slideOnlyComments })" @pointerdown.stop @click.stop="openThreadsAt(slideAnchor(curSlide.id))"><MessageSquare :size="12" /> {{ slideOnlyComments }}</button>
             <div v-for="(g, i) in guides" :key="`g${i}`" class="guide" :style="g.axis === 'x' ? { left: `${g.pos}px`, top: `${g.from}px`, width: `${2 / Math.max(0.1, scale)}px`, height: `${g.to - g.from}px` } : { top: `${g.pos}px`, left: `${g.from}px`, height: `${2 / Math.max(0.1, scale)}px`, width: `${g.to - g.from}px` }" />
             <div v-if="marqueeRect" class="marquee" :style="{ left: `${marqueeRect.x}px`, top: `${marqueeRect.y}px`, width: `${marqueeRect.w}px`, height: `${marqueeRect.h}px`, outlineWidth: `${1.5 / Math.max(0.1, scale)}px` }" />
           </SlideView>
           <!-- Éléments atteignables au clavier : un bouton invisible par élément -->
-          <ul class="kb">
-            <li v-for="e in curSlide.elements" :key="e.id"><button type="button" tabindex="0" :aria-pressed="sel.includes(e.id)" @focus="canWrite && !editingId && (sel = [e.id])">{{ elLabel(e) }}</button></li>
+          <ul class="kb" :aria-label="t('slides.kb.list')">
+            <li v-for="e in curSlide.elements" :key="e.id">
+              <button type="button" :data-kb="e.id" :aria-pressed="sel.includes(e.id)" @focus="onKbFocus(e.id)" @blur="kbFocus = null" @click="onKbClick(e.id)">{{ describe(e) }}</button>
+            </li>
           </ul>
         </div>
       </div>
@@ -815,6 +1000,9 @@ defineExpose({ undo: doUndo, redo: doRedo })
 .frame { position: relative; box-shadow: 0 0 0 1px var(--border-strong), var(--shadow-md); touch-action: none; user-select: none; }
 .ro .frame { touch-action: auto; }
 .kb { position: absolute; left: 0; top: 0; margin: 0; padding: 0; list-style: none; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.sr { position: absolute; left: 0; top: 0; margin: 0; padding: 0; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.frame:focus-visible { outline: 2px solid var(--border-focus); outline-offset: 3px; }
+.kbring { position: absolute; outline: solid var(--border-focus); pointer-events: none; z-index: 9996; }
 .sel { position: absolute; outline: solid var(--accent); pointer-events: none; }
 .sel.thin { outline-color: var(--accent-text); opacity: 0.7; }
 .sel.multi { outline-style: dashed; }
