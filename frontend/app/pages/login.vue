@@ -7,7 +7,7 @@ import { useQuery } from '@tanstack/vue-query'
 
 const route = useRoute()
 const { t } = useI18n()
-const { isDemo } = useDemo()
+const { isDemo, settingsLoaded, settingsFailed, refetchSettings } = useDemo()
 const { data: cast } = useQuery({
   queryKey: ['demo-characters'],
   queryFn: () => api<{ key: string; name: string; role: string; color: [string, string] }[]>('/api/auth/demo/characters', { silent: true }),
@@ -33,13 +33,30 @@ const error = computed(() => {
   return msg === key ? t('auth.errors.generic') : msg
 })
 
-onMounted(async () => {
+// Serveur injoignable (redémarrage, réseau) : on le dit et on réessaie, au lieu d'annoncer « aucun fournisseur ».
+const providersFailed = ref(false)
+async function loadProviders() {
   try {
     providers.value = await api('/api/auth/providers', { silent: true })
+    providersFailed.value = false
+  } catch {
+    providersFailed.value = true
   } finally {
     loading.value = false
   }
+}
+const unreachable = computed(() => providersFailed.value || (settingsFailed.value && !settingsLoaded.value))
+function retry() {
+  if (settingsFailed.value || !settingsLoaded.value) refetchSettings()
+  if (providersFailed.value) loadProviders()
+}
+let retryTimer: ReturnType<typeof setInterval> | undefined
+watch(unreachable, (v) => {
+  clearInterval(retryTimer)
+  if (v) retryTimer = setInterval(retry, 5000)
 })
+onBeforeUnmount(() => clearInterval(retryTimer))
+onMounted(loadProviders)
 
 async function login(id: string) {
   redirecting.value = id
@@ -81,7 +98,11 @@ useHead({ title: () => t('auth.login') })
       </button>
     </div>
     <div v-else class="providers">
-      <template v-if="loading">
+      <div v-if="unreachable" class="login-unreachable" role="status">
+        <p class="faint">{{ t('auth.unreachable') }}</p>
+        <UiButton variant="secondary" size="sm" @click="retry">{{ t('auth.retry') }}</UiButton>
+      </div>
+      <template v-else-if="loading || !settingsLoaded">
         <div class="skeleton" style="height: 40px" />
       </template>
       <template v-else-if="providers.length">
@@ -100,13 +121,15 @@ useHead({ title: () => t('auth.login') })
         </UiButton>
       </template>
       <p v-else-if="!localOn" class="faint login-none">{{ t('auth.noProvider') }}</p>
-      <AuthLocalLogin v-if="!loading" :redirect="redirectTarget" :has-providers="providers.length > 0" @ready="localOn = $event" />
+      <AuthLocalLogin v-if="!loading && settingsLoaded && !unreachable" :redirect="redirectTarget" :has-providers="providers.length > 0" @ready="localOn = $event" />
     </div>
   </AuthShell>
 </template>
 
 <style scoped>
 .providers { display: flex; flex-direction: column; gap: 8px; }
+.login-unreachable { display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; }
+.login-unreachable p { margin: 0; }
 .login-none { text-align: center; }
 .login-error {
   display: flex; align-items: flex-start; gap: 8px; margin-bottom: 16px; padding: 10px 12px; border-radius: var(--r-md);
