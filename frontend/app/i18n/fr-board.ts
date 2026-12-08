@@ -18,17 +18,18 @@ export default {
   },
   filters: {
     clear: 'Tout effacer', searchTasks: 'Rechercher une tâche…', completed: 'Tâches terminées', doneShow: 'Afficher', doneHide: 'Masquer', doneMine: 'Masquer les miennes',
-    showSubtasks: 'Afficher les sous-tâches comme cartes', showing: '{shown} sur {total}', unassigned: 'Non assignée',
+    showSubtasks: 'Afficher les sous-tâches comme cartes', showing: '{shown} sur {total}', wontDoHint: 'Seulement les tâches que vous avez marquées « Je ne ferai pas ».', unassigned: 'Non assignée',
     due: { overdue: 'En retard', today: 'Aujourd’hui', week: 'Cette semaine', none: 'Sans échéance' },
   },
   boardSort: {
     label: 'Trier', by: 'Tri : {key}', direction: 'Ordre',
     keys: {
       manual: 'Ordre manuel', due: 'Échéance', start: 'Date de début', created: 'Date de création', updated: 'Dernière modification',
-      priority: 'Priorité', title: 'Titre', status: 'Statut', assignee: 'Personne assignée', label: 'Label', group: 'Groupe',
+      priority: 'Priorité', title: 'Titre', status: 'Statut', assignee: 'Personne assignée', label: 'Label', group: 'Groupe', wontdo: 'Je ne ferai pas (les miennes)',
     },
     dir: {
       date: { asc: 'Plus tôt d’abord', desc: 'Plus tard d’abord' }, text: { asc: 'A → Z', desc: 'Z → A' },
+      wontdo: { asc: 'Mes « Je ne ferai pas » d’abord', desc: 'Mes « Je ne ferai pas » à la fin' },
       priority: { asc: 'Urgente d’abord', desc: 'Basse d’abord' }, status: { asc: 'À faire d’abord', desc: 'Terminées d’abord' },
     },
     manualHint: 'Glissez-déposez les cartes pour les réordonner.',

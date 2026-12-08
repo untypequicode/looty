@@ -1,10 +1,10 @@
 import type { Task } from '~/types'
 
 /** Tri des tâches d'un tableau ; `manual` garde l'ordre choisi par glisser-déposer. */
-export type TaskSortKey = 'manual' | 'start' | 'due' | 'created' | 'updated' | 'priority' | 'title' | 'status' | 'assignee' | 'label' | 'group'
+export type TaskSortKey = 'manual' | 'start' | 'due' | 'created' | 'updated' | 'priority' | 'title' | 'status' | 'assignee' | 'label' | 'group' | 'wontdo'
 export type SortDir = 'asc' | 'desc'
 
-export const TASK_SORT_KEYS: TaskSortKey[] = ['manual', 'due', 'start', 'created', 'updated', 'priority', 'title', 'status', 'assignee', 'label', 'group']
+export const TASK_SORT_KEYS: TaskSortKey[] = ['manual', 'due', 'start', 'created', 'updated', 'priority', 'title', 'status', 'assignee', 'label', 'group', 'wontdo']
 
 /** Sens proposé quand on choisit un tri : les plus récentes d'abord pour création et modification. */
 export function defaultSortDir(key: TaskSortKey): SortDir {
@@ -15,6 +15,13 @@ export function defaultSortDir(key: TaskSortKey): SortDir {
 export interface TaskSortNames {
   member: (id: string) => string | undefined
   group: (id: string) => string | undefined
+  /** Personne connectée, pour le tri « Je ne ferai pas » (validation par personne). */
+  me?: string
+}
+
+/** Vrai si la personne `me` a marqué cette tâche « Je ne ferai pas » (validation par personne). */
+export function isMyWontDo(t: Task, me?: string | null): boolean {
+  return !!me && !!t.is_per_person && !!t.wont_do?.includes(me)
 }
 
 type Value = number | string | null
@@ -46,6 +53,8 @@ export function sortValue(t: Task, key: TaskSortKey, names: TaskSortNames): Valu
     case 'assignee': return firstName(t.assignees.map(names.member))
     case 'label': return firstName(t.labels.map((l) => l.name))
     case 'group': return firstName((t.groups ?? []).map(names.group))
+    // Mes « Je ne ferai pas » d'abord (sens croissant), les autres ensuite dans l'ordre manuel.
+    case 'wontdo': return isMyWontDo(t, names.me) ? 0 : 1
     default: return null
   }
 }

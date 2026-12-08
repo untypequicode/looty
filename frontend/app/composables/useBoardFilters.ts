@@ -3,7 +3,7 @@ import type { Board, Task } from '~/types'
 import { useAuth } from './useAuth'
 import { useWorkspace } from './useWorkspace'
 import { useGroups } from './useGroups'
-import { TASK_SORT_KEYS, defaultSortDir, sortTasks, type SortDir, type TaskSortKey } from '~/utils/taskSort'
+import { TASK_SORT_KEYS, isMyWontDo, defaultSortDir, sortTasks, type SortDir, type TaskSortKey } from '~/utils/taskSort'
 
 export type DueFilter = 'overdue' | 'today' | 'week' | 'none'
 
@@ -37,6 +37,8 @@ export function useBoardFilters(board: Ref<Board | null | undefined>) {
     get: () => (route.query.done === '0' ? 'hide' : route.query.done === 'me' ? 'mine' : 'show'),
     set: (v) => setQuery({ done: v === 'hide' ? '0' : v === 'mine' ? 'me' : undefined }),
   })
+  /** Filtre « Je ne ferai pas » : seulement les tâches que j'ai refusées (?wont=1). */
+  const wontDo = computed<boolean>({ get: () => route.query.wont === '1', set: (v) => setQuery({ wont: v ? '1' : undefined }) })
   const showDone = computed<boolean>({ get: () => doneMode.value === 'show', set: (v) => (doneMode.value = v ? 'show' : 'hide') })
   const { user } = useAuth()
   const showSubtasks = computed<boolean>({ get: () => route.query.sub === '1', set: (v) => setQuery({ sub: v ? '1' : undefined }) })
@@ -55,17 +57,19 @@ export function useBoardFilters(board: Ref<Board | null | undefined>) {
   const names = {
     member: (id: string) => member(id)?.name,
     group: (id: string) => groups.value?.find((g) => g.id === id)?.name,
+    get me() { return user.value?.id },
   }
 
-  const activeCount = computed(() => assignees.value.length + labels.value.length + priorities.value.length + due.value.length + (q.value ? 1 : 0) + (showDone.value ? 0 : 1))
+  const activeCount = computed(() => assignees.value.length + labels.value.length + priorities.value.length + due.value.length + (q.value ? 1 : 0) + (wontDo.value ? 1 : 0) + (showDone.value ? 0 : 1))
 
   function clear() {
-    setQuery({ q: undefined, assignee: undefined, label: undefined, priority: undefined, due: undefined, done: undefined })
+    setQuery({ q: undefined, assignee: undefined, label: undefined, priority: undefined, due: undefined, wont: undefined, done: undefined })
   }
 
   function matches(t: Task): boolean {
     if (!showDone.value && t.is_completed) return false
     if (doneMode.value === 'mine' && t.is_per_person && user.value && t.validations.includes(user.value.id)) return false
+    if (wontDo.value && !isMyWontDo(t, user.value?.id)) return false
     if (q.value && !t.title.toLowerCase().includes(q.value.toLowerCase())) return false
     if (assignees.value.length) {
       const wantNone = assignees.value.includes('none')
@@ -105,7 +109,7 @@ export function useBoardFilters(board: Ref<Board | null | undefined>) {
     }
   })
 
-  return { q, assignees, labels, priorities, due, showDone, doneMode, showSubtasks, activeCount, clear, filtered, matches, sort, sortDir }
+  return { q, wontDo, assignees, labels, priorities, due, showDone, doneMode, showSubtasks, activeCount, clear, filtered, matches, sort, sortDir }
 }
 
 export type BoardFilters = ReturnType<typeof useBoardFilters>

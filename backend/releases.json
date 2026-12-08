@@ -3,6 +3,25 @@
   "site": "https://looty.untypequicode.fr",
   "releases": [
     {
+      "platform": "web",
+      "version": "0.85.0",
+      "date": "2026-12-08",
+      "title": {
+        "en": "Tasks: filter and sort what you won't do",
+        "fr": "Tâches : filtrer et trier ce que vous ne ferez pas"
+      },
+      "notes": {
+        "en": [
+          "New \"I won't do this\" filter in the board filters, in every view (board, list, timeline, calendar). It shows only the tasks you marked as not doing, combines with the other filters and is kept in the link.",
+          "New sort \"My won't do\" that brings the tasks you declined to the top of each column."
+        ],
+        "fr": [
+          "Nouveau filtre « Je ne ferai pas » dans les filtres du tableau, dans toutes les vues (tableau, liste, frise, agenda). Il n'affiche que les tâches que vous avez refusées, se combine aux autres filtres et se garde dans le lien.",
+          "Nouveau tri « Je ne ferai pas (les miennes) » qui remonte en haut de chaque colonne les tâches que vous avez refusées."
+        ]
+      }
+    },
+    {
       "platform": "desktop",
       "version": "0.8.8",
       "date": "2026-12-08",
