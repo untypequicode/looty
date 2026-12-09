@@ -203,6 +203,8 @@ export async function fontFaceCss(needs: FontNeeds): Promise<string> {
 async function settle(host: HTMLElement, mathIds: string[]): Promise<void> {
   const ready = () => {
     for (const id of mathIds) if (!host.querySelector(`[data-el="${id}"] .katex, [data-el="${id}"] .sm-src`)) return false
+    // Formules du texte (#554) : KaTeX se charge à la demande, la source LaTeX s'affiche d'ici là.
+    if (host.querySelector('.sm-pending')) return false
     for (const c of host.querySelectorAll<HTMLElement>('[data-type="code"] code')) {
       const lang = /language-([\w+#.-]+)/.exec(c.className)?.[1]
       if (lang && lang !== 'plaintext' && (c.textContent ?? '').trim() && !c.classList.contains('hljs')) return false

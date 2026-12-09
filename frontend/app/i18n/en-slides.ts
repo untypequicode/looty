@@ -10,7 +10,7 @@ export default {
     theme: { title: 'Theme', mode: 'Theme variant', light: 'Light', dark: 'Dark', hint: 'The theme colors, fonts and shapes apply to the whole presentation, and look the same for everyone, in the app and in exports. It does not follow the app theme.', none: 'None (follows the app)', names: { looty: 'Looty', edition: 'Edition', riso: 'Riso', departs: 'Departures', sumi: 'Sumi', grille: 'Grid' } },
     background: 'Background', defaultBackground: 'Default background', defaultColor: 'Default', noColor: 'None',
     fill: 'Fill', stroke: 'Stroke', strokeWidth: 'Stroke width', shape: 'Shape', textColor: 'Text color', fontSize: 'Size',
-    bulletList: 'Bulleted list', orderedList: 'Numbered list', textAlign: { left: 'Align left', center: 'Center', right: 'Align right' },
+    bulletList: 'Bulleted list', orderedList: 'Numbered list', formula: 'Formula (LaTeX, or type $x$)', textAlign: { left: 'Align left', center: 'Center', right: 'Align right' },
     position: 'Position and size', width: 'W', height: 'H', rotation: 'Angle', arrange: 'Arrange',
     toFront: 'Bring to front', forward: 'Bring forward', backward: 'Send backward', toBack: 'Send to back',
     alignLeft: 'Align left', alignCenter: 'Align center', alignRight: 'Align right', alignTop: 'Align top', alignMiddle: 'Align middle', alignBottom: 'Align bottom',

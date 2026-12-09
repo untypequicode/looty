@@ -29,7 +29,7 @@ import {
 const PUNCT = /[!-/:-@[-`{-~]/
 /** Échappe ce que Markdown lirait comme une mise en forme dans un texte brut. */
 export function escapeInline(s: string): string {
-  let out = s.replace(/([\\`*_[\]~])/g, '\\$1')
+  let out = s.replace(/([\\`*_[\]~$])/g, '\\$1')
   // Début de ligne : ce qui ouvrirait un titre, une liste, une citation, un tableau ou une formule.
   out = out.replace(/^(\s*)([#>|+-]|\$\$|(\d{1,9})([.)]))/, (_m, sp: string, tok: string, num?: string, dot?: string) => (num ? `${sp}${num}\\${dot}` : `${sp}\\${tok}`))
   return out
@@ -55,9 +55,21 @@ function runMd(d: Delta): string {
   return s
 }
 
+const sourceOf = (n: Y.XmlElement) => n.toArray().map((x) => (x instanceof Y.XmlText ? x.toString() : '')).join('')
+
+/** Formule en ligne : `$source$` ; un `$` de la source est échappé, la source tient sur une ligne et ne commence ni ne finit par une espace. */
+export function mathInlineMd(src: string): string {
+  let s = src.replace(/\s*\n\s*/g, ' ').trim().replace(/\\[\s\S]|\$/g, (m) => (m === '$' ? '\\$' : m))
+  if (!s) return ''
+  // Une barre oblique inverse finale isolée (LaTeX invalide) échapperait le $ fermant : elle est omise.
+  if (/(?:^|[^\\])(?:\\\\)*\\$/.test(s)) s = s.slice(0, -1).trimEnd()
+  return s ? `$${s}$` : ''
+}
+
 function inlineMd(node: Y.XmlElement | Y.XmlFragment): string {
   return node.toArray().map((c) => {
     if (c instanceof Y.XmlText) return c.toDelta().map(runMd).join('')
+    if (c instanceof Y.XmlElement && c.nodeName === 'mathInline') return mathInlineMd(sourceOf(c))
     if (c instanceof Y.XmlElement && c.nodeName === 'hardBreak') return ' '
     if (c instanceof Y.XmlElement) return inlineMd(c)
     return ''
@@ -111,6 +123,9 @@ export function fragmentToMarkdown(f: Y.XmlFragment): string[] {
     else if (name === 'blockquote') {
       const lines = c.toArray().map((p) => (p instanceof Y.XmlElement ? inlineMd(p) : '')).filter(Boolean)
       if (lines.length) blocks.push(lines.map((l) => `> ${l}`).join('\n'))
+    } else if (name === 'mathBlock') {
+      const src = sourceOf(c)
+      if (src.trim()) blocks.push(mathMd(src))
     } else if (name === 'codeBlock') {
       const src = c.toArray().map((x) => (x instanceof Y.XmlText ? x.toString() : '')).join('')
       if (src) blocks.push(codeMd(src, ''))
@@ -181,7 +196,8 @@ export function deckToMarkdown(doc: Y.Doc): string {
 // Import
 // ---------------------------------------------------------------------------------------------
 
-export interface Run { text: string; bold?: boolean; italic?: boolean; strike?: boolean; code?: boolean; href?: string }
+/** `math` : `text` est la source LaTeX d'une formule en ligne (`$…$`), sans mise en forme. */
+export interface Run { text: string; bold?: boolean; italic?: boolean; strike?: boolean; code?: boolean; href?: string; math?: boolean }
 export interface ListItem { runs: Run[]; children: ListNode[] }
 export interface ListNode { ordered: boolean; items: ListItem[] }
 export type TextBlock = { t: 'p'; runs: Run[] } | { t: 'quote'; runs: Run[] } | { t: 'list'; list: ListNode }
@@ -198,7 +214,7 @@ export function parseInline(s: string): Run[] {
   const push = (text: string, m: Omit<Run, 'text'>) => {
     if (!text) return
     const last = out[out.length - 1]
-    if (last && last.bold === m.bold && last.italic === m.italic && last.strike === m.strike && last.code === m.code && last.href === m.href) last.text += text
+    if (last && !last.math && !m.math && last.bold === m.bold && last.italic === m.italic && last.strike === m.strike && last.code === m.code && last.href === m.href) last.text += text
     else out.push({ text, ...m })
   }
   const walk = (src: string, m: Omit<Run, 'text'>) => {
@@ -233,6 +249,11 @@ export function parseInline(s: string): Run[] {
           i += mm[0].length
           continue
         }
+      }
+      if (ch === '$') {
+        // Formule en ligne : ni espace après le $ ouvrant ni avant le fermant, pas de chiffre juste après (« 5 $ et 6 $ »).
+        const mm = /^\$(?!\s)((?:\\.|[^$\\\n])+?)(?<!\s)\$(?!\d)/.exec(src.slice(i))
+        if (mm) { flush(); push(mm[1]!, { math: true }); i += mm[0].length; continue }
       }
       buf += ch
       i++
@@ -436,14 +457,25 @@ function textHeight(blocks: TextBlock[], size: number, width: number): number {
 }
 
 function fillPara(para: Y.XmlElement, runs: Run[]): void {
-  const t = new Y.XmlText()
-  para.push([t])
+  let t: Y.XmlText | null = null
   let at = 0
   for (const r of runs) {
+    if (r.math) {
+      // Formule en ligne : un nœud `mathInline` dont le texte est la source LaTeX (comme dans une page).
+      const el = new Y.XmlElement('mathInline')
+      para.push([el])
+      const src = new Y.XmlText()
+      el.push([src])
+      src.insert(0, r.text)
+      t = null
+      continue
+    }
+    if (!t) { t = new Y.XmlText(); para.push([t]); at = 0 }
     // Les marques absentes sont écrites à null : sans cela le texte hériterait de celles du précédent.
     t.insert(at, r.text, { bold: r.bold ? {} : null, italic: r.italic ? {} : null, strike: r.strike ? {} : null, code: r.code ? {} : null, link: r.href ? { href: r.href } : null })
     at += r.text.length
   }
+  if (!runs.length) para.push([new Y.XmlText()])
 }
 function fillRuns(parent: Y.XmlElement, runs: Run[]): void {
   const para = new Y.XmlElement('paragraph')

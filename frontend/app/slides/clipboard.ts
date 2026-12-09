@@ -73,7 +73,7 @@ export type ClipFailure = 'not-looty' | 'invalid' | 'newer' | 'too-large'
 export type ClipResult = { ok: true; payload: ClipPayload } | { ok: false; reason: ClipFailure }
 
 const TYPES = new Set<string>(['text', 'rect', 'ellipse', 'line', 'arrow', 'icon', 'image', 'table', 'code', 'math', 'embed', 'shape', 'connector', 'chart'])
-const NODES = new Set(['paragraph', 'bulletList', 'orderedList', 'listItem', 'blockquote', 'hardBreak', 'heading', 'codeBlock'])
+const NODES = new Set(['paragraph', 'bulletList', 'orderedList', 'listItem', 'blockquote', 'hardBreak', 'heading', 'codeBlock', 'mathInline', 'mathBlock'])
 const FORBIDDEN_KEYS = new Set(['__proto__', 'constructor', 'prototype'])
 const UPLOAD = /^\/uploads\/[A-Za-z0-9._-]+$/
 const BACKGROUND = /^(?:#[0-9a-fA-F]{6}|[a-z][a-z0-9-]{0,23})$/

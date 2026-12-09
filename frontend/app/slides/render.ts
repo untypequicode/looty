@@ -19,7 +19,7 @@ export function slideColor(value: unknown, fallback: string): string {
   return fallback
 }
 
-const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+export const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 
 /** Seuls http(s), mailto et les liens relatifs sont gardés. */
 export function safeHref(href: unknown): string | null {
@@ -45,11 +45,23 @@ function textHtml(t: Y.XmlText): string {
 
 const BLOCKS: Record<string, string> = { paragraph: 'p', bulletList: 'ul', orderedList: 'ol', listItem: 'li', blockquote: 'blockquote' }
 
-function nodeHtml(n: Y.XmlElement | Y.XmlText | Y.XmlHook | Y.XmlFragment): string {
+/** Rendu d'une formule du texte : `display` pour une formule en bloc ; renvoie du HTML sûr. */
+export type MathHtml = (src: string, display: boolean) => string
+
+/** Sans KaTeX (tests, rendu hors navigateur) : la source LaTeX reste lisible, entre $ ou $$. */
+export const mathSourceHtml: MathHtml = (src, display) => (display ? `<div class="sm-src">$$${esc(src)}$$</div>` : `<span class="sm-src">$${esc(src)}$</span>`)
+
+const sourceOf = (n: Y.XmlElement) => n.toArray().map((c) => (c instanceof Y.XmlText ? c.toString() : '')).join('')
+
+function nodeHtml(n: Y.XmlElement | Y.XmlText | Y.XmlHook | Y.XmlFragment, math: MathHtml): string {
   if (n instanceof Y.XmlText) return textHtml(n)
-  if (!(n instanceof Y.XmlElement)) return n instanceof Y.XmlFragment ? n.toArray().map((c) => nodeHtml(c as Y.XmlElement)).join('') : ''
-  const inner = n.toArray().map((c) => nodeHtml(c as Y.XmlElement)).join('')
+  if (!(n instanceof Y.XmlElement)) return n instanceof Y.XmlFragment ? n.toArray().map((c) => nodeHtml(c as Y.XmlElement, math)).join('') : ''
   const name = n.nodeName
+  if (name === 'mathInline' || name === 'mathBlock') {
+    const src = sourceOf(n)
+    return src.trim() ? math(src, name === 'mathBlock') : ''
+  }
+  const inner = n.toArray().map((c) => nodeHtml(c as Y.XmlElement, math)).join('')
   if (name === 'hardBreak') return '<br>'
   if (name === 'heading') {
     const level = Math.min(4, Math.max(1, Number(n.getAttribute('level')) || 1))
@@ -61,9 +73,9 @@ function nodeHtml(n: Y.XmlElement | Y.XmlText | Y.XmlHook | Y.XmlFragment): stri
   return `<${tag}>${tag === 'p' && !inner ? '<br>' : inner}</${tag}>`
 }
 
-/** HTML d'un texte de diapositive (tout est échappé). */
-export function fragmentHtml(f: Y.XmlFragment): string {
-  return f.toArray().map((c) => nodeHtml(c as Y.XmlElement)).join('')
+/** HTML d'un texte de diapositive (tout est échappé) ; `math` rend les formules (source LaTeX par défaut). */
+export function fragmentHtml(f: Y.XmlFragment, math: MathHtml = mathSourceHtml): string {
+  return f.toArray().map((c) => nodeHtml(c as Y.XmlElement, math)).join('')
 }
 
 export interface ArrowGeometry { x1: number; x2: number; y: number; endHead: string | null; startHead: string | null }

@@ -23,7 +23,7 @@ function deck() {
 }
 
 test('adding an embed does not change the schema version (additive type)', () => {
-  assert.equal(SLIDES_SCHEMA, 1)
+  assert.equal(SLIDES_SCHEMA, 2)
   const d = deck()
   const id = addElement(d, S, { type: 'embed', ...box, props: { kind: 'video', src: '/uploads/a.mp4' } })
   assert.ok(id)

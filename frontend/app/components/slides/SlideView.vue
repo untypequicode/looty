@@ -3,6 +3,7 @@ import type * as Y from 'yjs'
 import { arrowGeometry, fragmentHtml, slideColor } from '~/slides/render'
 import { connectorShape } from '~/slides/connectors'
 import { isShapeKind, shapePath } from '~/slides/shapes'
+import { slideMathRenderer } from '~/slides/mathText'
 import SlideIcon from './SlideIcon.vue'
 import SlideCode from './SlideCode.vue'
 import SlideMath from './SlideMath.vue'
@@ -48,7 +49,7 @@ defineExpose({ root, scale })
 function html(el: SlideElement): string {
   void props.tick
   const f = textOf(props.doc, props.slide.id, el.id)
-  return f ? fragmentHtml(f) : ''
+  return f ? fragmentHtml(f, slideMathRenderer()) : ''
 }
 const table = (el: SlideElement) => { void props.tick; return readTable(props.doc, props.slide.id, el.id) }
 const source = (el: SlideElement) => { void props.tick; return readSource(props.doc, props.slide.id, el.id) }
@@ -157,4 +158,9 @@ const label = (el: SlideElement) => el.alt || (el.type === 'text' ? '' : el.type
 .slide-text :deep(blockquote) { border-left: 0.12em solid var(--border-strong); padding-left: 0.6em; color: var(--text-2); }
 .slide-text :deep(code) { font-family: var(--font-mono, monospace); background: var(--bg-code); padding: 0 0.2em; border-radius: 0.15em; }
 .slide-text :deep(a) { color: var(--accent-text); text-decoration: underline; }
+/* Formules du texte (#554) : la couleur du texte s'applique, KaTeX reste hors de la sélection de mise en forme. */
+.slide-text :deep(.sm-display) { margin: 0.2em 0 0.35em; text-align: center; overflow: hidden; }
+.slide-text :deep(.sm-display .katex-display) { margin: 0; }
+.slide-text :deep(.sm-src) { font-family: var(--font-mono, monospace); font-size: 0.85em; white-space: pre-wrap; }
+.slide-text :deep(div.sm-src) { margin: 0.2em 0 0.35em; }
 </style>
