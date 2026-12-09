@@ -27,6 +27,7 @@ const emit = defineEmits<{
   (e: 'duplicate'): void
   (e: 'delete'): void
   (e: 'table', op: 'addRow' | 'addCol' | 'delRow' | 'delCol'): void
+  (e: 'chart'): void
 }>()
 const { t } = useI18n()
 const one = computed(() => (props.selected.length === 1 ? props.selected[0]! : null))
@@ -37,6 +38,7 @@ const hasText = computed(() => kinds.value.has('text'))
 const hasLine = computed(() => kinds.value.has('line') || kinds.value.has('arrow'))
 const hasArrow = computed(() => kinds.value.has('arrow'))
 const hasIcon = computed(() => kinds.value.has('icon'))
+const hasChart = computed(() => kinds.value.has('chart'))
 const hasTable = computed(() => kinds.value.has('table'))
 const hasCode = computed(() => kinds.value.has('code'))
 const hasMath = computed(() => kinds.value.has('math'))
@@ -112,6 +114,11 @@ const aligns = [['left', AlignLeft], ['center', AlignCenter], ['right', AlignRig
         <legend>{{ t('slides.types.icon') }}</legend>
         <ColorField :label="t('slides.textColor')" :model-value="str('color', 'default')" @update:model-value="setProp('color', $event)" />
         <label class="num"><span>{{ t('slides.strokeWidth') }}</span><input type="number" min="0.5" max="6" step="0.5" :value="numProp('strokeWidth', 2)" @change="setProp('strokeWidth', Math.min(6, Math.max(0.5, Number(($event.target as HTMLInputElement).value) || 2)))" /></label>
+      </fieldset>
+
+      <fieldset v-if="canWrite && hasChart && one" class="grp" data-chart-props>
+        <legend>{{ t('slides.types.chart') }}</legend>
+        <button type="button" class="ib wide" data-chart-edit @click="emit('chart')">{{ t('slides.chart.edit') }}</button>
       </fieldset>
 
       <fieldset v-if="canWrite && hasTable" class="grp" data-table-props>

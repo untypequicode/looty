@@ -1,6 +1,16 @@
 export default {
   slides: {
-    types: { arrow: 'Flèche', icon: 'Icône', table: 'Tableau', code: 'Bloc de code', math: 'Formule', embed: 'Intégration' },
+    types: { arrow: 'Flèche', icon: 'Icône', table: 'Tableau', code: 'Bloc de code', math: 'Formule', embed: 'Intégration', chart: 'Graphique' },
+    chart: {
+      button: 'Graphique', add: 'Ajouter un graphique', title: 'Graphique', edit: 'Modifier les données du graphique', save: 'Enregistrer', type: 'Type de graphique',
+      kind: { bar: 'Graphique en barres', line: 'Graphique en lignes', pie: 'Graphique en secteurs' },
+      titleLabel: 'Titre', titleHint: 'Affiché au-dessus du graphique, lu par les lecteurs d’écran et utilisé dans le plan', pieHint: 'Un graphique en secteurs n’utilise que la première colonne : chaque ligne est un secteur.',
+      data: 'Données du graphique', category: 'Catégorie', seriesName: 'Nom de la colonne {n}', categoryName: 'Nom de la ligne {n}', cell: 'Ligne {row}, colonne {col}',
+      addRow: 'Ajouter une ligne', addSeries: 'Ajouter une colonne', delRow: 'Supprimer la ligne {n}', delSeries: 'Supprimer la colonne {n}', limits: '{c} lignes et {s} colonnes au plus.',
+      badNumber: 'Les valeurs doivent être des nombres.', noData: 'Ajoutez au moins une ligne et une colonne.', tooLarge: 'Ces données sont trop volumineuses.',
+      empty: 'Aucune donnée dans ce graphique.', summary: '{kind}, {n} catégories, {m} séries.',
+    },
+
     embed: {
       button: 'Intégrer', add: 'Intégrer une vidéo ou une page Looty', title: 'Intégrer', tabVideo: 'Vidéo', tabPage: 'Page',
       urlLabel: 'Adresse de la vidéo (.mp4 ou .webm)', urlPlaceholder: 'https://exemple.org/video.mp4', titleLabel: 'Titre', titleHint: 'Lu par les lecteurs d’écran et utilisé dans le plan',

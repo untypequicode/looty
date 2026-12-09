@@ -4,6 +4,25 @@
   "releases": [
     {
       "platform": "web",
+      "version": "0.90.0",
+      "date": "2026-12-09",
+      "title": {
+        "en": "Presentations: bar, line and pie charts",
+        "fr": "Présentations : graphiques en barres, en courbes et en secteurs"
+      },
+      "notes": {
+        "en": [
+          "Insert a bar, line or pie chart on a slide and edit its categories and series in a table, with up to 12 categories and 6 series.",
+          "Charts follow the theme colours, appear in thumbnails, print and export, and their data is searchable and read out as an alternative text."
+        ],
+        "fr": [
+          "Insérez un graphique en barres, en courbes ou en secteurs sur une diapositive et modifiez ses catégories et ses séries dans un tableau, jusqu'à 12 catégories et 6 séries.",
+          "Les graphiques suivent les couleurs du thème, apparaissent dans les miniatures, l'impression et l'export, et leurs données sont cherchables et lues comme texte alternatif."
+        ]
+      }
+    },
+    {
+      "platform": "web",
       "version": "0.89.0",
       "date": "2026-12-09",
       "title": {

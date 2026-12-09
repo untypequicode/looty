@@ -96,7 +96,7 @@ function saveAlt(w: A11yWarning) {
               <component :is="w.severity === 'error' ? CircleAlert : TriangleAlert" :size="15" :class="w.severity" aria-hidden="true" />
               <span><b>{{ typeOf(w) }}.</b> {{ message(w) }}</span>
             </button>
-            <form v-if="(w.rule === 'imageAlt' || w.rule === 'embedTitle') && canWrite" class="fix" @submit.prevent="saveAlt(w)">
+            <form v-if="(w.rule === 'imageAlt' || w.rule === 'embedTitle' || w.rule === 'chartTitle') && canWrite" class="fix" @submit.prevent="saveAlt(w)">
               <input v-model="draft[key(w)]" type="text" maxlength="300" data-a11y-alt :aria-label="t('slides.a11y.altLabel')" :placeholder="t('slides.altHint')" />
               <button type="submit" class="save" :disabled="!(draft[key(w)] ?? '').trim()">{{ t('slides.a11y.altSave') }}</button>
             </form>

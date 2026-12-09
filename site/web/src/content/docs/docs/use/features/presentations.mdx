@@ -52,6 +52,14 @@ These are the shortcuts of the editor. When you type in a text box, the text edi
 
 On a focused thumbnail of the rail, <kbd>Alt</kbd> + <kbd>↑</kbd> / <kbd>↓</kbd> moves the slide, and <kbd>Delete</kbd> removes it.
 
+## Add a chart
+
+The **Chart** button in the toolbar opens a dialog: pick the type (**bar**, **line** or **pie**), give the chart a **title**, and fill the small table of data. Each row is a category and each column a series, with up to **12 rows and 6 columns**. A pie chart uses the first column only, one slice per row. Double-click a chart (or select it and press Enter, or use **Edit the chart data** in the properties panel) to change its data later.
+
+Colors come from the palette of the active theme, so the chart follows light and dark. Labels are in the theme text color, and a pie chart gives each share in its legend. The chart is drawn as a vector image: it stays sharp at any size and in every export that draws the slide.
+
+For screen readers, the chart is an image named by its title, followed by a text summary of the data. The title is also used in the outline and the search. In the Markdown export, a chart becomes its title followed by a table of its data.
+
 ## Embed a video or a page
 
 The **Embed** button next to Image opens a small dialog with two tabs (Tab and the arrow keys move around it, Enter confirms).
@@ -105,7 +113,7 @@ Looty can give you images, a Markdown file, a standalone web page, a printed or 
 The **Export and import** button of the presentation bar (next to **Present**) offers:
 
 - **This slide as PNG** or **as SVG**, and **All slides as PNG (zip)** or **as SVG (zip)**. A PNG is 1920 by 1080 pixels. The SVG keeps text as text but is meant for web browsers: drawing programs may not open it.
-- **Markdown (.md)**: slide titles, text with its lists and formatting, tables as GFM tables, code blocks with their language, formulas between `$$` lines, and the **speaker notes** as an HTML comment (`<!-- notes: ... -->`) after each slide, so they stay invisible when the file is displayed. Shapes, arrows and icons have no Markdown equivalent and are left out; images are listed as `![alt](address)` links, and an embedded video or page is a `[title](address)` link.
+- **Markdown (.md)**: slide titles, text with its lists and formatting, tables as GFM tables, code blocks with their language, formulas between `$$` lines, and the **speaker notes** as an HTML comment (`<!-- notes: ... -->`) after each slide, so they stay invisible when the file is displayed. Shapes, arrows and icons have no Markdown equivalent and are left out; a chart is written as a table of its data; images are listed as `![alt](address)` links, and an embedded video or page is a `[title](address)` link.
 - **Standalone HTML page**: one file with all slides, fonts and images inside. Open it in any browser and move with the arrow keys, Page up and Page down, space, Home and End (or click the right or left half of the window). The speaker notes are not in this file.
 
 Images and the HTML page use the colours of the theme you are using at that moment (light or dark), with the fonts, images, formulas and code colours embedded, so they look like the app. Images that cannot be read (for example from another website that forbids it) are left out, and Looty says so. Some browsers, such as Safari, may refuse to produce PNG images; SVG and HTML still work there.
@@ -142,7 +150,8 @@ The **Check** panel, at the bottom of the properties on the right, lists what co
 - a text of **more than 60 words**, or a slide of more than 150 words;
 - an element read in a **different order** than it appears (screen readers follow the layer order, back to front, while people read top to bottom, left to right);
 - an **empty** text box;
-- an embedded **video without a title**.
+- an embedded **video without a title**;
+- a **chart without a title** (or alternative text).
 
 The check runs on your device only: nothing is sent anywhere. To turn it off, clear **Check accessibility and readability** in the panel; the choice is yours, kept with your account on all your devices.
 
@@ -178,7 +187,8 @@ A presentation holds:
 - up to **500 elements** per slide;
 - up to **20 000 characters** in each text box, and 20 000 characters of speaker notes per slide;
 - up to **100 animations** per slide;
-- images of up to **10 MB** each.
+- images of up to **10 MB** each;
+- charts of up to **12 categories** and **6 series**.
 
 The arrow is a shape: it is not glued to other shapes yet.
 
