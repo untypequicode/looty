@@ -4,6 +4,25 @@
   "releases": [
     {
       "platform": "web",
+      "version": "0.89.0",
+      "date": "2026-12-09",
+      "title": {
+        "en": "Presentations: print or save as PDF, with optional speaker notes",
+        "fr": "Présentations : imprimer ou enregistrer en PDF, avec les notes de l'intervenant en option"
+      },
+      "notes": {
+        "en": [
+          "Print or save as PDF now puts one slide on each page, at the exact size of your slide, with backgrounds and fonts as on screen.",
+          "Tick \"Include speaker notes\" to print each slide with its notes underneath. Long notes continue on the next page, nothing is cut."
+        ],
+        "fr": [
+          "Imprimer ou enregistrer en PDF met maintenant une diapositive par page, à la taille exacte de votre diapositive, avec les fonds et les polices comme à l'écran.",
+          "Cochez « Inclure les notes de l'intervenant » pour imprimer chaque diapositive avec ses notes dessous. Les notes longues continuent sur la page suivante, rien n'est coupé."
+        ]
+      }
+    },
+    {
+      "platform": "web",
       "version": "0.88.2",
       "date": "2026-12-09",
       "title": {

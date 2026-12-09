@@ -1,7 +1,7 @@
 // node --test frontend/tests/printPlan.test.ts
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { NOTES_H, NOTES_LINES, NOTES_LINE_CHARS, pageCss, printHeight, printPlan, splitNotes } from '../app/slides/printPlan.ts'
+import { NOTES_H, NOTES_LINES, NOTES_LINE_CHARS, pageCss, printHeight, printPlan, splitNotes, textWidth } from '../app/slides/printPlan.ts'
 
 const deck = [{ id: 'a', notes: 'one' }, { id: 'b', notes: '' }, { id: 'c', notes: 'three\nlines' }]
 
@@ -38,4 +38,27 @@ test('page css: 16:9 exact, taller with notes', () => {
   assert.equal(printHeight({ w: 1920, h: 1080 }), 720)
   assert.match(pageCss({ w: 1920, h: 1080 }, false), /size: 1280px 720px; margin: 0/)
   assert.match(pageCss({ w: 1920, h: 1080 }, true), new RegExp(`size: 1280px ${720 + NOTES_H}px`))
+})
+test('wide glyphs count as two columns', () => {
+  assert.equal(textWidth('abc'), 3)
+  assert.equal(textWidth('日本語'), 6)
+  assert.equal(textWidth('Ａ'), 2)
+  assert.equal(textWidth('😀'), 2)
+})
+
+test('CJK notes split earlier than ASCII notes of the same length', () => {
+  const n = NOTES_LINES * NOTES_LINE_CHARS // columns per page
+  const ascii = 'a'.repeat(n)
+  assert.equal(splitNotes(ascii).length, 1)
+  const cjk = '日'.repeat(n) // 2n columns
+  const chunks = splitNotes(cjk)
+  assert.equal(chunks.length, 2)
+  assert.equal(chunks.join(''), cjk)
+  for (const c of chunks) assert.ok(textWidth(c) <= n)
+})
+
+test('paragraphs of wide glyphs fill fewer lines per page', () => {
+  const para = '😀'.repeat(NOTES_LINE_CHARS / 2 * 8) // 8 lines each
+  const chunks = splitNotes(`${para}\n${para}`)
+  assert.equal(chunks.length, 2)
 })
