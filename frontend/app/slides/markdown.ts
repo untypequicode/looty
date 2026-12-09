@@ -1,4 +1,5 @@
 import * as Y from 'yjs'
+import { chartCells, chartLabel, isChartKind, parseData } from './chart.ts'
 import { embedLabel, embedLink } from './embed.ts'
 import {
   LOCAL, MAX_CELL_TEXT, MAX_ELEMENTS, MAX_TABLE_COLS, MAX_TABLE_ROWS, MAX_TEXT, SLIDE_H, SLIDE_W,
@@ -15,6 +16,7 @@ import {
  *   - un tableau est un tableau GFM, un bloc de code un bloc clôturé avec son langage, une formule un bloc `$$` ;
  *   - les notes du présentateur sont un commentaire HTML `<!-- notes: ... -->` (invisible dans un rendu
  *     Markdown, et sans conflit avec les citations du texte) ; `-->` y est écrit `--&gt;`.
+ * Un graphique sort en tableau de ses données, précédé de son titre.
  * Les intégrations (vidéo, page) sortent en lien `[titre](adresse)`.
  * Les formes, flèches, icônes et images n'ont pas d'équivalent Markdown : elles sont ignorées à l'export
  * (les images sortent en `![alt](src)` pour mémoire) et l'import ne crée que du texte, des tableaux, du code et des formules.
@@ -152,6 +154,11 @@ export function slideToMarkdown(doc: Y.Doc, slide: Slide): string {
     } else if (e.type === 'math') {
       const src = readSource(doc, slide.id, e.id)
       if (src.trim()) parts.push(mathMd(src))
+    } else if (e.type === 'chart') {
+      // Un graphique : son titre puis un tableau des données (le dessin n'a pas d'équivalent Markdown).
+      const md = tableToMarkdown(chartCells(isChartKind(e.props.chart) ? e.props.chart : 'bar', parseData(e.props.data)))
+      const name = chartLabel(e).replace(/\s*\n\s*/g, ' ')
+      if (md) parts.push(name ? `**${name.replace(/\*/g, '')}**\n\n${md}` : md)
     } else if (e.type === 'embed') {
       // Une vidéo ou une page : un lien (jamais de contenu chargé), avec son titre pour nom.
       const link = embedLink(e.props)

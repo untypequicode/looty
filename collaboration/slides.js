@@ -19,6 +19,18 @@ function nodeText(node) {
   return ''
 }
 
+/** Lignes de données d'un graphique (propriété `data`, JSON) : « catégorie : série valeur, … », bornées comme le format (12 × 6). */
+function chartRows(raw) {
+  if (typeof raw !== 'string' || !raw || raw.length > 6000) return []
+  try {
+    const d = JSON.parse(raw)
+    const cats = (Array.isArray(d.categories) ? d.categories : []).slice(0, 12)
+    const series = (Array.isArray(d.series) ? d.series : []).slice(0, 6)
+    const clean = (v) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, 40) : '')
+    return cats.map((c, i) => `${clean(c) || i + 1} : ${series.map((s) => { const v = Array.isArray(s && s.values) ? Number(s.values[i]) : 0; return `${clean(s && s.name) ? clean(s.name) + ' ' : ''}${Number.isFinite(v) ? v : 0}` }).join(', ')}`)
+  } catch { return [] }
+}
+
 /** Nombre de diapositives et plan textuel (une rubrique par diapositive), borné pour la base. */
 function slidesSummary(state) {
   const doc = new Y.Doc()
@@ -62,6 +74,14 @@ function slidesSummary(state) {
           if (title && title !== alt) parts.push(title)
           const src = p instanceof Y.Map ? p.get('src') : ''
           if (p instanceof Y.Map && p.get('kind') === 'video' && typeof src === 'string' && /^https?:\/\//i.test(src)) parts.push(src)
+        }
+        if (e.get('type') === 'chart') {
+          // Graphique (#501) : titre mémorisé puis une ligne par catégorie (valeurs de chaque série).
+          const p = e.get('props')
+          const title = p instanceof Y.Map && typeof p.get('title') === 'string' ? p.get('title').trim() : ''
+          if (title && title !== alt) parts.push(title)
+          const rows = p instanceof Y.Map ? chartRows(p.get('data')) : []
+          if (rows.length) parts.push(rows.join('\n'))
         }
         if (typeof alt === 'string' && alt) parts.push(alt)
       }

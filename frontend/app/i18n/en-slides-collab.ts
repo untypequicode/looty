@@ -1,6 +1,16 @@
 export default {
   slides: {
-    types: { arrow: 'Arrow', icon: 'Icon', table: 'Table', code: 'Code block', math: 'Formula', embed: 'Embed' },
+    types: { arrow: 'Arrow', icon: 'Icon', table: 'Table', code: 'Code block', math: 'Formula', embed: 'Embed', chart: 'Chart' },
+    chart: {
+      button: 'Chart', add: 'Add a chart', title: 'Chart', edit: 'Edit the chart data', save: 'Save', type: 'Chart type',
+      kind: { bar: 'Bar chart', line: 'Line chart', pie: 'Pie chart' },
+      titleLabel: 'Title', titleHint: 'Shown above the chart, read by screen readers and used in the outline', pieHint: 'A pie chart shows the first column only: each row is a slice.',
+      data: 'Chart data', category: 'Category', seriesName: 'Name of column {n}', categoryName: 'Name of row {n}', cell: 'Row {row}, column {col}',
+      addRow: 'Add a row', addSeries: 'Add a column', delRow: 'Delete row {n}', delSeries: 'Delete column {n}', limits: 'Up to {c} rows and {s} columns.',
+      badNumber: 'Values must be numbers.', noData: 'Add at least one row and one column.', tooLarge: 'These data are too large.',
+      empty: 'No data in this chart.', summary: '{kind}, {n} categories, {m} series.',
+    },
+
     embed: {
       button: 'Embed', add: 'Embed a video or a Looty page', title: 'Embed', tabVideo: 'Video', tabPage: 'Page',
       urlLabel: 'Video address (.mp4 or .webm)', urlPlaceholder: 'https://example.org/talk.mp4', titleLabel: 'Title', titleHint: 'Read by screen readers and used in the outline',

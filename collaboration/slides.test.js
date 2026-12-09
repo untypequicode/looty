@@ -138,3 +138,26 @@ test('summary includes the title and the external address of an embed, not a pag
   add('p', 2, 'embed', { kind: 'page', ws: 'w', pageId: 'p', title: 'Budget 2027' }, '')
   assert.equal(slidesSummary(Y.encodeStateAsUpdate(doc)).text, '## 1\nOpening talk\nhttps://example.org/talk.mp4\nTalk recording\nBudget 2027')
 })
+
+test('summary includes the title and the data rows of a chart, bounded and without control characters', () => {
+  const doc = new Y.Doc()
+  const s = new Y.Map()
+  doc.getMap('slides').set('s1', s)
+  s.set('pos', 1)
+  const els = new Y.Map()
+  s.set('elements', els)
+  const add = (id, z, props, alt) => {
+    const e = new Y.Map()
+    els.set(id, e)
+    e.set('z', z)
+    e.set('type', 'chart')
+    e.set('alt', alt)
+    const p = new Y.Map()
+    e.set('props', p)
+    for (const [k, v] of Object.entries(props)) p.set(k, v)
+  }
+  const data = JSON.stringify({ categories: ['Q1', 'Q2\u0000'], series: [{ name: 'Sales', values: [10, 12.5] }, { name: 'Costs', values: [4, 'x'] }] })
+  add('c', 0, { chart: 'bar', title: 'Revenue', data }, 'Revenue by quarter')
+  add('bad', 1, { chart: 'pie', data: '{not json' }, '')
+  assert.equal(slidesSummary(Y.encodeStateAsUpdate(doc)).text, '## 1\nRevenue\nQ1 : Sales 10, Costs 4\nQ2 : Sales 12.5, Costs 0\nRevenue by quarter')
+})

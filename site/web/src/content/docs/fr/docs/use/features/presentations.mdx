@@ -52,6 +52,14 @@ Ce sont les raccourcis de l'éditeur. Quand vous écrivez dans une zone de texte
 
 Sur une miniature du rail ayant le focus, <kbd>Alt</kbd> + <kbd>↑</kbd> / <kbd>↓</kbd> déplace la diapositive, et <kbd>Suppr</kbd> la supprime.
 
+## Ajouter un graphique
+
+Le bouton **Graphique** de la barre d'outils ouvre une fenêtre : choisissez le type (**barres**, **lignes** ou **secteurs**), donnez un **titre** au graphique et remplissez le petit tableau de données. Chaque ligne est une catégorie et chaque colonne une série, avec au plus **12 lignes et 6 colonnes**. Un graphique en secteurs n'utilise que la première colonne, un secteur par ligne. Double-cliquez sur un graphique (ou sélectionnez-le et appuyez sur Entrée, ou utilisez **Modifier les données du graphique** dans le panneau de propriétés) pour changer ses données plus tard.
+
+Les couleurs viennent de la palette du thème actif : le graphique suit donc le clair et le sombre. Les étiquettes ont la couleur de texte du thème, et un graphique en secteurs donne chaque part dans sa légende. Le graphique est dessiné en vectoriel : il reste net à toutes les tailles et dans tous les exports qui dessinent la diapositive.
+
+Pour les lecteurs d'écran, le graphique est une image nommée par son titre, suivie d'un résumé textuel des données. Le titre sert aussi dans le plan et la recherche. Dans l'export Markdown, un graphique devient son titre suivi d'un tableau de ses données.
+
 ## Intégrer une vidéo ou une page
 
 Le bouton **Intégrer**, à côté d'Image, ouvre une petite fenêtre à deux onglets (Tab et les flèches permettent de s'y déplacer, Entrée valide).
@@ -105,7 +113,7 @@ Looty permet d'obtenir des images, un fichier Markdown, une page web autonome, u
 Le bouton **Exporter et importer** de la barre de la présentation (à côté de **Présenter**) propose :
 
 - **Cette diapositive en PNG** ou **en SVG**, et **Toutes les diapositives en PNG (zip)** ou **en SVG (zip)**. Un PNG fait 1920 par 1080 pixels. Le SVG garde le texte en texte mais est pensé pour les navigateurs : les logiciels de dessin peuvent ne pas l'ouvrir.
-- **Markdown (.md)** : titres des diapositives, texte avec ses listes et sa mise en forme, tableaux au format GFM, blocs de code avec leur langage, formules entre des lignes `$$`, et les **notes de l'orateur** dans un commentaire HTML (`<!-- notes: ... -->`) après chaque diapositive, donc invisibles quand le fichier est affiché. Les formes, flèches et icônes n'ont pas d'équivalent Markdown et sont laissées de côté ; les images sont listées sous forme de liens `![alt](adresse)`, et une vidéo ou une page intégrée devient un lien `[titre](adresse)`.
+- **Markdown (.md)** : titres des diapositives, texte avec ses listes et sa mise en forme, tableaux au format GFM, blocs de code avec leur langage, formules entre des lignes `$$`, et les **notes de l'orateur** dans un commentaire HTML (`<!-- notes: ... -->`) après chaque diapositive, donc invisibles quand le fichier est affiché. Les formes, flèches et icônes n'ont pas d'équivalent Markdown et sont laissées de côté ; un graphique est écrit sous forme de tableau de ses données ; les images sont listées sous forme de liens `![alt](adresse)`, et une vidéo ou une page intégrée devient un lien `[titre](adresse)`.
 - **Page HTML autonome** : un seul fichier avec toutes les diapositives, les polices et les images. Ouvrez-le dans n'importe quel navigateur et avancez avec les flèches, Page précédente et Page suivante, espace, Début et Fin (ou en cliquant sur la moitié droite ou gauche de la fenêtre). Les notes de l'orateur ne sont pas dans ce fichier.
 
 Les images et la page HTML reprennent les couleurs du thème que vous utilisez à ce moment (clair ou sombre), avec les polices, images, formules et couleurs du code incorporées : elles ressemblent à l'application. Les images illisibles (par exemple d'un autre site qui l'interdit) sont laissées de côté, et Looty le dit. Certains navigateurs, comme Safari, peuvent refuser de produire des images PNG ; le SVG et le HTML fonctionnent quand même.
@@ -142,7 +150,8 @@ Le panneau **Vérifier**, en bas des propriétés à droite, liste ce qui peut g
 - un texte de **plus de 60 mots**, ou une diapositive de plus de 150 mots ;
 - un élément lu dans un **ordre différent** de celui de l'écran (les lecteurs d'écran suivent l'ordre des plans, de l'arrière vers l'avant, alors qu'on lit de haut en bas et de gauche à droite) ;
 - une zone de texte **vide** ;
-- une **vidéo intégrée sans titre**.
+- une **vidéo intégrée sans titre** ;
+- un **graphique sans titre** (ni texte alternatif).
 
 La vérification se fait sur votre appareil seulement : rien n'est envoyé ailleurs. Pour la désactiver, décochez **Vérifier l'accessibilité et la lisibilité** dans le panneau ; le choix est personnel, gardé avec votre compte sur tous vos appareils.
 
@@ -178,7 +187,8 @@ Une présentation contient :
 - jusqu'à **500 éléments** par diapositive ;
 - jusqu'à **20 000 caractères** dans chaque zone de texte, et 20 000 caractères de notes de l'orateur par diapositive ;
 - jusqu'à **100 animations** par diapositive ;
-- des images d'au plus **10 Mo** chacune.
+- des images d'au plus **10 Mo** chacune ;
+- des graphiques d'au plus **12 catégories** et **6 séries**.
 
 La flèche est une forme : elle n'est pas encore collée aux autres formes.
 

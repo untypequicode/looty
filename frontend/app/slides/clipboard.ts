@@ -4,6 +4,7 @@ import {
   setCell, setSection, slidesOf, textOf, updateElement, type ElementType, type Props, type SlideElement,
 } from './model.ts'
 import { safeHref } from './render.ts'
+import { cleanChartProps } from './chart.ts'
 import { cleanEmbedProps } from './embed.ts'
 
 /**
@@ -67,7 +68,7 @@ export interface ClipPayload {
 export type ClipFailure = 'not-looty' | 'invalid' | 'newer' | 'too-large'
 export type ClipResult = { ok: true; payload: ClipPayload } | { ok: false; reason: ClipFailure }
 
-const TYPES = new Set<string>(['text', 'rect', 'ellipse', 'line', 'arrow', 'icon', 'image', 'table', 'code', 'math', 'embed'])
+const TYPES = new Set<string>(['text', 'rect', 'ellipse', 'line', 'arrow', 'icon', 'image', 'table', 'code', 'math', 'embed', 'chart'])
 const NODES = new Set(['paragraph', 'bulletList', 'orderedList', 'listItem', 'blockquote', 'hardBreak', 'heading', 'codeBlock'])
 const FORBIDDEN_KEYS = new Set(['__proto__', 'constructor', 'prototype'])
 const UPLOAD = /^\/uploads\/[A-Za-z0-9._-]+$/
@@ -228,6 +229,12 @@ function cleanElement(raw: unknown): ClipElement | null {
   // Une intégration est revalidée (vidéo admise ou identifiants de page) : le reste de ses propriétés est écarté.
   if (type === 'embed') {
     const clean = cleanEmbedProps(props)
+    if (!clean) return null
+    props = clean
+  }
+  // Un graphique est revalidé : type, titre et données bornées (12 catégories, 6 séries).
+  if (type === 'chart') {
+    const clean = cleanChartProps(props)
     if (!clean) return null
     props = clean
   }

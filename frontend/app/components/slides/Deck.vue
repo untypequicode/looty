@@ -3,7 +3,7 @@ import * as Y from 'yjs'
 import { HocuspocusProvider } from '@hocuspocus/provider'
 import type { Editor as TEditor } from '@tiptap/vue-3'
 import {
-  Circle, Code, ChevronDown, Clapperboard, ChevronRight, ChevronUp, Copy, FolderPlus, Grid3x3, Image as ImageIcon, MessageSquare, MessageSquarePlus, Minus, MoveRight, Pencil, Plus, Redo2, Shapes, Sigma, Square, Table as TableIcon, Trash2, Type, Undo2, X, ZoomIn, ZoomOut,
+  Circle, ChartColumn, Code, ChevronDown, Clapperboard, ChevronRight, ChevronUp, Copy, FolderPlus, Grid3x3, Image as ImageIcon, MessageSquare, MessageSquarePlus, Minus, MoveRight, Pencil, Plus, Redo2, Shapes, Sigma, Square, Table as TableIcon, Trash2, Type, Undo2, X, ZoomIn, ZoomOut,
 } from 'lucide-vue-next'
 import { useDebounceFn, useLocalStorage } from '@vueuse/core'
 import { socketBase } from '~/composables/useRealtime'
@@ -35,6 +35,7 @@ import LazyThumb from './LazyThumb.vue'
 import SlidesHistory from './History.vue'
 import IconPicker from './IconPicker.vue'
 import EmbedDialog from './EmbedDialog.vue'
+import ChartDialog from './ChartDialog.vue'
 
 /**
  * Présentation d'une page (ADR 0023) : rail de miniatures, canevas et panneau de propriétés, édités
@@ -422,6 +423,17 @@ const embedOpen = ref(false)
 function addEmbed(v: { props: Record<string, string>; alt: string; kind: 'video' | 'page' }) {
   insert({ type: 'embed', ...(v.kind === 'video' ? place(960, 540) : place(960, 240)), alt: v.alt, props: v.props })
 }
+/** « Graphique » (#501) : insertion, ou modification des données du graphique sélectionné (double-clic, Entrée, panneau). */
+const chartOpen = ref(false)
+const chartEdit = ref<string | null>(null)
+const chartInitial = computed(() => {
+  const el = chartEdit.value ? curSlide.value?.elements.find((e) => e.id === chartEdit.value) : null
+  return el ? { chart: String(el.props.chart ?? 'bar'), title: String(el.props.title ?? ''), data: String(el.props.data ?? '') } : null
+})
+function openChart(id: string | null = null) { if (!canWrite.value) return; chartEdit.value = id; chartOpen.value = true }
+function saveChart(v: { props: Record<string, string> }) {
+  if (chartEdit.value) { if (!selected.value.some((e) => e.id === chartEdit.value)) sel.value = [chartEdit.value]; patchSel({ props: { title: undefined, ...v.props } }) } else insert({ type: 'chart', ...place(1200, 700), alt: '', props: v.props })
+}
 const BLOCKS = ['table', 'code', 'math']
 /** Cellule où se trouve le curseur dans le tableau en cours d'édition : les boutons de ligne et de colonne agissent dessus. */
 const activeCell = ref<{ row: string; col: string } | null>(null)
@@ -582,6 +594,7 @@ const isEditable = (type: string) => type === 'text' || BLOCKS.includes(type)
 function onDouble(e: MouseEvent) {
   if (!canWrite.value) return
   const el = curSlide.value?.elements.find((x) => x.id === elementAtEvent(e))
+  if (el && el.type === 'chart' && !el.locked) { sel.value = [el.id]; openChart(el.id); return }
   if (el && isEditable(el.type) && !el.locked) { sel.value = [el.id]; editingId.value = el.id }
 }
 
@@ -746,6 +759,7 @@ function onKey(e: KeyboardEvent) {
   if (e.key === 'Tab' && !mod && !e.altKey) { onTab(e, t0); return }
   if (e.key === 'Delete' || e.key === 'Backspace') { if (sel.value.length) { e.preventDefault(); removeSel() } return }
   const onCanvas = t0 === document.body || t0 === root.value || !!t0?.closest('.frame')
+  if (e.key === 'Enter' && onCanvas && selected.value.length === 1 && selected.value[0]!.type === 'chart' && canWrite.value && !selected.value[0]!.locked) { e.preventDefault(); openChart(selected.value[0]!.id); return }
   if (e.key === 'Enter' && onCanvas && selected.value.length === 1 && isEditable(selected.value[0]!.type) && canWrite.value) { e.preventDefault(); editingId.value = selected.value[0]!.id; return }
   const nudge = !mod && !e.altKey ? nudgeOf(e.key, e.shiftKey) : null
   if (nudge && sel.value.length && canWrite.value) {
@@ -883,6 +897,7 @@ defineExpose({ undo: doUndo, redo: doRedo })
         <button type="button" class="tb" :title="t('slides.addImage')" @click="fileEl?.click()"><ImageIcon :size="16" /><span>{{ t('slides.image') }}</span></button>
         <input ref="fileEl" type="file" accept="image/*" hidden @change="onFile" />
         <button type="button" class="tb" :title="t('slides.embed.add')" data-add-embed aria-haspopup="dialog" @click="embedOpen = true"><Clapperboard :size="16" /><span>{{ t('slides.embed.button') }}</span></button>
+        <button type="button" class="tb" :title="t('slides.chart.add')" data-add-chart aria-haspopup="dialog" @click="openChart()"><ChartColumn :size="16" /><span>{{ t('slides.chart.button') }}</span></button>
         <span class="sep" />
         <button type="button" class="tb" :title="t('slides.undo')" :aria-label="t('slides.undo')" :disabled="!canUndo" @click="doUndo"><Undo2 :size="16" /></button>
         <button type="button" class="tb" :title="t('slides.redo')" :aria-label="t('slides.redo')" :disabled="!canRedo" @click="doRedo"><Redo2 :size="16" /></button>
@@ -954,13 +969,14 @@ defineExpose({ undo: doUndo, redo: doRedo })
 
     <Inspector
       v-if="curSlide" :slide="curSlide" :selected="selected" :can-write="canWrite" :text-editor="editingId ? textEditor : null"
-      @patch="patchSel" @background="onBackground" @z="onZ" @align="onAlign" @distribute="onDistribute" @group="onGroup" @ungroup="onUngroup" @duplicate="dupSel" @delete="removeSel" @table="onTable"
+      @patch="patchSel" @background="onBackground" @z="onZ" @align="onAlign" @distribute="onDistribute" @group="onGroup" @ungroup="onUngroup" @duplicate="dupSel" @delete="removeSel" @table="onTable" @chart="openChart(single?.id ?? null)"
     >
       <PresentPanel :doc="ydoc" :slide="curSlide" :selected="selected" :tick="tick" :can-write="canWrite" />
       <A11yPanel :doc="ydoc" :slides="slides" :tick="tick" :can-write="canWrite" :selected-id="selected.length === 1 ? selected[0]!.id : null" @select="onA11ySelect" />
     </Inspector>
     <SlidesHistory v-model:open="historyOpen" :page-id="pageId" :doc="ydoc" :can-edit="canWrite" @restore="onRestore" />
     <IconPicker v-model:open="iconOpen" @pick="addIcon" />
+    <ChartDialog v-if="canWrite" v-model:open="chartOpen" :initial="chartInitial" @save="saveChart" />
     <EmbedDialog v-if="canWrite" v-model:open="embedOpen" :page-id="pageId" @insert="addEmbed" />
   </div>
 </template>

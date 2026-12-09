@@ -1,5 +1,6 @@
 import type * as Y from 'yjs'
 import { fragmentText, readSource, readTable, textOf, type Slide, type SlideElement } from './model.ts'
+import { chartLabel } from './chart.ts'
 import { slideColor } from './render.ts'
 
 /**
@@ -9,7 +10,7 @@ import { slideColor } from './render.ts'
  * concrètes par le `resolve` fourni (le panneau lit les styles calculés, comme l'export).
  */
 
-export type A11yRule = 'noTitle' | 'titleNotFirst' | 'imageAlt' | 'contrast' | 'smallText' | 'tooLong' | 'readingOrder' | 'emptyText' | 'embedTitle'
+export type A11yRule = 'noTitle' | 'titleNotFirst' | 'imageAlt' | 'contrast' | 'smallText' | 'tooLong' | 'readingOrder' | 'emptyText' | 'embedTitle' | 'chartTitle'
 export type A11ySeverity = 'error' | 'warning'
 
 export interface A11yWarning {
@@ -88,7 +89,7 @@ function contentOf(doc: Y.Doc, slideId: string, e: SlideElement): string {
   return ''
 }
 
-const CONTENT: ReadonlySet<string> = new Set(['text', 'image', 'embed', 'table', 'code', 'math'])
+const CONTENT: ReadonlySet<string> = new Set(['text', 'image', 'embed', 'chart', 'table', 'code', 'math'])
 
 /** Fond réel d'un texte : la forme pleine la plus haute qui le couvre en son centre, sinon l'arrière-plan. */
 function backgroundOf(e: SlideElement, els: readonly SlideElement[], slide: Slide, color: (c: string) => RGB | null): RGB | null {
@@ -121,7 +122,7 @@ export function checkSlide(doc: Y.Doc, slide: Slide, opts: A11yOptions = {}): A1
     return !!t && !t.includes('\n') && fontOf(e, 48) >= TITLE_MIN_SIZE && words(t) <= TITLE_MAX_WORDS
   }
   const title = visualOrder(els).find((e) => isTitle(e))
-  const reading = els.filter((e) => CONTENT.has(e.type) && (e.type === 'image' || e.type === 'embed' || !!text.get(e.id)))
+  const reading = els.filter((e) => CONTENT.has(e.type) && (e.type === 'image' || e.type === 'embed' || e.type === 'chart' || !!text.get(e.id)))
   if (!title) warn('', 'noTitle', 'warning')
   else if (reading[0] && reading[0].id !== title.id) warn(title.id, 'titleNotFirst', 'warning')
 
@@ -136,6 +137,7 @@ export function checkSlide(doc: Y.Doc, slide: Slide, opts: A11yOptions = {}): A1
     const t = text.get(e.id) ?? ''
     if (e.type === 'image' && (!e.alt.trim() || FILE_NAME.test(e.alt.trim()))) warn(e.id, 'imageAlt', 'error', { alt: e.alt.trim() })
     if (e.type === 'embed' && e.props.kind === 'video' && !e.alt.trim()) warn(e.id, 'embedTitle', 'error')
+    if (e.type === 'chart' && !chartLabel(e)) warn(e.id, 'chartTitle', 'error')
     if (e.type === 'text' && !t) { warn(e.id, 'emptyText', 'warning'); continue }
     if (!t || !(e.type in DEFAULT_FONT)) continue
     const size = fontOf(e, DEFAULT_FONT[e.type]!)

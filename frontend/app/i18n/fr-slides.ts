@@ -30,6 +30,7 @@ export default {
         tooLongSlide: 'Cette diapositive compte {words} mots (plus de {max}). Répartissez-la sur plusieurs diapositives.',
         readingOrder: 'Les lecteurs d’écran lisent cet élément dans un autre ordre que celui de l’écran. Réorganisez les plans (devant et derrière).',
         emptyText: 'Cette zone de texte est vide. Écrivez-y ou supprimez-la.',
+        chartTitle: 'Ce graphique n’a pas de titre. Décrivez-le pour les personnes qui ne le voient pas et pour le plan.',
         embedTitle: 'Cette vidéo n’a pas de titre. Décrivez-la pour les personnes qui ne la voient pas et pour le plan.',
       },
     },

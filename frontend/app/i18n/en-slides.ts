@@ -30,6 +30,7 @@ export default {
         tooLongSlide: 'This slide has {words} words (more than {max}). Split it across slides.',
         readingOrder: 'Screen readers read this element in a different order than it appears. Rearrange the layers (front and back).',
         emptyText: 'This text box is empty. Type in it or delete it.',
+        chartTitle: 'This chart has no title. Describe it for people who cannot see it, and for the outline.',
         embedTitle: 'No title for this video. Describe it for people who cannot see it, and for the outline.',
       },
     },
