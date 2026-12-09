@@ -38,7 +38,7 @@ import EmbedDialog from './EmbedDialog.vue'
 import ChartDialog from './ChartDialog.vue'
 import ImageCrop from './ImageCrop.vue'
 import ImageReplaceDialog from './ImageReplaceDialog.vue'
-import { cropProps, type Insets } from '~/slides/imageEdit'
+import { cropProps, fitBoxToImage, readCrop, type Insets } from '~/slides/imageEdit'
 
 /**
  * Présentation d'une page (ADR 0023) : rail de miniatures, canevas et panneau de propriétés, édités
@@ -142,19 +142,27 @@ const cropId = ref<string | null>(null)
 const replaceOpen = ref(false)
 const cropEl = computed(() => (cropId.value ? curSlide.value?.elements.find((e) => e.id === cropId.value && e.type === 'image') ?? null : null))
 watch([sel, cropEl], () => { if (cropId.value && (sel.value.length !== 1 || sel.value[0] !== cropId.value || !cropEl.value)) cropId.value = null })
-function startCrop() {
+async function startCrop() {
   const el = single.value
   if (!canWrite.value || !el || el.type !== 'image' || el.locked) return
   editingId.value = null
-  cropId.value = el.id
+  undo.stopCapturing()
+  // Le format de la boîte doit être celui de l'image, sinon le premier recadrage la déformerait.
+  if (typeof el.props.src === 'string') {
+    const fit = fitBoxToImage({ x: el.x, y: el.y, w: el.w, h: el.h, rotation: el.rotation }, readCrop(el.props), await imageSize(el.props.src))
+    if (fit && canWrite.value && single.value?.id === el.id) updateElements(ydoc, slideId(), new Map([[el.id, { x: fit.x, y: fit.y, w: fit.w, h: fit.h }]]))
+  }
+  if (single.value?.id === el.id) cropId.value = el.id
 }
 function endCrop() {
+  undo.stopCapturing()
   cropId.value = null
   void nextTick(() => frameEl.value?.focus({ preventScroll: true }))
 }
 function onCrop(v: { crop: Insets; box: Box }) {
   if (!canWrite.value || !cropId.value) return
-  patchSel({ x: v.box.x, y: v.box.y, w: v.box.w, h: v.box.h, props: cropProps(v.crop) })
+  // Pas de stopCapturing ici : tout le recadrage (glissement ou touches répétées) forme une seule étape d'annulation.
+  updateElements(ydoc, slideId(), new Map([[cropId.value, { x: v.box.x, y: v.box.y, w: v.box.w, h: v.box.h, props: cropProps(v.crop) }]]))
 }
 /** Images déjà jointes à cette présentation : les fichiers de la page. */
 const imageChoices = computed(() => {
@@ -667,6 +675,14 @@ function patchSel(p: ElementPatch) {
   undo.stopCapturing()
   updateElements(ydoc, slideId(), new Map(ids.map((i) => [i, p])))
 }
+/** Réglages d'image de l'inspecteur : seuls les éléments image de la sélection les reçoivent. */
+function patchImages(p: ElementPatch) {
+  if (!canWrite.value || !curSlide.value) return
+  const ids = selected.value.filter((e) => e.type === 'image' && !e.locked).map((e) => e.id)
+  if (!ids.length) return
+  undo.stopCapturing()
+  updateElements(ydoc, slideId(), new Map(ids.map((i) => [i, p])))
+}
 function removeSel() {
   if (!canWrite.value || !sel.value.length) return
   deleteElements(ydoc, slideId(), sel.value.filter((i) => !selected.value.find((e) => e.id === i)?.locked))
@@ -1025,7 +1041,7 @@ defineExpose({ undo: doUndo, redo: doRedo })
 
     <Inspector
       v-if="curSlide" :slide="curSlide" :selected="selected" :can-write="canWrite" :text-editor="editingId ? textEditor : null"
-      @patch="patchSel" @background="onBackground" @z="onZ" @align="onAlign" @distribute="onDistribute" @group="onGroup" @ungroup="onUngroup" @duplicate="dupSel" @delete="removeSel" @table="onTable" @chart="openChart(single?.id ?? null)" @crop="startCrop" @replace="replaceOpen = true"
+      @patch="patchSel" @patch-images="patchImages" @background="onBackground" @z="onZ" @align="onAlign" @distribute="onDistribute" @group="onGroup" @ungroup="onUngroup" @duplicate="dupSel" @delete="removeSel" @table="onTable" @chart="openChart(single?.id ?? null)" @crop="startCrop" @replace="replaceOpen = true"
     >
       <PresentPanel :doc="ydoc" :slide="curSlide" :selected="selected" :tick="tick" :can-write="canWrite" />
       <A11yPanel :doc="ydoc" :slides="slides" :tick="tick" :can-write="canWrite" :selected-id="selected.length === 1 ? selected[0]!.id : null" @select="onA11ySelect" />

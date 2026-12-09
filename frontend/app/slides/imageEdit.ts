@@ -169,3 +169,19 @@ export function moveEdge(c: Insets, side: CropSide, d: number): Insets {
   const v = clamp(c[side] + d, 0, Math.min(CROP_MAX, 1 - MIN_VISIBLE - c[opposite]))
   return { ...c, [side]: v }
 }
+
+/**
+ * Boîte à adopter au début du recadrage : la fenêtre conservée prend le format de l'image d'origine
+ * (la boîte peut avoir été étirée à l'inspecteur), le centre reste en place. Sinon `null` (rien à changer).
+ */
+export function fitBoxToImage(box: Box, crop: Insets, natural: { w: number; h: number }): Box | null {
+  const vw = 1 - crop.L - crop.R
+  const vh = 1 - crop.T - crop.B
+  const target = (natural.w * vw) / (natural.h * vh)
+  if (!(target > 0) || !Number.isFinite(target)) return null
+  if (Math.abs(box.w / box.h - target) / target < 0.005) return null
+  const k = Math.min(box.w / target, box.h)
+  const w = Math.max(8, Math.round(k * target))
+  const h = Math.max(8, Math.round(k))
+  return { x: Math.round(box.x + (box.w - w) / 2), y: Math.round(box.y + (box.h - h) / 2), w, h, rotation: box.rotation }
+}

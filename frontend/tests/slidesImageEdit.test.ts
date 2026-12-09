@@ -4,7 +4,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as Y from 'yjs'
 import {
-  CROP_MAX, MIN_VISIBLE, cropBox, cropProps, filterCss, filterValue, imageStyles, isEdited, maskCss, moveEdge, readCrop, readImageEdit, resetProps,
+  CROP_MAX, MIN_VISIBLE, cropBox, cropProps, filterCss, filterValue, fitBoxToImage, imageStyles, isEdited, maskCss, moveEdge, readCrop, readImageEdit, resetProps,
 } from '../app/slides/imageEdit.ts'
 import { copyElements, decodeClip, encodeClip, pasteElements } from '../app/slides/clipboard.ts'
 import { INITIAL_SLIDE_ID, addElement, initDoc, readSlide, updateElement } from '../app/slides/model.ts'
@@ -125,4 +125,20 @@ test('copy and paste carry the edits', () => {
   const ids = pasteElements(d, S, (payload as { payload: any }).payload)
   const el = readSlide(d, S)!.elements.find((e) => e.id === ids[0])!
   assert.deepEqual([el.props.mask, el.props.fBlur, el.props.cropL], ['circle', 3, 0.1])
+})
+
+test('fitBoxToImage: a stretched box takes the image ratio around the same centre before cropping', () => {
+  const fit = fitBoxToImage({ x: 100, y: 100, w: 800, h: 400, rotation: 0 }, readCrop({}), { w: 1000, h: 1000 })!
+  assert.equal(fit.w, 400)
+  assert.equal(fit.h, 400)
+  assert.equal(fit.x + fit.w / 2, 500)
+  assert.equal(fit.y + fit.h / 2, 300)
+  // With an existing crop the window ratio follows the kept part.
+  const c = readCrop({ cropL: 0.5 })
+  const f2 = fitBoxToImage({ x: 0, y: 0, w: 800, h: 400, rotation: 0 }, c, { w: 1000, h: 1000 })!
+  assert.equal(f2.w / f2.h, 0.5)
+})
+
+test('fitBoxToImage: a box already at the image ratio is left alone', () => {
+  assert.equal(fitBoxToImage({ x: 0, y: 0, w: 800, h: 400 }, readCrop({}), { w: 2000, h: 1000 }), null)
 })

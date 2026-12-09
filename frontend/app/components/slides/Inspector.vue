@@ -19,6 +19,7 @@ import ColorField from './ColorField.vue'
 const props = defineProps<{ slide: Slide; selected: SlideElement[]; canWrite: boolean; textEditor: Editor | null }>()
 const emit = defineEmits<{
   (e: 'patch', p: ElementPatch): void
+  (e: 'patchImages', p: ElementPatch): void
   (e: 'background', v: string): void
   (e: 'z', m: ZMove): void
   (e: 'align', m: AlignMode): void
@@ -49,7 +50,7 @@ const hasImage = computed(() => kinds.value.has('image'))
 const edit = computed(() => readImageEdit(first.value?.props ?? {}))
 const edited = computed(() => props.selected.some((e) => e.type === 'image' && isEdited(readImageEdit(e.props))))
 function setFilter(k: FilterKey, e: Event) {
-  emit('patch', { props: { [k]: filterValue(k, Number((e.target as HTMLInputElement).value)) } })
+  emit('patchImages', { props: { [k]: filterValue(k, Number((e.target as HTMLInputElement).value)) } })
 }
 const grouped = computed(() => props.selected.some((e) => e.groupId))
 const locked = computed(() => props.selected.length > 0 && props.selected.every((e) => e.locked))
@@ -166,13 +167,13 @@ const aligns = [['left', AlignLeft], ['center', AlignCenter], ['right', AlignRig
           <button type="button" class="ib wide" data-image-replace :disabled="one.locked" @click="emit('replace')"><Replace :size="14" /> {{ t('slides.imageEdit.replace') }}</button>
         </div>
         <div class="row" role="group" :aria-label="t('slides.imageEdit.mask')">
-          <button v-for="m in IMAGE_MASKS" :key="m" type="button" class="ib wide" :class="{ on: edit.mask === m }" :aria-pressed="edit.mask === m" :data-image-mask="m" @click="emit('patch', { props: { mask: m === 'none' ? undefined : m } })">{{ t(`slides.imageEdit.masks.${m}`) }}</button>
+          <button v-for="m in IMAGE_MASKS" :key="m" type="button" class="ib wide" :class="{ on: edit.mask === m }" :aria-pressed="edit.mask === m" :data-image-mask="m" @click="emit('patchImages', { props: { mask: m === 'none' ? undefined : m } })">{{ t(`slides.imageEdit.masks.${m}`) }}</button>
         </div>
         <label v-for="k in FILTER_KEYS" :key="k" class="rng">
           <span class="lbl">{{ t(`slides.imageEdit.filters.${k}`) }}<output>{{ edit.filters[k] }}{{ k === 'fBlur' ? '' : '%' }}</output></span>
           <input type="range" :min="FILTERS[k].min" :max="FILTERS[k].max" :step="FILTERS[k].step" :value="edit.filters[k]" :data-image-filter="k" @change="setFilter(k, $event)" />
         </label>
-        <button v-if="edited" type="button" class="ib wide reset" data-image-reset @click="emit('patch', { props: resetProps() })"><RotateCcw :size="14" /> {{ t('slides.imageEdit.reset') }}</button>
+        <button v-if="edited" type="button" class="ib wide reset" data-image-reset @click="emit('patchImages', { props: resetProps() })"><RotateCcw :size="14" /> {{ t('slides.imageEdit.reset') }}</button>
         <p class="hint">{{ t('slides.imageEdit.nonDestructive') }}</p>
       </fieldset>
 
