@@ -21,6 +21,23 @@
     },
     {
       "platform": "web",
+      "version": "0.88.1",
+      "date": "2026-12-09",
+      "title": {
+        "en": "Home: the current class panel no longer overlaps the panels below",
+        "fr": "Accueil : le panneau du cours en cours ne chevauche plus les panneaux du dessous"
+      },
+      "notes": {
+        "en": [
+          "On a customised home page, the classes panel grows to fit its content (the current class, its documents and their pages, the next classes). When that content arrived after the page was laid out, the panel grew behind its neighbours: the figures line was drawn over it and its rows showed between the panels. The panels below now move down as soon as it grows."
+        ],
+        "fr": [
+          "Sur un accueil personnalisé, le panneau des cours prend la hauteur de son contenu (le cours en cours, ses documents et leurs pages, les cours suivants). Quand ce contenu arrivait après la mise en page, le panneau grandissait derrière ses voisins : la ligne de chiffres s’affichait par-dessus et ses lignes apparaissaient entre les panneaux. Les panneaux du dessous se décalent maintenant dès qu’il grandit."
+        ]
+      }
+    },
+    {
+      "platform": "web",
       "version": "0.88.0",
       "date": "2026-12-08",
       "title": {
