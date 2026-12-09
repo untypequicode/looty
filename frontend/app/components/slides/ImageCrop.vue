@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from '~/composables/useI18n'
 import { cropBox, moveEdge, readCrop, type CropSide, type Insets } from '~/slides/imageEdit'
 import type { Box } from '~/slides/geometry'
@@ -42,10 +42,19 @@ onMounted(() => root.value?.focus({ preventScroll: true }))
 const pct = (n: number) => Math.round(n * 100)
 const status = computed(() => t('slides.imageEdit.cropStatus', { top: pct(crop.value.T), right: pct(crop.value.R), bottom: pct(crop.value.B), left: pct(crop.value.L) }))
 
+/**
+ * Dernier état envoyé : les touches répétées arrivent avant que les propriétés reviennent du document,
+ * on repart donc de ce qu'on vient d'écrire. Oublié dès que le document a rattrapé.
+ */
+let live: { crop: Insets; box: Box } | null = null
+watch(crop, (c) => { if (live && (['T', 'R', 'B', 'L'] as const).every((s) => Math.abs(c[s] - live!.crop[s]) < 0.001)) live = null })
+const cropNow = (): Insets => live?.crop ?? crop.value
 function apply(to: Insets, from: Insets, box: Box) {
-  emit('change', { crop: to, box: cropBox(box, from, to) })
+  const next = cropBox(box, from, to)
+  live = { crop: to, box: next }
+  emit('change', { crop: to, box: next })
 }
-const boxNow = (): Box => ({ x: props.el.x, y: props.el.y, w: props.el.w, h: props.el.h, rotation: props.el.rotation })
+const boxNow = (): Box => live?.box ?? { x: props.el.x, y: props.el.y, w: props.el.w, h: props.el.h, rotation: props.el.rotation }
 
 // --- Souris et toucher ---
 let drag: { handle: H; px: number; py: number; from: Insets; box: Box; W: number; H: number } | null = null
@@ -54,7 +63,7 @@ function down(e: PointerEvent, handle: H) {
   e.stopPropagation()
   e.preventDefault()
   ;(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId)
-  drag = { handle, px: e.clientX, py: e.clientY, from: crop.value, box: boxNow(), W: full.value.W, H: full.value.H }
+  drag = { handle, px: e.clientX, py: e.clientY, from: cropNow(), box: boxNow(), W: full.value.W, H: full.value.H }
 }
 function move(e: PointerEvent) {
   if (!drag) return
@@ -95,7 +104,7 @@ function key(e: KeyboardEvent, handle: H | null) {
   if (!rule || !handle) return
   e.preventDefault()
   const step = e.shiftKey ? 0.05 : 0.01
-  const from = crop.value
+  const from = cropNow()
   let c = from
   for (const r of rule) if (SIDES[handle].includes(r.side)) c = moveEdge(c, r.side, r.sign * step)
   if (c !== from) apply(c, from, boxNow())

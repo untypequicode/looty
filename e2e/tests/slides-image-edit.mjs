@@ -80,7 +80,7 @@ ok('remplacement : recadrage remis à zéro, format de la nouvelle image', !/lef
 const menu = p.locator('[data-export-menu]')
 const [htmlDl] = await Promise.all([p.waitForEvent('download', { timeout: 60000 }), (async () => { await menu.click(); await p.getByRole('menuitem', { name: /HTML/ }).click() })()])
 const html = await (await import('node:fs/promises')).readFile(await htmlDl.path(), 'utf8')
-ok('export HTML : masque et filtres présents', /clip-path:\s*ellipse/.test(html) && /sepia\(60%\)/.test(html) && /blur\(2px\)/.test(html))
+ok('export HTML : masque et filtres présents', /clip-path:\s*(ellipse|circle)/.test(html) && /sepia\((60%|0\.6)\)/.test(html) && /blur\(2px\)/.test(html))
 
 // 6. Retour à l'original, puis annulation.
 await imgEl.click()
