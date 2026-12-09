@@ -18,7 +18,7 @@ import {
  *     Markdown, et sans conflit avec les citations du texte) ; `-->` y est écrit `--&gt;`.
  * Un graphique sort en tableau de ses données, précédé de son titre.
  * Les intégrations (vidéo, page) sortent en lien `[titre](adresse)`.
- * Les formes, flèches, icônes et images n'ont pas d'équivalent Markdown : elles sont ignorées à l'export
+ * Les formes, flèches, connecteurs, icônes et images n'ont pas d'équivalent Markdown : elles sont ignorées à l'export
  * (les images sortent en `![alt](src)` pour mémoire) et l'import ne crée que du texte, des tableaux, du code et des formules.
  */
 

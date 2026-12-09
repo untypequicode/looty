@@ -387,8 +387,16 @@ Une vue d'une *présentation* : un canevas de taille fixe (16:9, 1920 x 1080 uni
 _Avoid_: slide (dans l'interface française), page (réservé aux pages de documents)
 
 **Élément de diapositive**:
-Objet positionné sur une *diapositive* : zone de texte (texte riche), forme (rectangle, ellipse, ligne), image, ou groupe. Il a une position, une taille, une rotation et un rang d'empilement (z).
+Objet positionné sur une *diapositive* : texte (texte riche), formes, lignes et flèches, *connecteurs*, icônes, images, tableaux, code, formules, intégrations, *graphiques* ou groupes. Il a une position, une taille, une rotation et un rang d'empilement (z).
 _Avoid_: objet, calque, bloc (réservé aux blocs de l'éditeur de pages)
+
+**Connecteur**:
+Ligne d'une *diapositive* dont chaque bout est accroché à un *élément de diapositive* et qui le suit quand il bouge ou change de taille. Si l'élément relié disparaît, le bout reste en place, libre. Ne pas confondre avec une flèche libre, simple ligne posée sans lien avec les éléments.
+_Avoid_: lien, trait de liaison
+
+**Graphique**:
+*Élément de diapositive* dessiné à partir d'un petit tableau de données (barres, lignes, secteurs…). Il se met à jour quand les données changent.
+_Avoid_: chart
 
 **Vue présentateur**:
 Fenêtre d'une *présentation*, réservée à la personne qui présente : diapositive courante et suivante, notes de l'orateur, minuteur. Elle reste synchronisée avec le diaporama ouvert dans une autre fenêtre du même navigateur.

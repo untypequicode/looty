@@ -199,3 +199,26 @@ test('summary of an edited image is its alt text only: crop, mask and filters ne
   for (const k of ['cropL', 'cropT', 'mask', 'fSepia', 'fBlur']) p.delete(k)
   assert.equal(slidesSummary(Y.encodeStateAsUpdate(doc)).text, '## 1\nTeam photo')
 })
+
+test('summary keeps the alternative text of a shape and never the ids a connector links to', () => {
+  const doc = new Y.Doc()
+  const s = new Y.Map()
+  doc.getMap('slides').set('s1', s)
+  s.set('pos', 1)
+  const els = new Y.Map()
+  s.set('elements', els)
+  const add = (id, z, type, props, alt) => {
+    const e = new Y.Map()
+    els.set(id, e)
+    e.set('z', z)
+    e.set('type', type)
+    e.set('alt', alt)
+    const p = new Y.Map()
+    e.set('props', p)
+    for (const [k, v] of Object.entries(props)) p.set(k, v)
+  }
+  add('a', 0, 'shape', { kind: 'star5', fill: 'indigo' }, 'Key point')
+  add('b', 1, 'shape', { kind: 'hexagon' }, '')
+  add('c', 2, 'connector', { from: 'a', to: 'b', fromSide: 'right', toSide: 'left', sx: 1, sy: 2, ex: 3, ey: 4 }, '')
+  assert.equal(slidesSummary(Y.encodeStateAsUpdate(doc)).text, '## 1\nKey point')
+})

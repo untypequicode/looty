@@ -1,6 +1,7 @@
 import * as Y from 'yjs'
 import { chartText } from './chart.ts'
 import { embedText } from './embed.ts'
+import { bestSides, moveFreeEnds, resolveConnector, sidePoint, type Side } from './connectors.ts'
 import { align as alignBoxes, distribute as distributeBoxes, type AlignMode, type Box } from './geometry.ts'
 
 /**
@@ -35,7 +36,7 @@ export const LOCAL = 'looty-slides-local'
  */
 export const INITIAL_SLIDE_ID = '00000000-0000-4000-8000-000000000001'
 
-export type ElementType = 'text' | 'rect' | 'ellipse' | 'line' | 'arrow' | 'icon' | 'image' | 'group' | 'table' | 'code' | 'math' | 'embed' | 'chart'
+export type ElementType = 'text' | 'rect' | 'ellipse' | 'line' | 'arrow' | 'icon' | 'image' | 'group' | 'table' | 'code' | 'math' | 'embed' | 'shape' | 'connector' | 'chart'
 export type PropValue = string | number | boolean
 export type Props = Record<string, PropValue>
 
@@ -239,6 +240,27 @@ function cloneElement(src: Y.Map<any>, id: string, z: number, dx = 0, dy = 0): Y
   return m
 }
 
+/**
+ * Connecteurs copiés (copie de diapositive ou d'éléments) : accrochés aux copies de leurs éléments ; un élément
+ * qui n'a pas été copié détache le bout, qui suit le décalage de la copie.
+ */
+function relinkCopies(els: Y.Map<Y.Map<any>>, copies: ReadonlyMap<string, string>, dx: number, dy: number): void {
+  for (const nid of copies.values()) {
+    const m = els.get(nid)
+    const p = m?.get('props')
+    if (!m || !(p instanceof Y.Map) || m.get('type') !== 'connector') continue
+    for (const [key, xk, yk] of [['from', 'sx', 'sy'], ['to', 'ex', 'ey']] as const) {
+      const old = p.get(key)
+      const to = typeof old === 'string' ? copies.get(old) : undefined
+      if (to) p.set(key, to)
+      else {
+        p.delete(key)
+        if (dx || dy) { p.set(xk, num(p.get(xk)) + dx); p.set(yk, num(p.get(yk)) + dy) }
+      }
+    }
+  }
+}
+
 /** Copie une diapositive juste après elle (nouveaux identifiants, groupes conservés entre eux). */
 export function duplicateSlide(doc: Y.Doc, id: string): string | null {
   const src = slideMap(doc, id)
@@ -260,6 +282,7 @@ export function duplicateSlide(doc: Y.Doc, id: string): string | null {
     const els = new Y.Map<Y.Map<any>>()
     s.set('elements', els)
     const groupMap = new Map<string, string>()
+    const copies = new Map<string, string>()
     ;(src.get('elements') as Y.Map<Y.Map<any>>).forEach((m) => {
       const eid = newId()
       const e = cloneElement(m, eid, num(m.get('z')))
@@ -269,7 +292,9 @@ export function duplicateSlide(doc: Y.Doc, id: string): string | null {
         e.set('groupId', groupMap.get(g))
       }
       els.set(eid, e)
+      copies.set(str(m.get('id')), eid)
     })
+    relinkCopies(els, copies, 0, 0)
     if (needsRenumber(doc)) renumber(doc)
   }, LOCAL)
   return nid
@@ -355,33 +380,124 @@ export function addElement(doc: Y.Doc, slideId: string, spec: ElementSpec): stri
   return id
 }
 
-/** Modifie des champs d'un élément : seules les clés données sont écrites (fusion fine entre personnes). */
-export function updateElement(doc: Y.Doc, slideId: string, id: string, patch: ElementPatch): void {
-  const m = elementsMap(doc, slideId)?.get(id)
-  if (!m) return
+/** Écrit un patch sur un élément (sans recalculer les connecteurs). À appeler dans une transaction. */
+function writePatch(m: Y.Map<any>, patch: ElementPatch, raw = false): void {
+  if (!raw && str(m.get('type')) === 'connector') {
+    // Un connecteur n'a pas de rotation ; déplacé ou redimensionné, seuls ses bouts libres suivent.
+    patch = { ...patch }
+    delete patch.rotation
+    if (patch.x !== undefined || patch.y !== undefined || patch.w !== undefined || patch.h !== undefined) {
+      const old = readElement(m)
+      const free = moveFreeEnds(old, { x: patch.x ?? old.x, y: patch.y ?? old.y, w: patch.w ?? old.w, h: patch.h ?? old.h })
+      patch.props = { ...free, ...patch.props }
+    }
+  }
+  for (const [k, v] of Object.entries(patch)) {
+    if (k === 'props' && v) {
+      let p = m.get('props')
+      if (!(p instanceof Y.Map)) { p = new Y.Map(); m.set('props', p) }
+      for (const [pk, pv] of Object.entries(v as Record<string, PropValue | undefined>)) {
+        if (pv === undefined || pv === null) p.delete(pk)
+        else if (p.get(pk) !== pv) p.set(pk, pv)
+      }
+    } else if (v !== undefined && m.get(k) !== v) m.set(k, v)
+  }
+}
+
+/**
+ * Remet les connecteurs de la diapositive sur les éléments qu'ils relient (issue #500) : bouts au milieu du côté,
+ * boîte ajustée au tracé, bout détaché si l'élément relié a disparu. Dans la transaction de la modification
+ * (une seule annulation) ; sans effet s'il n'y a pas de connecteur.
+ */
+function syncConnectors(doc: Y.Doc, slideId: string): void {
+  const els = elementsMap(doc, slideId)
+  if (!els) return
+  let any = false
+  els.forEach((m) => { if (m.get('type') === 'connector') any = true })
+  if (!any) return
+  const boxes = new Map<string, Box>()
+  const conns: { m: Y.Map<any>; e: SlideElement }[] = []
+  els.forEach((m) => {
+    const e = readElement(m)
+    if (e.type === 'connector') conns.push({ m, e })
+    else boxes.set(e.id, boxOf(e))
+  })
   doc.transact(() => {
-    for (const [k, v] of Object.entries(patch)) {
-      if (k === 'props' && v) {
-        let p = m.get('props')
-        if (!(p instanceof Y.Map)) { p = new Y.Map(); m.set('props', p) }
-        for (const [pk, pv] of Object.entries(v as Record<string, PropValue | undefined>)) {
-          if (pv === undefined || pv === null) p.delete(pk)
-          else if (p.get(pk) !== pv) p.set(pk, pv)
-        }
-      } else if (v !== undefined && m.get(k) !== v) m.set(k, v)
+    for (const { m, e } of conns) {
+      const r = resolveConnector(e, boxes)
+      if (r) writePatch(m, { x: r.x, y: r.y, w: r.w, h: r.h, props: r.props }, true)
     }
   }, LOCAL)
 }
 
-/** Applique des modifications à plusieurs éléments en une transaction (une seule annulation). */
-export function updateElements(doc: Y.Doc, slideId: string, patches: Map<string, ElementPatch>): void {
-  doc.transact(() => { for (const [id, p] of patches) updateElement(doc, slideId, id, p) }, LOCAL)
+/** Modifie des champs d'un élément : seules les clés données sont écrites (fusion fine entre personnes). */
+export function updateElement(doc: Y.Doc, slideId: string, id: string, patch: ElementPatch): void {
+  const m = elementsMap(doc, slideId)?.get(id)
+  if (!m) return
+  doc.transact(() => { writePatch(m, patch); syncConnectors(doc, slideId) }, LOCAL)
 }
 
+/** Applique des modifications à plusieurs éléments en une transaction (une seule annulation). */
+export function updateElements(doc: Y.Doc, slideId: string, patches: Map<string, ElementPatch>): void {
+  const els = elementsMap(doc, slideId)
+  if (!els) return
+  doc.transact(() => {
+    for (const [id, p] of patches) { const m = els.get(id); if (m) writePatch(m, p) }
+    syncConnectors(doc, slideId)
+  }, LOCAL)
+}
+
+/** Supprime des éléments ; les connecteurs qui leur étaient accrochés restent, détachés, à leur place. */
 export function deleteElements(doc: Y.Doc, slideId: string, ids: readonly string[]): void {
   const els = elementsMap(doc, slideId)
   if (!els) return
-  doc.transact(() => { for (const id of ids) els.delete(id) }, LOCAL)
+  doc.transact(() => { for (const id of ids) els.delete(id); syncConnectors(doc, slideId) }, LOCAL)
+}
+
+/** Connecteur entre deux éléments (côtés qui se font face, droit par défaut) ; null au-delà de la limite ou si un élément manque. */
+export function addConnector(doc: Y.Doc, slideId: string, spec: { from: string; to: string; fromSide?: Side; toSide?: Side; route?: 'straight' | 'elbow' }): string | null {
+  const els = elementsMap(doc, slideId)
+  const a = els?.get(spec.from)
+  const b = els?.get(spec.to)
+  if (!els || !a || !b || spec.from === spec.to || a.get('type') === 'connector' || b.get('type') === 'connector') return null
+  const best = bestSides(boxOf(readElement(a)), boxOf(readElement(b)))
+  let id: string | null = null
+  doc.transact(() => {
+    id = addElement(doc, slideId, {
+      type: 'connector', x: 0, y: 0, w: 8, h: 8, props: {
+        from: spec.from, to: spec.to, fromSide: spec.fromSide ?? best.from, toSide: spec.toSide ?? best.to,
+        sx: 0, sy: 0, ex: 100, ey: 0, route: spec.route ?? 'straight', head: 'end', stroke: 'default', strokeWidth: 6,
+      },
+    })
+    syncConnectors(doc, slideId)
+  }, LOCAL)
+  return id
+}
+
+/** Connecteur parti d'un côté d'un élément vers un point libre (le bout se pose où l'on a relâché). */
+export function addFreeConnector(doc: Y.Doc, slideId: string, spec: { from: string; fromSide: Side; to: { x: number; y: number }; route?: 'straight' | 'elbow' }): string | null {
+  const a = elementsMap(doc, slideId)?.get(spec.from)
+  if (!a || a.get('type') === 'connector') return null
+  const start = sidePoint(boxOf(readElement(a)), spec.fromSide)
+  let id: string | null = null
+  doc.transact(() => {
+    id = addElement(doc, slideId, {
+      type: 'connector', x: 0, y: 0, w: 8, h: 8, props: {
+        from: spec.from, fromSide: spec.fromSide, sx: start.x, sy: start.y, ex: Math.round(spec.to.x), ey: Math.round(spec.to.y),
+        route: spec.route ?? 'straight', head: 'end', stroke: 'default', strokeWidth: 6,
+      },
+    })
+    syncConnectors(doc, slideId)
+  }, LOCAL)
+  return id
+}
+
+/** Réaccroche le bout d'un connecteur au côté d'un élément (le tracé suit aussitôt). */
+export function attachConnector(doc: Y.Doc, slideId: string, connectorId: string, end: 'from' | 'to', target: string, side: Side): void {
+  const els = elementsMap(doc, slideId)
+  const t = els?.get(target)
+  if (!t || t.get('type') === 'connector' || els?.get(connectorId)?.get('type') !== 'connector') return
+  updateElement(doc, slideId, connectorId, { props: { [end]: target, [`${end}Side`]: side } })
 }
 
 /** Copie des éléments (même diapositive ou une autre) décalés ; renvoie les nouveaux identifiants. */
@@ -392,6 +508,7 @@ export function duplicateElements(doc: Y.Doc, fromSlide: string, ids: readonly s
   const out: string[] = []
   doc.transact(() => {
     const groups = new Map<string, string>()
+    const copies = new Map<string, string>()
     let z = topZ(dst)
     const ordered = ids.map((i) => src.get(i)).filter((m): m is Y.Map<any> => !!m).sort((a, b) => num(a.get('z')) - num(b.get('z')))
     for (const m of ordered) {
@@ -405,7 +522,10 @@ export function duplicateElements(doc: Y.Doc, fromSlide: string, ids: readonly s
       }
       dst.set(id, c)
       out.push(id)
+      copies.set(str(m.get('id')), id)
     }
+    relinkCopies(dst, copies, dx, dy)
+    syncConnectors(doc, toSlide)
   }, LOCAL)
   return out
 }

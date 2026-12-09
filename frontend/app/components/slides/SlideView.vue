@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import type * as Y from 'yjs'
 import { arrowGeometry, fragmentHtml, slideColor } from '~/slides/render'
+import { connectorShape } from '~/slides/connectors'
+import { isShapeKind, shapePath } from '~/slides/shapes'
 import SlideIcon from './SlideIcon.vue'
 import SlideCode from './SlideCode.vue'
 import SlideMath from './SlideMath.vue'
@@ -39,7 +41,7 @@ function html(el: SlideElement): string {
 }
 const table = (el: SlideElement) => { void props.tick; return readTable(props.doc, props.slide.id, el.id) }
 const source = (el: SlideElement) => { void props.tick; return readSource(props.doc, props.slide.id, el.id) }
-const KNOWN = ['text', 'rect', 'ellipse', 'line', 'arrow', 'icon', 'image', 'table', 'code', 'math', 'embed', 'chart']
+const KNOWN = ['text', 'rect', 'ellipse', 'line', 'arrow', 'icon', 'image', 'table', 'code', 'math', 'embed', 'shape', 'connector', 'chart']
 const num = (v: unknown, d: number) => (typeof v === 'number' && Number.isFinite(v) ? v : d)
 function boxStyle(el: SlideElement) {
   return { left: `${el.x}px`, top: `${el.y}px`, width: `${el.w}px`, height: `${el.h}px`, transform: el.rotation ? `rotate(${el.rotation}deg)` : undefined, zIndex: el.z }
@@ -81,6 +83,16 @@ const label = (el: SlideElement) => el.alt || (el.type === 'text' ? '' : el.type
             <polygon v-if="g.startHead" :points="g.startHead" :fill="slideColor(el.props.stroke, 'var(--text)')" />
           </template>
         </svg>
+        <svg v-else-if="el.type === 'shape' && isShapeKind(el.props.kind)" class="sv-svg" :viewBox="`0 0 ${el.w} ${el.h}`" role="img" :aria-label="label(el)">
+          <path :d="shapePath(el.props.kind, el.w, el.h)" :fill="slideColor(el.props.fill, 'none')" :stroke="stroke(el)" :stroke-width="sw(el)" stroke-linejoin="round" />
+        </svg>
+        <svg v-else-if="el.type === 'connector'" class="sv-svg" :viewBox="`0 0 ${el.w} ${el.h}`" role="img" :aria-label="label(el)">
+          <template v-for="g in [connectorShape(el.props, el.x, el.y)]" :key="'c'">
+            <path class="sv-hit" :d="g.d" fill="none" stroke="transparent" :stroke-width="Math.max(24, num(el.props.strokeWidth, 6))" />
+            <path :d="g.d" fill="none" :stroke="slideColor(el.props.stroke, 'var(--text)')" :stroke-width="num(el.props.strokeWidth, 6)" stroke-linejoin="round" stroke-linecap="butt" />
+            <polygon v-for="(h, i) in g.heads" :key="i" :points="h" :fill="slideColor(el.props.stroke, 'var(--text)')" />
+          </template>
+        </svg>
         <div v-else-if="el.type === 'icon'" class="sv-icon" role="img" :aria-label="label(el) || String(el.props.name ?? '')"><SlideIcon :name="typeof el.props.name === 'string' ? el.props.name : ''" :color="slideColor(el.props.color, 'var(--text)')" :stroke-width="num(el.props.strokeWidth, 2)" /></div>
         <SlideChart v-else-if="el.type === 'chart'" :el="el" />
         <!-- Retouche non destructive (#502) : recadrage, masque et filtres sont des propriétés de l'élément. -->
@@ -112,6 +124,9 @@ const label = (el: SlideElement) => el.alt || (el.type === 'text' ? '' : el.type
 .sv { position: relative; width: 100%; overflow: hidden; container-type: normal; }
 .sv-stage { position: absolute; left: 0; top: 0; transform-origin: 0 0; overflow: hidden; color: var(--text); }
 .sv-el { position: absolute; }
+/* Le cadre d'un connecteur englobe tout son tracé : seul le trait capte le pointeur. */
+.sv-el[data-type='connector'] { pointer-events: none; }
+.sv-hit { pointer-events: stroke; }
 .sv-text { width: 100%; height: 100%; overflow: hidden; line-height: 1.2; overflow-wrap: anywhere; }
 .sv-svg { width: 100%; height: 100%; display: block; overflow: visible; }
 .sv-icon { width: 100%; height: 100%; }
