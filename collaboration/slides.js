@@ -27,7 +27,12 @@ function chartRows(raw) {
     const cats = (Array.isArray(d.categories) ? d.categories : []).slice(0, 12)
     const series = (Array.isArray(d.series) ? d.series : []).slice(0, 6)
     const clean = (v) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, 40) : '')
-    return cats.map((c, i) => `${clean(c) || i + 1} : ${series.map((s) => { const v = Array.isArray(s && s.values) ? Number(s.values[i]) : 0; return `${clean(s && s.name) ? clean(s.name) + ' ' : ''}${Number.isFinite(v) ? v : 0}` }).join(', ')}`)
+    // Même lecture que le client (chart.ts) : nombres et chaînes numériques (virgule décimale admise), bornés à ±1e9.
+    const num = (x) => {
+      const n = typeof x === 'number' ? x : typeof x === 'string' ? Number(x.replace(',', '.').trim()) : NaN
+      return Number.isFinite(n) ? Math.max(-1e9, Math.min(1e9, n)) : 0
+    }
+    return cats.map((c, i) => `${clean(c) || i + 1} : ${series.map((s) => { const v = Array.isArray(s && s.values) ? num(s.values[i]) : 0; return `${clean(s && s.name) ? clean(s.name) + ' ' : ''}${v}` }).join(', ')}`)
   } catch { return [] }
 }
 
