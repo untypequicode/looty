@@ -30,6 +30,7 @@ const stacked = computed(() => width.value > 0 && width.value < props.stackBelow
 
 // Copie locale : la grille modifie les positions en place pendant le glissement.
 const layout = ref<GridBox[]>([])
+const grid = ref<InstanceType<typeof GridLayout> | null>(null)
 const byId = computed(() => new Map(props.items.map((x) => [x.i, x])))
 const lim = (i: string) => (byId.value.get(i) ?? {}) as GridLimits
 // Hauteur mesurée des panneaux `autoH` (en lignes) : elle remplace la hauteur enregistrée, sans être enregistrée.
@@ -62,18 +63,27 @@ function natural(el: HTMLElement): number {
   return pad + bottom - top
 }
 const fitEls = new Set<HTMLElement>()
-function measureFit(el: HTMLElement) {
+/** Mesure un panneau `autoH` ; vrai si sa hauteur (en lignes) a changé. */
+function measureFit(el: HTMLElement): boolean {
   const i = el.dataset.pgAuto
-  if (!i || !el.isConnected) return
+  if (!i || !el.isConnected) return false
   const n = rowsFor(natural(el))
   autoRows.set(i, n)
   const b = layout.value.find((x) => x.i === i)
-  if (b && b.h !== n) b.h = n
+  if (!b || b.h === n) return false
+  b.h = n
+  return true
 }
 let fitFrame = 0
 const scheduleFit = () => {
   cancelAnimationFrame(fitFrame)
-  fitFrame = requestAnimationFrame(() => fitEls.forEach(measureFit))
+  fitFrame = requestAnimationFrame(() => {
+    let changed = false
+    fitEls.forEach((el) => { if (measureFit(el)) changed = true })
+    // La grille ne recompacte que si le tableau change d'identité ou de longueur : une hauteur modifiée
+    // en place laisserait le panneau grandir sous ses voisins sans les repousser. On recompacte donc ici.
+    if (changed) grid.value?.layoutUpdate()
+  })
 }
 // Largeur (retours à la ligne) et contenu (cours qui commence, documents) changent la hauteur naturelle.
 const fitObserver = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(scheduleFit)
@@ -111,6 +121,7 @@ const px = (h: number) => `${h * props.rowHeight + (h - 1) * props.gap}px`
     </div>
     <GridLayout
       v-else-if="width > 0"
+      ref="grid"
       v-model:layout="layout"
       :col-num="GRID_COLS"
       :row-height="rowHeight"
