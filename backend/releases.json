@@ -4,6 +4,23 @@
   "releases": [
     {
       "platform": "web",
+      "version": "0.93.0",
+      "date": "2026-12-09",
+      "title": {
+        "en": "Presentations: first slide preview in page lists",
+        "fr": "Présentations : aperçu de la première diapositive dans les listes"
+      },
+      "notes": {
+        "en": [
+          "Presentations now show a thumbnail of their first slide in page lists, the grid view and search results, and it refreshes after you edit the first slide."
+        ],
+        "fr": [
+          "Les présentations affichent une miniature de leur première diapositive dans les listes de pages, la vue grille et les résultats de recherche, mise à jour après modification de la première diapositive."
+        ]
+      }
+    },
+    {
+      "platform": "web",
       "version": "0.92.0",
       "date": "2026-12-09",
       "title": {

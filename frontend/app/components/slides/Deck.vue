@@ -26,6 +26,7 @@ import { SHAPE_SIZE, type ShapeKind } from '~/slides/shapes'
 import { anchorCounts, anchorTarget, elementAnchor, parseAnchor, slideAnchor } from '~/slides/comments'
 import { GRID, midpoint, distance, pinchZoom, snapMove, snapRect, stepZoom, wheelZoom, clampZoom } from '~/slides/view'
 import type { AlignMode } from '~/slides/geometry'
+import { usePreviewSync } from '~/slides/previewSync'
 import SlideView from './SlideView.vue'
 import PresentLauncher from './PresentLauncher.vue'
 import PresentPanel from './PresentPanel.vue'
@@ -336,6 +337,7 @@ function toCanvas(e: { clientX: number; clientY: number }) {
 // --- Commentaires ancrés (panneau de la page, table des commentaires de la page) ---
 const { wsId } = useWorkspace()
 const { threads } = useComments(wsId, ref('page'), computed(() => props.pageId))
+usePreviewSync({ wsId, pageId: props.pageId, doc: ydoc, tick, active: canWrite })
 const counts = computed(() => anchorCounts(threads.value.map((th) => ({ anchor: th.root.anchor, resolved: !!th.root.resolved_at }))))
 const slideComments = (id: string) => counts.value.bySlide.get(id) ?? 0
 const elementBubbles = computed(() => {

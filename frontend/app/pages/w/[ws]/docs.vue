@@ -71,6 +71,7 @@ useHead({ title: () => t('nav.allDocs') })
   
       <div v-else-if="view === 'grid'" class="d-grid">
         <NuxtLink v-for="p in list" :key="p.id" :to="links.doc(wsId, p.id)" class="d-item d-card">
+          <SlidesPreview v-if="p.default_view === 'slides'" :ws-id="wsId" :page-id="p.id" :version="p.slides_preview_at ?? p.updated_at" class="d-card-thumb" />
           <div class="d-card-icon">{{ p.icon || '📄' }}</div>
           <div class="d-card-title">{{ p.title || t('docs.untitled') }}</div>
           <div v-if="parentTitle(p.parent_id)" class="d-card-parent truncate">{{ parentTitle(p.parent_id) }}</div>
@@ -83,7 +84,8 @@ useHead({ title: () => t('nav.allDocs') })
   
       <div v-else class="d-list spanel">
         <NuxtLink v-for="p in list" :key="p.id" :to="links.doc(wsId, p.id)" class="d-item d-row">
-          <span class="d-row-icon">{{ p.icon }}<FileText v-if="!p.icon" :size="15" /></span>
+          <SlidesPreview v-if="p.default_view === 'slides'" :ws-id="wsId" :page-id="p.id" :version="p.slides_preview_at ?? p.updated_at" class="d-row-thumb" :margin="120" />
+          <span v-if="p.default_view !== 'slides'" class="d-row-icon">{{ p.icon }}<FileText v-if="!p.icon" :size="15" /></span>
           <span class="d-row-title truncate">{{ p.title || t('docs.untitled') }}</span>
           <span v-if="parentTitle(p.parent_id)" class="d-row-parent truncate">{{ parentTitle(p.parent_id) }}</span>
           <button class="d-fav" :class="{ on: p.is_favorite }" @click.prevent.stop="toggleFavorite(p)"><Star :size="14" :fill="p.is_favorite ? 'currentColor' : 'none'" /></button>
@@ -112,6 +114,7 @@ useHead({ title: () => t('nav.allDocs') })
   background: var(--bg-card); border: 1px solid var(--border); box-shadow: var(--shadow-card); transition: background var(--dur-fast), border-color var(--dur-fast);
 }
 .d-card:hover { background: var(--bg-hover); border-color: var(--border-strong); }
+.d-card-thumb { margin-bottom: 10px; }
 .d-card-icon { font-size: 22px; margin-bottom: 10px; }
 .d-card-title { font-family: var(--font-display); font-size: 16px; font-weight: 600; line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .d-card-parent { font-size: var(--fs-sm); color: var(--text-2); margin-top: 4px; }
@@ -119,6 +122,7 @@ useHead({ title: () => t('nav.allDocs') })
 .d-row { display: flex; align-items: center; gap: 10px; min-height: 42px; padding: 0 16px; }
 .d-row + .d-row { border-top: 1px solid var(--border); }
 .d-row:hover { background: var(--bg-hover); }
+.d-row-thumb { width: 48px; flex: none; }
 .d-row-icon { width: 18px; display: grid; place-items: center; color: var(--text-2); flex: none; }
 .d-row-title { font-weight: 500; flex: 1; min-width: 0; }
 .d-row-parent { color: var(--text-2); font-size: var(--fs-sm); max-width: 200px; }

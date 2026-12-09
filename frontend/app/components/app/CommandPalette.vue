@@ -33,6 +33,8 @@ interface Cmd {
   keywords?: string
   /** Mot-clé de l'élément qui correspond à la recherche. */
   keyword?: string | null
+  /** Page de type présentation : aperçu de sa première diapositive. */
+  slidesId?: string
   run: () => void
 }
 
@@ -101,7 +103,7 @@ const entityCommands = computed<Cmd[]>(() => [
     id: `b-${b.id}`, group: t('nav.boards'), label: b.name, icon: Kanban, run: () => go(links.board(wsId.value, b.id)),
   })),
   ...(pages.data.value ?? []).map((p) => ({
-    id: `p-${p.id}`, group: t('nav.docs'), label: p.title || t('docs.untitled'), icon: FileText, emoji: p.icon, run: () => go(links.doc(wsId.value, p.id)),
+    id: `p-${p.id}`, group: t('nav.docs'), label: p.title || t('docs.untitled'), icon: FileText, emoji: p.icon, slidesId: p.default_view === 'slides' ? p.id : undefined, run: () => go(links.doc(wsId.value, p.id)),
   })),
 ])
 
@@ -138,6 +140,7 @@ const results = computed<Cmd[]>(() => {
       icon: ICON[r.type],
       emoji: r.icon,
       keyword: r.keyword,
+      slidesId: r.type === 'page' && pages.data.value?.find((p) => p.id === r.id)?.default_view === 'slides' ? r.id : undefined,
       run: () => go(resultLink(r)),
     }))
   return [...local, ...rem]
@@ -220,7 +223,8 @@ watch(grouped, () => nextTick(() => {
             @mousemove="active = c.index"
             @click="c.run()"
           >
-            <span v-if="c.emoji" class="cmd-emoji">{{ c.emoji }}</span>
+            <SlidesPreview v-if="c.slidesId" :ws-id="wsId" :page-id="c.slidesId" :margin="80" class="cmd-thumb" />
+            <span v-else-if="c.emoji" class="cmd-emoji">{{ c.emoji }}</span>
             <component :is="c.icon" v-else :size="16" class="cmd-icon" />
             <span class="cmd-label truncate">{{ c.label }}</span>
             <span v-if="c.keyword" class="cmd-kw"><Hash :size="11" />{{ c.keyword }}</span>
@@ -271,6 +275,7 @@ watch(grouped, () => nextTick(() => {
 .cmd-item.active { background: var(--bg-hover); box-shadow: inset 0 0 0 1px var(--border); }
 .cmd-item:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .cmd-icon { color: var(--text-2); flex: none; }
+.cmd-thumb { width: 40px; flex: none; }
 .cmd-emoji { width: 16px; text-align: center; flex: none; }
 .cmd-label { flex: none; max-width: 60%; }
 .cmd-hint { flex: 1; color: var(--text-3); font-size: var(--fs-sm); }
