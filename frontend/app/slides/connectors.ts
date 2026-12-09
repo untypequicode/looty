@@ -112,12 +112,30 @@ export function routePoints(a: Endpoint, b: Endpoint, route: Route): Pt[] {
   let pts: Pt[]
   if (horizontal(a.side) && horizontal(b.side)) {
     const facing = d1.x !== d2.x && (p2.x - p1.x) * d1.x >= STUB * 2
-    const mx = facing ? (p1.x + p2.x) / 2 : d1.x > 0 ? Math.max(s.x, e.x) : Math.min(s.x, e.x)
-    pts = [p1, { x: mx, y: p1.y }, { x: mx, y: p2.y }, p2]
+    if (facing) {
+      const mx = (p1.x + p2.x) / 2
+      pts = [p1, { x: mx, y: p1.y }, { x: mx, y: p2.y }, p2]
+    } else if (d1.x !== d2.x) {
+      // Côtés opposés sans place entre eux (cible derrière la source) : sortie par les deux talons, puis
+      // un passage horizontal au milieu de l'écart vertical, pour ne jamais entrer par le corps de la cible.
+      const my = (p1.y + p2.y) / 2
+      pts = [p1, s, { x: s.x, y: my }, { x: e.x, y: my }, e, p2]
+    } else {
+      const mx = d1.x > 0 ? Math.max(s.x, e.x) : Math.min(s.x, e.x)
+      pts = [p1, { x: mx, y: p1.y }, { x: mx, y: p2.y }, p2]
+    }
   } else if (!horizontal(a.side) && !horizontal(b.side)) {
     const facing = d1.y !== d2.y && (p2.y - p1.y) * d1.y >= STUB * 2
-    const my = facing ? (p1.y + p2.y) / 2 : d1.y > 0 ? Math.max(s.y, e.y) : Math.min(s.y, e.y)
-    pts = [p1, { x: p1.x, y: my }, { x: p2.x, y: my }, p2]
+    if (facing) {
+      const my = (p1.y + p2.y) / 2
+      pts = [p1, { x: p1.x, y: my }, { x: p2.x, y: my }, p2]
+    } else if (d1.y !== d2.y) {
+      const mx = (p1.x + p2.x) / 2
+      pts = [p1, s, { x: mx, y: s.y }, { x: mx, y: e.y }, e, p2]
+    } else {
+      const my = d1.y > 0 ? Math.max(s.y, e.y) : Math.min(s.y, e.y)
+      pts = [p1, { x: p1.x, y: my }, { x: p2.x, y: my }, p2]
+    }
   } else if (horizontal(a.side)) {
     // Départ horizontal, arrivée verticale : un seul virage si les deux bouts regardent l'un vers l'autre.
     const corner: Pt = { x: p2.x, y: p1.y }
@@ -230,6 +248,25 @@ export function resolveConnector(c: ConnectorEl, boxes: ReadonlyMap<string, Box>
   const same = box.x === c.x && box.y === c.y && box.w === c.w && box.h === c.h
   if (same && !Object.keys(props).length) return null
   return { ...box, props }
+}
+
+/**
+ * Connecteurs tels qu'on les dessine : les bouts accrochés sont recalculés d'après les boîtes ACTUELLES des
+ * éléments reliés (les valeurs stockées ne sont qu'un cache, périmé après des modifications concurrentes ou
+ * faites par un ancien client) ; un bout libre, ou dont l'élément a disparu, garde ses coordonnées stockées.
+ */
+export function liveConnectors<T extends ConnectorEl & { id: string; type: string; rotation: number }>(els: readonly T[]): T[] {
+  if (!els.some((e) => e.type === 'connector')) return els as T[]
+  const boxes = new Map<string, Box>()
+  for (const e of els) if (e.type !== 'connector') boxes.set(e.id, { x: e.x, y: e.y, w: e.w, h: e.h, rotation: e.rotation })
+  return els.map((e) => {
+    if (e.type !== 'connector') return e
+    const r = resolveConnector(e, boxes)
+    if (!r) return e
+    const props: Record<string, PropValue> = { ...e.props }
+    for (const [k, v] of Object.entries(r.props)) { if (v === undefined) delete props[k]; else props[k] = v }
+    return { ...e, x: r.x, y: r.y, w: r.w, h: r.h, props }
+  })
 }
 
 /**

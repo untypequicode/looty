@@ -4,7 +4,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as Y from 'yjs'
 import {
-  MIN_BOX, STUB, bestSides, boundsOfPoints, cleanConnectorProps, connectorShape, connectorView, freeDir, moveFreeEnds, nearestSide, resolveConnector, routePoints, sideDir, sidePoint,
+  MIN_BOX, STUB, bestSides, boundsOfPoints, cleanConnectorProps, connectorShape, connectorView, freeDir, liveConnectors, moveFreeEnds, nearestSide, resolveConnector, routePoints, sideDir, sidePoint,
 } from '../app/slides/connectors.ts'
 import { SHAPE_KINDS, cleanShapeProps, isShapeKind, shapePath, shapePoints } from '../app/slides/shapes.ts'
 import { copyElements, decodeClip, encodeClip, pasteElements } from '../app/slides/clipboard.ts'
@@ -404,4 +404,66 @@ test('a text over a shape is checked against the shape fill', () => {
   addElement(d, S, { type: 'text', x: 200, y: 200, w: 500, h: 100, text: 'Pale on yellow', props: { fontSize: 48, color: '#ffffff' } })
   const warnings = checkSlide(d, readSlide(d, S)!)
   assert.ok(warnings.some((w) => w.rule === 'contrast'))
+})
+
+// --- Modifications concurrentes (rendu d'après les boîtes actuelles) ---
+
+test('concurrent moves of two linked elements still render the connector on both of them after the merge', () => {
+  const d1 = deck()
+  const { a, b } = two(d1)
+  const id = addConnector(d1, S, { from: a, to: b })!
+  const d2 = new Y.Doc()
+  Y.applyUpdate(d2, Y.encodeStateAsUpdate(d1))
+  // Chaque personne déplace un élément relié, hors ligne.
+  updateElement(d1, S, a, { x: 20, y: 400 })
+  updateElement(d2, S, b, { x: 1200, y: 50 })
+  Y.applyUpdate(d1, Y.encodeStateAsUpdate(d2))
+  Y.applyUpdate(d2, Y.encodeStateAsUpdate(d1))
+  for (const d of [d1, d2]) {
+    const s = readSlide(d, S)!
+    const ea = s.elements.find((e) => e.id === a)!
+    const eb = s.elements.find((e) => e.id === b)!
+    assert.equal(ea.x, 20)
+    assert.equal(eb.x, 1200)
+    const c = s.elements.find((e) => e.id === id)!
+    const v = connectorView(c.props)
+    const pa = sidePoint(ea, c.props.fromSide as 'right')
+    const pb = sidePoint(eb, c.props.toSide as 'left')
+    assert.deepEqual({ x: v.a.x, y: v.a.y }, pa)
+    assert.deepEqual({ x: v.b.x, y: v.b.y }, pb)
+    const bounds = boundsOfPoints(routePoints(v.a, v.b, v.route))
+    assert.deepEqual({ x: c.x, y: c.y, w: c.w, h: c.h }, bounds)
+  }
+  assert.deepEqual(readSlide(d1, S)!.elements, readSlide(d2, S)!.elements)
+})
+
+test('a connector with stale stored values (older client) is drawn from the current boxes; free and missing ends keep stored values', () => {
+  const stale = { x: 0, y: 0, w: 10, h: 10, props: { from: 'a', to: 'gone', fromSide: 'right', toSide: 'left', fromDir: 'right', toDir: 'left', sx: 1, sy: 1, ex: 500, ey: 300, route: 'straight', head: 'end' } }
+  const els = [
+    { id: 'a', type: 'rect', x: 100, y: 100, w: 200, h: 100, rotation: 0, props: {} },
+    { id: 'c', type: 'connector', rotation: 0, ...stale },
+  ]
+  const [, c] = liveConnectors(els)
+  assert.equal(c!.props.sx, 300)
+  assert.equal(c!.props.sy, 150)
+  assert.equal(c!.props.to, undefined) // cible disparue : bout détaché
+  assert.equal(c!.props.ex, 500)
+  assert.equal(c!.props.ey, 300)
+  assert.deepEqual({ x: c!.x, y: c!.y, w: c!.w, h: c!.h }, boundsOfPoints([{ x: 300, y: 150 }, { x: 500, y: 300 }]))
+  assert.equal(els[1]!.props.sx, 1) // l'entrée n'est pas modifiée
+})
+
+test('an elbow between opposite sides with the target behind the source loops through both stubs, never through the target body', () => {
+  // Source à droite de sa boîte en (500, 100), cible dont le côté gauche est en (100, 300) : elle est derrière.
+  const pts = routePoints({ x: 500, y: 100, side: 'right' }, { x: 100, y: 300, side: 'left' }, 'elbow')
+  assert.ok(horizontalOrVertical(pts))
+  assert.deepEqual(pts[0], { x: 500, y: 100 })
+  assert.deepEqual(pts[pts.length - 1], { x: 100, y: 300 })
+  assert.deepEqual(pts[pts.length - 2], { x: 100 - STUB, y: 300 })
+  assert.deepEqual(pts[1], { x: 500 + STUB, y: 100 })
+  // Même cas à la verticale.
+  const v = routePoints({ x: 100, y: 500, side: 'bottom' }, { x: 300, y: 100, side: 'top' }, 'elbow')
+  assert.ok(horizontalOrVertical(v))
+  assert.deepEqual(v[v.length - 2], { x: 300, y: 100 - STUB })
+  assert.deepEqual(v[1], { x: 100, y: 500 + STUB })
 })

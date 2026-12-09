@@ -1,7 +1,7 @@
 import * as Y from 'yjs'
 import { chartText } from './chart.ts'
 import { embedText } from './embed.ts'
-import { bestSides, moveFreeEnds, resolveConnector, sidePoint, type Side } from './connectors.ts'
+import { bestSides, liveConnectors, moveFreeEnds, resolveConnector, sidePoint, type Side } from './connectors.ts'
 import { align as alignBoxes, distribute as distributeBoxes, type AlignMode, type Box } from './geometry.ts'
 
 /**
@@ -128,7 +128,7 @@ export function readSlide(doc: Y.Doc, id: string): Slide | null {
   const notes = s.get('notes')
   return {
     id, pos: num(s.get('pos')), layout: str(s.get('layout'), 'blank'), background: str(s.get('background'), 'default'),
-    notes: notes instanceof Y.Text ? notes.toString() : str(notes), section: str(s.get('section')), elements,
+    notes: notes instanceof Y.Text ? notes.toString() : str(notes), section: str(s.get('section')), elements: liveConnectors(elements),
   }
 }
 
