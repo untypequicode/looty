@@ -90,6 +90,34 @@ test('rich text marks and headings are kept', () => {
   assert.equal(delta[1].attributes.link.href, 'https://looty.example/x')
 })
 
+test('formulas in a text box keep their LaTeX source through copy and paste (#554)', () => {
+  const doc = deck()
+  const id = addElement(doc, S, { type: 'text', ...box })!
+  const f = textOf(doc, S, id)!
+  const p = new Y.XmlElement('paragraph')
+  f.push([p])
+  const a = new Y.XmlText()
+  const m = new Y.XmlElement('mathInline')
+  p.push([a, m])
+  a.insert(0, 'Energy ')
+  const src = new Y.XmlText()
+  m.push([src])
+  src.insert(0, 'E=mc^2')
+  const block = new Y.XmlElement('mathBlock')
+  f.push([block])
+  const bs = new Y.XmlText()
+  block.push([bs])
+  bs.insert(0, '\\frac{a}{b}')
+  const other = deck()
+  pasteElements(other, S, roundTrip(copyElements(doc, S, [id], 'p')!))
+  const el = readSlide(other, S)!.elements[0]!
+  const pasted = textOf(other, S, el.id)!
+  assert.equal(fragmentText(pasted), 'Energy $E=mc^2$\n$$\\frac{a}{b}$$')
+  const inline = (pasted.toArray()[0] as Y.XmlElement).toArray()[1] as Y.XmlElement
+  assert.equal(inline.nodeName, 'mathInline')
+  assert.equal((pasted.toArray()[1] as Y.XmlElement).nodeName, 'mathBlock')
+})
+
 test('a group is recreated with a new group id, locked elements stay locked', () => {
   const { doc, ids, gid } = filled()
   updateElement(doc, S, ids.r1, { locked: true })

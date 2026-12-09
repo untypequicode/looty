@@ -4,7 +4,7 @@
 const Y = require('yjs')
 
 /** Version du format des présentations : les interfaces plus anciennes sont refusées. */
-const SLIDES_SCHEMA = 1
+const SLIDES_SCHEMA = 2
 const SLIDES_PREFIX = 'slides:'
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const slidesId = (name) => (name.startsWith(SLIDES_PREFIX) && UUID_RE.test(name.slice(SLIDES_PREFIX.length)) ? name.slice(SLIDES_PREFIX.length) : null)
@@ -35,6 +35,12 @@ function slidesTheme(state) {
 /** Texte d'un nœud XML (paragraphes séparés par des retours à la ligne). */
 function nodeText(node) {
   if (node instanceof Y.XmlText) return node.toDelta().map((d) => (typeof d.insert === 'string' ? d.insert : '')).join('')
+  if (node instanceof Y.XmlElement && (node.nodeName === 'mathInline' || node.nodeName === 'mathBlock')) {
+    // Formule : la source LaTeX reste dans le texte (recherche, plan), entre $ ou $$.
+    const src = node.toArray().map((c) => (c instanceof Y.XmlText ? c.toString() : '')).join('')
+    if (!src) return ''
+    return node.nodeName === 'mathBlock' ? `\n$$${src}$$\n` : `$${src}$`
+  }
   if (node instanceof Y.XmlFragment) {
     const inner = node.toArray().map(nodeText).join('')
     return node instanceof Y.XmlElement ? `${inner}\n` : inner

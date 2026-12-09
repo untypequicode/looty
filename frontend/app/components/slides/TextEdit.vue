@@ -4,6 +4,8 @@ import { Editor, EditorContent } from '@tiptap/vue-3'
 import StarterKit from '@tiptap/starter-kit'
 import { Collaboration } from '@tiptap/extension-collaboration'
 import { CollaborationCaret } from '@tiptap/extension-collaboration-caret'
+import { SlideMathBlock, SlideMathInline } from '~/editor/slideMath'
+import { MathScope } from '~/editor/mathScope'
 
 /**
  * Édition du texte d'une zone de texte : TipTap lié au fragment Yjs de l'élément (même schéma que
@@ -16,6 +18,10 @@ const emit = defineEmits<{ (e: 'done'): void; (e: 'editor', ed: Editor | null): 
 const editor = new Editor({
   extensions: [
     StarterKit.configure({ undoRedo: false, heading: { levels: [1, 2, 3] }, codeBlock: false, link: { openOnClick: false, HTMLAttributes: { rel: 'noopener noreferrer nofollow' } } }),
+    // Formules LaTeX du texte (#554) : mêmes nœuds, vues et saisie que les pages.
+    SlideMathInline,
+    SlideMathBlock,
+    MathScope,
     Collaboration.configure({ fragment: props.fragment }),
     ...(props.provider ? [CollaborationCaret.configure({ provider: props.provider as any, user: props.user ?? { name: '?', color: '#7170ff' } })] : []),
   ],
@@ -26,18 +32,27 @@ const editor = new Editor({
     if (props.readonly) return
     const to = (event as FocusEvent | undefined)?.relatedTarget as HTMLElement | null
     if (to?.closest?.('[data-slides-props]')) return
+    // Le champ d'une formule est dans le texte : y passer n'achève pas la modification.
+    if (to && editor.view.dom.contains(to)) return
     emit('done')
   },
 })
 onMounted(() => { if (!props.readonly) emit('editor', editor) })
 onBeforeUnmount(() => { if (!props.readonly) emit('editor', null); editor.destroy() })
+/** Le champ d'une formule (dans le texte) perd le focus vers l'extérieur : la modification du texte s'achève. */
+function onFocusOut(e: FocusEvent) {
+  if (props.readonly || !(e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement)) return
+  const to = e.relatedTarget as HTMLElement | null
+  if (to && (editor.view.dom.contains(to) || to.closest('[data-slides-props]'))) return
+  emit('done')
+}
 function onKey(e: KeyboardEvent) {
   if (e.key === 'Escape') { e.stopPropagation(); emit('done') }
 }
 </script>
 
 <template>
-  <div class="te slide-text" :class="{ live: readonly }" :style="textStyle" @keydown="onKey" @pointerdown.stop="!readonly">
+  <div class="te slide-text" :class="{ live: readonly }" :style="textStyle" @keydown="onKey" @focusout="onFocusOut" @pointerdown.stop="!readonly">
     <EditorContent :editor="editor" class="te-c" />
   </div>
 </template>

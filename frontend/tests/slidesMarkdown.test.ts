@@ -6,7 +6,7 @@ import * as Y from 'yjs'
 import {
   MAX_CELL_TEXT, MAX_SLIDES, MAX_TABLE_COLS, MAX_TABLE_ROWS, MAX_TEXT, SLIDE_H, INITIAL_SLIDE_ID, addElement, initDoc, listSlides, readSource, readTable, textOf, createUndo,
 } from '../app/slides/model.ts'
-import { deckToMarkdown, escapeInline, hasTruncation, importMarkdown, parseInline, parseOutline, tableToMarkdown } from '../app/slides/markdown.ts'
+import { deckToMarkdown, escapeInline, hasTruncation, importMarkdown, mathInlineMd, parseInline, parseOutline, tableToMarkdown } from '../app/slides/markdown.ts'
 
 const SAMPLE = `# Introduction
 
@@ -248,4 +248,69 @@ test('tables export as GFM and a lone row of dashes is not a table', () => {
   const doc = freshDoc()
   importMarkdown(doc, '# T\n\n---\n\nplain')
   assert.deepEqual(listSlides(doc)[0]!.elements.map((e) => e.type), ['text', 'text'])
+})
+
+// --- Formules LaTeX dans le texte (#554) ---
+
+const mathPara = (doc: Y.Doc, slideId: string, id: string) => {
+  const f = textOf(doc, slideId, id)!
+  const p = f.toArray()[0] as Y.XmlElement
+  return p.toArray().map((c) => (c instanceof Y.XmlText ? { text: c.toString() } : { math: ((c as Y.XmlElement).toArray()[0] as Y.XmlText).toString(), node: (c as Y.XmlElement).nodeName }))
+}
+
+test('inline formulas are parsed as math runs, escaped dollars and currency stay text', () => {
+  assert.deepEqual(parseInline('Energy $E=mc^2$ holds'), [{ text: 'Energy ' }, { text: 'E=mc^2', math: true }, { text: ' holds' }])
+  assert.deepEqual(parseInline('**bold $x_1*y*$**'), [{ text: 'bold ', bold: true }, { text: 'x_1*y*', math: true }])
+  assert.deepEqual(parseInline('costs \\$5 and \\$6'), [{ text: 'costs $5 and $6' }])
+  assert.deepEqual(parseInline('costs $5 and $6'), [{ text: 'costs $5 and $6' }])
+  assert.deepEqual(parseInline('$ x$'), [{ text: '$ x$' }])
+  assert.deepEqual(parseInline('$\\$ a$'), [{ text: '\\$ a', math: true }])
+  assert.deepEqual(parseInline('`$a$`'), [{ text: '$a$', code: true }])
+})
+
+test('a slide with inline formulas round trips through Markdown', () => {
+  const doc = freshDoc()
+  importMarkdown(doc, '# Maths\n\nEnergy $E=mc^2$ and a price of \\$5.\n\n- item $\\frac{a}{b}$\n')
+  const slide = listSlides(doc)[0]!
+  const body = slide.elements.find((e) => e.type === 'text' && e.y > 200)!
+  assert.deepEqual(mathPara(doc, slide.id, body.id), [{ text: 'Energy ' }, { math: 'E=mc^2', node: 'mathInline' }, { text: ' and a price of $5.' }])
+  const md = deckToMarkdown(doc)
+  assert.match(md, /^Energy \$E=mc\^2\$ and a price of \\\$5\.$/m)
+  assert.match(md, /^- item \$\\frac\{a\}\{b\}\$$/m)
+  const again = freshDoc()
+  importMarkdown(again, md)
+  assert.equal(deckToMarkdown(again), md)
+})
+
+test('a formula block inside a text box exports as a $$ block', () => {
+  const doc = freshDoc()
+  const id = addElement(doc, INITIAL_SLIDE_ID, { type: 'text', x: 100, y: 300, w: 800, h: 200, props: { fontSize: 40 } })!
+  const f = textOf(doc, INITIAL_SLIDE_ID, id)!
+  const block = new Y.XmlElement('mathBlock')
+  f.push([block])
+  const src = new Y.XmlText()
+  block.push([src])
+  src.insert(0, '\\int_0^1 x\\,dx')
+  assert.match(deckToMarkdown(doc), /^\$\$\n\\int_0\^1 x\\,dx\n\$\$$/m)
+})
+
+test('dollars outside formulas are escaped on export so they stay literal', () => {
+  assert.equal(escapeInline('a $5 and $6'), 'a \\$5 and \\$6')
+  const doc = freshDoc()
+  addElement(doc, INITIAL_SLIDE_ID, { type: 'text', x: 100, y: 300, w: 800, h: 100, text: 'pay $5 or $x$ now', props: { fontSize: 40 } })
+  const md = deckToMarkdown(doc)
+  assert.match(md, /^pay \\\$5 or \\\$x\\\$ now$/m)
+  const again = freshDoc()
+  importMarkdown(again, md)
+  const slide = listSlides(again)[0]!
+  const el = slide.elements.find((e) => e.type === 'text')!
+  assert.deepEqual(mathPara(again, slide.id, el.id), [{ text: 'pay $5 or $x$ now' }])
+})
+
+test('a LaTeX source with a dollar or a trailing backslash still exports as one valid formula', () => {
+  assert.equal(mathInlineMd('a $ b'), '$a \\$ b$')
+  assert.equal(mathInlineMd('x \\\\'), '$x \\\\$')
+  assert.equal(mathInlineMd('x \\'), '$x$')
+  assert.equal(mathInlineMd('  '), '')
+  assert.equal(mathInlineMd('a\n b'), '$a b$')
 })

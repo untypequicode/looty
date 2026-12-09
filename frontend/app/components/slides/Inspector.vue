@@ -2,7 +2,7 @@
 import {
   AlignCenterHorizontal, AlignCenterVertical, AlignEndHorizontal, AlignEndVertical, AlignHorizontalSpaceBetween, AlignStartHorizontal, AlignStartVertical, AlignVerticalSpaceBetween,
   ArrowDownToLine, ArrowUpToLine, ChevronDown, ChevronUp, Copy, Group, Lock, LockOpen, Trash2, Ungroup,
-  Crop, Replace, RotateCcw, Bold, Italic, Underline, Strikethrough, List, ListOrdered, AlignLeft, AlignCenter, AlignRight,
+  Crop, Replace, RotateCcw, Bold, Italic, Underline, Strikethrough, List, ListOrdered, AlignLeft, AlignCenter, AlignRight, Sigma,
 } from 'lucide-vue-next'
 import type { Editor } from '@tiptap/vue-3'
 import { CODE_LANGUAGES } from '~/editor/codeLanguages'
@@ -67,6 +67,14 @@ function setNum(k: 'x' | 'y' | 'w' | 'h' | 'rotation', e: Event) {
 }
 const fmt = (cmd: 'toggleBold' | 'toggleItalic' | 'toggleUnderline' | 'toggleStrike' | 'toggleBulletList' | 'toggleOrderedList') => (props.textEditor?.chain().focus() as any)?.[cmd]().run()
 const active = (n: string) => !!props.textEditor?.isActive(n)
+/** Insère une formule en ligne vide au curseur et ouvre son champ de saisie (#554). */
+function insertFormula() {
+  const ed = props.textEditor
+  if (!ed) return
+  ed.chain().focus().insertMathInline('').run()
+  const at = ed.state.selection.from - 2
+  if (ed.state.doc.nodeAt(at)?.type.name === 'mathInline') ed.commands.setNodeSelection(at)
+}
 const aligns = [['left', AlignLeft], ['center', AlignCenter], ['right', AlignRight]] as const
 </script>
 
@@ -113,6 +121,7 @@ const aligns = [['left', AlignLeft], ['center', AlignCenter], ['right', AlignRig
           <button type="button" class="ib" :class="{ on: active('strike') }" :disabled="!textEditor" :title="t('editor.strike')" :aria-label="t('editor.strike')" @mousedown.prevent @click="fmt('toggleStrike')"><Strikethrough :size="15" /></button>
           <button type="button" class="ib" :class="{ on: active('bulletList') }" :disabled="!textEditor" :title="t('slides.bulletList')" :aria-label="t('slides.bulletList')" @mousedown.prevent @click="fmt('toggleBulletList')"><List :size="15" /></button>
           <button type="button" class="ib" :class="{ on: active('orderedList') }" :disabled="!textEditor" :title="t('slides.orderedList')" :aria-label="t('slides.orderedList')" @mousedown.prevent @click="fmt('toggleOrderedList')"><ListOrdered :size="15" /></button>
+          <button type="button" class="ib" :class="{ on: active('mathInline') }" :disabled="!textEditor" :title="t('slides.formula')" :aria-label="t('slides.formula')" data-insert-formula @mousedown.prevent @click="insertFormula"><Sigma :size="15" /></button>
         </div>
         <div class="row">
           <button v-for="[a, icon] in aligns" :key="a" type="button" class="ib" :class="{ on: str('align', 'left') === a }" :title="t(`slides.textAlign.${a}`)" :aria-label="t(`slides.textAlign.${a}`)" :aria-pressed="str('align', 'left') === a" @click="setProp('align', a)"><component :is="icon" :size="15" /></button>

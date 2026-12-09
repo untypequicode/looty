@@ -18,7 +18,7 @@ import { align as alignBoxes, distribute as distributeBoxes, type AlignMode, typ
  */
 
 /** Version du format : à augmenter avec `SLIDES_SCHEMA` de collaboration/index.js. */
-export const SLIDES_SCHEMA = 1
+export const SLIDES_SCHEMA = 2
 export const SLIDE_W = 1920
 export const SLIDE_H = 1080
 export const MAX_SLIDES = 300
@@ -603,6 +603,10 @@ export function fragmentText(f: Y.XmlFragment): string {
   const walk = (n: Y.XmlFragment | Y.XmlElement | Y.XmlText | Y.XmlHook) => {
     if (n instanceof Y.XmlText) {
       out.push(n.toDelta().map((d: { insert?: unknown }) => (typeof d.insert === 'string' ? d.insert : '')).join(''))
+    } else if (n instanceof Y.XmlElement && (n.nodeName === 'mathInline' || n.nodeName === 'mathBlock')) {
+      // Formule : sa source LaTeX, entre $ (en ligne) ou $$ (en bloc), pour la recherche, le plan et la comparaison.
+      const src = n.toArray().map((c) => (c instanceof Y.XmlText ? c.toString() : '')).join('')
+      if (src) out.push(n.nodeName === 'mathBlock' ? `\n$$${src}$$\n` : `$${src}$`)
     } else if (n instanceof Y.XmlFragment) {
       n.toArray().forEach((c) => walk(c as Y.XmlElement))
       if (n instanceof Y.XmlElement && n.nodeName !== 'text') out.push('\n')
