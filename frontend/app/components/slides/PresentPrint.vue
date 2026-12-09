@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type * as Y from 'yjs'
+import { computed } from 'vue'
 import { readSlide, slideIds, slideSize } from '~/slides/model'
 import { stepsOf } from '~/slides/present'
 import { NOTES_H, PRINT_W, pageCss, printHeight, printPlan } from '~/slides/printPlan'
@@ -16,9 +17,9 @@ const { t } = useI18n()
 const ids = slideIds(props.doc)
 const steps = stepsOf(props.doc)
 const size = slideSize(props.doc)
-const withNotes = !!props.notes
-const pages = printPlan(ids.map((id) => ({ id, notes: withNotes ? (readSlide(props.doc, id)?.notes ?? '') : '' })), withNotes)
-const pageStyle = pageCss(size, withNotes)
+const withNotes = computed(() => !!props.notes)
+const pages = computed(() => printPlan(ids.map((id) => ({ id, notes: withNotes.value ? (readSlide(props.doc, id)?.notes ?? '') : '' })), withNotes.value))
+const pageStyle = computed(() => pageCss(size, withNotes.value))
 const slideH = printHeight(size)
 </script>
 

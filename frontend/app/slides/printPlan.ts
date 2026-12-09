@@ -22,8 +22,21 @@ export function pageCss(size: { w: number; h: number }, withNotes: boolean): str
   return `@page { size: ${PRINT_W}px ${printHeight(size) + (withNotes ? NOTES_H : 0)}px; margin: 0 }`
 }
 
+/** Largeur estimée en colonnes : les glyphes larges (CJK, fullwidth, emoji) comptent pour 2. */
+export function textWidth(s: string): number {
+  let w = 0
+  for (const ch of s) {
+    const c = ch.codePointAt(0) ?? 0
+    const wide = (c >= 0x1100 && c <= 0x115f) || (c >= 0x2e80 && c <= 0xa4cf) || (c >= 0xac00 && c <= 0xd7a3)
+      || (c >= 0xf900 && c <= 0xfaff) || (c >= 0xfe30 && c <= 0xfe6f) || (c >= 0xff00 && c <= 0xff60)
+      || (c >= 0xffe0 && c <= 0xffe6) || (c >= 0x1f300 && c <= 0x1faff) || (c >= 0x20000 && c <= 0x3fffd)
+    w += wide ? 2 : 1
+  }
+  return w
+}
+
 function linesOf(paragraph: string): number {
-  return Math.max(1, Math.ceil(paragraph.length / NOTES_LINE_CHARS))
+  return Math.max(1, Math.ceil(textWidth(paragraph) / NOTES_LINE_CHARS))
 }
 
 /** Coupe des notes en blocs qui tiennent chacun dans la zone, à la limite d'un paragraphe ou d'un mot. */
@@ -44,9 +57,18 @@ export function splitNotes(notes: string): string[] {
     // Un paragraphe plus long qu'une page : découpé aux espaces.
     let rest = para
     const max = NOTES_LINES * NOTES_LINE_CHARS
-    while (rest.length > max) {
-      let cut = rest.lastIndexOf(' ', max)
-      if (cut < max / 2) cut = max
+    while (textWidth(rest) > max) {
+      // Plus grand préfixe dont la largeur estimée tient dans la zone.
+      let n = 0
+      let w = 0
+      for (const ch of rest) {
+        const cw = textWidth(ch)
+        if (w + cw > max) break
+        w += cw
+        n += ch.length
+      }
+      let cut = rest.lastIndexOf(' ', n)
+      if (cut < n / 2) cut = n
       flush()
       chunks.push(rest.slice(0, cut).trim())
       rest = rest.slice(cut).trim()
