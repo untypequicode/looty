@@ -4,6 +4,25 @@
   "releases": [
     {
       "platform": "web",
+      "version": "0.91.0",
+      "date": "2026-12-09",
+      "title": {
+        "en": "Presentations: crop, mask, filter and replace images",
+        "fr": "Présentations : recadrer, masquer, filtrer et remplacer les images"
+      },
+      "notes": {
+        "en": [
+          "Crop an image by dragging its handles or with the arrow keys, without ever changing the uploaded file, and restore the original at any time.",
+          "Give an image a circle or rounded mask, apply grayscale, sepia, brightness, contrast, saturation or blur filters, and replace it by another image or an upload while keeping its mask and filters."
+        ],
+        "fr": [
+          "Recadrez une image en tirant ses poignées ou avec les flèches, sans jamais modifier le fichier envoyé, et rétablissez l'original à tout moment.",
+          "Donnez à une image un masque rond ou arrondi, appliquez des filtres (gris, sépia, luminosité, contraste, saturation, flou) et remplacez-la par une autre image ou un envoi en gardant son masque et ses filtres."
+        ]
+      }
+    },
+    {
+      "platform": "web",
       "version": "0.90.0",
       "date": "2026-12-09",
       "title": {
