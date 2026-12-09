@@ -26,6 +26,12 @@ await p.waitForTimeout(800)
 
 // 1. Un texte, sa police par défaut : celle du thème, aucun fichier de police des diapositives chargé pour rien.
 await p.locator('.bar button').filter({ has: p.locator('svg.lucide-type') }).first().click()
+// Un texte vide n'a besoin d'aucune police : on écrit quelque chose pour que l'export en incorpore une.
+if (await p.locator('.te [contenteditable="true"]').first().waitFor({ timeout: 5000 }).then(() => true, () => false)) {
+  await p.keyboard.type('Bonjour la classe')
+  await p.keyboard.press('Escape')
+  await p.waitForTimeout(500)
+}
 const text = p.locator('.frame .sv-el[data-type="text"]').first()
 await text.waitFor({ timeout: 10000 })
 await text.click()
