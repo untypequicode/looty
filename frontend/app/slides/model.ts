@@ -890,7 +890,7 @@ export function restoreFrom(doc: Y.Doc, snapshot: Y.Doc): boolean {
     })
     const meta = metaOf(doc)
     const sm = metaOf(snapshot)
-    for (const k of ['width', 'height']) if (sm.has(k) && meta.get(k) !== sm.get(k)) meta.set(k, sm.get(k))
+    for (const k of ['width', 'height', 'theme', 'themeMode']) if (sm.has(k) && meta.get(k) !== sm.get(k)) meta.set(k, sm.get(k))
     // Une version sans aucune diapositive : on garde au moins une diapositive vide.
     if (live.size === 0) createSlide(doc, { id: INITIAL_SLIDE_ID })
   }, LOCAL)

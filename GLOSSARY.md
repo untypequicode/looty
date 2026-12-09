@@ -398,6 +398,10 @@ _Avoid_: lien, trait de liaison
 *Élément de diapositive* dessiné à partir d'un petit tableau de données (barres, lignes, secteurs…). Il se met à jour quand les données changent.
 _Avoid_: chart
 
+**Thème de présentation**:
+Propriété d'une *présentation* qui fixe la palette, les polices et le style des formes de toutes ses *diapositives*, avec une variante claire et une variante sombre choisies par l'auteur. Il est le même pour toutes les personnes qui regardent, quel que soit leur thème d'application ou leur mode, et se retrouve à l'identique à l'impression et à l'export. À ne pas confondre avec le thème d'application (les dix thèmes de l'interface), qui habille Looty autour de la présentation sans jamais en changer le contenu.
+_Avoid_: thème (seul), modèle, template, skin
+
 **Vue présentateur**:
 Fenêtre d'une *présentation*, réservée à la personne qui présente : diapositive courante et suivante, notes de l'orateur, minuteur. Elle reste synchronisée avec le diaporama ouvert dans une autre fenêtre du même navigateur.
 _Avoid_: mode orateur, mode présentateur

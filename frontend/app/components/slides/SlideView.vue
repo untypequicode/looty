@@ -8,7 +8,9 @@ import SlideCode from './SlideCode.vue'
 import SlideMath from './SlideMath.vue'
 import SlideEmbed from './SlideEmbed.vue'
 import SlideChart from './SlideChart.vue'
-import { readSource, readTable, textOf, type Slide, type SlideElement } from '~/slides/model'
+import { metaOf, readSource, readTable, textOf, type Slide, type SlideElement } from '~/slides/model'
+import { readTheme, themeOf, themeRadius, themeVars } from '~/slides/theme'
+import { loadThemeFonts } from '~/utils/themeFonts'
 import { withShare } from '~/utils/uploadContext'
 import { imageStyles } from '~/slides/imageEdit'
 
@@ -32,6 +34,15 @@ onMounted(() => {
   if (root.value) ro.observe(root.value)
 })
 onBeforeUnmount(() => ro?.disconnect())
+
+// Thème de présentation (#526) : le même pour tout le monde, il ne suit pas le thème de l'application.
+const themeTick = ref(0)
+const bumpTheme = () => { themeTick.value++ }
+metaOf(props.doc).observe(bumpTheme)
+onBeforeUnmount(() => metaOf(props.doc).unobserve(bumpTheme))
+const theme = computed(() => { void themeTick.value; return readTheme(props.doc) })
+const themeStyle = computed(() => themeVars(theme.value.id, theme.value.mode))
+watchEffect(() => loadThemeFonts(themeOf(theme.value.id).fonts as Parameters<typeof loadThemeFonts>[0]))
 defineExpose({ root, scale })
 
 function html(el: SlideElement): string {
@@ -61,14 +72,14 @@ const label = (el: SlideElement) => el.alt || (el.type === 'text' ? '' : el.type
 
 <template>
   <div ref="root" class="sv" :style="{ aspectRatio: `${size.w} / ${size.h}` }">
-    <div class="sv-stage" :style="{ width: `${size.w}px`, height: `${size.h}px`, transform: `scale(${scale})`, background: slideColor(slide.background, 'var(--bg-elevated)') }">
+    <div class="sv-stage" :style="{ ...themeStyle, fontFamily: 'var(--font)', width: `${size.w}px`, height: `${size.h}px`, transform: `scale(${scale})`, background: slideColor(slide.background, 'var(--bg-elevated)') }">
       <div v-for="el in slide.elements" :key="el.id" class="sv-el" :data-el="el.id" :data-type="el.type" :style="boxStyle(el)">
         <template v-if="el.type === 'text'">
           <slot v-if="editingId === el.id || liveIds?.includes(el.id)" name="editor" :el="el" :text-style="textStyle(el)" />
           <div v-else class="sv-text slide-text" :style="textStyle(el)" :aria-label="el.alt || undefined" v-html="html(el)" />
         </template>
         <svg v-else-if="el.type === 'rect'" class="sv-svg" :viewBox="`0 0 ${el.w} ${el.h}`" role="img" :aria-label="label(el)">
-          <rect :x="sw(el) / 2" :y="sw(el) / 2" :width="Math.max(0, el.w - sw(el))" :height="Math.max(0, el.h - sw(el))" :rx="num(el.props.radius, 0)" :fill="fill(el)" :stroke="stroke(el)" :stroke-width="sw(el)" />
+          <rect :x="sw(el) / 2" :y="sw(el) / 2" :width="Math.max(0, el.w - sw(el))" :height="Math.max(0, el.h - sw(el))" :rx="num(el.props.radius, themeRadius(theme.id))" :fill="fill(el)" :stroke="stroke(el)" :stroke-width="sw(el)" />
         </svg>
         <svg v-else-if="el.type === 'ellipse'" class="sv-svg" :viewBox="`0 0 ${el.w} ${el.h}`" role="img" :aria-label="label(el)">
           <ellipse :cx="el.w / 2" :cy="el.h / 2" :rx="Math.max(0, (el.w - sw(el)) / 2)" :ry="Math.max(0, (el.h - sw(el)) / 2)" :fill="fill(el)" :stroke="stroke(el)" :stroke-width="sw(el)" />
@@ -137,6 +148,7 @@ const label = (el: SlideElement) => el.alt || (el.type === 'text' ? '' : el.type
 .sv-imgbox { position: relative; width: 100%; height: 100%; }
 .sv-img { width: 100%; height: 100%; object-fit: contain; display: block; user-select: none; }
 .slide-text :deep(p), .slide-text :deep(h1), .slide-text :deep(h2), .slide-text :deep(h3), .slide-text :deep(h4), .slide-text :deep(ul), .slide-text :deep(ol), .slide-text :deep(blockquote), .slide-text :deep(pre) { margin: 0 0 0.35em; }
+.slide-text :deep(h1), .slide-text :deep(h2), .slide-text :deep(h3), .slide-text :deep(h4) { font-family: var(--font-display); font-weight: var(--slide-heading-weight, 600); letter-spacing: var(--slide-heading-tracking, 0); text-transform: var(--slide-heading-case, none); }
 .slide-text :deep(h1) { font-size: 1.6em; } .slide-text :deep(h2) { font-size: 1.35em; } .slide-text :deep(h3), .slide-text :deep(h4) { font-size: 1.15em; }
 .slide-text :deep(ul), .slide-text :deep(ol) { padding-left: 1.4em; }
 .slide-text :deep(blockquote) { border-left: 0.12em solid var(--border-strong); padding-left: 0.6em; color: var(--text-2); }

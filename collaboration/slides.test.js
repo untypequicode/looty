@@ -1,7 +1,7 @@
 const test = require('node:test')
 const assert = require('node:assert/strict')
 const Y = require('yjs')
-const { SLIDES_SCHEMA, slidesId, slidesSummary, initialSlidesState } = require('./slides')
+const { SLIDES_SCHEMA, THEME_IDS, slidesId, slidesSummary, initialSlidesState, normalizeThemeId, normalizeThemeMode, slidesTheme } = require('./slides')
 
 const ID = '0f8b6c1e-3f0a-4a53-9a6a-1f2b3c4d5e6f'
 
@@ -221,4 +221,23 @@ test('summary keeps the alternative text of a shape and never the ids a connecto
   add('b', 1, 'shape', { kind: 'hexagon' }, '')
   add('c', 2, 'connector', { from: 'a', to: 'b', fromSide: 'right', toSide: 'left', sx: 1, sy: 2, ex: 3, ey: 4 }, '')
   assert.equal(slidesSummary(Y.encodeStateAsUpdate(doc)).text, '## 1\nKey point')
+})
+
+test('presentation theme (#526): a new deck has the default, unknown values fall back, known ones are kept', () => {
+  assert.deepEqual(slidesTheme(initialSlidesState()), { theme: 'looty', mode: 'light' })
+  assert.equal(normalizeThemeId('sumi'), 'sumi')
+  assert.equal(normalizeThemeId('nope'), 'looty')
+  assert.equal(normalizeThemeId({ a: 1 }), 'looty')
+  assert.equal(normalizeThemeMode('dark'), 'dark')
+  assert.equal(normalizeThemeMode('sepia'), 'light')
+  const doc = new Y.Doc()
+  doc.getMap('meta').set('theme', 'written-by-a-newer-version')
+  doc.getMap('meta').set('themeMode', 42)
+  assert.deepEqual(slidesTheme(Y.encodeStateAsUpdate(doc)), { theme: 'looty', mode: 'light' })
+  doc.getMap('meta').set('theme', 'riso')
+  doc.getMap('meta').set('themeMode', 'dark')
+  assert.deepEqual(slidesTheme(Y.encodeStateAsUpdate(doc)), { theme: 'riso', mode: 'dark' })
+  // Un document sans thème (ancien) reste lisible.
+  assert.deepEqual(slidesTheme(Y.encodeStateAsUpdate(new Y.Doc())), { theme: 'looty', mode: 'light' })
+  assert.equal(new Set(THEME_IDS).size, THEME_IDS.length)
 })

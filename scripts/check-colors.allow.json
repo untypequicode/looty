@@ -1,5 +1,9 @@
 [
   {
+    "file": "frontend/app/slides/theme.ts",
+    "reason": "Built-in presentation themes (#526): the palette data of the presentation document, identical for every viewer and independent of the app theme, tested for 4.5:1 contrast"
+  },
+  {
     "file": "frontend/app/assets/css/prose.css",
     "match": "hljs",
     "reason": "Editor syntax theme (highlight.js), fixed palettes for dark and light code blocks"

@@ -32,6 +32,7 @@ import PresentLauncher from './PresentLauncher.vue'
 import PresentPanel from './PresentPanel.vue'
 import TextEdit from './TextEdit.vue'
 import ElementEdit from './ElementEdit.vue'
+import { readTheme, setTheme, themeVars, type ThemeChoice } from '~/slides/theme'
 import Inspector from './Inspector.vue'
 import A11yPanel from './A11yPanel.vue'
 import LazyThumb from './LazyThumb.vue'
@@ -77,6 +78,10 @@ slidesOf(ydoc).observeDeep(bump)
 metaOf(ydoc).observe(bump)
 const slides = computed(() => { void tick.value; return listSlides(ydoc) })
 const size = computed(() => { void tick.value; return slideSize(ydoc) })
+// Thème de présentation (#526) : choix de l'auteur, partagé par tous ; la palette des sélecteurs de couleur en est tirée.
+const deckTheme = computed(() => { void tick.value; return readTheme(ydoc) })
+provide('slidesPalette', computed(() => Object.fromEntries(Object.entries(themeVars(deckTheme.value.id, deckTheme.value.mode)).filter(([k]) => k.startsWith('--pal-')))))
+const onTheme = (p: Partial<ThemeChoice>) => { if (canWrite.value) setTheme(ydoc, p) }
 const cur = ref<string>('')
 const sel = ref<string[]>([])
 const editingId = ref<string | null>(null)
@@ -1122,7 +1127,7 @@ defineExpose({ undo: doUndo, redo: doRedo })
 
     <Inspector
       v-if="curSlide" :slide="curSlide" :selected="selected" :can-write="canWrite" :text-editor="editingId ? textEditor : null"
-      @patch="patchSel" @patch-images="patchImages" @background="onBackground" @z="onZ" @align="onAlign" @distribute="onDistribute" @group="onGroup" @ungroup="onUngroup" @duplicate="dupSel" @delete="removeSel" @table="onTable" @chart="openChart(single?.id ?? null)" @crop="startCrop" @replace="replaceOpen = true"
+      :theme="deckTheme" @theme="onTheme" @patch="patchSel" @patch-images="patchImages" @background="onBackground" @z="onZ" @align="onAlign" @distribute="onDistribute" @group="onGroup" @ungroup="onUngroup" @duplicate="dupSel" @delete="removeSel" @table="onTable" @chart="openChart(single?.id ?? null)" @crop="startCrop" @replace="replaceOpen = true"
     >
       <PresentPanel :doc="ydoc" :slide="curSlide" :selected="selected" :tick="tick" :can-write="canWrite" />
       <A11yPanel :doc="ydoc" :slides="slides" :tick="tick" :can-write="canWrite" :selected-id="selected.length === 1 ? selected[0]!.id : null" @select="onA11ySelect" />
