@@ -24,7 +24,8 @@ function deck() {
 const chartProps = (data: ChartData = two, extra: Record<string, string> = {}) => ({ chart: 'bar', data: serializeData(data)!, ...extra })
 
 test('adding a chart does not change the schema version (additive type)', () => {
-  assert.equal(SLIDES_SCHEMA, 1)
+  // Le schéma est passé à 2 avec les formules en ligne (#554), pas à cause des graphiques.
+  assert.equal(SLIDES_SCHEMA, 2)
   const d = deck()
   assert.ok(addElement(d, S, { type: 'chart', ...box, props: chartProps() }))
   assert.equal(readSlide(d, S)!.elements[0]!.type, 'chart')

@@ -4,6 +4,23 @@
   "releases": [
     {
       "platform": "web",
+      "version": "0.95.0",
+      "date": "2026-12-09",
+      "title": {
+        "en": "Presentations: LaTeX formulas in text",
+        "fr": "Présentations : formules LaTeX dans le texte"
+      },
+      "notes": {
+        "en": [
+          "Write formulas inside slide text with $…$ (inline) and $…$ (block), like in pages. Presentations opened by an outdated browser tab now reload once instead of showing access denied."
+        ],
+        "fr": [
+          "Écrivez des formules dans le texte des diapositives avec $…$ (dans la ligne) et $…$ (en bloc), comme dans les pages. Une présentation ouverte depuis un onglet périmé se recharge une fois au lieu d'afficher un accès refusé."
+        ]
+      }
+    },
+    {
+      "platform": "web",
       "version": "0.94.0",
       "date": "2026-12-09",
       "title": {
