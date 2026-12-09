@@ -188,3 +188,31 @@ async fn duplicating_a_presentation_copies_its_slides_and_only_presentations(poo
     let (s, _) = w.call(w.gus, "POST", &url, Some(json!({ "copy_slides_from": w.deck }))).await;
     assert!(s == 403 || s == 404, "{s}");
 }
+
+#[sqlx::test]
+async fn the_first_slide_preview_follows_the_page_access_levels(pool: PgPool) {
+    let w = World::new(pool).await;
+    let url = format!("/api/workspaces/{}/pages/{}/slides-preview", w.ws, w.deck);
+    // Pas encore d'aperçu : la liste affiche l'icône de repli.
+    let (s, v) = w.call(w.ana, "GET", &url, None).await;
+    assert_eq!((s, v["svg"].is_null()), (200, true));
+    // Le propriétaire enregistre un aperçu ; une personne en lecture seule le lit mais ne le modifie pas.
+    let svg = "<svg xmlns=\"http://www.w3.org/2000/svg\"></svg>";
+    assert_eq!(w.call(w.ana, "PUT", &url, Some(json!({ "svg": svg }))).await.0, 204);
+    let (s, _) = w.call(w.gus, "PUT", &url, Some(json!({ "svg": "<svg/>" }))).await;
+    assert!(s == 403 || s == 404, "{s}");
+    let (s, v) = w.call(w.gus, "GET", &url, None).await;
+    assert_eq!((s, v["svg"].as_str()), (200, Some(svg)));
+    // Pas de script ni de gros fichier ; vide : effacé.
+    assert_eq!(w.call(w.ana, "PUT", &url, Some(json!({ "svg": "<script>" }))).await.0, 400);
+    assert_eq!(w.call(w.ana, "PUT", &url, Some(json!({ "svg": format!("<svg>{}", "a".repeat(600_001)) }))).await.0, 400);
+    assert_eq!(w.call(w.ana, "PUT", &url, Some(json!({ "svg": "" }))).await.0, 204);
+    assert!(w.call(w.ana, "GET", &url, None).await.1["svg"].is_null());
+    // Sans accès à la page : refusé.
+    let (s, _) = w.call(w.zed, "GET", &url, None).await;
+    assert!(s == 403 || s == 404, "{s}");
+    // Une page qui n'est pas une présentation n'en garde pas.
+    let doc = format!("/api/workspaces/{}/pages/{}/slides-preview", w.ws, w.doc);
+    assert_eq!(w.call(w.ana, "PUT", &doc, Some(json!({ "svg": svg }))).await.0, 204);
+    assert!(w.call(w.ana, "GET", &doc, None).await.1["svg"].is_null());
+}

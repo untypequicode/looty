@@ -1,6 +1,7 @@
 import { createVNode, render, type AppContext } from 'vue'
 import type * as Y from 'yjs'
 import SlideView from '~/components/slides/SlideView.vue'
+import { PREVIEW_MAX, fitPreview } from '~/slides/preview'
 import { readSlide, readSource, slideIds, slideSize, type Slide } from '~/slides/model'
 
 /**
@@ -257,6 +258,16 @@ async function toPng(svg: string, w: number, h: number): Promise<Blob> {
   canvas.height = h
   canvas.getContext('2d')!.drawImage(img, 0, 0, w, h)
   return await new Promise<Blob>((res, rej) => canvas.toBlob((b) => (b ? res(b) : rej(new Error('png'))), 'image/png'))
+}
+
+/** SVG autonome de la première diapositive pour les listes (vide : rien à montrer ou trop lourd), voir preview.ts. */
+export async function firstSlidePreview(ctx: AppContext, doc: Y.Doc): Promise<string> {
+  const id = slideIds(doc)[0]
+  const slide = id ? readSlide(doc, id) : null
+  if (!slide?.elements.length) return ''
+  const r = await renderSlide(ctx, doc, slide)
+  const withFonts = svgDocument(r, await fontFaceCss(r.needs))
+  return fitPreview([withFonts, ...(withFonts.length > PREVIEW_MAX ? [svgDocument(r, '')] : [])])
 }
 
 export const fileSlug = (title: string) => (title.normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/[^\w.-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'presentation')

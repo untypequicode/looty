@@ -46,6 +46,10 @@ pub struct Page {
     /// Éléments du canevas (0 : canevas vide).
     #[sqlx(default)]
     pub canvas_count: i32,
+    /// Dernière mise à jour de l'aperçu de la première diapositive (clé de cache des miniatures).
+    #[sqlx(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub slides_preview_at: Option<chrono::DateTime<chrono::Utc>>,
     // Champs calculés par utilisateur (absents de la table `pages`).
     #[sqlx(default)]
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -83,7 +87,7 @@ pub struct Page {
 /// Version allégée pour les listes / l'arbre (sans le contenu HTML).
 const PAGE_LIST_COLUMNS: &str = "p.id, p.workspace_id, p.private_to, p.parent_id, p.icon, p.title, NULL::text AS content,
     p.created_by, p.updated_by, p.position, p.created_at, p.updated_at, p.share_token, p.is_public,
-    p.project_id, (SELECT kind FROM projects pr WHERE pr.id = p.project_id) AS project_kind, p.default_view, p.canvas_count,
+    p.project_id, (SELECT kind FROM projects pr WHERE pr.id = p.project_id) AS project_kind, p.default_view, p.canvas_count, p.slides_preview_at,
     EXISTS(SELECT 1 FROM page_permissions pp WHERE pp.page_id = p.id) AS has_permissions";
 
 /// Distingue un champ absent (`None`) d'un champ explicitement `null` (`Some(None)`).
@@ -150,6 +154,7 @@ pub fn routes() -> Router<AppState> {
         .route("/{page_id}/mentionable", get(crate::share::mentionable))
         .route("/{page_id}/project", post(make_project))
         .route("/{page_id}/canvas-preview", put(save_canvas_preview))
+        .route("/{page_id}/slides-preview", get(get_slides_preview).put(save_slides_preview))
         .route("/{page_id}/move", post(move_to_workspace))
         .route("/{page_id}/move-preview", get(move_preview))
 }
@@ -391,7 +396,7 @@ async fn create_page(
     // Copie d'une présentation : l'état des diapositives de la page source (version enregistrée).
     if let Some(src) = payload.copy_slides_from {
         let copied = sqlx::query(
-            "UPDATE pages_all d SET default_view = 'slides', slides_state = s.slides_state, slides_count = s.slides_count, slides_text = s.slides_text, slides_updated_at = NOW()
+            "UPDATE pages_all d SET default_view = 'slides', slides_state = s.slides_state, slides_count = s.slides_count, slides_text = s.slides_text, slides_preview = s.slides_preview, slides_preview_at = s.slides_preview_at, slides_updated_at = NOW()
              FROM pages s WHERE d.id = $1 AND s.id = $2 AND s.default_view = 'slides'",
         )
         .bind(page.id)
@@ -1063,6 +1068,44 @@ async fn save_canvas_preview(
         return Err(ApiError::bad_request("invalid_value"));
     }
     sqlx::query("UPDATE pages SET canvas_preview = NULLIF($2, '') WHERE id = $1").bind(page_id).bind(svg).execute(&pool).await?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+#[derive(Serialize)]
+struct SlidesPreviewOut {
+    svg: Option<String>,
+}
+
+/// Aperçu de la première diapositive : chargé à la demande par les listes (pas dans la liste des pages).
+async fn get_slides_preview(
+    State(pool): State<PgPool>,
+    user: AuthUser,
+    Path((workspace_id, page_id)): Path<(Uuid, Uuid)>,
+) -> ApiResult<Json<SlidesPreviewOut>> {
+    let (ws, _, _) = crate::access::require_page_read(&pool, &user, page_id).await?;
+    if ws != workspace_id {
+        return Err(ApiError::NotFound);
+    }
+    let svg: Option<Option<String>> = sqlx::query_scalar("SELECT slides_preview FROM pages WHERE id = $1").bind(page_id).fetch_optional(&pool).await?;
+    Ok(Json(SlidesPreviewOut { svg: svg.flatten() }))
+}
+
+/// Aperçu de la première diapositive (SVG produit par l'interface, affiché seulement en <img>).
+async fn save_slides_preview(
+    State(pool): State<PgPool>,
+    user: AuthUser,
+    Path((workspace_id, page_id)): Path<(Uuid, Uuid)>,
+    Json(p): Json<CanvasPreview>,
+) -> ApiResult<StatusCode> {
+    let (ws, _) = require_page_write(&pool, &user, page_id).await?;
+    if ws != workspace_id {
+        return Err(ApiError::NotFound);
+    }
+    let svg = p.svg.trim();
+    if svg.len() > 600_000 || !(svg.is_empty() || svg.starts_with("<svg")) {
+        return Err(ApiError::bad_request("invalid_value"));
+    }
+    sqlx::query("UPDATE pages SET slides_preview = NULLIF($2, ''), slides_preview_at = NOW() WHERE id = $1 AND default_view = 'slides'").bind(page_id).bind(svg).execute(&pool).await?;
     Ok(StatusCode::NO_CONTENT)
 }
 
