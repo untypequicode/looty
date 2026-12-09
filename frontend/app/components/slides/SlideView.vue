@@ -8,6 +8,7 @@ import SlideEmbed from './SlideEmbed.vue'
 import SlideChart from './SlideChart.vue'
 import { readSource, readTable, textOf, type Slide, type SlideElement } from '~/slides/model'
 import { withShare } from '~/utils/uploadContext'
+import { imageStyles } from '~/slides/imageEdit'
 
 /**
  * Une diapositive rendue en DOM et SVG (ADR 0023) : une boîte de taille logique (1920 x 1080) mise
@@ -81,8 +82,11 @@ const label = (el: SlideElement) => el.alt || (el.type === 'text' ? '' : el.type
           </template>
         </svg>
         <div v-else-if="el.type === 'icon'" class="sv-icon" role="img" :aria-label="label(el) || String(el.props.name ?? '')"><SlideIcon :name="typeof el.props.name === 'string' ? el.props.name : ''" :color="slideColor(el.props.color, 'var(--text)')" :stroke-width="num(el.props.strokeWidth, 2)" /></div>
-        <img v-else-if="el.type === 'image' && typeof el.props.src === 'string' && /^(\/|https?:)/.test(el.props.src)" class="sv-img" :src="imgSrc(el.props.src)" :alt="el.alt" draggable="false" />
         <SlideChart v-else-if="el.type === 'chart'" :el="el" />
+        <!-- Retouche non destructive (#502) : recadrage, masque et filtres sont des propriétés de l'élément. -->
+        <div v-else-if="el.type === 'image' && typeof el.props.src === 'string' && /^(\/|https?:)/.test(el.props.src)" class="sv-imgbox" :style="imageStyles(el.props, el.w, el.h).box">
+          <img class="sv-img" :src="imgSrc(el.props.src)" :alt="el.alt" draggable="false" :style="imageStyles(el.props, el.w, el.h).img" />
+        </div>
         <SlideEmbed v-else-if="el.type === 'embed'" :el="el" :mode="mode ?? 'inert'" :share-token="shareToken" />
         <template v-else-if="el.type === 'table' || el.type === 'code' || el.type === 'math'">
           <slot v-if="editingId === el.id" name="edit" :el="el" />
@@ -115,6 +119,7 @@ const label = (el: SlideElement) => el.alt || (el.type === 'text' ? '' : el.type
 .sv-table { width: 100%; height: 100%; border-collapse: collapse; table-layout: fixed; line-height: 1.25; }
 .sv-table th, .sv-table td { border: 2px solid var(--border-strong); padding: 0.25em 0.5em; text-align: left; vertical-align: middle; overflow: hidden; overflow-wrap: anywhere; font-weight: 400; }
 .sv-table th.head { background: var(--bg-code); font-weight: 600; }
+.sv-imgbox { position: relative; width: 100%; height: 100%; }
 .sv-img { width: 100%; height: 100%; object-fit: contain; display: block; user-select: none; }
 .slide-text :deep(p), .slide-text :deep(h1), .slide-text :deep(h2), .slide-text :deep(h3), .slide-text :deep(h4), .slide-text :deep(ul), .slide-text :deep(ol), .slide-text :deep(blockquote), .slide-text :deep(pre) { margin: 0 0 0.35em; }
 .slide-text :deep(h1) { font-size: 1.6em; } .slide-text :deep(h2) { font-size: 1.35em; } .slide-text :deep(h3), .slide-text :deep(h4) { font-size: 1.15em; }

@@ -2,13 +2,14 @@
 import {
   AlignCenterHorizontal, AlignCenterVertical, AlignEndHorizontal, AlignEndVertical, AlignHorizontalSpaceBetween, AlignStartHorizontal, AlignStartVertical, AlignVerticalSpaceBetween,
   ArrowDownToLine, ArrowUpToLine, ChevronDown, ChevronUp, Copy, Group, Lock, LockOpen, Trash2, Ungroup,
-  Bold, Italic, Underline, Strikethrough, List, ListOrdered, AlignLeft, AlignCenter, AlignRight,
+  Crop, Replace, RotateCcw, Bold, Italic, Underline, Strikethrough, List, ListOrdered, AlignLeft, AlignCenter, AlignRight,
 } from 'lucide-vue-next'
 import type { Editor } from '@tiptap/vue-3'
 import { CODE_LANGUAGES } from '~/editor/codeLanguages'
 import type { AlignMode } from '~/slides/geometry'
 import type { ElementPatch, Slide, SlideElement, ZMove } from '~/slides/model'
 import { useI18n } from '~/composables/useI18n'
+import { FILTERS, FILTER_KEYS, IMAGE_MASKS, filterValue, isEdited, readImageEdit, resetProps, type FilterKey } from '~/slides/imageEdit'
 import ColorField from './ColorField.vue'
 
 /**
@@ -18,6 +19,7 @@ import ColorField from './ColorField.vue'
 const props = defineProps<{ slide: Slide; selected: SlideElement[]; canWrite: boolean; textEditor: Editor | null }>()
 const emit = defineEmits<{
   (e: 'patch', p: ElementPatch): void
+  (e: 'patchImages', p: ElementPatch): void
   (e: 'background', v: string): void
   (e: 'z', m: ZMove): void
   (e: 'align', m: AlignMode): void
@@ -28,6 +30,8 @@ const emit = defineEmits<{
   (e: 'delete'): void
   (e: 'table', op: 'addRow' | 'addCol' | 'delRow' | 'delCol'): void
   (e: 'chart'): void
+  (e: 'crop'): void
+  (e: 'replace'): void
 }>()
 const { t } = useI18n()
 const one = computed(() => (props.selected.length === 1 ? props.selected[0]! : null))
@@ -42,6 +46,12 @@ const hasChart = computed(() => kinds.value.has('chart'))
 const hasTable = computed(() => kinds.value.has('table'))
 const hasCode = computed(() => kinds.value.has('code'))
 const hasMath = computed(() => kinds.value.has('math'))
+const hasImage = computed(() => kinds.value.has('image'))
+const edit = computed(() => readImageEdit(first.value?.props ?? {}))
+const edited = computed(() => props.selected.some((e) => e.type === 'image' && isEdited(readImageEdit(e.props))))
+function setFilter(k: FilterKey, e: Event) {
+  emit('patchImages', { props: { [k]: filterValue(k, Number((e.target as HTMLInputElement).value)) } })
+}
 const grouped = computed(() => props.selected.some((e) => e.groupId))
 const locked = computed(() => props.selected.length > 0 && props.selected.every((e) => e.locked))
 const str = (k: string, d: string) => (typeof first.value?.props[k] === 'string' ? (first.value!.props[k] as string) : d)
@@ -150,6 +160,23 @@ const aligns = [['left', AlignLeft], ['center', AlignCenter], ['right', AlignRig
         <ColorField :label="t('slides.textColor')" :model-value="str('color', 'default')" @update:model-value="setProp('color', $event)" />
       </fieldset>
 
+      <fieldset v-if="canWrite && hasImage" class="grp" data-image-props>
+        <legend>{{ t('slides.types.image') }}</legend>
+        <div v-if="one" class="row">
+          <button type="button" class="ib wide" data-image-crop-start :disabled="one.locked" @click="emit('crop')"><Crop :size="14" /> {{ t('slides.imageEdit.crop') }}</button>
+          <button type="button" class="ib wide" data-image-replace :disabled="one.locked" @click="emit('replace')"><Replace :size="14" /> {{ t('slides.imageEdit.replace') }}</button>
+        </div>
+        <div class="row" role="group" :aria-label="t('slides.imageEdit.mask')">
+          <button v-for="m in IMAGE_MASKS" :key="m" type="button" class="ib wide" :class="{ on: edit.mask === m }" :aria-pressed="edit.mask === m" :data-image-mask="m" @click="emit('patchImages', { props: { mask: m === 'none' ? undefined : m } })">{{ t(`slides.imageEdit.masks.${m}`) }}</button>
+        </div>
+        <label v-for="k in FILTER_KEYS" :key="k" class="rng">
+          <span class="lbl">{{ t(`slides.imageEdit.filters.${k}`) }}<output>{{ edit.filters[k] }}{{ k === 'fBlur' ? '' : '%' }}</output></span>
+          <input type="range" :min="FILTERS[k].min" :max="FILTERS[k].max" :step="FILTERS[k].step" :value="edit.filters[k]" :data-image-filter="k" @change="setFilter(k, $event)" />
+        </label>
+        <button v-if="edited" type="button" class="ib wide reset" data-image-reset @click="emit('patchImages', { props: resetProps() })"><RotateCcw :size="14" /> {{ t('slides.imageEdit.reset') }}</button>
+        <p class="hint">{{ t('slides.imageEdit.nonDestructive') }}</p>
+      </fieldset>
+
       <fieldset v-if="one" class="grp">
         <legend>{{ t('slides.position') }}</legend>
         <div class="grid2">
@@ -211,6 +238,12 @@ h3 { margin: 0; font-family: var(--font-display); font-size: 16px; font-weight: 
 .num input:hover { border-color: var(--border-strong); }
 .num input { width: 100%; min-width: 0; height: 28px; font-family: var(--font-mono); font-size: var(--fs-sm); padding: 0 6px; border-radius: var(--r-sm); background: var(--bg-input); border: 1px solid var(--border); color: var(--text); }
 .num.sm input { width: 56px; }
+.ib.wide { gap: 4px; }
+.rng { display: flex; flex-direction: column; gap: 2px; font-size: var(--fs-sm); color: var(--text-2); }
+.rng .lbl { display: flex; justify-content: space-between; }
+.rng output { font-family: var(--font-mono); color: var(--text); }
+.rng input[type='range'] { width: 100%; accent-color: var(--accent); }
+.rng input[type='range']:focus-visible { outline: 2px solid var(--border-focus); outline-offset: 2px; }
 .alt { display: flex; flex-direction: column; gap: 4px; font-size: var(--fs-sm); color: var(--text-2); }
 .alt input { height: 30px; padding: 0 8px; border-radius: var(--r-sm); background: var(--bg-input); border: 1px solid var(--border); color: var(--text); }
 @media (pointer: coarse) { .ib { width: 40px; height: 40px; } .num input { height: 36px; } }

@@ -11,6 +11,10 @@ import { readSlide, readSource, slideIds, slideSize, type Slide } from '~/slides
  * concrètes du thème choisi au moment de l'export. Les polices utilisées (texte, KaTeX) sont incorporées
  * en data URL, les images (`/uploads/...`) aussi : le fichier est autonome et ressemble à l'application.
  *
+ * Retouche d'image (#502) : le recadrage (image agrandie et décalée dans une boîte `overflow: hidden`), le
+ * masque (`clip-path`) et les filtres (`filter`) sont des styles calculés de SlideView ; ils passent donc
+ * tels quels dans les PNG, SVG et HTML (voir FORCED : ces propriétés ne sont jamais écartées).
+ *
  * Le « SVG » est un SVG dont le contenu est un `foreignObject` XHTML (le texte reste du texte, les
  * formes restent des formes) ; il s'ouvre dans les navigateurs, pas dans les éditeurs de dessin.
  */
@@ -59,6 +63,9 @@ function defaultsOf(el: Element): Map<string, string> {
 /** Propriétés qui comptent pour une forme SVG (les autres viennent de ses attributs). */
 const SVG_PROPS = ['fill', 'fill-opacity', 'fill-rule', 'stroke', 'stroke-width', 'stroke-opacity', 'stroke-linecap', 'stroke-linejoin', 'stroke-dasharray', 'opacity', 'color', 'visibility', 'display']
 
+/** Propriétés de la retouche d'image : recopiées dès qu'elles ont une valeur, quoi qu'en disent les valeurs par défaut. */
+const FORCED = new Set(['filter', 'clip-path'])
+
 function styleOf(el: Element, parentCs: CSSStyleDeclaration | null): string {
   const cs = getComputedStyle(el)
   const out: string[] = []
@@ -70,7 +77,7 @@ function styleOf(el: Element, parentCs: CSSStyleDeclaration | null): string {
   for (let i = 0; i < cs.length; i++) {
     const p = cs[i]!
     const v = cs.getPropertyValue(p)
-    if (v === def.get(p) && (!parentCs || v === parentCs.getPropertyValue(p))) continue
+    if (v === def.get(p) && (!parentCs || v === parentCs.getPropertyValue(p)) && !(FORCED.has(p) && v !== 'none')) continue
     out.push(`${p}:${v}`)
   }
   return out.join(';')

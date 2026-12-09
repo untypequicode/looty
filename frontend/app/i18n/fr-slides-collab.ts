@@ -53,5 +53,16 @@ export default {
       invalid: 'Ce contenu ne peut pas être collé : il est endommagé.',
       imagesLost: { one: '1 image n’a pas pu être copiée et a été laissée de côté.', other: '{count} images n’ont pas pu être copiées et ont été laissées de côté.' },
     },
+    imageEdit: {
+      crop: 'Recadrer', replace: 'Remplacer', reset: 'Rétablir l’original', mask: 'Masque',
+      masks: { none: 'Aucun', circle: 'Cercle', rounded: 'Arrondi' },
+      filters: { fGray: 'Niveaux de gris', fSepia: 'Sépia', fBright: 'Luminosité', fContrast: 'Contraste', fSat: 'Saturation', fBlur: 'Flou' },
+      nonDestructive: 'Le fichier d’origine n’est jamais modifié : recadrage, masque et filtres s’annulent à tout moment.',
+      cropLabel: 'Recadrer l’image', cropHint: 'Avec les flèches sur une poignée, un bord se déplace de 1 %, de 5 % avec Maj. Entrée ou Échap pour terminer.',
+      cropStatus: 'Recadrage : haut {top} %, droite {right} %, bas {bottom} %, gauche {left} %',
+      handle: { nw: 'Coin haut gauche', n: 'Bord haut', ne: 'Coin haut droit', e: 'Bord droit', se: 'Coin bas droit', s: 'Bord bas', sw: 'Coin bas gauche', w: 'Bord gauche' },
+      replaceTitle: 'Remplacer l’image', replaceHint: 'Choisissez une image déjà présente dans cette présentation, ou envoyez-en une nouvelle. Masque et filtres sont conservés ; le recadrage repart de zéro.',
+      pageFiles: 'Images de cette présentation', noOtherFiles: 'Aucune image dans cette présentation pour l’instant.', upload: 'Envoyer une image',
+    },
   },
 }

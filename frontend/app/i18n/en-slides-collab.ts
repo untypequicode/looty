@@ -53,5 +53,16 @@ export default {
       invalid: 'This content cannot be pasted: it is damaged.',
       imagesLost: { one: '1 image could not be copied and was left out.', other: '{count} images could not be copied and were left out.' },
     },
+    imageEdit: {
+      crop: 'Crop', replace: 'Replace', reset: 'Restore the original', mask: 'Mask',
+      masks: { none: 'None', circle: 'Circle', rounded: 'Rounded' },
+      filters: { fGray: 'Grayscale', fSepia: 'Sepia', fBright: 'Brightness', fContrast: 'Contrast', fSat: 'Saturation', fBlur: 'Blur' },
+      nonDestructive: 'The original file is never changed: crop, mask and filters can be undone at any time.',
+      cropLabel: 'Crop the image', cropHint: 'Use the arrow keys on a handle to move an edge by 1%, Shift and arrows by 5%. Press Enter or Escape to finish.',
+      cropStatus: 'Cropped: top {top}%, right {right}%, bottom {bottom}%, left {left}%',
+      handle: { nw: 'Top left corner', n: 'Top edge', ne: 'Top right corner', e: 'Right edge', se: 'Bottom right corner', s: 'Bottom edge', sw: 'Bottom left corner', w: 'Left edge' },
+      replaceTitle: 'Replace the image', replaceHint: 'Pick an image already in this presentation, or upload a new one. Crop, mask and filters are kept except the crop, which restarts.',
+      pageFiles: 'Images of this presentation', noOtherFiles: 'No image in this presentation yet.', upload: 'Upload an image',
+    },
   },
 }

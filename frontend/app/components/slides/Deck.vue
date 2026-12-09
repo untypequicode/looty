@@ -36,6 +36,9 @@ import SlidesHistory from './History.vue'
 import IconPicker from './IconPicker.vue'
 import EmbedDialog from './EmbedDialog.vue'
 import ChartDialog from './ChartDialog.vue'
+import ImageCrop from './ImageCrop.vue'
+import ImageReplaceDialog from './ImageReplaceDialog.vue'
+import { cropProps, fitBoxToImage, readCrop, type Insets } from '~/slides/imageEdit'
 
 /**
  * Présentation d'une page (ADR 0023) : rail de miniatures, canevas et panneau de propriétés, édités
@@ -132,7 +135,64 @@ watch(slides, (list) => {
   if (keep.length !== sel.value.length) sel.value = keep
   if (editingId.value && !ids.has(editingId.value)) editingId.value = null
 }, { immediate: true })
-watch(cur, () => { sel.value = []; editingId.value = null })
+watch(cur, () => { sel.value = []; editingId.value = null; cropId.value = null })
+
+// --- Retouche d'image (#502) : recadrage sur le canevas, remplacement par choix ou envoi ---
+const cropId = ref<string | null>(null)
+const replaceOpen = ref(false)
+const cropEl = computed(() => (cropId.value ? curSlide.value?.elements.find((e) => e.id === cropId.value && e.type === 'image') ?? null : null))
+watch([sel, cropEl], () => { if (cropId.value && (sel.value.length !== 1 || sel.value[0] !== cropId.value || !cropEl.value)) cropId.value = null })
+async function startCrop() {
+  const el = single.value
+  if (!canWrite.value || !el || el.type !== 'image' || el.locked) return
+  editingId.value = null
+  undo.stopCapturing()
+  // Le format de la boîte doit être celui de l'image, sinon le premier recadrage la déformerait.
+  if (typeof el.props.src === 'string') {
+    const fit = fitBoxToImage({ x: el.x, y: el.y, w: el.w, h: el.h, rotation: el.rotation }, readCrop(el.props), await imageSize(el.props.src))
+    if (fit && canWrite.value && single.value?.id === el.id) updateElements(ydoc, slideId(), new Map([[el.id, { x: fit.x, y: fit.y, w: fit.w, h: fit.h }]]))
+  }
+  if (single.value?.id === el.id) cropId.value = el.id
+}
+function endCrop() {
+  undo.stopCapturing()
+  cropId.value = null
+  void nextTick(() => frameEl.value?.focus({ preventScroll: true }))
+}
+function onCrop(v: { crop: Insets; box: Box }) {
+  if (!canWrite.value || !cropId.value) return
+  // Pas de stopCapturing ici : tout le recadrage (glissement ou touches répétées) forme une seule étape d'annulation.
+  updateElements(ydoc, slideId(), new Map([[cropId.value, { x: v.box.x, y: v.box.y, w: v.box.w, h: v.box.h, props: cropProps(v.crop) }]]))
+}
+/** Images déjà jointes à cette présentation : les fichiers de la page. */
+const imageChoices = computed(() => {
+  void tick.value
+  const seen = new Map<string, string>()
+  for (const s of slides.value) for (const e of s.elements) if (e.type === 'image' && typeof e.props.src === 'string' && e.props.src && !seen.has(e.props.src)) seen.set(e.props.src, e.alt || e.props.src.split('/').pop() || '')
+  return [...seen].map(([src, name]) => ({ src, name }))
+})
+/** Nouvelle source : recadrage remis à zéro, boîte ajustée au format de l'image dans l'ancienne, masque et filtres gardés. */
+async function replaceWith(src: string, name: string) {
+  const el = single.value
+  if (!canWrite.value || !el || el.type !== 'image') return
+  const dims = await imageSize(src)
+  const k = Math.min(el.w / dims.w, el.h / dims.h)
+  const w = Math.max(8, Math.round(dims.w * k))
+  const h = Math.max(8, Math.round(dims.h * k))
+  const oldName = typeof el.props.src === 'string' ? (el.props.src.split('/').pop() ?? '') : ''
+  patchSel({ x: Math.round(el.x + (el.w - w) / 2), y: Math.round(el.y + (el.h - h) / 2), w, h, ...(!el.alt || el.alt === oldName ? { alt: name } : {}), props: { src, cropT: undefined, cropR: undefined, cropB: undefined, cropL: undefined } })
+  undo.stopCapturing()
+}
+async function replaceUpload(file: File) {
+  const r = await uploadFile(file)
+  await replaceWith(r.url, r.name)
+}
+const imageSize = (src: string) => new Promise<{ w: number; h: number }>((res) => {
+  const img = new window.Image()
+  img.onload = () => res({ w: img.naturalWidth || 640, h: img.naturalHeight || 360 })
+  img.onerror = () => res({ w: 640, h: 360 })
+  img.src = src
+})
 
 /** Présentation neuve : sa première diapositive est créée par la première personne qui peut modifier. */
 function ensureInit() {
@@ -492,6 +552,7 @@ function onStageDown(e: PointerEvent) {
   const id = elNode?.dataset.el
   if (editingId.value && id === editingId.value) return
   if (editingId.value) editingId.value = null
+  if (cropId.value) cropId.value = null
   ;(document.activeElement as HTMLElement | null)?.blur?.()
   const p = toCanvas(e)
   const slide = curSlide.value
@@ -596,6 +657,7 @@ function onDouble(e: MouseEvent) {
   const el = curSlide.value?.elements.find((x) => x.id === elementAtEvent(e))
   if (el && el.type === 'chart' && !el.locked) { sel.value = [el.id]; openChart(el.id); return }
   if (el && isEditable(el.type) && !el.locked) { sel.value = [el.id]; editingId.value = el.id }
+  else if (el?.type === 'image' && !el.locked) { sel.value = [el.id]; startCrop() }
 }
 
 // --- Actions du panneau et du clavier ---
@@ -610,6 +672,14 @@ async function onA11ySelect(toSlide: string, elementId: string) {
 function patchSel(p: ElementPatch) {
   if (!canWrite.value || !curSlide.value) return
   const ids = p.locked !== undefined ? sel.value : selected.value.filter((e) => !e.locked).map((e) => e.id)
+  undo.stopCapturing()
+  updateElements(ydoc, slideId(), new Map(ids.map((i) => [i, p])))
+}
+/** Réglages d'image de l'inspecteur : seuls les éléments image de la sélection les reçoivent. */
+function patchImages(p: ElementPatch) {
+  if (!canWrite.value || !curSlide.value) return
+  const ids = selected.value.filter((e) => e.type === 'image' && !e.locked).map((e) => e.id)
+  if (!ids.length) return
   undo.stopCapturing()
   updateElements(ydoc, slideId(), new Map(ids.map((i) => [i, p])))
 }
@@ -760,6 +830,7 @@ function onKey(e: KeyboardEvent) {
   if (e.key === 'Delete' || e.key === 'Backspace') { if (sel.value.length) { e.preventDefault(); removeSel() } return }
   const onCanvas = t0 === document.body || t0 === root.value || !!t0?.closest('.frame')
   if (e.key === 'Enter' && onCanvas && selected.value.length === 1 && selected.value[0]!.type === 'chart' && canWrite.value && !selected.value[0]!.locked) { e.preventDefault(); openChart(selected.value[0]!.id); return }
+  if (e.key === 'Enter' && onCanvas && selected.value.length === 1 && selected.value[0]!.type === 'image' && canWrite.value) { e.preventDefault(); startCrop(); return }
   if (e.key === 'Enter' && onCanvas && selected.value.length === 1 && isEditable(selected.value[0]!.type) && canWrite.value) { e.preventDefault(); editingId.value = selected.value[0]!.id; return }
   const nudge = !mod && !e.altKey ? nudgeOf(e.key, e.shiftKey) : null
   if (nudge && sel.value.length && canWrite.value) {
@@ -939,7 +1010,8 @@ defineExpose({ undo: doUndo, redo: doRedo })
               <div v-if="p.x !== undefined && p.y !== undefined" class="peer-cursor" :style="{ left: `${p.x}px`, top: `${p.y}px`, '--c': p.color, '--k': 1 / Math.max(0.1, scale) }"><span>{{ p.name }}</span></div>
             </template>
             <!-- Ma sélection : cadre, poignées de redimensionnement et de rotation -->
-            <template v-if="canWrite && !editingId">
+            <ImageCrop v-if="cropEl && typeof cropEl.props.src === 'string'" :key="cropEl.id" :el="cropEl" :src="cropEl.props.src" :scale="scale" @change="onCrop" @done="endCrop" />
+            <template v-if="canWrite && !editingId && !cropEl">
               <div v-if="single" class="sel" :style="{ left: `${single.x}px`, top: `${single.y}px`, width: `${single.w}px`, height: `${single.h}px`, transform: `rotate(${single.rotation}deg)`, outlineWidth: `${2 / Math.max(0.1, scale)}px` }">
                 <template v-if="!single.locked">
                   <span v-for="h in HANDLES" :key="h" class="handle" data-handle :style="{ ...hpos(h, single), cursor: cursors[h] }" @pointerdown="onHandleDown($event, h)" @pointermove.stop="onStageMove" @pointerup.stop="onStageUp" />
@@ -969,7 +1041,7 @@ defineExpose({ undo: doUndo, redo: doRedo })
 
     <Inspector
       v-if="curSlide" :slide="curSlide" :selected="selected" :can-write="canWrite" :text-editor="editingId ? textEditor : null"
-      @patch="patchSel" @background="onBackground" @z="onZ" @align="onAlign" @distribute="onDistribute" @group="onGroup" @ungroup="onUngroup" @duplicate="dupSel" @delete="removeSel" @table="onTable" @chart="openChart(single?.id ?? null)"
+      @patch="patchSel" @patch-images="patchImages" @background="onBackground" @z="onZ" @align="onAlign" @distribute="onDistribute" @group="onGroup" @ungroup="onUngroup" @duplicate="dupSel" @delete="removeSel" @table="onTable" @chart="openChart(single?.id ?? null)" @crop="startCrop" @replace="replaceOpen = true"
     >
       <PresentPanel :doc="ydoc" :slide="curSlide" :selected="selected" :tick="tick" :can-write="canWrite" />
       <A11yPanel :doc="ydoc" :slides="slides" :tick="tick" :can-write="canWrite" :selected-id="selected.length === 1 ? selected[0]!.id : null" @select="onA11ySelect" />
@@ -978,6 +1050,7 @@ defineExpose({ undo: doUndo, redo: doRedo })
     <IconPicker v-model:open="iconOpen" @pick="addIcon" />
     <ChartDialog v-if="canWrite" v-model:open="chartOpen" :initial="chartInitial" @save="saveChart" />
     <EmbedDialog v-if="canWrite" v-model:open="embedOpen" :page-id="pageId" @insert="addEmbed" />
+    <ImageReplaceDialog v-if="canWrite" v-model:open="replaceOpen" :candidates="imageChoices" :current="typeof single?.props.src === 'string' ? single.props.src : ''" @pick="replaceWith($event.src, $event.name)" @upload="replaceUpload" />
   </div>
 </template>
 
