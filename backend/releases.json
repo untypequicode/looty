@@ -4,6 +4,25 @@
   "releases": [
     {
       "platform": "web",
+      "version": "0.92.0",
+      "date": "2026-12-09",
+      "title": {
+        "en": "Presentations: shape library and connectors",
+        "fr": "Présentations : bibliothèque de formes et connecteurs"
+      },
+      "notes": {
+        "en": [
+          "Add triangles, diamonds, pentagons, hexagons, stars, speech bubbles, block arrows and chevrons from the new Shapes button, with a fill, a stroke and an alternative text like any other shape.",
+          "Link two elements with a connector, straight or with right angles, that stays attached to them when they move, resize or rotate, even when several people edit the same slide at once."
+        ],
+        "fr": [
+          "Ajoutez triangles, losanges, pentagones, hexagones, étoiles, bulles, flèches pleines et chevrons depuis le nouveau bouton Formes, avec remplissage, contour et texte alternatif comme les autres formes.",
+          "Reliez deux éléments par un connecteur, droit ou en équerre, qui reste accroché quand ils bougent, changent de taille ou pivotent, même quand plusieurs personnes modifient la même diapositive en même temps."
+        ]
+      }
+    },
+    {
+      "platform": "web",
       "version": "0.91.0",
       "date": "2026-12-09",
       "title": {
