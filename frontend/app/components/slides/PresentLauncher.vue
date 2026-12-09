@@ -9,6 +9,7 @@ import { toast, dismissToast } from '~/composables/useToast'
 import type { MenuItem } from '~/components/ui/Menu.vue'
 import { pickPresenter, type Presenter } from '~/slides/presentSync'
 import { useI18n } from '~/composables/useI18n'
+import { printReady } from '~/slides/printReady'
 import PresentShow from './PresentShow.vue'
 import PresentPrint from './PresentPrint.vue'
 
@@ -55,10 +56,13 @@ function start(withPresenter = false, following = false) {
 }
 
 // Impression : toutes les diapositives, une par page (les raccourcis du navigateur la déclenchent aussi).
-async function print() {
+// Avec `notes`, chaque page porte aussi les notes de l'intervenant (issue #534).
+const printNotes = ref(false)
+async function print(notes = false) {
+  printNotes.value = notes
   printing.value = true
   await nextTick()
-  await new Promise((r) => requestAnimationFrame(() => r(null)))
+  await printReady()
   window.print()
 }
 // Export (issue #497) : tout se fait dans le navigateur ; le rendu image est chargé à la demande.
@@ -121,12 +125,14 @@ const exportItems = computed<MenuItem[]>(() => [
   { label: t('present.export.svgAll'), icon: Images, onSelect: () => images('svg', true) },
   { label: t('present.export.markdown'), icon: FileText, onSelect: exportMd },
   { label: t('present.export.html'), icon: FileCode2, onSelect: exportHtml },
+  { label: t('present.export.print'), icon: Printer, onSelect: () => print(false) },
+  { label: t('present.export.printNotes'), icon: Printer, onSelect: () => print(true) },
   { divider: true },
   { label: t('present.export.importOutline'), icon: FileUp, disabled: !props.canEdit, onSelect: () => fileEl.value?.click() },
 ])
 
 function beforePrint() { printing.value = true }
-function afterPrint() { printing.value = false }
+function afterPrint() { printing.value = false; printNotes.value = false }
 onMounted(() => { window.addEventListener('beforeprint', beforePrint); window.addEventListener('afterprint', afterPrint) })
 onBeforeUnmount(() => { window.removeEventListener('beforeprint', beforePrint); window.removeEventListener('afterprint', afterPrint) })
 </script>
@@ -139,14 +145,14 @@ onBeforeUnmount(() => { window.removeEventListener('beforeprint', beforePrint); 
       <button type="button" class="pb" data-export-menu :disabled="!hasSlides || busy" :title="t('present.export.menu')" :aria-label="t('present.export.menu')" aria-haspopup="menu" :aria-expanded="menuOpen"><Download :size="15" /><span>{{ t('present.export.menu') }}</span></button>
     </UiMenu>
     <input ref="fileEl" type="file" accept=".md,.markdown,.txt,text/markdown,text/plain" hidden data-import-outline @change="onImportFile" />
-    <button type="button" class="pb" :disabled="!hasSlides" :title="t('present.print')" :aria-label="t('present.print')" @click="print"><Printer :size="15" /></button>
+    <button type="button" class="pb" :disabled="!hasSlides" :title="t('present.print')" :aria-label="t('present.print')" @click="print(false)"><Printer :size="15" /></button>
     <span v-if="presenter && !open" class="pf" role="status">
       <Radio :size="14" /> {{ t('present.presenting', { name: presenter.name }) }}
       <button type="button" class="pb" data-present-follow @click="start(false, true)">{{ t('present.follow') }}</button>
     </span>
     <Teleport to="body">
       <PresentShow v-if="open" :doc="doc" :page-id="pageId" :provider="provider" :can-share="canEdit" :start-slide-id="startId" :start-following="follow" :presenter-url="presenterUrl" @close="open = false" />
-      <PresentPrint v-if="printing" :doc="doc" />
+      <PresentPrint v-if="printing" :doc="doc" :notes="printNotes" />
     </Teleport>
   </div>
 </template>

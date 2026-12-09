@@ -5,6 +5,7 @@ import { slideIds, slideSize } from '~/slides/model'
 import { stepsOf } from '~/slides/present'
 import { useI18n } from '~/composables/useI18n'
 import PresentShow from './PresentShow.vue'
+import { printReady } from '~/slides/printReady'
 import PresentPrint from './PresentPrint.vue'
 import PresentSlide from './PresentSlide.vue'
 
@@ -34,7 +35,7 @@ onMounted(() => { if (Number(route.query.kiosk) > 0 && ids.length) open.value = 
 async function print() {
   printing.value = true
   await nextTick()
-  await new Promise((r) => requestAnimationFrame(() => r(null)))
+  await printReady()
   window.print()
 }
 const afterPrint = () => { printing.value = false }
