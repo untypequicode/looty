@@ -23,6 +23,12 @@ Dans la barre latérale, ouvrez le menu **Nouveau** des documents et choisissez 
 - **Formules LaTeX dans le texte.** Comme dans les documents, tapez `$E=mc^2$` pour obtenir une formule au milieu d’une phrase, ou `$$\int_0^1 x\,dx$$` seul sur une ligne pour une formule centrée ; le bouton **Σ** du panneau de propriétés en insère une au curseur. Un clic sur la formule rouvre son champ de saisie, avec la même aide LaTeX que dans les documents (accolades fermées toute seules, complétion des commandes avec <kbd>Tab</kbd>) ; <kbd>Entrée</kbd> ou <kbd>Échap</kbd> la referme. Un `$` ne devient une formule que collé à son contenu : « coûte 5 $ et 6 $ » reste du texte, et `\$` écrit un signe dollar. Les macros (`\newcommand`) d’une formule servent aux suivantes de la même zone. La formule reste du LaTeX dans le document : elle se retrouve par la recherche, se copie entre présentations et s’exporte en Markdown, en image, en page web et à l’impression. Le bloc **formule** de la barre d’outils reste utile pour une formule seule et grande. Les versions plus anciennes de Looty n’ouvrent plus ces présentations en écriture.
 - Tout ce que vous changez est visible des autres en direct ; leurs sélections sont entourées de leur couleur, avec leur nom, et leur pointeur est affiché sur la diapositive.
 
+## Polices
+
+Sélectionnez une zone de texte et choisissez sa police dans **Propriétés**, liste **Police**. Huit polices libres sont proposées, rangées par style : sans empattement (**Inter**, **Figtree**, **IBM Plex Sans**), avec empattement (**Newsreader**), titrage (**Bricolage Grotesque**, **Big Shoulders Display**) et chasse fixe (**JetBrains Mono**, **IBM Plex Mono**). **Police du thème** rend à la zone de texte la police de l'application.
+
+Les polices sont servies par Looty lui-même : aucune requête vers un site extérieur, et une police n'est téléchargée que lorsqu'une zone de texte l'utilise. Les images, la page HTML autonome et l'impression reprennent la police choisie ; la page HTML l'incorpore dans le fichier. Si une police ne peut pas être chargée, le texte s'affiche dans une police du système de la même famille.
+
 ## Raccourcis
 
 Ce sont les raccourcis de l'éditeur. Quand vous écrivez dans une zone de texte, l'éditeur de texte gère les touches, et <kbd>Échap</kbd> quitte la zone.

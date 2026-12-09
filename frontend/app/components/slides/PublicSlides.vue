@@ -2,6 +2,7 @@
 import * as Y from 'yjs'
 import { ChevronLeft, ChevronRight, Play, Printer, Repeat } from 'lucide-vue-next'
 import { slideIds, slideSize } from '~/slides/model'
+import { loadDeckFonts } from '~/slides/fontLoader'
 import { stepsOf } from '~/slides/present'
 import { useI18n } from '~/composables/useI18n'
 import PresentShow from './PresentShow.vue'
@@ -35,6 +36,7 @@ onMounted(() => { if (Number(route.query.kiosk) > 0 && ids.length) open.value = 
 async function print() {
   printing.value = true
   await nextTick()
+  await loadDeckFonts(doc)
   await printReady()
   window.print()
 }

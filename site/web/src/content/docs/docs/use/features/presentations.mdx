@@ -23,6 +23,12 @@ In the sidebar, open the **New** menu of the documents and choose **Presentation
 - **LaTeX formulas in text.** As in documents, type `$E=mc^2$` for a formula in the middle of a sentence, or `$$\int_0^1 x\,dx$$` alone on a line for a centred one; the **Σ** button in the properties panel inserts one at the cursor. Click a formula to reopen its input field, with the same LaTeX help as in documents (braces close themselves, commands complete with <kbd>Tab</kbd>); <kbd>Enter</kbd> or <kbd>Esc</kbd> closes it. A `$` only starts a formula when it touches its content: "costs $5 and $6" stays text, and `\$` writes a dollar sign. The macros (`\newcommand`) of one formula apply to the following ones in the same text box. The formula stays LaTeX in the document: it is found by search, copied between presentations, and exported to Markdown, images, a web page and print. The toolbar **formula** block is still the way to add a single large formula. Older Looty versions can no longer edit these presentations.
 - Everything you change is visible to the others as you do it; their selections are outlined in their color, with their name, and their pointer is shown on the slide.
 
+## Fonts
+
+Select a text box and pick its font in **Properties**, **Font** list. Eight free fonts are offered, grouped by style: sans serif (**Inter**, **Figtree**, **IBM Plex Sans**), serif (**Newsreader**), display (**Bricolage Grotesque**, **Big Shoulders Display**) and monospace (**JetBrains Mono**, **IBM Plex Mono**). **Theme font** gives the text box the app's font back.
+
+The fonts are served by Looty itself: no request goes to an outside site, and a font is downloaded only when a text box uses it. Images, the standalone HTML page and printing use the chosen font; the HTML page embeds it in the file. If a font cannot be loaded, the text shows in a system font of the same kind.
+
 ## Shortcuts
 
 These are the shortcuts of the editor. When you type in a text box, the text editor handles the keys, and <kbd>Esc</kbd> leaves the box.

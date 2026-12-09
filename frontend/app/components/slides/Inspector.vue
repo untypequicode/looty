@@ -10,6 +10,8 @@ import type { AlignMode } from '~/slides/geometry'
 import type { ElementPatch, Slide, SlideElement, ZMove } from '~/slides/model'
 import { useI18n } from '~/composables/useI18n'
 import { FILTERS, FILTER_KEYS, IMAGE_MASKS, filterValue, isEdited, readImageEdit, resetProps, type FilterKey } from '~/slides/imageEdit'
+import { FONTS, FONT_CATEGORIES, fontFamilyOf, slideFont } from '~/slides/fonts'
+import { loadSlideFont, loadSlideFonts } from '~/slides/fontLoader'
 import ColorField from './ColorField.vue'
 import { THEMES, type ThemeChoice } from '~/slides/theme'
 
@@ -65,6 +67,15 @@ function setNum(k: 'x' | 'y' | 'w' | 'h' | 'rotation', e: Event) {
   const v = Number((e.target as HTMLInputElement).value)
   if (Number.isFinite(v)) emit('patch', { [k]: k === 'w' || k === 'h' ? Math.max(8, v) : v })
 }
+/** Police d'un texte : « Police du thème » retire la propriété (valeur vide), sinon l'identifiant choisi. */
+function setFont(id: string) {
+  if (id) void loadSlideFont(id)
+  emit('patch', { props: { font: id ? slideFont(id)?.id : undefined } })
+}
+/** À l'ouverture de la liste, charge les polices pour que chaque choix s'affiche dans sa police. */
+/** Police du thème de la présentation (#526) : celle que prend un texte sans police choisie ; sans thème, celle de l'application. */
+const themeFont = computed(() => THEMES.find((th) => th.id === props.theme.id)?.font)
+const loadAllFonts = () => void loadSlideFonts(FONTS.map((f) => f.id))
 const fmt = (cmd: 'toggleBold' | 'toggleItalic' | 'toggleUnderline' | 'toggleStrike' | 'toggleBulletList' | 'toggleOrderedList') => (props.textEditor?.chain().focus() as any)?.[cmd]().run()
 const active = (n: string) => !!props.textEditor?.isActive(n)
 /** Insère une formule en ligne vide au curseur et ouvre son champ de saisie (#554). */
@@ -127,6 +138,15 @@ const aligns = [['left', AlignLeft], ['center', AlignCenter], ['right', AlignRig
           <button v-for="[a, icon] in aligns" :key="a" type="button" class="ib" :class="{ on: str('align', 'left') === a }" :title="t(`slides.textAlign.${a}`)" :aria-label="t(`slides.textAlign.${a}`)" :aria-pressed="str('align', 'left') === a" @click="setProp('align', a)"><component :is="icon" :size="15" /></button>
           <label class="num sm"><span>{{ t('slides.fontSize') }}</span><input type="number" min="8" max="400" step="2" :value="numProp('fontSize', 48)" @change="setProp('fontSize', Math.min(400, Math.max(8, Number(($event.target as HTMLInputElement).value) || 48)))" /></label>
         </div>
+        <label class="num" data-font-picker>
+          <span>{{ t('slides.font') }}</span>
+          <select :value="slideFont(str('font', ''))?.id ?? ''" :style="{ fontFamily: fontFamilyOf(str('font', '')) ?? themeFont }" @focus="loadAllFonts" @change="setFont(($event.target as HTMLSelectElement).value)">
+            <option value="" :style="{ fontFamily: themeFont }">{{ t('slides.fontTheme') }}</option>
+            <optgroup v-for="c in FONT_CATEGORIES" :key="c" :label="t(`slides.fontGroups.${c}`)">
+              <option v-for="f in FONTS.filter((x) => x.category === c)" :key="f.id" :value="f.id" :style="{ fontFamily: f.stack }">{{ f.name }}</option>
+            </optgroup>
+          </select>
+        </label>
         <ColorField :label="t('slides.textColor')" :model-value="str('color', 'default')" @update:model-value="setProp('color', $event)" />
       </fieldset>
 

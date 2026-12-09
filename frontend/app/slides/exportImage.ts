@@ -3,6 +3,8 @@ import type * as Y from 'yjs'
 import SlideView from '~/components/slides/SlideView.vue'
 import { PREVIEW_MAX, fitPreview } from '~/slides/preview'
 import { readSlide, readSource, slideIds, slideSize, type Slide } from '~/slides/model'
+import { fontsUsed } from '~/slides/fonts'
+import { loadSlideFonts } from '~/slides/fontLoader'
 
 /**
  * Export des diapositives en PNG, SVG et HTML autonome (issue #497, ADR 0023), entièrement dans le
@@ -222,6 +224,7 @@ async function settle(host: HTMLElement, mathIds: string[]): Promise<void> {
 /** Rend une diapositive hors écran (taille logique, échelle 1) et la recopie en XHTML autonome (sans polices). */
 async function renderSlide(ctx: AppContext, doc: Y.Doc, slide: Slide): Promise<Rendered> {
   const { w, h } = slideSize(doc)
+  await loadSlideFonts(fontsUsed(slide.elements))
   const host = document.createElement('div')
   host.setAttribute('aria-hidden', 'true')
   host.style.cssText = `position:fixed;left:-100000px;top:0;width:${w}px;height:${h}px;pointer-events:none`

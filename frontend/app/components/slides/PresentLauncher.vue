@@ -4,6 +4,7 @@ import type { HocuspocusProvider } from '@hocuspocus/provider'
 import { useQueryClient } from '@tanstack/vue-query'
 import { Download, FileCode2, FileImage, FileText, FileUp, Images, MonitorPlay, Play, Printer, Radio } from 'lucide-vue-next'
 import { MAX_SLIDES, isNewerThanClient, slideIds, slidesOf } from '~/slides/model'
+import { loadDeckFonts } from '~/slides/fontLoader'
 import { deckToMarkdown, hasTruncation, importMarkdown, type ImportReport } from '~/slides/markdown'
 import { toast, dismissToast } from '~/composables/useToast'
 import type { MenuItem } from '~/components/ui/Menu.vue'
@@ -62,6 +63,7 @@ async function print(notes = false) {
   printNotes.value = notes
   printing.value = true
   await nextTick()
+  await loadDeckFonts(props.doc)
   await printReady()
   window.print()
 }

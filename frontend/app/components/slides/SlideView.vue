@@ -4,6 +4,8 @@ import { arrowGeometry, fragmentHtml, slideColor } from '~/slides/render'
 import { connectorShape } from '~/slides/connectors'
 import { isShapeKind, shapePath } from '~/slides/shapes'
 import { slideMathRenderer } from '~/slides/mathText'
+import { fontFamilyOf, fontsUsed } from '~/slides/fonts'
+import { loadSlideFonts } from '~/slides/fontLoader'
 import SlideIcon from './SlideIcon.vue'
 import SlideCode from './SlideCode.vue'
 import SlideMath from './SlideMath.vue'
@@ -44,6 +46,8 @@ onBeforeUnmount(() => metaOf(props.doc).unobserve(bumpTheme))
 const theme = computed(() => { void themeTick.value; return readTheme(props.doc) })
 const themeStyle = computed(() => themeVars(theme.value.id, theme.value.mode))
 watchEffect(() => loadThemeFonts(themeOf(theme.value.id).fonts as Parameters<typeof loadThemeFonts>[0]))
+// Charge les polices des textes affichés (hors du rendu) : au montage puis quand la liste change.
+watch(() => fontsUsed(props.slide.elements).join(','), (ids) => { if (ids) void loadSlideFonts(ids.split(',')) }, { immediate: true })
 defineExpose({ root, scale })
 
 function html(el: SlideElement): string {
@@ -61,6 +65,7 @@ function boxStyle(el: SlideElement) {
 function textStyle(el: SlideElement) {
   return {
     fontSize: `${num(el.props.fontSize, 48)}px`,
+    fontFamily: fontFamilyOf(el.props.font),
     color: slideColor(el.props.color, 'var(--text)'),
     textAlign: (typeof el.props.align === 'string' ? el.props.align : 'left') as 'left',
   }
