@@ -9,7 +9,7 @@ export default {
     types: { text: 'Zone de texte', rect: 'Rectangle', ellipse: 'Ellipse', line: 'Ligne', image: 'Image', group: 'Groupe' },
     theme: { title: 'Thème', mode: 'Variante du thème', light: 'Clair', dark: 'Sombre', hint: 'Les couleurs, les polices et les formes du thème s’appliquent à toute la présentation, et s’affichent pareil pour tout le monde, dans l’application comme à l’export. Il ne suit pas le thème de l’application.', none: 'Aucun (suit l’application)', names: { looty: 'Looty', edition: 'Édition', riso: 'Riso', departs: 'Départs', sumi: 'Sumi', grille: 'Grille' } },
     background: 'Arrière-plan', defaultBackground: 'Arrière-plan par défaut', defaultColor: 'Par défaut', noColor: 'Aucune',
-    fill: 'Remplissage', stroke: 'Contour', strokeWidth: 'Épaisseur du contour', shape: 'Forme', textColor: 'Couleur du texte', fontSize: 'Taille',
+    fill: 'Remplissage', stroke: 'Contour', strokeWidth: 'Épaisseur du contour', shape: 'Forme', textColor: 'Couleur du texte', fontSize: 'Taille', font: 'Police', fontTheme: 'Police du thème', fontGroups: { sans: 'Sans empattement', serif: 'Avec empattement', display: 'Titrage', mono: 'Chasse fixe' },
     bulletList: 'Liste à puces', orderedList: 'Liste numérotée', formula: 'Formule (LaTeX, ou tapez $x$)', textAlign: { left: 'Aligner à gauche', center: 'Centrer', right: 'Aligner à droite' },
     position: 'Position et taille', width: 'L', height: 'H', rotation: 'Angle', arrange: 'Disposition',
     toFront: 'Premier plan', forward: 'Avancer', backward: 'Reculer', toBack: 'Arrière-plan',

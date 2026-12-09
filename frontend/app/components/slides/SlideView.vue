@@ -4,6 +4,8 @@ import { arrowGeometry, fragmentHtml, slideColor } from '~/slides/render'
 import { connectorShape } from '~/slides/connectors'
 import { isShapeKind, shapePath } from '~/slides/shapes'
 import { slideMathRenderer } from '~/slides/mathText'
+import { fontFamilyOf } from '~/slides/fonts'
+import { loadSlideFont } from '~/slides/fontLoader'
 import SlideIcon from './SlideIcon.vue'
 import SlideCode from './SlideCode.vue'
 import SlideMath from './SlideMath.vue'
@@ -59,8 +61,10 @@ function boxStyle(el: SlideElement) {
   return { left: `${el.x}px`, top: `${el.y}px`, width: `${el.w}px`, height: `${el.h}px`, transform: el.rotation ? `rotate(${el.rotation}deg)` : undefined, zIndex: el.z }
 }
 function textStyle(el: SlideElement) {
+  void loadSlideFont(el.props.font)
   return {
     fontSize: `${num(el.props.fontSize, 48)}px`,
+    fontFamily: fontFamilyOf(el.props.font),
     color: slideColor(el.props.color, 'var(--text)'),
     textAlign: (typeof el.props.align === 'string' ? el.props.align : 'left') as 'left',
   }
