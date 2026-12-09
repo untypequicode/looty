@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { NodeViewWrapper, nodeViewProps } from '@tiptap/vue-3'
+import { NodeSelection } from '@tiptap/pm/state'
 import katex from 'katex'
 import 'katex/dist/katex.min.css'
 import { Sigma, Package, AlertTriangle } from 'lucide-vue-next'
@@ -18,7 +19,12 @@ const carets = field.carets
 const present = field.present
 // Source changée par quelqu'un d'autre : le champ grandit avec elle.
 watch(draft, () => nextTick(autosize))
-watch(() => props.selected, (s) => { if (s && props.editor.isEditable) start() })
+// Seule une sélection de ce bloc seul l'ouvre, jamais une plage qui le traverse.
+function onlySelected(): boolean {
+  const sel = props.editor.state.selection
+  return sel instanceof NodeSelection && sel.from === (props.getPos() as number)
+}
+watch(() => props.selected, (s) => { if (s && props.editor.isEditable && onlySelected()) start() })
 
 // Macros du document : \newcommand, \usepackage… des formules précédentes et de celle-ci.
 const scope = useNodeScope(props as any)

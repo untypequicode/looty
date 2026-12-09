@@ -4,6 +4,23 @@
   "releases": [
     {
       "platform": "web",
+      "version": "0.88.2",
+      "date": "2026-12-09",
+      "title": {
+        "en": "Documents: selecting text across a formula works again",
+        "fr": "Documents : sélectionner du texte à travers une formule fonctionne de nouveau"
+      },
+      "notes": {
+        "en": [
+          "In a page, a selection that crossed an inline formula (drag, Select all) used to open the formula's field and steal the focus, and a drag starting on a formula selected nothing. A range selection now leaves formulas alone and a drag can start on one; a plain click still opens it for editing."
+        ],
+        "fr": [
+          "Dans une page, une sélection qui traversait une formule en ligne (glisser, Tout sélectionner) ouvrait le champ de la formule et lui donnait le focus, et un glisser parti d’une formule ne sélectionnait rien. Une sélection de plage laisse maintenant les formules tranquilles et un glisser peut partir de l’une d’elles ; un simple clic l’ouvre toujours pour la modifier."
+        ]
+      }
+    },
+    {
+      "platform": "web",
       "version": "0.88.0",
       "date": "2026-12-08",
       "title": {
