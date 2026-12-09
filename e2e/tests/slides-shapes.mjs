@@ -18,7 +18,8 @@ const frame = p.locator('.frame')
 const els = (type) => frame.locator(`.sv-el[data-type="${type}"]`)
 const pathOf = async (loc) => (await loc.locator('path:not(.sv-hit)').first().getAttribute('d')) || ''
 /** Sélection au clavier (liste des éléments) : le trait d'un connecteur est trop fin pour un clic fiable. */
-const selectConnector = async () => { const id = await els('connector').first().getAttribute('data-el'); await p.locator(`[data-kb="${id}"]`).focus() }
+const selectKb = async (loc) => { const id = await loc.getAttribute('data-el'); await p.locator(`[data-kb="${id}"]`).focus() }
+const selectConnector = () => selectKb(els('connector').first())
 const xInput = p.locator('[data-slides-props] .grid2 input').nth(0)
 
 // 1. Bibliothèque de formes : une grille, au clavier comme à la souris.
@@ -67,7 +68,7 @@ ok('le tracé change quand l’élément relié bouge', d2 !== d1, `${d1} -> ${d
 // 4. Tracé en équerre : que des segments horizontaux ou verticaux.
 await selectConnector()
 await p.locator('[data-route="elbow"]').click()
-await until(async () => ((await pathOf(els('connector').first())).match(/L/g) || []).length >= 1, 40, 100)
+await until(async () => (await pathOf(els('connector').first())) !== d2, 40, 100)
 const dz = await pathOf(els('connector').first())
 const pts = [...dz.matchAll(/[ML]([\d.-]+) ([\d.-]+)/g)].map((m) => [Number(m[1]), Number(m[2])])
 ok('équerre : segments horizontaux ou verticaux', pts.length >= 2 && pts.every((q, i) => i === 0 || q[0] === pts[i - 1][0] || q[1] === pts[i - 1][1]), dz)
@@ -85,7 +86,7 @@ await until(async () => (await els('shape').count()) === 2, 40, 100)
 await xInput.fill('1300')
 await xInput.press('Enter')
 await p.waitForTimeout(300)
-await els('shape').nth(0).click({ position: { x: 200, y: 250 } }).catch(() => {})
+await selectKb(els('shape').nth(0))
 const handle = p.locator('.sel [data-connect="right"]')
 await handle.waitFor({ timeout: 5000 })
 const hb = await handle.boundingBox()
@@ -102,7 +103,7 @@ ok('ses deux bouts sont accrochés', (await p.locator('[data-connector-side]').c
 
 // 6. Supprimer un élément relié détache le connecteur, qui reste en place.
 const before = await pathOf(els('connector').first())
-await els('shape').nth(1).click()
+await selectKb(els('shape').nth(1))
 await p.keyboard.press('Delete')
 await until(async () => (await els('shape').count()) === 1, 40, 100)
 ok('le connecteur reste après la suppression de l’élément relié', (await els('connector').count()) === 1)
