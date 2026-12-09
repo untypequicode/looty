@@ -18,9 +18,9 @@ export default {
     kinds: { appear: 'Appear', fade: 'Fade in', move: 'Move in' }, triggers: { click: 'On click', after: 'After previous' }, animKind: 'Effect', animTrigger: 'Start', animRemove: 'Remove the animation', animUp: 'Play earlier', animDown: 'Play later',
     animElement: 'Animation {n}: {name}', speakerNotes: 'Speaker notes', speakerNotesHint: 'Shown in the presenter view, never on the slide.',
     // Public and kiosk
-    publicTitle: 'Shared presentation', kiosk: 'Loop', kioskOn: 'Loop automatically', kioskEvery: 'Seconds per slide', startShow: 'Start the slide show', empty: 'This presentation is empty.', embed: 'Presentation', print: 'Print',
+    publicTitle: 'Shared presentation', kiosk: 'Loop', kioskOn: 'Loop automatically', kioskEvery: 'Seconds per slide', startShow: 'Start the slide show', empty: 'This presentation is empty.', embed: 'Presentation', print: 'Print', printSlideOf: 'Slide {n} of {total}', printPart: 'notes, part {n} of {total}', printNoNotes: 'No notes for this slide.',
     export: {
-      menu: 'Export and import', png: 'This slide as PNG', pngAll: 'All slides as PNG (zip)', svg: 'This slide as SVG', svgAll: 'All slides as SVG (zip)', markdown: 'Markdown (.md)', html: 'Standalone HTML page', importOutline: 'Import an outline…',
+      menu: 'Export and import', png: 'This slide as PNG', pngAll: 'All slides as PNG (zip)', svg: 'This slide as SVG', svgAll: 'All slides as SVG (zip)', markdown: 'Markdown (.md)', html: 'Standalone HTML page', importOutline: 'Import an outline…', print: 'Print or save as PDF', printNotes: 'Print or save as PDF, with speaker notes',
       working: 'Exporting…', progress: 'Exporting slide {done} of {total}…', done: 'Exported {name}', failed: 'The export failed. Try again.',
       imagesMissing: { one: '1 image could not be embedded and is missing from the export.', other: '{count} images could not be embedded and are missing from the export.' },
       importDone: { one: '1 slide imported.', other: '{count} slides imported.' }, importEmpty: 'No slide found. Start each slide with a # or ## heading.', importFailed: 'This file could not be read.', importTooBig: 'This file is too large (1 MB at most).', importLimits: 'Some content was left out to respect the limits of a presentation: {details}.',
