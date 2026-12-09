@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { NodeViewWrapper, nodeViewProps } from '@tiptap/vue-3'
+import { NodeSelection, TextSelection } from '@tiptap/pm/state'
 import katex from 'katex'
 import 'katex/dist/katex.min.css'
 import { renderMath } from '~/editor/latex'
@@ -15,7 +16,13 @@ const field = useSourceField(input, props as any)
 const draft = field.draft
 const carets = field.carets
 const present = field.present
-watch(() => props.selected, (s) => { if (s && props.editor.isEditable) start() })
+// Seule une sélection de ce nœud seul l'ouvre : au sein d'une plage (glisser, Maj+clic, tout
+// sélectionner) le champ volerait le focus et casserait la sélection.
+function onlySelected(): boolean {
+  const sel = props.editor.state.selection
+  return sel instanceof NodeSelection && sel.from === (props.getPos() as number)
+}
+watch(() => props.selected, (s) => { if (s && props.editor.isEditable && onlySelected()) start() })
 
 // Macros du document (\newcommand… déclarées dans les formules précédentes).
 const scope = useNodeScope(props as any)
@@ -25,8 +32,13 @@ const html = computed(() => result.value.html)
 const preambleOnly = computed(() => !!draft.value?.trim() && !result.value.scope.parsed.rest && !result.value.error)
 const definesTitle = computed(() => [...result.value.scope.defines, ...result.value.scope.packages.map((p) => p.name)].join(', '))
 
-function start() {
+/** Le geste en cours est un glisser-sélectionner parti de cette formule, pas un clic. */
+let dragged = false
+
+function start(e?: MouseEvent) {
   if (!props.editor.isEditable) return
+  if (e && (e.shiftKey || e.ctrlKey || e.metaKey)) return
+  if (e && dragged) { dragged = false; return }
   editing.value = true
   nextTick(() => input.value?.focus())
 }
@@ -35,7 +47,39 @@ function start() {
  * ouvert), puis reprenait le focus au relâchement et le champ se refermait aussitôt.
  */
 function press(e: MouseEvent) {
-  if (props.editor.isEditable) e.preventDefault()
+  // Étendre une plage (Maj/Ctrl, ou plage déjà sélectionnée) : laissé à ProseMirror.
+  if (e.shiftKey || e.ctrlKey || e.metaKey || !props.editor.state.selection.empty) return
+  if (!props.editor.isEditable) return
+  e.preventDefault()
+  dragged = false
+  trackDrag(e)
+}
+/**
+ * Le mousedown étant retenu (pour que le clic ouvre le champ), ProseMirror ne verrait pas un
+ * glisser parti de la formule : on étend nous-mêmes une sélection de texte dès que le pointeur
+ * s'éloigne, du côté de la formule opposé au pointeur.
+ */
+function trackDrag(down: MouseEvent) {
+  const view = props.editor.view
+  const move = (m: MouseEvent) => {
+    if (!m.buttons) { up(); return }
+    if (!dragged && Math.hypot(m.clientX - down.clientX, m.clientY - down.clientY) < 4) return
+    const hit = view.posAtCoords({ left: m.clientX, top: m.clientY })
+    if (!hit) return
+    const at = props.getPos() as number
+    const end = at + toRaw(props.node).nodeSize
+    if (hit.pos > at && hit.pos < end) return
+    dragged = true
+    if (!view.hasFocus()) view.focus()
+    const anchor = hit.pos >= end ? at : end
+    view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, anchor, hit.pos)))
+  }
+  const up = () => {
+    window.removeEventListener('mousemove', move)
+    window.removeEventListener('mouseup', up)
+  }
+  window.addEventListener('mousemove', move)
+  window.addEventListener('mouseup', up)
 }
 function commit() {
   if (!editing.value) return
