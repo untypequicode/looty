@@ -6,6 +6,8 @@ import {
 import { safeHref } from './render.ts'
 import { cleanChartProps } from './chart.ts'
 import { cleanEmbedProps } from './embed.ts'
+import { cleanConnectorProps } from './connectors.ts'
+import { cleanShapeProps } from './shapes.ts'
 
 /**
  * Presse-papiers des présentations (ADR 0023, issue #495) : copier des éléments ou des diapositives d'une
@@ -34,6 +36,8 @@ export type ClipNode = { n: string; a?: { level?: number; start?: number }; c?: 
 
 export interface ClipElement {
   type: ElementType
+  /** Identifiant d'origine : les connecteurs de la charge utile s'y réfèrent (recréé à la collation). */
+  id?: string
   x: number
   y: number
   w: number
@@ -68,7 +72,7 @@ export interface ClipPayload {
 export type ClipFailure = 'not-looty' | 'invalid' | 'newer' | 'too-large'
 export type ClipResult = { ok: true; payload: ClipPayload } | { ok: false; reason: ClipFailure }
 
-const TYPES = new Set<string>(['text', 'rect', 'ellipse', 'line', 'arrow', 'icon', 'image', 'table', 'code', 'math', 'embed', 'chart'])
+const TYPES = new Set<string>(['text', 'rect', 'ellipse', 'line', 'arrow', 'icon', 'image', 'table', 'code', 'math', 'embed', 'shape', 'connector', 'chart'])
 const NODES = new Set(['paragraph', 'bulletList', 'orderedList', 'listItem', 'blockquote', 'hardBreak', 'heading', 'codeBlock'])
 const FORBIDDEN_KEYS = new Set(['__proto__', 'constructor', 'prototype'])
 const UPLOAD = /^\/uploads\/[A-Za-z0-9._-]+$/
@@ -113,7 +117,7 @@ function nodesOf(parent: Y.XmlFragment | Y.XmlElement): ClipNode[] {
 }
 
 function elementOut(doc: Y.Doc, slideId: string, e: SlideElement): ClipElement {
-  const out: ClipElement = { type: e.type, x: e.x, y: e.y, w: e.w, h: e.h, rotation: e.rotation, locked: e.locked, group: e.groupId, alt: e.alt, props: { ...e.props } }
+  const out: ClipElement = { type: e.type, id: e.id, x: e.x, y: e.y, w: e.w, h: e.h, rotation: e.rotation, locked: e.locked, group: e.groupId, alt: e.alt, props: { ...e.props } }
   if (e.type === 'text') { const f = textOf(doc, slideId, e.id); out.text = f ? nodesOf(f) : [] }
   else if (e.type === 'code' || e.type === 'math') out.source = readSource(doc, slideId, e.id)
   else if (e.type === 'table') out.cells = readTable(doc, slideId, e.id)?.cells ?? [['']]
@@ -238,8 +242,15 @@ function cleanElement(raw: unknown): ClipElement | null {
     if (!clean) return null
     props = clean
   }
+  // Forme et connecteur : propriétés revalidées (forme connue, côtés, tracé).
+  if (type === 'shape') {
+    const clean = cleanShapeProps(props)
+    if (!clean) return null
+    props = clean
+  }
+  if (type === 'connector') props = cleanConnectorProps(props)
   const e: ClipElement = {
-    type, x: fin(raw.x, -MAX_COORD, MAX_COORD, 0), y: fin(raw.y, -MAX_COORD, MAX_COORD, 0), w: fin(raw.w, 1, MAX_COORD, 100), h: fin(raw.h, 1, MAX_COORD, 100),
+    type, ...(typeof raw.id === 'string' && raw.id ? { id: text(raw.id, 100) } : {}), x: fin(raw.x, -MAX_COORD, MAX_COORD, 0), y: fin(raw.y, -MAX_COORD, MAX_COORD, 0), w: fin(raw.w, 1, MAX_COORD, 100), h: fin(raw.h, 1, MAX_COORD, 100),
     rotation: fin(raw.rotation, -360, 360, 0), locked: raw.locked === true, group: text(raw.group, 100), alt: text(raw.alt, 500), props,
   }
   if (type === 'text') {
@@ -373,13 +384,19 @@ function pasteInto(doc: Y.Doc, slideId: string, elements: readonly ClipElement[]
   const sizes = new Map<string, number>()
   for (const e of elements) if (e.group) sizes.set(e.group, (sizes.get(e.group) ?? 0) + 1)
   const groups = new Map<string, string>()
+  const created = new Map<string, string>()
+  const links: { id: string; e: ClipElement }[] = []
   for (const e of elements) {
+    // Un connecteur est créé détaché puis réaccroché aux copies de ses éléments, une fois tous créés.
+    const props = e.type === 'connector' ? Object.fromEntries(Object.entries(e.props).filter(([k]) => k !== 'from' && k !== 'to')) : e.props
     const id = addElement(doc, slideId, {
-      type: e.type, x: e.x + dx, y: e.y + dy, w: e.w, h: e.h, rotation: e.rotation, props: e.props, alt: e.alt,
+      type: e.type, x: e.x + dx, y: e.y + dy, w: e.w, h: e.h, rotation: e.type === 'connector' ? 0 : e.rotation, props, alt: e.alt,
       text: e.type === 'code' || e.type === 'math' ? e.source : undefined, rows: e.cells?.length, cols: e.cells?.[0]?.length,
     })
     if (!id) break
     out.push(id)
+    if (e.id) created.set(e.id, id)
+    if (e.type === 'connector') links.push({ id, e })
     if (e.type === 'text') {
       const f = textOf(doc, slideId, id)
       if (f) {
@@ -395,6 +412,19 @@ function pasteInto(doc: Y.Doc, slideId: string, elements: readonly ClipElement[]
       group = groups.get(e.group)!
     }
     if (group || e.locked) updateElement(doc, slideId, id, { ...(group ? { groupId: group } : {}), ...(e.locked ? { locked: true } : {}) })
+  }
+  for (const { id, e } of links) {
+    const from = typeof e.props.from === 'string' ? created.get(e.props.from) : undefined
+    const to = typeof e.props.to === 'string' ? created.get(e.props.to) : undefined
+    const p = e.props
+    const num = (v: unknown) => (typeof v === 'number' ? v : 0)
+    // Un bout dont l'élément n'a pas été collé reste libre, décalé comme la copie.
+    updateElement(doc, slideId, id, {
+      props: {
+        ...(from ? { from } : { sx: num(p.sx) + dx, sy: num(p.sy) + dy }),
+        ...(to ? { to } : { ex: num(p.ex) + dx, ey: num(p.ey) + dy }),
+      },
+    })
   }
   return out
 }

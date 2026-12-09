@@ -1,6 +1,6 @@
 export default {
   slides: {
-    types: { arrow: 'Flèche', icon: 'Icône', table: 'Tableau', code: 'Bloc de code', math: 'Formule', embed: 'Intégration', chart: 'Graphique' },
+    types: { arrow: 'Flèche', icon: 'Icône', table: 'Tableau', code: 'Bloc de code', math: 'Formule', embed: 'Intégration', chart: 'Graphique', shape: 'Forme', connector: 'Connecteur' },
     chart: {
       button: 'Graphique', add: 'Ajouter un graphique', title: 'Graphique', edit: 'Modifier les données du graphique', save: 'Enregistrer', type: 'Type de graphique',
       kind: { bar: 'Graphique en barres', line: 'Graphique en lignes', pie: 'Graphique en secteurs' },
@@ -39,6 +39,20 @@ export default {
       addSection: 'Ajouter une section à partir de cette diapositive', renameSection: 'Renommer la section', removeSection: 'Retirer la section (ses diapositives sont conservées)', sectionName: 'Nom de la section',
       addArrow: 'Ajouter une flèche', heads: 'Pointes', head: { none: 'Aucune', end: 'Fin', both: 'Les deux' },
       addIcon: 'Ajouter une icône', iconTitle: 'Choisir une icône', iconSearch: 'Rechercher une icône', iconNone: 'Aucune icône trouvée.',
+    },
+    shapes: {
+      button: 'Formes', add: 'Ajouter une forme', title: 'Choisir une forme', list: 'Formes',
+      kind: {
+        triangle: 'Triangle', rtriangle: 'Triangle rectangle', diamond: 'Losange', pentagon: 'Pentagone', hexagon: 'Hexagone', star5: 'Étoile',
+        callout: 'Bulle', calloutRound: 'Bulle ronde', arrowRight: 'Flèche pleine vers la droite', arrowLeft: 'Flèche pleine vers la gauche',
+        arrowUp: 'Flèche pleine vers le haut', arrowDown: 'Flèche pleine vers le bas', arrowDouble: 'Flèche pleine double', chevron: 'Chevron',
+      },
+    },
+    connector: {
+      add: 'Relier les deux éléments sélectionnés', addNeed: 'Sélectionnez deux éléments (Maj+clic) pour les relier', handle: 'Relier depuis le côté {side}',
+      side: { top: 'haut', right: 'droit', bottom: 'bas', left: 'gauche' },
+      route: 'Tracé', straight: 'Droit', elbow: 'En équerre', from: 'Début', to: 'Fin', free: 'Bout libre',
+      detach: 'Détacher',
     },
     kb: {
       list: 'Éléments de la diapositive', hint: 'Tab sélectionne l’élément suivant, les flèches le déplacent, Entrée le modifie. Appuyez sur ? pour tous les raccourcis.',

@@ -97,7 +97,7 @@ function backgroundOf(e: SlideElement, els: readonly SlideElement[], slide: Slid
   const cy = e.y + e.h / 2
   for (let i = els.length - 1; i >= 0; i--) {
     const s = els[i]!
-    if (s.z >= e.z || (s.type !== 'rect' && s.type !== 'ellipse')) continue
+    if (s.z >= e.z || (s.type !== 'rect' && s.type !== 'ellipse' && s.type !== 'shape')) continue
     const fill = slideColor(s.props.fill, 'none')
     if (fill === 'none' || fill === 'transparent') continue
     if (cx >= s.x && cx <= s.x + s.w && cy >= s.y && cy <= s.y + s.h) return color(fill)

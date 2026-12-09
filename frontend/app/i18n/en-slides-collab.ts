@@ -1,6 +1,6 @@
 export default {
   slides: {
-    types: { arrow: 'Arrow', icon: 'Icon', table: 'Table', code: 'Code block', math: 'Formula', embed: 'Embed', chart: 'Chart' },
+    types: { arrow: 'Arrow', icon: 'Icon', table: 'Table', code: 'Code block', math: 'Formula', embed: 'Embed', chart: 'Chart', shape: 'Shape', connector: 'Connector' },
     chart: {
       button: 'Chart', add: 'Add a chart', title: 'Chart', edit: 'Edit the chart data', save: 'Save', type: 'Chart type',
       kind: { bar: 'Bar chart', line: 'Line chart', pie: 'Pie chart' },
@@ -39,6 +39,20 @@ export default {
       addSection: 'Add a section starting at this slide', renameSection: 'Rename the section', removeSection: 'Remove the section (its slides are kept)', sectionName: 'Section name',
       addArrow: 'Add an arrow', heads: 'Arrowheads', head: { none: 'None', end: 'End', both: 'Both' },
       addIcon: 'Add an icon', iconTitle: 'Choose an icon', iconSearch: 'Search icons', iconNone: 'No icon found.',
+    },
+    shapes: {
+      button: 'Shapes', add: 'Add a shape', title: 'Choose a shape', list: 'Shapes',
+      kind: {
+        triangle: 'Triangle', rtriangle: 'Right triangle', diamond: 'Diamond', pentagon: 'Pentagon', hexagon: 'Hexagon', star5: 'Star',
+        callout: 'Speech bubble', calloutRound: 'Round speech bubble', arrowRight: 'Block arrow right', arrowLeft: 'Block arrow left',
+        arrowUp: 'Block arrow up', arrowDown: 'Block arrow down', arrowDouble: 'Double block arrow', chevron: 'Chevron',
+      },
+    },
+    connector: {
+      add: 'Connect the two selected elements', addNeed: 'Select two elements (Shift+click) to connect them', handle: 'Connect from the {side} side',
+      side: { top: 'top', right: 'right', bottom: 'bottom', left: 'left' },
+      route: 'Route', straight: 'Straight', elbow: 'Elbow', from: 'Start', to: 'End', free: 'Free end',
+      detach: 'Detach',
     },
     kb: {
       list: 'Elements of the slide', hint: 'Tab selects the next element, the arrow keys move it, Enter edits it. Press ? for all shortcuts.',

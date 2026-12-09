@@ -3,7 +3,7 @@ import * as Y from 'yjs'
 import { HocuspocusProvider } from '@hocuspocus/provider'
 import type { Editor as TEditor } from '@tiptap/vue-3'
 import {
-  Circle, ChartColumn, Code, ChevronDown, Clapperboard, ChevronRight, ChevronUp, Copy, FolderPlus, Grid3x3, Image as ImageIcon, MessageSquare, MessageSquarePlus, Minus, MoveRight, Pencil, Plus, Redo2, Shapes, Sigma, Square, Table as TableIcon, Trash2, Type, Undo2, X, ZoomIn, ZoomOut,
+  Circle, ChartColumn, Code, ChevronDown, Hexagon, Spline, Clapperboard, ChevronRight, ChevronUp, Copy, FolderPlus, Grid3x3, Image as ImageIcon, MessageSquare, MessageSquarePlus, Minus, MoveRight, Pencil, Plus, Redo2, Shapes, Sigma, Square, Table as TableIcon, Trash2, Type, Undo2, X, ZoomIn, ZoomOut,
 } from 'lucide-vue-next'
 import { useDebounceFn, useLocalStorage } from '@vueuse/core'
 import { socketBase } from '~/composables/useRealtime'
@@ -16,11 +16,13 @@ import { promptDialog } from '~/composables/useConfirm'
 import { toast } from '~/composables/useToast'
 import { HANDLES, angleFromCenter, boundsOf, marquee, normalizeAngle, resizeBox, rotatedBounds, snap, type Box, type Guide, type Handle, type Rect } from '~/slides/geometry'
 import {
-  SLIDES_SCHEMA, addElement, addTableColumn, addTableRow, alignElements, createSlide, createUndo, deleteElements, deleteSlide, distributeElements, duplicateElements, duplicateSlide, expandGroups, groupElements, initDoc, MAX_TEXT,
+  SLIDES_SCHEMA, addConnector, addElement, addFreeConnector, addTableColumn, addTableRow, alignElements, createSlide, createUndo, deleteElements, deleteSlide, distributeElements, duplicateElements, duplicateSlide, expandGroups, groupElements, initDoc, MAX_TEXT,
   groupSlides, isNewerThanClient, listSlides, metaOf, moveSlide, moveZ, readTable, removeTableColumn, removeTableRow, restoreFrom, setSection, slideSize, slidesOf, setSlideBackground, textOf, ungroupElements, updateElement, updateElements, type ElementPatch, type SlideElement, type ZMove,
 } from '~/slides/model'
 import { CLIP_MIME, clipImageSources, copyElements, copySlides, decodeClip, encodeClip, pasteElements, pasteSlides, remapImages, type ClipPayload } from '~/slides/clipboard'
 import { keyAction, nextElementId, nudgeOf } from '~/slides/keyboard'
+import { SIDES, nearestSide, sidePoint, type Side } from '~/slides/connectors'
+import { SHAPE_SIZE, type ShapeKind } from '~/slides/shapes'
 import { anchorCounts, anchorTarget, elementAnchor, parseAnchor, slideAnchor } from '~/slides/comments'
 import { GRID, midpoint, distance, pinchZoom, snapMove, snapRect, stepZoom, wheelZoom, clampZoom } from '~/slides/view'
 import type { AlignMode } from '~/slides/geometry'
@@ -39,6 +41,7 @@ import ChartDialog from './ChartDialog.vue'
 import ImageCrop from './ImageCrop.vue'
 import ImageReplaceDialog from './ImageReplaceDialog.vue'
 import { cropProps, fitBoxToImage, readCrop, type Insets } from '~/slides/imageEdit'
+import ShapePicker from './ShapePicker.vue'
 
 /**
  * Présentation d'une page (ADR 0023) : rail de miniatures, canevas et panneau de propriétés, édités
@@ -301,6 +304,7 @@ function onTouchDown(e: PointerEvent) {
     gesture = { dist: distance(a, b), zoom: zoomValue.value, mid: midpoint(a, b) }
     // Un geste à deux doigts n'est jamais un déplacement d'élément.
     drag = null
+    connectPreview.value = null
     guides.value = []
     marqueeRect.value = null
   }
@@ -464,6 +468,20 @@ const addRect = () => insert({ type: 'rect', ...place(480, 270), props: { fill: 
 const addEllipse = () => insert({ type: 'ellipse', ...place(360, 360), props: { fill: 'teal', stroke: 'none', strokeWidth: 0 } })
 const addLine = () => insert({ type: 'line', ...place(600, 24), props: { stroke: 'default', strokeWidth: 6 } })
 const addArrow = () => insert({ type: 'arrow', ...place(600, 64), props: { stroke: 'default', strokeWidth: 8, head: 'end' } })
+/** Bibliothèque de formes (#500) : la forme choisie est posée au centre de la diapositive. */
+const shapeOpen = ref(false)
+const addShape = (kind: ShapeKind) => insert({ type: 'shape', ...place(SHAPE_SIZE[kind].w, SHAPE_SIZE[kind].h), props: { kind, fill: 'indigo', stroke: 'none', strokeWidth: 0 } })
+/** Deux éléments sélectionnés (hors connecteurs) peuvent être reliés. */
+const canConnect = computed(() => selected.value.length === 2 && selected.value.every((e) => e.type !== 'connector'))
+function connectSel() {
+  if (!canWrite.value || !curSlide.value || !canConnect.value) return
+  const [a, b] = sel.value.map((id) => selected.value.find((e) => e.id === id)).filter((e): e is SlideElement => !!e)
+  if (!a || !b) return
+  undo.stopCapturing()
+  const id = addConnector(ydoc, curSlide.value.id, { from: a.id, to: b.id })
+  undo.stopCapturing()
+  if (id) { sel.value = [id]; say(t('slides.types.connector')) } else toastLimit()
+}
 const iconOpen = ref(false)
 const addIcon = (name: string) => insert({ type: 'icon', ...place(200, 200), alt: name.replace(/([a-z0-9])([A-Z])/g, '$1 $2'), props: { name, color: 'default', strokeWidth: 2 } })
 const addTable = () => {
@@ -539,7 +557,40 @@ type Drag =
   | { kind: 'resize'; handle: Handle; id: string; box: Box; start: { x: number; y: number } }
   | { kind: 'rotate'; id: string; center: { x: number; y: number } }
   | { kind: 'marquee'; start: { x: number; y: number }; base: string[] }
+  | { kind: 'connect'; id: string; side: Side; box: Box; target: string | null; at: { x: number; y: number } }
 let drag: Drag | null = null
+/** Connecteur en cours de tracé depuis une poignée de côté : segment d'aperçu et élément visé. */
+const connectPreview = ref<{ from: { x: number; y: number }; to: { x: number; y: number }; target: SlideElement | null; targetSide: Side | null } | null>(null)
+/** Élément sous le pointeur (hors élément d'origine et connecteurs) où le connecteur peut s'accrocher. */
+function connectTargetAt(e: PointerEvent, from: string): SlideElement | null {
+  for (const n of document.elementsFromPoint(e.clientX, e.clientY)) {
+    const host = (n as HTMLElement).closest?.('[data-el]') as HTMLElement | null
+    const id = host?.dataset.el
+    if (!id || id === from || host?.dataset.type === 'connector') continue
+    const el = curSlide.value?.elements.find((x) => x.id === id)
+    if (el) return el
+  }
+  return null
+}
+function onConnectDown(e: PointerEvent, side: Side) {
+  const el = selected.value[0]
+  if (!canWrite.value || selected.value.length !== 1 || !el || el.locked || el.type === 'connector') return
+  e.stopPropagation()
+  undo.stopCapturing()
+  drag = { kind: 'connect', id: el.id, side, box: boxOf(el), target: null, at: sidePoint(boxOf(el), side) }
+  connectPreview.value = { from: sidePoint(boxOf(el), side), to: sidePoint(boxOf(el), side), target: null, targetSide: null }
+  ;(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId)
+}
+function finishConnect(d: Extract<Drag, { kind: 'connect' }>) {
+  const slide = curSlide.value
+  const prev = connectPreview.value
+  connectPreview.value = null
+  if (!slide || !canWrite.value) return
+  let id: string | null = null
+  if (prev?.target && prev.targetSide) id = addConnector(ydoc, slide.id, { from: d.id, to: prev.target.id, fromSide: d.side, toSide: prev.targetSide })
+  else if (Math.hypot(d.at.x - sidePoint(d.box, d.side).x, d.at.y - sidePoint(d.box, d.side).y) > 40) id = addFreeConnector(ydoc, slide.id, { from: d.id, fromSide: d.side, to: d.at })
+  if (id) { sel.value = [id]; say(t('slides.types.connector')) }
+}
 const guides = ref<Guide[]>([])
 const marqueeRect = ref<Rect | null>(null)
 const boxOf = (e: SlideElement): Box => ({ x: e.x, y: e.y, w: e.w, h: e.h, rotation: e.rotation })
@@ -621,6 +672,10 @@ function onStageMove(e: PointerEvent) {
     updateElement(ydoc, slideId, drag.id, { x: Math.round(g.x), y: Math.round(g.y), w: Math.round(g.w), h: Math.round(g.h) })
   } else if (drag.kind === 'rotate') {
     updateElement(ydoc, slideId, drag.id, { rotation: normalizeAngle(angleFromCenter(drag.center, p), e.shiftKey ? 15 : 1) })
+  } else if (drag.kind === 'connect') {
+    const target = connectTargetAt(e, drag.id)
+    drag.at = { x: Math.round(p.x), y: Math.round(p.y) }
+    connectPreview.value = { from: sidePoint(drag.box, drag.side), to: drag.at, target, targetSide: target ? nearestSide(boxOf(target), p) : null }
   } else {
     const rect = { x: drag.start.x, y: drag.start.y, w: p.x - drag.start.x, h: p.y - drag.start.y }
     marqueeRect.value = { x: Math.min(rect.x, rect.x + rect.w), y: Math.min(rect.y, rect.y + rect.h), w: Math.abs(rect.w), h: Math.abs(rect.h) }
@@ -629,7 +684,9 @@ function onStageMove(e: PointerEvent) {
   }
 }
 function onStageUp() {
+  const d = drag
   drag = null
+  if (d?.kind === 'connect') finishConnect(d)
   guides.value = []
   marqueeRect.value = null
   undo.stopCapturing()
@@ -897,6 +954,14 @@ const hpos = (h: Handle, el: SlideElement) => {
   const y = h.includes('n') ? 0 : h.includes('s') ? el.h : el.h / 2
   return { left: `${x - handleSize.value / 2}px`, top: `${y - handleSize.value / 2}px`, width: `${handleSize.value}px`, height: `${handleSize.value}px` }
 }
+/** Poignée de connecteur : un rond posé à l'extérieur du milieu de chaque côté (dans le repère tourné du cadre). */
+const connectPos = (s: Side, el: SlideElement) => {
+  const d = handleSize.value
+  const off = d * 1.5
+  const x = s === 'left' ? -off : s === 'right' ? el.w + off : el.w / 2
+  const y = s === 'top' ? -off : s === 'bottom' ? el.h + off : el.h / 2
+  return { left: `${x - d / 2}px`, top: `${y - d / 2}px`, width: `${d}px`, height: `${d}px`, cursor: 'crosshair' }
+}
 const cursors: Record<Handle, string> = { nw: 'nwse-resize', se: 'nwse-resize', ne: 'nesw-resize', sw: 'nesw-resize', n: 'ns-resize', s: 'ns-resize', e: 'ew-resize', w: 'ew-resize' }
 const frag = (id: string) => textOf(ydoc, slideId(), id)
 const textStyleOf = (e: SlideElement) => ({
@@ -961,6 +1026,8 @@ defineExpose({ undo: doUndo, redo: doRedo })
         <button type="button" class="tb" :title="t('slides.addEllipse')" :aria-label="t('slides.addEllipse')" @click="addEllipse"><Circle :size="16" /></button>
         <button type="button" class="tb" :title="t('slides.addLine')" :aria-label="t('slides.addLine')" @click="addLine"><Minus :size="16" /></button>
         <button type="button" class="tb" :title="t('slides.collab.addArrow')" :aria-label="t('slides.collab.addArrow')" data-add-arrow @click="addArrow"><MoveRight :size="16" /></button>
+        <button type="button" class="tb" :title="t('slides.shapes.add')" :aria-label="t('slides.shapes.add')" data-add-shape aria-haspopup="dialog" @click="shapeOpen = true"><Hexagon :size="16" /></button>
+        <button type="button" class="tb" :title="canConnect ? t('slides.connector.add') : t('slides.connector.addNeed')" :aria-label="t('slides.connector.add')" :disabled="!canConnect" data-add-connector @click="connectSel"><Spline :size="16" /></button>
         <button type="button" class="tb" :title="t('slides.collab.addIcon')" :aria-label="t('slides.collab.addIcon')" data-add-icon @click="iconOpen = true"><Shapes :size="16" /></button>
         <button type="button" class="tb" :title="t('slides.blocks.addTable')" :aria-label="t('slides.blocks.addTable')" data-add-table @click="addTable"><TableIcon :size="16" /></button>
         <button type="button" class="tb" :title="t('slides.blocks.addCode')" :aria-label="t('slides.blocks.addCode')" data-add-code @click="addCode"><Code :size="16" /></button>
@@ -1013,15 +1080,27 @@ defineExpose({ undo: doUndo, redo: doRedo })
             <ImageCrop v-if="cropEl && typeof cropEl.props.src === 'string'" :key="cropEl.id" :el="cropEl" :src="cropEl.props.src" :scale="scale" @change="onCrop" @done="endCrop" />
             <template v-if="canWrite && !editingId && !cropEl">
               <div v-if="single" class="sel" :style="{ left: `${single.x}px`, top: `${single.y}px`, width: `${single.w}px`, height: `${single.h}px`, transform: `rotate(${single.rotation}deg)`, outlineWidth: `${2 / Math.max(0.1, scale)}px` }">
-                <template v-if="!single.locked">
+                <template v-if="!single.locked && single.type !== 'connector'">
                   <span v-for="h in HANDLES" :key="h" class="handle" data-handle :style="{ ...hpos(h, single), cursor: cursors[h] }" @pointerdown="onHandleDown($event, h)" @pointermove.stop="onStageMove" @pointerup.stop="onStageUp" />
-                  <span class="handle rot" data-handle :style="{ left: `${single.w / 2 - handleSize / 2}px`, top: `${-handleSize * 2.4}px`, width: `${handleSize}px`, height: `${handleSize}px` }" @pointerdown="onHandleDown($event, 'rotate')" @pointermove.stop="onStageMove" @pointerup.stop="onStageUp" />
+                  <span class="handle rot" data-handle :style="{ left: `${single.w / 2 - handleSize / 2}px`, top: `${-handleSize * 3.4}px`, width: `${handleSize}px`, height: `${handleSize}px` }" @pointerdown="onHandleDown($event, 'rotate')" @pointermove.stop="onStageMove" @pointerup.stop="onStageUp" />
+                  <!-- Poignées de connecteur : tirer depuis le milieu d'un côté jusqu'à un autre élément -->
+                  <span
+                    v-for="s in SIDES" :key="s" class="handle conn" data-handle :data-connect="s" :title="t('slides.connector.handle', { side: t(`slides.connector.side.${s}`) })"
+                    :style="connectPos(s, single)" @pointerdown="onConnectDown($event, s)" @pointermove.stop="onStageMove" @pointerup.stop="onStageUp"
+                  />
                 </template>
               </div>
               <template v-else-if="multiBounds">
                 <div v-for="e in selected" :key="e.id" class="sel thin" :style="{ left: `${e.x}px`, top: `${e.y}px`, width: `${e.w}px`, height: `${e.h}px`, transform: `rotate(${e.rotation}deg)`, outlineWidth: `${1.5 / Math.max(0.1, scale)}px` }" />
                 <div class="sel multi" :style="{ left: `${multiBounds.x}px`, top: `${multiBounds.y}px`, width: `${multiBounds.w}px`, height: `${multiBounds.h}px`, outlineWidth: `${2 / Math.max(0.1, scale)}px` }" />
               </template>
+            </template>
+            <!-- Connecteur en cours de tracé : segment d'aperçu et élément visé -->
+            <template v-if="connectPreview">
+              <svg class="conn-prev" :width="size.w" :height="size.h" aria-hidden="true">
+                <line :x1="connectPreview.from.x" :y1="connectPreview.from.y" :x2="connectPreview.to.x" :y2="connectPreview.to.y" :stroke-width="3 / Math.max(0.1, scale)" :stroke-dasharray="`${8 / Math.max(0.1, scale)} ${6 / Math.max(0.1, scale)}`" />
+              </svg>
+              <div v-if="connectPreview.target" class="sel conn-target" data-connect-target :style="{ left: `${connectPreview.target.x}px`, top: `${connectPreview.target.y}px`, width: `${connectPreview.target.w}px`, height: `${connectPreview.target.h}px`, transform: `rotate(${connectPreview.target.rotation}deg)`, outlineWidth: `${3 / Math.max(0.1, scale)}px` }" />
             </template>
             <div v-if="kbFocusEl" class="kbring" data-kb-ring :style="{ left: `${kbFocusEl.x}px`, top: `${kbFocusEl.y}px`, width: `${kbFocusEl.w}px`, height: `${kbFocusEl.h}px`, transform: `rotate(${kbFocusEl.rotation}deg)`, outlineWidth: `${3 / Math.max(0.1, scale)}px`, outlineOffset: `${4 / Math.max(0.1, scale)}px` }" />
             <button v-for="b in elementBubbles" :key="`cb${b.id}`" type="button" class="cbubble" data-el-comments :style="b.style" :aria-label="t('slides.collab.openComments', { count: b.n })" @pointerdown.stop @click.stop="openThreadsAt(elementAnchor(curSlide.id, b.id))"><MessageSquare :size="12" /> {{ b.n }}</button>
@@ -1049,6 +1128,7 @@ defineExpose({ undo: doUndo, redo: doRedo })
     <SlidesHistory v-model:open="historyOpen" :page-id="pageId" :doc="ydoc" :can-edit="canWrite" @restore="onRestore" />
     <IconPicker v-model:open="iconOpen" @pick="addIcon" />
     <ChartDialog v-if="canWrite" v-model:open="chartOpen" :initial="chartInitial" @save="saveChart" />
+    <ShapePicker v-if="canWrite" v-model:open="shapeOpen" @pick="addShape" />
     <EmbedDialog v-if="canWrite" v-model:open="embedOpen" :page-id="pageId" @insert="addEmbed" />
     <ImageReplaceDialog v-if="canWrite" v-model:open="replaceOpen" :candidates="imageChoices" :current="typeof single?.props.src === 'string' ? single.props.src : ''" @pick="replaceWith($event.src, $event.name)" @upload="replaceUpload" />
   </div>
@@ -1115,6 +1195,11 @@ defineExpose({ undo: doUndo, redo: doRedo })
 .sel.multi { outline-style: dashed; }
 .handle { position: absolute; pointer-events: auto; background: var(--bg-elevated); border: 2px solid var(--accent); border-radius: 3px; box-sizing: border-box; touch-action: none; }
 .handle.rot { border-radius: 50%; cursor: grab; background: var(--accent); }
+.handle.conn { border-radius: 50%; background: var(--bg-elevated); border-color: var(--accent-text); }
+.handle.conn:hover { background: var(--accent-soft); }
+.conn-prev { position: absolute; left: 0; top: 0; pointer-events: none; overflow: visible; z-index: 9995; }
+.conn-prev line { stroke: var(--accent); }
+.sel.conn-target { outline-color: var(--accent); background: var(--accent-soft); }
 .guide { position: absolute; background: var(--pal-pink); pointer-events: none; z-index: 9999; }
 .marquee { position: absolute; outline: solid var(--accent); background: var(--accent-soft); pointer-events: none; }
 .peer-box { position: absolute; outline-style: solid; pointer-events: none; }

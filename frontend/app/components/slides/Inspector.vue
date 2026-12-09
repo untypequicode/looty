@@ -37,10 +37,12 @@ const { t } = useI18n()
 const one = computed(() => (props.selected.length === 1 ? props.selected[0]! : null))
 const first = computed(() => props.selected[0] ?? null)
 const kinds = computed(() => new Set(props.selected.map((e) => e.type)))
-const hasShape = computed(() => ['rect', 'ellipse'].some((k) => kinds.value.has(k as 'rect')))
+const hasShape = computed(() => ['rect', 'ellipse', 'shape'].some((k) => kinds.value.has(k as 'rect')))
 const hasText = computed(() => kinds.value.has('text'))
-const hasLine = computed(() => kinds.value.has('line') || kinds.value.has('arrow'))
-const hasArrow = computed(() => kinds.value.has('arrow'))
+const hasLine = computed(() => kinds.value.has('line') || kinds.value.has('arrow') || kinds.value.has('connector'))
+const hasArrow = computed(() => kinds.value.has('arrow') || kinds.value.has('connector'))
+const conn = computed(() => (one.value?.type === 'connector' ? one.value : null))
+const SIDES = ['top', 'right', 'bottom', 'left'] as const
 const hasIcon = computed(() => kinds.value.has('icon'))
 const hasChart = computed(() => kinds.value.has('chart'))
 const hasTable = computed(() => kinds.value.has('table'))
@@ -108,7 +110,7 @@ const aligns = [['left', AlignLeft], ['center', AlignCenter], ['right', AlignRig
       </fieldset>
 
       <fieldset v-if="canWrite && hasLine" class="grp">
-        <legend>{{ t(hasArrow ? 'slides.types.arrow' : 'slides.types.line') }}</legend>
+        <legend>{{ t(kinds.has('connector') ? 'slides.types.connector' : hasArrow ? 'slides.types.arrow' : 'slides.types.line') }}</legend>
         <ColorField :label="t('slides.stroke')" :model-value="str('stroke', 'default')" @update:model-value="setProp('stroke', $event)" />
         <label class="num"><span>{{ t('slides.strokeWidth') }}</span><input type="number" min="1" max="60" :value="numProp('strokeWidth', 6)" @change="setProp('strokeWidth', Math.min(60, Math.max(1, Number(($event.target as HTMLInputElement).value) || 6)))" /></label>
       </fieldset>
@@ -117,6 +119,20 @@ const aligns = [['left', AlignLeft], ['center', AlignCenter], ['right', AlignRig
         <legend>{{ t('slides.collab.heads') }}</legend>
         <div class="row">
           <button v-for="h in ['none', 'end', 'both']" :key="h" type="button" class="ib wide" :class="{ on: str('head', 'end') === h }" :aria-pressed="str('head', 'end') === h" :data-head="h" @click="setProp('head', h)">{{ t(`slides.collab.head.${h}`) }}</button>
+        </div>
+      </fieldset>
+
+      <fieldset v-if="canWrite && conn" class="grp" data-connector-props>
+        <legend>{{ t('slides.connector.route') }}</legend>
+        <div class="row">
+          <button v-for="r in ['straight', 'elbow']" :key="r" type="button" class="ib wide" :class="{ on: str('route', 'straight') === r }" :aria-pressed="str('route', 'straight') === r" :data-route="r" @click="setProp('route', r)">{{ t(`slides.connector.${r}`) }}</button>
+        </div>
+        <div v-for="end in (['from', 'to'] as const)" :key="end" class="row end">
+          <label class="num"><span>{{ t(`slides.connector.${end}`) }}</span>
+            <select v-if="str(end, '')" :data-connector-side="end" :value="str(`${end}Side`, 'right')" @change="setProp(`${end}Side`, ($event.target as HTMLSelectElement).value)"><option v-for="s in SIDES" :key="s" :value="s">{{ t(`slides.connector.side.${s}`) }}</option></select>
+            <span v-else class="free" :data-connector-free="end">{{ t('slides.connector.free') }}</span>
+          </label>
+          <button v-if="str(end, '')" type="button" class="ib wide" :data-connector-detach="end" @click="emit('patch', { props: { [end]: undefined } })">{{ t('slides.connector.detach') }}</button>
         </div>
       </fieldset>
 
@@ -177,7 +193,7 @@ const aligns = [['left', AlignLeft], ['center', AlignCenter], ['right', AlignRig
         <p class="hint">{{ t('slides.imageEdit.nonDestructive') }}</p>
       </fieldset>
 
-      <fieldset v-if="one" class="grp">
+      <fieldset v-if="one && one.type !== 'connector'" class="grp">
         <legend>{{ t('slides.position') }}</legend>
         <div class="grid2">
           <label class="num"><span>X</span><input type="number" :value="Math.round(one.x)" :disabled="!canWrite" @change="setNum('x', $event)" /></label>
@@ -244,6 +260,9 @@ h3 { margin: 0; font-family: var(--font-display); font-size: 16px; font-weight: 
 .rng output { font-family: var(--font-mono); color: var(--text); }
 .rng input[type='range'] { width: 100%; accent-color: var(--accent); }
 .rng input[type='range']:focus-visible { outline: 2px solid var(--border-focus); outline-offset: 2px; }
+.row.end { flex-wrap: nowrap; justify-content: space-between; }
+.row.end .num { flex: 1; min-width: 0; }
+.free { color: var(--text-2); }
 .alt { display: flex; flex-direction: column; gap: 4px; font-size: var(--fs-sm); color: var(--text-2); }
 .alt input { height: 30px; padding: 0 8px; border-radius: var(--r-sm); background: var(--bg-input); border: 1px solid var(--border); color: var(--text); }
 @media (pointer: coarse) { .ib { width: 40px; height: 40px; } .num input { height: 36px; } }
