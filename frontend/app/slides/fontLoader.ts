@@ -11,7 +11,7 @@ const SOURCES: Record<string, () => Promise<unknown>[]> = {
   'plex-sans': () => [import('@fontsource-variable/ibm-plex-sans/wght.css'), import('@fontsource-variable/ibm-plex-sans/wght-italic.css')],
   newsreader: () => [import('@fontsource-variable/newsreader/wght.css'), import('@fontsource-variable/newsreader/wght-italic.css')],
   bricolage: () => [import('@fontsource-variable/bricolage-grotesque/wght.css')],
-  'big-shoulders': () => [import('@fontsource-variable/big-shoulders-display/wght.css')],
+  'big-shoulders': () => [import('@fontsource-variable/big-shoulders-display/wght')],
   'jetbrains-mono': () => [import('@fontsource-variable/jetbrains-mono/wght.css'), import('@fontsource-variable/jetbrains-mono/wght-italic.css')],
   'plex-mono': () => [import('@fontsource/ibm-plex-mono/400.css'), import('@fontsource/ibm-plex-mono/700.css'), import('@fontsource/ibm-plex-mono/400-italic.css'), import('@fontsource/ibm-plex-mono/700-italic.css')],
 }
