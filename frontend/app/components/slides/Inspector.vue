@@ -73,6 +73,8 @@ function setFont(id: string) {
   emit('patch', { props: { font: id ? slideFont(id)?.id : undefined } })
 }
 /** À l'ouverture de la liste, charge les polices pour que chaque choix s'affiche dans sa police. */
+/** Police du thème de la présentation (#526) : celle que prend un texte sans police choisie ; sans thème, celle de l'application. */
+const themeFont = computed(() => THEMES.find((th) => th.id === props.theme.id)?.font)
 const loadAllFonts = () => void loadSlideFonts(FONTS.map((f) => f.id))
 const fmt = (cmd: 'toggleBold' | 'toggleItalic' | 'toggleUnderline' | 'toggleStrike' | 'toggleBulletList' | 'toggleOrderedList') => (props.textEditor?.chain().focus() as any)?.[cmd]().run()
 const active = (n: string) => !!props.textEditor?.isActive(n)
@@ -138,8 +140,8 @@ const aligns = [['left', AlignLeft], ['center', AlignCenter], ['right', AlignRig
         </div>
         <label class="num" data-font-picker>
           <span>{{ t('slides.font') }}</span>
-          <select :value="slideFont(str('font', ''))?.id ?? ''" :style="{ fontFamily: fontFamilyOf(str('font', '')) }" @focus="loadAllFonts" @change="setFont(($event.target as HTMLSelectElement).value)">
-            <option value="">{{ t('slides.fontTheme') }}</option>
+          <select :value="slideFont(str('font', ''))?.id ?? ''" :style="{ fontFamily: fontFamilyOf(str('font', '')) ?? themeFont }" @focus="loadAllFonts" @change="setFont(($event.target as HTMLSelectElement).value)">
+            <option value="" :style="{ fontFamily: themeFont }">{{ t('slides.fontTheme') }}</option>
             <optgroup v-for="c in FONT_CATEGORIES" :key="c" :label="t(`slides.fontGroups.${c}`)">
               <option v-for="f in FONTS.filter((x) => x.category === c)" :key="f.id" :value="f.id" :style="{ fontFamily: f.stack }">{{ f.name }}</option>
             </optgroup>

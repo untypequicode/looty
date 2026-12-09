@@ -4,6 +4,23 @@
   "releases": [
     {
       "platform": "web",
+      "version": "0.96.0",
+      "date": "2026-12-09",
+      "title": {
+        "en": "Presentations: fonts for text boxes",
+        "fr": "Présentations : polices des zones de texte"
+      },
+      "notes": {
+        "en": [
+          "Pick a font for each text box from a short list of free fonts shipped with Looty (no external server), or keep the theme font. Fonts are embedded in exports and print."
+        ],
+        "fr": [
+          "Choisissez la police de chaque zone de texte dans une courte liste de polices libres livrées avec Looty (aucun serveur externe), ou gardez celle du thème. Les polices sont incluses dans les exports et à l'impression."
+        ]
+      }
+    },
+    {
+      "platform": "web",
       "version": "0.95.0",
       "date": "2026-12-09",
       "title": {

@@ -17,4 +17,4 @@ utilisés par les thèmes (aucun CDN, fichiers woff2 servis par Looty, `font-dis
 | `plex-mono` | IBM Plex Mono | chasse fixe | `@fontsource/ibm-plex-mono` | OFL-1.1 |
 
 Le texte de la licence accompagne chaque paquet (`LICENSE` dans `node_modules/@fontsource*/<nom>`). La propriété
-`props.font` d'un élément texte porte l'identifiant ; absente ou inconnue, la zone garde la police du thème.
+`props.font` d'un élément texte porte l'identifiant ; absente ou inconnue, la zone garde la police du thème. Avec un thème de présentation (#526), « Police du thème » est la police du thème choisi (celle du texte courant, `--font`), et le sélecteur l'affiche dans cette police ; les formules KaTeX gardent les polices de KaTeX.
