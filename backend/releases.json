@@ -4,6 +4,23 @@
   "releases": [
     {
       "platform": "web",
+      "version": "0.94.0",
+      "date": "2026-12-09",
+      "title": {
+        "en": "Presentations: presentation themes",
+        "fr": "Présentations : thèmes de présentation"
+      },
+      "notes": {
+        "en": [
+          "Choose a theme for the whole presentation, with its own colours, fonts and shape style in a light and a dark variant; it looks the same for everyone, in print and in exports."
+        ],
+        "fr": [
+          "Choisissez un thème pour toute la présentation, avec ses couleurs, ses polices et le style de ses formes en variante claire et sombre ; il est identique pour tout le monde, à l'impression et à l'export."
+        ]
+      }
+    },
+    {
+      "platform": "web",
       "version": "0.93.0",
       "date": "2026-12-09",
       "title": {

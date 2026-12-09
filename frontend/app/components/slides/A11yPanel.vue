@@ -4,6 +4,7 @@ import { useDebounceFn } from '@vueuse/core'
 import { CircleAlert, TriangleAlert } from 'lucide-vue-next'
 import { checkDeck, type A11yWarning } from '~/slides/a11yCheck'
 import { updateElement, type Slide } from '~/slides/model'
+import { readTheme, themeVars } from '~/slides/theme'
 import { useI18n } from '~/composables/useI18n'
 import { useTheme } from '~/composables/useTheme'
 import { useUserPrefs } from '~/composables/usePrefs'
@@ -23,6 +24,8 @@ const enabled = computed(() => prefs.value.slidesCheck !== false)
 const { mode, look, accent } = useTheme()
 
 const probe = ref<HTMLElement | null>(null)
+// Les couleurs de thème se résolvent avec les jetons du thème de la présentation, pas ceux de l'application.
+const probeStyle = computed(() => { void props.tick; const th = readTheme(props.doc); return themeVars(th.id, th.mode) })
 function resolver() {
   const cache = new Map<string, string | null>()
   return (css: string): string | null => {
@@ -78,7 +81,7 @@ function saveAlt(w: A11yWarning) {
 
 <template>
   <section class="a11y" data-a11y-panel :aria-label="t('slides.a11y.panel')">
-    <span ref="probe" class="probe" aria-hidden="true" />
+    <span ref="probe" class="probe" :style="probeStyle" aria-hidden="true" />
     <div class="head">
       <h3>{{ t('slides.a11y.title') }}</h3>
       <span v-if="enabled" class="badge" data-a11y-count :class="{ zero: !count }" role="status" :aria-label="countLabel">{{ count }}</span>

@@ -74,13 +74,13 @@ onBeforeUnmount(() => emit('cell', null))
 </template>
 
 <style scoped>
-.ee { width: 100%; height: 100%; display: flex; flex-direction: column; outline: 2px solid var(--accent); outline-offset: 0; background: var(--bg-elevated); color: var(--text); cursor: text; }
+.ee { width: 100%; height: 100%; display: flex; flex-direction: column; outline: 2px solid var(--ui-accent, var(--accent)); outline-offset: 0; background: var(--bg-elevated); color: var(--text); cursor: text; }
 .ee-table { width: 100%; height: 100%; border-collapse: collapse; table-layout: fixed; }
 .ee-table td { border: 2px solid var(--border-strong); padding: 0; }
 .ee-table td.head { background: var(--bg-code); }
 .ee-table input { width: 100%; height: 100%; box-sizing: border-box; padding: 0.25em 0.5em; border: 0; outline: 0; background: transparent; color: inherit; font: inherit; }
 .ee-table td.head input { font-weight: 600; }
-.ee-table input:focus { box-shadow: inset 0 0 0 3px var(--accent); }
+.ee-table input:focus { box-shadow: inset 0 0 0 3px var(--ui-accent, var(--accent)); }
 .ee-src { flex: 1; min-height: 0; width: 100%; box-sizing: border-box; resize: none; padding: 0.6em 0.8em; border: 0; outline: 0; background: var(--bg-code); color: var(--text); font-family: var(--font-mono); line-height: 1.45; }
 .ee-src.code { white-space: pre; overflow: auto; }
 .ee-prev { flex: 1; min-height: 0; border-top: 2px solid var(--border-strong); }

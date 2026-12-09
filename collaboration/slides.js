@@ -9,6 +9,29 @@ const SLIDES_PREFIX = 'slides:'
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const slidesId = (name) => (name.startsWith(SLIDES_PREFIX) && UUID_RE.test(name.slice(SLIDES_PREFIX.length)) ? name.slice(SLIDES_PREFIX.length) : null)
 
+/**
+ * Thème de présentation (#526) : `meta.theme` (identifiant) et `meta.themeMode` (light | dark), champs additifs.
+ * Mêmes identifiants que THEMES de frontend/app/slides/theme.ts (un test de l'interface le vérifie).
+ * Une valeur inconnue (écrite par une version plus récente ou par un client mal élevé) retombe sur le défaut.
+ */
+const THEME_IDS = ['looty', 'edition', 'riso', 'departs', 'sumi', 'grille']
+const DEFAULT_THEME = 'looty'
+const DEFAULT_THEME_MODE = 'light'
+const normalizeThemeId = (v) => (typeof v === 'string' && THEME_IDS.includes(v) ? v : DEFAULT_THEME)
+const normalizeThemeMode = (v) => (v === 'dark' || v === 'light' ? v : DEFAULT_THEME_MODE)
+
+/** Thème validé d'un état enregistré : { theme, mode }. */
+function slidesTheme(state) {
+  const doc = new Y.Doc()
+  try {
+    Y.applyUpdate(doc, state)
+    const meta = doc.getMap('meta')
+    return { theme: normalizeThemeId(meta.get('theme')), mode: normalizeThemeMode(meta.get('themeMode')) }
+  } finally {
+    doc.destroy()
+  }
+}
+
 /** Texte d'un nœud XML (paragraphes séparés par des retours à la ligne). */
 function nodeText(node) {
   if (node instanceof Y.XmlText) return node.toDelta().map((d) => (typeof d.insert === 'string' ? d.insert : '')).join('')
@@ -121,6 +144,8 @@ function initialSlidesState() {
       meta.set('schema', SLIDES_SCHEMA)
       meta.set('width', 1920)
       meta.set('height', 1080)
+      meta.set('theme', DEFAULT_THEME)
+      meta.set('themeMode', DEFAULT_THEME_MODE)
       const s = new Y.Map()
       doc.getMap('slides').set(INITIAL_SLIDE_ID, s)
       s.set('id', INITIAL_SLIDE_ID)
@@ -136,4 +161,4 @@ function initialSlidesState() {
   }
 }
 
-module.exports = { SLIDES_SCHEMA, INITIAL_SLIDE_ID, slidesId, slidesSummary, initialSlidesState }
+module.exports = { SLIDES_SCHEMA, INITIAL_SLIDE_ID, THEME_IDS, slidesId, slidesSummary, initialSlidesState, normalizeThemeId, normalizeThemeMode, slidesTheme }

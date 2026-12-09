@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Check, X } from 'lucide-vue-next'
+import type { Ref } from 'vue'
 import { PALETTE_KEYS } from '~/slides/render'
 import { useI18n } from '~/composables/useI18n'
 
@@ -7,12 +8,14 @@ import { useI18n } from '~/composables/useI18n'
 defineProps<{ label: string; modelValue: string; allowNone?: boolean; defaultLabel?: string }>()
 const emit = defineEmits<{ (e: 'update:modelValue', v: string): void }>()
 const { t } = useI18n()
+const palette = inject<Ref<Record<string, string>> | null>('slidesPalette', null)
+const paletteStyle = computed(() => palette?.value ?? {})
 </script>
 
 <template>
   <fieldset class="cf">
     <legend>{{ label }}</legend>
-    <div class="grid">
+    <div class="grid" :style="paletteStyle">
       <button type="button" class="sw none" :class="{ on: modelValue === (allowNone ? 'none' : 'default') }" :title="allowNone ? t('slides.noColor') : (defaultLabel ?? t('slides.defaultColor'))" :aria-label="allowNone ? t('slides.noColor') : (defaultLabel ?? t('slides.defaultColor'))" :aria-pressed="modelValue === (allowNone ? 'none' : 'default')" @mousedown.prevent @click="emit('update:modelValue', allowNone ? 'none' : 'default')"><X :size="13" /></button>
       <button v-for="c in PALETTE_KEYS" :key="c" type="button" class="sw" :class="{ on: modelValue === c }" :style="{ background: `var(--pal-${c})` }" :title="t(`toolbar.colors.${c}`)" :aria-label="t(`toolbar.colors.${c}`)" :aria-pressed="modelValue === c" @mousedown.prevent @click="emit('update:modelValue', c)">
         <Check v-if="modelValue === c" :size="13" class="chk" />
