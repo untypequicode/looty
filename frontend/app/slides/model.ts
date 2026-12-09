@@ -162,6 +162,9 @@ export function initDoc(doc: Y.Doc): void {
       meta.set('schema', SLIDES_SCHEMA)
       meta.set('width', SLIDE_W)
       meta.set('height', SLIDE_H)
+      // Seules les présentations neuves reçoivent un thème (même défaut que slides/theme.ts) ; les anciennes suivent l'application.
+      meta.set('theme', 'looty')
+      meta.set('themeMode', 'light')
     }
     if (slidesOf(doc).size === 0) createSlide(doc, { id: INITIAL_SLIDE_ID })
   }, LOCAL)
@@ -891,6 +894,8 @@ export function restoreFrom(doc: Y.Doc, snapshot: Y.Doc): boolean {
     const meta = metaOf(doc)
     const sm = metaOf(snapshot)
     for (const k of ['width', 'height', 'theme', 'themeMode']) if (sm.has(k) && meta.get(k) !== sm.get(k)) meta.set(k, sm.get(k))
+    // Une version d'avant les thèmes n'en avait pas : on n'en invente pas, la présentation suit de nouveau l'application.
+    if (!sm.has('theme') && meta.has('theme')) meta.delete('theme')
     // Une version sans aucune diapositive : on garde au moins une diapositive vide.
     if (live.size === 0) createSlide(doc, { id: INITIAL_SLIDE_ID })
   }, LOCAL)

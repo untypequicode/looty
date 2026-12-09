@@ -77,9 +77,13 @@ const aligns = [['left', AlignLeft], ['center', AlignCenter], ['right', AlignRig
       <fieldset class="grp th" data-slides-theme>
         <legend>{{ t('slides.theme.title') }}</legend>
         <div class="th-mode" role="radiogroup" :aria-label="t('slides.theme.mode')">
-          <button v-for="m in (['light', 'dark'] as const)" :key="m" type="button" role="radio" class="th-m" :class="{ on: theme.mode === m }" :aria-checked="theme.mode === m" :disabled="!canWrite" :data-theme-mode="m" @click="emit('theme', { mode: m })">{{ t(`slides.theme.${m}`) }}</button>
+          <button v-for="m in (['light', 'dark'] as const)" :key="m" type="button" role="radio" class="th-m" :class="{ on: theme.id !== null && theme.mode === m }" :aria-checked="theme.id !== null && theme.mode === m" :disabled="!canWrite || theme.id === null" :data-theme-mode="m" @click="emit('theme', { mode: m })">{{ t(`slides.theme.${m}`) }}</button>
         </div>
         <div class="th-list" role="radiogroup" :aria-label="t('slides.theme.title')">
+          <button type="button" role="radio" class="th-b th-none" :class="{ on: theme.id === null }" :aria-checked="theme.id === null" :disabled="!canWrite" data-theme-id="none" @click="emit('theme', { id: null })">
+            <span class="th-sw" aria-hidden="true">Aa</span>
+            <span class="th-n">{{ t('slides.theme.none') }}</span>
+          </button>
           <button v-for="th in THEMES" :key="th.id" type="button" role="radio" class="th-b" :class="{ on: theme.id === th.id }" :aria-checked="theme.id === th.id" :disabled="!canWrite" :data-theme-id="th.id" @click="emit('theme', { id: th.id })">
             <span class="th-sw" :style="{ background: th[theme.mode].bg, color: th[theme.mode].text, borderColor: th[theme.mode].line, fontFamily: th.fontDisplay, fontWeight: th.headingWeight, borderRadius: `${Math.min(th.radius, 10)}px` }" aria-hidden="true">Aa<i :style="{ background: th[theme.mode].accent }" /></span>
             <span class="th-n">{{ t(`slides.theme.names.${th.id}`) }}</span>
@@ -260,6 +264,7 @@ h3 { margin: 0; font-family: var(--font-display); font-size: 16px; font-weight: 
 .th-b { display: flex; flex-direction: column; gap: 4px; padding: 5px; border-radius: var(--r-sm); border: 1px solid var(--border); text-align: left; color: var(--text); }
 .th-b:hover:not(:disabled) { background: var(--bg-hover); }
 .th-b.on { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.th-none { grid-column: 1 / -1; }
 .th-sw { position: relative; display: grid; place-items: center; height: 38px; border: 1px solid; font-size: 18px; line-height: 1; }
 .th-sw i { position: absolute; right: 6px; bottom: 6px; width: 8px; height: 8px; border-radius: 50%; }
 .th-n { font-size: var(--fs-sm); padding: 0 2px; }

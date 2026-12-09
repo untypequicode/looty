@@ -71,7 +71,7 @@ const label = (el: SlideElement) => el.alt || (el.type === 'text' ? '' : el.type
 </script>
 
 <template>
-  <div ref="root" class="sv" :style="{ aspectRatio: `${size.w} / ${size.h}` }">
+  <div ref="root" class="sv" :style="{ aspectRatio: `${size.w} / ${size.h}`, '--ui-accent': 'var(--accent)', '--ui-bg': 'var(--bg-elevated)' }">
     <div class="sv-stage" :style="{ ...themeStyle, fontFamily: 'var(--font)', width: `${size.w}px`, height: `${size.h}px`, transform: `scale(${scale})`, background: slideColor(slide.background, 'var(--bg-elevated)') }">
       <div v-for="el in slide.elements" :key="el.id" class="sv-el" :data-el="el.id" :data-type="el.type" :style="boxStyle(el)">
         <template v-if="el.type === 'text'">
@@ -126,14 +126,17 @@ const label = (el: SlideElement) => el.alt || (el.type === 'text' ? '' : el.type
         <!-- Type écrit par une version plus récente : conservé dans le document, affiché comme un cadre inerte. -->
         <div v-else-if="!KNOWN.includes(el.type) && el.type !== 'group'" class="sv-unknown" role="img" :aria-label="label(el)" />
       </div>
-      <slot />
     </div>
+    <!-- Repères d'édition : même géométrie que la scène mais hors du thème de la présentation, ils gardent les jetons de l'application. -->
+    <div class="sv-overlay" :style="{ width: `${size.w}px`, height: `${size.h}px`, transform: `scale(${scale})` }"><slot /></div>
   </div>
 </template>
 
 <style scoped>
 .sv { position: relative; width: 100%; overflow: hidden; container-type: normal; }
 .sv-stage { position: absolute; left: 0; top: 0; transform-origin: 0 0; overflow: hidden; color: var(--text); }
+.sv-overlay { position: absolute; left: 0; top: 0; transform-origin: 0 0; overflow: hidden; pointer-events: none; }
+.sv-overlay :deep(button), .sv-overlay :deep([data-handle]) { pointer-events: auto; }
 .sv-el { position: absolute; }
 /* Le cadre d'un connecteur englobe tout son tracé : seul le trait capte le pointeur. */
 .sv-el[data-type='connector'] { pointer-events: none; }

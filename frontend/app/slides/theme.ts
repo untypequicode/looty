@@ -153,24 +153,27 @@ export const normalizeThemeId = (v: unknown): string => (typeof v === 'string' &
 export const normalizeThemeMode = (v: unknown): ThemeMode => (v === 'dark' || v === 'light' ? v : DEFAULT_MODE)
 export const themeOf = (id: unknown): PresentationTheme => THEMES.find((t) => t.id === id) ?? THEMES[0]!
 
-export interface ThemeChoice { id: string; mode: ThemeMode }
+/** `id` null : aucun thème enregistré (présentation d'avant les thèmes), elle suit les jetons de l'application. */
+export interface ThemeChoice { id: string | null; mode: ThemeMode }
 
 export function readTheme(doc: Y.Doc): ThemeChoice {
   const m = metaOf(doc)
-  return { id: normalizeThemeId(m.get('theme')), mode: normalizeThemeMode(m.get('themeMode')) }
+  return { id: m.has('theme') ? normalizeThemeId(m.get('theme')) : null, mode: normalizeThemeMode(m.get('themeMode')) }
 }
 
 /** Change le thème et/ou la variante (une transaction annulable) ; une valeur inconnue est refusée. */
 export function setTheme(doc: Y.Doc, patch: Partial<ThemeChoice>): void {
   const m = metaOf(doc)
   doc.transact(() => {
-    if (patch.id !== undefined && THEME_IDS.includes(patch.id) && m.get('theme') !== patch.id) m.set('theme', patch.id)
+    if (patch.id === null) { if (m.has('theme')) m.delete('theme') }
+    else if (patch.id !== undefined && THEME_IDS.includes(patch.id) && m.get('theme') !== patch.id) m.set('theme', patch.id)
     if (patch.mode !== undefined && (patch.mode === 'light' || patch.mode === 'dark') && m.get('themeMode') !== patch.mode) m.set('themeMode', patch.mode)
   }, LOCAL)
 }
 
 /** Jetons CSS qui habillent une diapositive : ils remplacent ceux de l'application à l'intérieur de la scène. */
 export function themeVars(id: unknown, mode: unknown): Record<string, string> {
+  if (id === null) return {} // aucun thème : les jetons de l'application s'appliquent
   const t = themeOf(id)
   const m = normalizeThemeMode(mode)
   const v = t[m]
@@ -196,4 +199,4 @@ export function themeVars(id: unknown, mode: unknown): Record<string, string> {
 }
 
 /** Rayon par défaut des rectangles pour ce thème. */
-export const themeRadius = (id: unknown): number => themeOf(id).radius
+export const themeRadius = (id: unknown): number => (id === null ? 0 : themeOf(id).radius)

@@ -6,7 +6,7 @@ import * as Y from 'yjs'
 import { contrastRatio, parseColor } from '../app/slides/a11yCheck.ts'
 import { PALETTE_KEYS } from '../app/slides/render.ts'
 import { addElement, createUndo, initDoc, listSlides, restoreFrom, slideIds } from '../app/slides/model.ts'
-import { DEFAULT_MODE, DEFAULT_THEME, THEMES, THEME_IDS, normalizeThemeId, normalizeThemeMode, readTheme, setTheme, themeOf, themeVars } from '../app/slides/theme.ts'
+import { DEFAULT_MODE, DEFAULT_THEME, THEMES, THEME_IDS, normalizeThemeId, normalizeThemeMode, readTheme, setTheme, themeOf, themeRadius, themeVars } from '../app/slides/theme.ts'
 
 const rgb = (c: string) => parseColor(c)!
 const fresh = () => { const d = new Y.Doc(); initDoc(d); return d }
@@ -113,4 +113,31 @@ test('theme variables redefine text, background, fonts, shapes and the whole pal
   assert.deepEqual(themeVars('edition', 'dark'), v)
   assert.notEqual(themeVars('edition', 'light')['--bg-elevated'], v['--bg-elevated'])
   assert.equal(themeVars('nope', 'nope')['--text'], themeOf(DEFAULT_THEME)[DEFAULT_MODE].text)
+})
+
+test('a deck without a stored theme follows the app: no theme variables and square rectangles; restoring never invents one', () => {
+  const old = new Y.Doc()
+  old.transact(() => { const m = old.getMap('meta'); m.set('schema', 1); m.set('width', 1920); m.set('height', 1080) })
+  assert.equal(readTheme(old).id, null)
+  assert.deepEqual(themeVars(readTheme(old).id, readTheme(old).mode), {})
+  assert.equal(themeRadius(null), 0)
+  assert.equal(themeRadius('looty'), 8)
+  assert.equal(old.getMap('meta').has('theme'), false)
+  initDoc(old) // déjà initialisé : n'ajoute pas de thème
+  assert.equal(old.getMap('meta').has('theme'), false)
+  const snap = new Y.Doc()
+  Y.applyUpdate(snap, Y.encodeStateAsUpdate(old))
+  restoreFrom(old, snap)
+  assert.equal(readTheme(old).id, null)
+  // On peut choisir un thème, puis revenir à « suivre l'application ».
+  setTheme(old, { id: 'riso' })
+  assert.equal(readTheme(old).id, 'riso')
+  setTheme(old, { id: null })
+  assert.equal(readTheme(old).id, null)
+})
+
+test('a new deck stores the default theme', () => {
+  const d = fresh()
+  assert.equal(d.getMap('meta').get('theme'), DEFAULT_THEME)
+  assert.equal(d.getMap('meta').get('themeMode'), DEFAULT_MODE)
 })
