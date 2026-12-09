@@ -1,6 +1,5 @@
 // Polices des zones de texte des diapositives (ADR 0023, issue #528). Liste courte et choisie, polices libres (SIL OFL 1.1)
-// livrées avec Looty par @fontsource (aucun CDN) ; le chargement est dans fontLoader.ts. La même liste d'identifiants est
-// validée côté serveur dans collaboration/slides.js (SLIDE_FONTS).
+// livrées avec Looty par @fontsource (aucun CDN) ; le chargement est dans fontLoader.ts.
 
 export type FontCategory = 'sans' | 'serif' | 'display' | 'mono'
 

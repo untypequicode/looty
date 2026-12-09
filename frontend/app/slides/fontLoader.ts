@@ -30,14 +30,20 @@ export function loadSlideFont(id: unknown): Promise<void> {
   return p
 }
 
-/** Charge plusieurs polices (exports, impression) et attend leurs feuilles. */
+/** Télécharge les fichiers de police (normal, gras, italique) : une feuille importée ne les demande qu'à l'usage. */
+async function loadFaces(families: readonly string[], timeoutMs = 3000): Promise<void> {
+  if (!families.length || typeof document === 'undefined' || !document.fonts?.load) return
+  const jobs = families.flatMap((fam) => [`1em "${fam}"`, `700 1em "${fam}"`, `italic 1em "${fam}"`].map((d) => document.fonts.load(d).catch(() => [])))
+  await Promise.race([Promise.all(jobs), new Promise((r) => setTimeout(r, timeoutMs))])
+}
+
+/** Charge plusieurs polices (exports, impression) : feuilles, puis fichiers de police (borné dans le temps). */
 export async function loadSlideFonts(ids: readonly unknown[]): Promise<void> {
   await Promise.all(ids.map(loadSlideFont))
+  await loadFaces([...new Set(ids.map((i) => slideFont(i)?.family).filter((f): f is string => !!f))])
 }
 
 /** Charge les polices de tout le document et attend qu'elles soient prêtes (impression, exports). */
 export async function loadDeckFonts(doc: Y.Doc): Promise<void> {
-  const used = slideIds(doc).flatMap((id) => fontsUsed(readSlide(doc, id)?.elements ?? []))
-  await loadSlideFonts(used)
-  if (used.length && typeof document !== 'undefined') await Promise.race([document.fonts?.ready, new Promise((r) => setTimeout(r, 2000))])
+  await loadSlideFonts(slideIds(doc).flatMap((id) => fontsUsed(readSlide(doc, id)?.elements ?? [])))
 }

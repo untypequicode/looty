@@ -32,13 +32,6 @@ function slidesTheme(state) {
   }
 }
 
- * Polices proposées aux zones de texte (issue #528) : la propriété `props.font` d'un élément ne porte que
- * l'un de ces identifiants (liste identique à FONTS de frontend/app/slides/fonts.ts). Toute autre valeur
- * (identifiant inconnu, type inattendu) est ignorée : l'élément garde la police du thème.
- */
-const SLIDE_FONTS = ['inter', 'figtree', 'plex-sans', 'newsreader', 'bricolage', 'big-shoulders', 'jetbrains-mono', 'plex-mono']
-const cleanSlideFont = (v) => (typeof v === 'string' && SLIDE_FONTS.includes(v) ? v : null)
-
 /** Texte d'un nœud XML (paragraphes séparés par des retours à la ligne). */
 function nodeText(node) {
   if (node instanceof Y.XmlText) return node.toDelta().map((d) => (typeof d.insert === 'string' ? d.insert : '')).join('')
@@ -174,4 +167,4 @@ function initialSlidesState() {
   }
 }
 
-module.exports = { SLIDE_FONTS, cleanSlideFont, SLIDES_SCHEMA, INITIAL_SLIDE_ID, THEME_IDS, slidesId, slidesSummary, initialSlidesState, normalizeThemeId, normalizeThemeMode, slidesTheme }
+module.exports = { SLIDES_SCHEMA, INITIAL_SLIDE_ID, THEME_IDS, slidesId, slidesSummary, initialSlidesState, normalizeThemeId, normalizeThemeMode, slidesTheme }

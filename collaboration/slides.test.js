@@ -1,7 +1,7 @@
 const test = require('node:test')
 const assert = require('node:assert/strict')
 const Y = require('yjs')
-const { SLIDE_FONTS, cleanSlideFont, SLIDES_SCHEMA, THEME_IDS, slidesId, slidesSummary, initialSlidesState, normalizeThemeId, normalizeThemeMode, slidesTheme } = require('./slides')
+const { SLIDES_SCHEMA, THEME_IDS, slidesId, slidesSummary, initialSlidesState, normalizeThemeId, normalizeThemeMode, slidesTheme } = require('./slides')
 
 const ID = '0f8b6c1e-3f0a-4a53-9a6a-1f2b3c4d5e6f'
 
@@ -271,8 +271,4 @@ test('presentation theme (#526): a new deck has the default, unknown values fall
   // Un document sans thème (ancien) reste lisible.
   assert.deepEqual(slidesTheme(Y.encodeStateAsUpdate(new Y.Doc())), { theme: 'looty', mode: 'light' })
   assert.equal(new Set(THEME_IDS).size, THEME_IDS.length)
-test('slide fonts: only the curated ids are kept, anything else falls back to the theme font', () => {
-  assert.equal(SLIDE_FONTS.length, new Set(SLIDE_FONTS).size)
-  for (const f of SLIDE_FONTS) assert.equal(cleanSlideFont(f), f)
-  for (const bad of ['Comic Sans', '', 'INTER', 'inter; x', '../etc', 42, null, undefined, {}, ['inter']]) assert.equal(cleanSlideFont(bad), null)
 })

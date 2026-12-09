@@ -2,8 +2,8 @@
 
 Huit polices libres, toutes sous licence SIL Open Font License 1.1 (OFL-1.1), livrées par les paquets `@fontsource` déjà
 utilisés par les thèmes (aucun CDN, fichiers woff2 servis par Looty, `font-display: swap`). Chargées à la demande par
-`frontend/app/slides/fontLoader.ts`, seulement quand une zone de texte les utilise. Liste : `frontend/app/slides/fonts.ts`,
-validée côté serveur par `SLIDE_FONTS` dans `collaboration/slides.js` (les deux listes sont comparées par un test).
+`frontend/app/slides/fontLoader.ts`, seulement quand une zone de texte les utilise. Liste : `frontend/app/slides/fonts.ts`
+(un identifiant inconnu retombe sur la police du thème ; le serveur ne valide pas cette propriété).
 
 | Identifiant | Police | Genre | Paquet | Licence |
 |---|---|---|---|---|
