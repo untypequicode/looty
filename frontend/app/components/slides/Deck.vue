@@ -20,6 +20,7 @@ import {
   groupSlides, isNewerThanClient, listSlides, metaOf, moveSlide, moveZ, readTable, removeTableColumn, removeTableRow, restoreFrom, setSection, slideSize, slidesOf, setSlideBackground, textOf, ungroupElements, updateElement, updateElements, type ElementPatch, type SlideElement, type ZMove,
 } from '~/slides/model'
 import { CLIP_MIME, clipImageSources, copyElements, copySlides, decodeClip, encodeClip, pasteElements, pasteSlides, remapImages, type ClipPayload } from '~/slides/clipboard'
+import { shouldReloadOnce } from '~/slides/reloadGuard'
 import { keyAction, nextElementId, nudgeOf } from '~/slides/keyboard'
 import { SIDES, nearestSide, sidePoint, type Side } from '~/slides/connectors'
 import { SHAPE_SIZE, type ShapeKind } from '~/slides/shapes'
@@ -68,6 +69,7 @@ const provider = new HocuspocusProvider({ url: `${collabUrl}${collabUrl.includes
 const undo = createUndo(ydoc)
 const synced = ref(false)
 const newer = ref(false)
+const reloadPage = () => location.reload()
 const canWrite = computed(() => props.canEdit && synced.value && !newer.value)
 
 // --- État du document, relu (au plus une fois par image) à chaque changement ---
@@ -219,6 +221,12 @@ provider.on('synced', () => {
 const recovery = useCollabRecovery(provider, { onLost: () => emit('status', 'offline') })
 provider.on('authenticationFailed', ({ reason }: { reason?: string }) => {
   if (recovery.classify(reason) === 'transient') { emit('status', 'offline'); return }
+  // Interface plus ancienne que le serveur : un rechargement suffit (une fois), sinon on l'indique sans parler d'accès refusé.
+  if (reason === 'outdated-client') {
+    if (!synced.value && shouldReloadOnce(typeof sessionStorage === 'undefined' ? null : sessionStorage, props.pageId)) { location.reload(); return }
+    newer.value = true
+    return
+  }
   emit('status', 'denied')
 })
 provider.on('status', ({ status }: { status: string }) => { if (status === 'disconnected') emit('status', 'offline') })
@@ -1056,7 +1064,7 @@ defineExpose({ undo: doUndo, redo: doRedo })
         <button type="button" class="tb" :title="t('slides.collab.zoomIn')" :aria-label="t('slides.collab.zoomIn')" data-zoom-in @click="zoomBy(1)"><ZoomIn :size="16" /></button>
         <button type="button" class="tb zoom" :title="t('slides.collab.actualSize')" :aria-label="t('slides.collab.actualSize')" data-zoom-100 @click="setZoom(1)">100%</button>
       </div>
-      <p v-if="newer" class="notice" role="status">{{ t('slides.newerFormat') }}</p>
+      <p v-if="newer" class="notice" role="status">{{ t('slides.newerFormat') }} <button type="button" class="tb" data-reload @click="reloadPage">{{ t('slides.reload') }}</button></p>
       <p v-else-if="!canEdit" class="notice" role="status">{{ t('slides.readOnly') }}</p>
       <div ref="stageBox" class="stagebox" @wheel="onWheel" @pointerdown.capture="onTouchDown" @pointermove.capture="onTouchMove" @pointerup.capture="onTouchUp" @pointercancel.capture="onTouchUp">
         <div v-if="!synced" class="loading"><UiSpinner /></div>
