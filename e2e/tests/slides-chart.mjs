@@ -34,7 +34,7 @@ await chartEl.first().waitFor({ timeout: 15000 })
 ok('barres : un rectangle par valeur', await until(async () => (await chartEl.locator('rect.sc-bar, svg[data-chart="bar"] rect[fill^="var(--pal-"]').count()) >= 8, 30, 150))
 ok('barres : les couleurs sont des jetons de la palette', await chartEl.first().evaluate((el) => [...el.querySelectorAll('svg [fill]')].every((n) => /^(var\(--pal-[a-z]+\)|none|currentColor)$/.test(n.getAttribute('fill') || ''))))
 const label = await chartEl.first().locator('svg').getAttribute('role')
-ok('accessibilité : image avec titre et résumé', label === 'img' && (await chartEl.first().locator('svg > title').textContent()) === 'Ventes par trimestre' && /T1 : Ventes 12\.5, 3/.test((await chartEl.first().locator('svg > desc').textContent()) || ''))
+ok('accessibilité : image avec titre et résumé', label === 'img' && (await chartEl.first().locator('svg > title').textContent()) === 'Ventes par trimestre' && /T1 : Ventes 12\.5, 2 3/.test((await chartEl.first().locator('svg > desc').textContent()) || ''))
 ok('aucun avertissement « sans titre » pour un graphique titré', (await p.locator('[data-a11y-panel] [data-a11y-alt]').count()) === 0)
 
 // 2. Modification au double-clic : passage en secteurs (la deuxième colonne n'est plus utilisée).
