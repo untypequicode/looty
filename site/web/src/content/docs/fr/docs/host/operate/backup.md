@@ -1,6 +1,7 @@
 ---
 title: "Sauvegarde et restauration"
-description: "Sauvegarder la base et les fichiers avec les scripts fournis, et les restaurer."
+seoTitle: "Sauvegarde et restauration de Looty : base et fichiers"
+description: "Sauvegarder et restaurer Looty : service db-backup de Compose, sauvegardes de l’administration, scripts backup.sh et restore.sh, clé LOOTY_SECRET_KEY."
 ---
 
 Trois moyens, combinables :

@@ -1,6 +1,7 @@
 ---
 title: "PC tunnels"
-description: "Let people use their own computer as a Jupyter server with an outgoing connection: LOOTY_TUNNELS, administration settings, reverse proxy and WebSocket timeouts, audit and security."
+seoTitle: "Enable PC tunnels on Looty: Jupyter via LOOTY_TUNNELS"
+description: "Let people use their own computer as a Jupyter server on your Looty instance: the LOOTY_TUNNELS setting, admin options, reverse proxy and WebSocket timeouts."
 ---
 
 A **PC tunnel** lets a person connect their own computer to a project, so that the instance uses it as a Jupyter server (Python, R...) for as long as their agent (`looty-bridge`) is running. The agent opens one outgoing WebSocket to your instance: **no inbound port** is needed on the PC, and nothing changes on your server's network. For the people's side, see [Use my PC as a Jupyter or R server](/docs/use/features/pc-tunnel/).

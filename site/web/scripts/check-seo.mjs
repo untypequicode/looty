@@ -1,7 +1,9 @@
 #!/usr/bin/env node
 // Vérifie les pages construites (dist/) : chacune a un titre, une description, un canonical, ses hreflang (en, fr,
 // x-default), Open Graph et Twitter Card, des données structurées valides, et figure au plan du site. Vérifie aussi
-// que le générateur (/install/) ne contient aucun appel réseau (docs/adr/0005). Sortie en erreur sinon (CI).
+// que le générateur (/install/) ne contient aucun appel réseau (docs/adr/0005). Vérifie enfin les longueurs (titre 25 à 65
+// caractères, description 70 à 170), l'unicité des titres et descriptions, les dimensions des images et les fichiers
+// annexes (llms.txt, security.txt, manifeste). Sortie en erreur sinon (CI).
 //   npm run build && node scripts/check-seo.mjs
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { join, relative } from 'node:path'
@@ -25,6 +27,7 @@ walk(dist)
 const sitemap = readFileSync(join(dist, 'sitemap.xml'), 'utf8')
 const attr = (tag, name) => tag.match(new RegExp(`${name}="([^"]*)"`))?.[1]
 const unescape = (s) => s.replaceAll('&amp;', '&').replaceAll('&quot;', '"').replaceAll('&#39;', "'")
+const seen = { title: new Map(), description: new Map() }
 
 for (const file of pages) {
   const page = '/' + relative(dist, file).replace(/index\.html$/, '')
@@ -35,7 +38,21 @@ for (const file of pages) {
   const meta = (key, value) => metas.find((m) => attr(m, key) === value)
   const title = head.match(/<title[^>]*>([^<]*)<\/title>/)?.[1]?.trim()
   if (!title) fail(page, 'no <title>')
-  if (!attr(meta('name', 'description') ?? '', 'content')?.trim()) fail(page, 'no meta description')
+  const description = attr(meta('name', 'description') ?? '', 'content')?.trim()
+  if (!description) fail(page, 'no meta description')
+  const len = (v) => [...unescape(v ?? '')].length
+  if (title && (len(title) < 25 || len(title) > 65)) fail(page, `title is ${len(title)} characters (25–65): ${title}`)
+  if (description && (len(description) < 70 || len(description) > 170)) fail(page, `description is ${len(description)} characters (70–170)`)
+  for (const [key, value] of [['title', title], ['description', description]]) {
+    if (!value) continue
+    if (seen[key].has(value)) fail(page, `same ${key} as ${seen[key].get(value)}`)
+    else seen[key].set(value, page)
+  }
+  if (!/max-image-preview:large/.test(attr(meta('name', 'robots') ?? '', 'content') ?? '')) fail(page, 'no robots max-image-preview:large')
+  if (!attr(meta('property', 'og:image:alt') ?? '', 'content')) fail(page, 'no og:image:alt')
+  // Images du contenu : largeur et hauteur, contre les décalages de mise en page (CLS).
+  const body = html.slice(html.indexOf('</head>'))
+  for (const img of body.match(/<img [^>]*>/g) ?? []) if (!/\swidth=/.test(img) || !/\sheight=/.test(img)) fail(page, `image without width/height: ${img.slice(0, 90)}`)
   const canonical = attr(links.find((l) => attr(l, 'rel') === 'canonical') ?? '', 'href')
   if (canonical !== `${origin}${page}`) fail(page, `canonical is ${canonical}, expected ${origin}${page}`)
   for (const lang of ['en', 'fr', 'x-default']) {
@@ -72,6 +89,8 @@ for (const file of pages) {
     if (/<form[^>]*\saction=/.test(html)) fail(page, 'the form has an action')
   }
 }
+for (const file of ['llms.txt', 'robots.txt', 'site.webmanifest', '.well-known/security.txt']) if (!existsSync(join(dist, file))) fail('/' + file, 'not built')
+if (!readFileSync(join(dist, 'robots.txt'), 'utf8').includes('Sitemap:')) fail('/robots.txt', 'no Sitemap line')
 for (const page of ['/', '/fr/', '/install/', '/fr/install/', '/docs/', '/fr/docs/']) if (!pages.some((p) => '/' + relative(dist, p).replace(/index\.html$/, '') === page)) fail(page, 'page not built')
 
 if (errors.length) {

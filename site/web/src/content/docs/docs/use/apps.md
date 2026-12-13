@@ -1,6 +1,7 @@
 ---
 title: "Install the apps"
-description: "Looty on Android, Linux, Windows, iPhone and iPad, and how to work offline."
+seoTitle: "Looty apps: Android, Linux, Windows and offline use"
+description: "Install the Looty apps on Android, Linux, Windows, iPhone and iPad, and learn how each one keeps boards, documents and calendar available offline."
 ---
 
 All downloads are on the [Looty website](/#download). Each app connects to your instance and keeps your boards, documents and calendar on the device.

@@ -1,6 +1,7 @@
 ---
 title: "Quick install"
-description: "Get a Looty instance running with the release files and a .env file."
+seoTitle: "Looty quick install: running in one command"
+description: "Get a Looty instance running fast with the one-command install script or the release compose files and a .env file, with HTTPS through Caddy."
 ---
 
 :::tip

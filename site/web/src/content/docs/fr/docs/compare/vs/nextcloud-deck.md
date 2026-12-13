@@ -1,6 +1,7 @@
 ---
 title: "Looty face à Nextcloud Deck"
-description: "Looty comparé à Nextcloud Deck : forces, limites et quand choisir l’un ou l’autre."
+seoTitle: "Looty ou Nextcloud Deck : tableaux kanban libres"
+description: "Looty ou Nextcloud Deck : comparatif de deux outils kanban libres, l’un autonome, l’autre intégré à Nextcloud, avec leurs forces et leurs limites."
 ---
 
 **Nextcloud Deck** : une app kanban qui tourne dans un serveur Nextcloud.

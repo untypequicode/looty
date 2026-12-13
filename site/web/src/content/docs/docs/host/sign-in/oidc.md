@@ -1,6 +1,7 @@
 ---
 title: "OpenID Connect (recommended)"
-description: "How Looty signs people in with an OpenID Connect provider."
+seoTitle: "Looty OpenID Connect (OIDC) single sign-on setup"
+description: "How Looty signs people in with OpenID Connect: provider requirements, PKCE, scopes, the callback URL, OIDC_PROVIDER_ID and the settings to put in .env."
 ---
 
 Looty signs people in through **OpenID Connect (OIDC)**: your organisation's identity provider, or one you run. This is the recommended method.

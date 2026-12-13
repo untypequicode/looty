@@ -1,6 +1,7 @@
 ---
 title: "Themes"
-description: "Ten themes in light and dark, and how the instance, the workspace and each person choose theirs."
+seoTitle: "Looty themes: ten light and dark themes and accents"
+description: "Choose among ten Looty themes in light and dark, with accent colours, and see how the instance, the workspace and each person pick the one that applies."
 ---
 
 Looty comes with **ten themes**, each in a light and a dark version: Nocturne (the default), Sumi, Grid, Metro, Cocoon, Riso, Highlighter, Departures, Stamp and Graphite. A theme changes typography, colours, density and one small gesture (a seal, a stamp, a flipping date); screens, shortcuts and controls stay the same. See them on the [theme gallery](/themes/).

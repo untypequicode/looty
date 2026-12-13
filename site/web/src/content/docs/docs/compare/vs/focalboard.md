@@ -1,6 +1,7 @@
 ---
 title: "Looty vs Focalboard"
-description: "Looty compared with Focalboard: strengths, limits and when to choose which."
+seoTitle: "Looty vs Focalboard: open-source kanban comparison"
+description: "Looty vs Focalboard: compare these open-source Trello and Notion alternatives on boards, documents, calendar and apps, and when to choose each."
 ---
 
 **Focalboard**: an open-source project-management tool (an alternative to Trello, Notion and Asana), originally from Mattermost.

@@ -1,6 +1,7 @@
 ---
 title: "Email, push, Moodle, Jupyter and storage"
-description: "Optional services: SMTP email, push notifications, Moodle, Jupyter and file storage."
+seoTitle: "Looty email, push, Moodle, Jupyter and file storage"
+description: "Set up Looty optional services: SMTP email, Web Push and UnifiedPush notifications, Moodle, Jupyter and file storage, from the admin settings or variables."
 ---
 
 ## Email (SMTP)

@@ -1,6 +1,7 @@
 ---
 title: "Installation rapide"
-description: "Démarrer une instance Looty avec les fichiers de la release et un fichier .env."
+seoTitle: "Installation rapide de Looty : script et fichier .env"
+description: "Installer Looty rapidement avec le script install.sh ou à la main : fichiers de la release, fichier .env, proxy Caddy et méthode de connexion."
 ---
 
 :::tip

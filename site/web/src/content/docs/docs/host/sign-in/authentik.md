@@ -1,6 +1,7 @@
 ---
 title: "Authentik"
-description: "Create a Looty provider and application in Authentik."
+seoTitle: "Sign in to Looty with Authentik (OpenID Connect)"
+description: "Set up Authentik as the sign-in provider of Looty: create a confidential OAuth2/OpenID provider and application, then set the OIDC variables in .env."
 ---
 
 1. *Applications > Providers > Create*: **OAuth2/OpenID Provider**, client type **Confidential**.

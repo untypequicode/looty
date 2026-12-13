@@ -4,7 +4,10 @@ export const DEMO = 'https://demo.looty.untypequicode.fr'
 
 const en = {
   title: 'Looty: self-hosted tasks, documents and calendar for your team',
-  description: 'Looty is a free, open source and self-hosted task manager and workspace: kanban boards, collaborative documents, a CalDAV calendar, your mailbox and projects. An alternative to Notion and Trello, with Android, Linux and Windows apps that work offline.',
+  description: 'Free, open-source and self-hosted alternative to Notion and Trello: kanban boards, collaborative docs, CalDAV calendar, mail, offline Android apps.',
+  // Liste des fonctions de la fiche logiciel (JSON-LD featureList de l'accueil).
+  features: ['Kanban boards, lists, timelines and recurring tasks', 'Collaborative documents with LaTeX, diagrams and drawings', 'Presentations with presenter view, PowerPoint import and export', 'CalDAV calendar and subscription feeds', 'Mail client', 'Projects and Python or R notebooks', 'Voice calls', 'Offline Android, Linux and Windows apps', 'OpenID Connect sign-in', 'Ten themes in light and dark'],
+  notFoundDescription: 'This page does not exist on the Looty website. Go back to the home page, the features or the documentation.',
   nav: { home: 'Home', features: 'Features', themes: 'Themes', apps: 'Apps', host: 'Self-host', docs: 'Docs', download: 'Download' },
   hero: {
     cta: 'Try the demo',
@@ -17,8 +20,10 @@ const en = {
 }
 
 const fr: typeof en = {
-  title: 'Looty : tâches, documents et agenda auto-hébergés pour votre équipe',
-  description: 'Looty est un gestionnaire de tâches et un espace de travail libre, open source et auto-hébergé : tableaux kanban, documents collaboratifs, agenda CalDAV, boîte mail et projets. Une alternative à Notion et Trello, avec des applications Android, Linux et Windows qui fonctionnent hors ligne.',
+  title: 'Looty : tâches, documents et agenda auto-hébergés en équipe',
+  description: 'Alternative libre et auto-hébergée à Notion et Trello : tableaux kanban, documents collaboratifs, agenda CalDAV, mail, apps Android hors ligne.',
+  features: ['Tableaux kanban, listes, chronologies et tâches récurrentes', 'Documents collaboratifs avec LaTeX, diagrammes et dessins', 'Présentations avec vue présentateur, import et export PowerPoint', 'Agenda CalDAV et abonnements', 'Client mail', 'Projets et notebooks Python ou R', 'Appels vocaux', 'Applications Android, Linux et Windows hors ligne', 'Connexion OpenID Connect', 'Dix thèmes en clair et en sombre'],
+  notFoundDescription: 'Cette page n’existe pas sur le site de Looty. Revenez à l’accueil, aux fonctionnalités ou à la documentation.',
   nav: { home: 'Accueil', features: 'Fonctionnalités', themes: 'Thèmes', apps: 'Applications', host: 'Héberger', docs: 'Documentation', download: 'Télécharger' },
   hero: {
     cta: 'Essayer la démo',

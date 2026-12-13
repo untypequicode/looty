@@ -1,6 +1,7 @@
 ---
 title: "Security"
-description: "Secrets, LOOTY_DEV_LOGIN and what to expose."
+seoTitle: "Looty security: secrets, exposure and hardening"
+description: "Secure a self-hosted Looty instance: strong secrets, never enabling LOOTY_DEV_LOGIN, what to expose, private network options, sign-in limits and uploads."
 ---
 
 - **Secrets**: set a strong `DB_PASSWORD` and a random `LOOTY_SECRET_KEY` (`openssl rand -base64 32`). Never commit `.env`. Keep `LOOTY_SECRET_KEY` with your backups.

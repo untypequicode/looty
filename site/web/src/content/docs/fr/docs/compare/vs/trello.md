@@ -1,6 +1,7 @@
 ---
 title: "Looty face à Trello"
-description: "Looty comparé à Trello : forces, limites et quand choisir l’un ou l’autre."
+seoTitle: "Looty ou Trello : alternative libre au kanban hébergé"
+description: "Looty ou Trello : alternative libre et auto-hébergée sans tarif par utilisateur, avec tâches récurrentes, documents et agenda ; forces et limites."
 ---
 
 **Trello** : un outil kanban hébergé d’Atlassian, simple et très connu.

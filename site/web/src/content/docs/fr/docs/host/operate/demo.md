@@ -1,6 +1,7 @@
 ---
 title: "Faire tourner une démo publique"
-description: "Une instance de démonstration jetable, remise à zéro chaque nuit, dans sa propre pile."
+seoTitle: "Démo publique de Looty : instance jetable à héberger"
+description: "Héberger une démo publique de Looty : pile Docker séparée remise à zéro chaque nuit, avec une copie jetable de l’espace de démonstration par visiteur."
 ---
 
 La démo publique de Looty est une pile à part, jamais une vraie instance : la connexion est remplacée par « Entrer dans la démo », et chaque visiteur reçoit une copie jetable de l’espace *Looty Démo* aux données fictives. Rien n’y est conservé.

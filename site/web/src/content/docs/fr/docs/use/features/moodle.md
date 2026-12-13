@@ -1,6 +1,7 @@
 ---
 title: "Moodle"
-description: "Parcourir vos cours, notes et fichiers Moodle depuis Looty."
+seoTitle: "Moodle dans Looty : cours, notes et fichiers hors ligne"
+description: "Utiliser Moodle depuis Looty : connexion automatique, tableau de bord à panneaux, cours et dossiers, notes en lecture seule et fichiers hors ligne."
 ---
 
 Si votre établissement utilise Moodle, reliez votre compte une fois et utilisez-le depuis Looty.

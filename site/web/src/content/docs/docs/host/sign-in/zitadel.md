@@ -1,6 +1,7 @@
 ---
 title: "Zitadel"
-description: "Create a Looty client in Zitadel."
+seoTitle: "Sign in to Looty with Zitadel (OpenID Connect)"
+description: "Set up Zitadel as the sign-in provider of Looty: create a project and a web application with code flow, add the redirect URI and set the OIDC variables."
 ---
 
 1. In Zitadel, create a **project**, then an **application** of type *Web*, authentication method **Code** (PKCE or basic).

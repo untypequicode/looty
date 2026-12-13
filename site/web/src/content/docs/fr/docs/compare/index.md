@@ -1,6 +1,7 @@
 ---
 title: "Looty face aux autres"
-description: "Comparaisons honnêtes de Looty avec Notion, Trello, Nextcloud Deck, AppFlowy, Vikunja et Focalboard."
+seoTitle: "Looty face à Notion, Trello et Vikunja : comparatif"
+description: "Comparatif de Looty avec Notion, Trello, Nextcloud Deck, AppFlowy, Vikunja et Focalboard : forces, limites et cas où un autre outil convient mieux."
 ---
 
 Looty est un espace de travail auto-hébergé : tableaux, documents collaboratifs, agenda, mail et projets au même endroit, logiciel libre, avec des apps qui marchent hors ligne. Ce n’est pas le bon outil pour tout le monde. Ces pages disent où Looty est fort et où un autre outil convient mieux.

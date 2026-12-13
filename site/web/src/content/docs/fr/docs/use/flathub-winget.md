@@ -1,6 +1,7 @@
 ---
 title: "Flathub et winget"
-description: "Installer l'app de bureau Looty depuis Flathub sous Linux ou avec winget sous Windows."
+seoTitle: "Looty sur Flathub et winget : app de bureau"
+description: "Installer l’application de bureau Looty depuis Flathub avec flatpak sous Linux, ou avec winget sous Windows, en alternative aux téléchargements du site."
 ---
 
 L’app de bureau est empaquetée pour deux gestionnaires de paquets. Les deux installent la même app que les téléchargements du [site](/fr/#download).

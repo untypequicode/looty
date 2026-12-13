@@ -1,6 +1,7 @@
 ---
 title: "Detailed install"
-description: "Docker Compose with Caddy, with Traefik, behind another proxy, and on NixOS."
+seoTitle: "Install Looty with Docker Compose, Traefik or NixOS"
+description: "Detailed Looty install with Docker Compose: behind Caddy, Traefik or another reverse proxy, or on NixOS, with version pinning and rendered compose files."
 ---
 
 The compose files are rendered from `deploy/templates/` by `deploy/render.sh`; edit the templates, not the rendered files. Pin a version with `LOOTY_VERSION=<x.y.z>` in `.env`.

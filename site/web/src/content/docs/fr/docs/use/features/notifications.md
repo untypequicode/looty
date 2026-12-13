@@ -1,6 +1,7 @@
 ---
 title: "Notifications"
-description: "Notifications dans l’app, push et e-mail."
+seoTitle: "Notifications Looty : push, UnifiedPush et e-mail"
+description: "Notifications de Looty : boîte de réception de l’app, push web et iPhone, UnifiedPush sans service Google sur Android, notifications de bureau et e-mails."
 ---
 
 Looty vous prévient des mentions, assignations, annonces et rappels, dans la boîte de réception de l’app.

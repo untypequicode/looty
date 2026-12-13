@@ -1,6 +1,7 @@
 ---
 title: "Google"
-description: "Sign in with Google accounts."
+seoTitle: "Sign in to Looty with Google (OpenID Connect)"
+description: "Let people sign in to Looty with Google accounts: create OAuth credentials in the Google Cloud console, add the redirect URI and set the OIDC variables."
 ---
 
 1. In the [Google Cloud console](https://console.cloud.google.com/), create a project, configure the **OAuth consent screen**, then *Credentials > Create credentials > OAuth client ID*, type **Web application**.

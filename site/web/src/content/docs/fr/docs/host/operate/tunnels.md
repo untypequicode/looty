@@ -1,6 +1,7 @@
 ---
 title: "Tunnels PC"
-description: "Laisser chacun utiliser son ordinateur comme serveur Jupyter par une connexion sortante : LOOTY_TUNNELS, réglages d'administration, proxy inverse et délais WebSocket, audit et sécurité."
+seoTitle: "Tunnels PC de Looty : administration et sécurité"
+description: "Activer et administrer les tunnels PC de Looty : variable LOOTY_TUNNELS, réglages d’administration, proxy inverse, délais WebSocket, audit et sécurité."
 ---
 
 Un **tunnel PC** permet à une personne de relier son ordinateur à un projet, pour que l'instance l'utilise comme serveur Jupyter (Python, R...) tant que son agent (`looty-bridge`) tourne. L'agent ouvre un WebSocket sortant vers votre instance : **aucun port entrant** n'est nécessaire sur le PC, et rien ne change sur le réseau de votre serveur. Pour le côté utilisateur, voir [Utiliser mon PC comme serveur Jupyter ou R](/fr/docs/use/features/pc-tunnel/).

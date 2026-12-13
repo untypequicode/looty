@@ -1,6 +1,7 @@
 ---
 title: "Montées de version PostgreSQL"
-description: "Passer la base à une nouvelle version majeure de PostgreSQL ou à un nouveau dossier."
+seoTitle: "Mise à jour majeure de PostgreSQL pour Looty"
+description: "Passer la base de Looty à une nouvelle version majeure de PostgreSQL ou déplacer son dossier de données, avec le script pg-upgrade.sh et une sauvegarde."
 ---
 
 Une version majeure de PostgreSQL ne peut pas ouvrir les données d’une autre. Pour passer de PostgreSQL 15 à 18 sur une ancienne pile, lancez `scripts/pg-upgrade.sh [docker-compose.prod.yml]` sur le serveur, dans le dossier du fichier compose. Il sauvegarde la base, arrête la pile, passe le fichier compose à la nouvelle image et à un nouveau volume, restaure et redémarre. Comptez quelques minutes d’indisponibilité. L’ancien volume n’est **pas** supprimé : pour revenir en arrière, remettez le fichier compose sauvegardé (`.pre-pg18`) et `docker compose up -d`.

@@ -1,6 +1,7 @@
 ---
 title: "Thèmes"
-description: "Dix thèmes, en clair et en sombre, et comment l’instance, l’espace et chaque personne choisissent le leur."
+seoTitle: "Thèmes Looty : dix thèmes clairs et sombres, accent"
+description: "Thèmes de Looty : dix thèmes en clair et en sombre, couleur d’accent, choix par personne, espace ou instance avec LOOTY_DEFAULT_THEME."
 ---
 
 Looty est livré avec **dix thèmes**, chacun en version claire et sombre : Nocturne (par défaut), Sumi, Grille, Métro, Cocon, Riso, Surligneur, Départs, Tampon et Graphite. Un thème change la typographie, les couleurs, la densité et un petit geste (un sceau, un tampon, une date qui bascule) ; les écrans, les raccourcis et les contrôles restent les mêmes. Voyez-les dans la [galerie des thèmes](/fr/themes/).

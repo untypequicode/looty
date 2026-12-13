@@ -39,6 +39,8 @@ pub struct Config {
     pub site_url: Option<String>,
     /// Thème et accent proposés aux visiteurs qui n'ont encore rien choisi (SITE_DEFAULT_THEME, SITE_DEFAULT_ACCENT).
     pub appearance: Appearance,
+    /// Suivi d'audience Umami, facultatif (UMAMI_SCRIPT_URL, UMAMI_WEBSITE_ID…) ; absent = aucun suivi.
+    pub analytics: Option<Analytics>,
 }
 
 /// Thèmes et accents connus (mêmes identifiants que l'application : frontend/app/utils/appearance.ts).
@@ -80,6 +82,126 @@ impl Appearance {
     }
 }
 
+/// Suivi d'audience Umami : adresse du script, identifiant du site, collecte et domaines facultatifs.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Analytics {
+    pub script_url: String,
+    pub website_id: String,
+    pub host_url: Option<String>,
+    pub domains: Option<String>,
+}
+
+/// Origine (`https://hôte[:port]`) d'une adresse http(s) valide, sinon `None`.
+/// https exigé, sauf pour localhost / 127.0.0.1. Ni identifiants, ni caractères hors d'un usage courant.
+fn url_origin(url: &str) -> Option<String> {
+    let (scheme, rest) = url.split_once("://")?;
+    if scheme != "http" && scheme != "https" {
+        return None;
+    }
+    let (authority, path) = match rest.find('/') {
+        Some(i) => rest.split_at(i),
+        None => (rest, ""),
+    };
+    let (host, port) = match authority.split_once(':') {
+        Some((h, p)) => (h, Some(p)),
+        None => (authority, None),
+    };
+    if !is_hostname(host) || port.is_some_and(|p| p.is_empty() || p.len() > 5 || !p.chars().all(|c| c.is_ascii_digit())) {
+        return None;
+    }
+    if !path.chars().all(|c| c.is_ascii_alphanumeric() || "/._~%+=?&-".contains(c)) {
+        return None;
+    }
+    if scheme == "http" && host != "localhost" && host != "127.0.0.1" {
+        return None;
+    }
+    Some(format!("{scheme}://{authority}"))
+}
+
+fn is_hostname(h: &str) -> bool {
+    !h.is_empty() && h.len() <= 253 && h.chars().all(|c| c.is_ascii_alphanumeric() || ".-".contains(c))
+}
+
+impl Analytics {
+    /// Valeurs brutes de l'environnement : actif seulement si l'adresse du script et l'identifiant sont donnés et valides ;
+    /// une valeur invalide est signalée dans le journal et désactive le suivi, jamais une erreur.
+    pub fn from_values(script_url: Option<&str>, website_id: Option<&str>, host_url: Option<&str>, domains: Option<&str>, site_url: Option<&str>) -> Option<Analytics> {
+        fn clean(v: Option<&str>) -> Option<&str> {
+            v.map(str::trim).filter(|v| !v.is_empty())
+        }
+        let (script_url, website_id) = match (clean(script_url), clean(website_id)) {
+            (Some(u), Some(i)) => (u, i),
+            (None, None) => return None,
+            _ => {
+                tracing::warn!("UMAMI_SCRIPT_URL et UMAMI_WEBSITE_ID vont ensemble : suivi d'audience désactivé");
+                return None;
+            }
+        };
+        if url_origin(script_url).is_none() {
+            tracing::warn!("UMAMI_SCRIPT_URL invalide (https://… attendu) : suivi d'audience désactivé");
+            return None;
+        }
+        if website_id.len() > 64 || !website_id.chars().all(|c| c.is_ascii_alphanumeric() || c == '-') {
+            tracing::warn!("UMAMI_WEBSITE_ID invalide : suivi d'audience désactivé");
+            return None;
+        }
+        let host_url = clean(host_url);
+        if host_url.is_some_and(|h| url_origin(h).is_none()) {
+            tracing::warn!("UMAMI_HOST_URL invalide (https://… attendu) : suivi d'audience désactivé");
+            return None;
+        }
+        // Sans UMAMI_DOMAINS : l'hôte de SITE_URL, pour ne pas compter les visites d'un autre domaine (aperçus, copies).
+        let domains = match clean(domains) {
+            Some(d) => {
+                let list: Vec<&str> = d.split(',').map(str::trim).filter(|x| !x.is_empty()).collect();
+                if list.is_empty() || !list.iter().all(|x| is_hostname(x)) {
+                    tracing::warn!("UMAMI_DOMAINS invalide (noms de domaine séparés par des virgules) : suivi d'audience désactivé");
+                    return None;
+                }
+                Some(list.join(","))
+            }
+            None => clean(site_url).and_then(url_origin).and_then(|o| {
+                let host = o.split_once("://")?.1;
+                Some(host.split(':').next()?.to_string())
+            }),
+        };
+        Some(Analytics { script_url: script_url.into(), website_id: website_id.into(), host_url: host_url.map(Into::into), domains })
+    }
+
+    /// Origine du script (autorisée dans `script-src`).
+    pub fn script_origin(&self) -> String {
+        url_origin(&self.script_url).unwrap_or_default()
+    }
+
+    /// Origine où partent les mesures (autorisée dans `connect-src`).
+    pub fn collect_origin(&self) -> String {
+        self.host_url.as_deref().and_then(url_origin).unwrap_or_else(|| self.script_origin())
+    }
+
+    /// Chargeur du script Umami : une instruction, valeurs encodées en JSON (jamais collées telles quelles).
+    pub fn loader(&self) -> String {
+        let j = |v: &str| serde_json::to_string(v).unwrap_or_else(|_| "\"\"".into());
+        let mut attrs = vec![format!("[\"src\",{}]", j(&self.script_url)), format!("[\"data-website-id\",{}]", j(&self.website_id))];
+        if let Some(h) = &self.host_url {
+            attrs.push(format!("[\"data-host-url\",{}]", j(h)));
+        }
+        if let Some(d) = &self.domains {
+            attrs.push(format!("[\"data-domains\",{}]", j(d)));
+        }
+        attrs.push("[\"data-do-not-track\",\"true\"]".into());
+        format!("(function(s){{[{}].forEach(function(a){{s.setAttribute(a[0],a[1])}});s.defer=true;document.head.appendChild(s)}})(document.createElement(\"script\"));\n", attrs.join(","))
+    }
+}
+
+/// En-tête CSP : fixe, complété par l'origine d'Umami quand le suivi est actif.
+fn csp_value(analytics: Option<&Analytics>) -> HeaderValue {
+    const BASE: &str = "default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; base-uri 'none'; form-action 'none'";
+    let fixed = HeaderValue::from_static(BASE);
+    let Some(a) = analytics else { return fixed };
+    let csp = BASE.replace("'wasm-unsafe-eval';", &format!("'wasm-unsafe-eval' {};", a.script_origin())) + &format!("; connect-src 'self' {}", a.collect_origin());
+    HeaderValue::from_str(&csp).unwrap_or(fixed)
+}
+
 type Shared = Arc<Config>;
 
 pub fn app(cfg: Config) -> Router {
@@ -87,10 +209,7 @@ pub fn app(cfg: Config) -> Router {
     let nosniff = SetResponseHeaderLayer::if_not_present(header::X_CONTENT_TYPE_OPTIONS, HeaderValue::from_static("nosniff"));
     let referrer = SetResponseHeaderLayer::if_not_present(header::REFERRER_POLICY, HeaderValue::from_static("no-referrer"));
     let frame = SetResponseHeaderLayer::if_not_present(header::X_FRAME_OPTIONS, HeaderValue::from_static("DENY"));
-    let csp = SetResponseHeaderLayer::if_not_present(
-        header::CONTENT_SECURITY_POLICY,
-        HeaderValue::from_static("default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; base-uri 'none'; form-action 'none'"),
-    );
+    let csp = SetResponseHeaderLayer::if_not_present(header::CONTENT_SECURITY_POLICY, csp_value(cfg.analytics.as_ref()));
     let short_cache = SetResponseHeaderLayer::if_not_present(header::CACHE_CONTROL, HeaderValue::from_static("public, max-age=300"));
     let files_cache = SetResponseHeaderLayer::overriding(header::CACHE_CONTROL, HeaderValue::from_static("public, max-age=3600"));
     let page = ServeDir::new(&cfg.web).precompressed_br().precompressed_gzip().not_found_service(ServeFile::new(cfg.web.join("404.html")));
@@ -114,7 +233,20 @@ pub fn app(cfg: Config) -> Router {
         .layer(referrer)
         .layer(frame)
         .layer(csp)
+        .layer(axum::middleware::from_fn(permanent_slash_redirect))
         .with_state(cfg)
+}
+
+/// Une page demandée sans « / » final (/features) est redirigée vers /features/ : redirection permanente (308) et non
+/// temporaire (307, celle de ServeDir), pour que les moteurs de recherche ne gardent que l'adresse canonique. Les liens
+/// stables /download/… restent temporaires.
+async fn permanent_slash_redirect(req: axum::extract::Request, next: axum::middleware::Next) -> Response {
+    let path = req.uri().path().to_string();
+    let mut res = next.run(req).await;
+    if res.status() == StatusCode::TEMPORARY_REDIRECT && res.headers().get(header::LOCATION).and_then(|l| l.to_str().ok()).is_some_and(|l| l.split('?').next() == Some(&format!("{path}/"))) {
+        *res.status_mut() = StatusCode::PERMANENT_REDIRECT;
+    }
+    res
 }
 
 /// Petit confort : applique un en-tête de cache à un service de fichiers.
@@ -242,7 +374,11 @@ async fn list(State(cfg): State<Shared>, Path(dir): Path<String>, headers: Heade
 
 /// Apparence par défaut du site : script minuscule, sans mise en cache longue (le réglage peut changer au redémarrage).
 async fn site_theme(State(cfg): State<Shared>) -> Response {
-    ([(header::CONTENT_TYPE, "text/javascript; charset=utf-8"), (header::CACHE_CONTROL, "public, max-age=300")], cfg.appearance.script()).into_response()
+    let mut script = cfg.appearance.script();
+    if let Some(a) = &cfg.analytics {
+        script.push_str(&a.loader());
+    }
+    ([(header::CONTENT_TYPE, "text/javascript; charset=utf-8"), (header::CACHE_CONTROL, "public, max-age=300")], script).into_response()
 }
 
 /// Adresse publique : `SITE_URL`, sinon déduite de l'hôte de la requête (derrière un proxy : X-Forwarded-*).

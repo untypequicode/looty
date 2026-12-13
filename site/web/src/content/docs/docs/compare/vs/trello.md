@@ -1,6 +1,7 @@
 ---
 title: "Looty vs Trello"
-description: "Looty compared with Trello: strengths, limits and when to choose which."
+seoTitle: "Looty vs Trello: free self-hosted kanban alternative"
+description: "Looty vs Trello: a free, self-hosted kanban alternative with documents, calendar and recurring tasks, no per-seat pricing. Strengths and limits."
 ---
 
 **Trello**: a hosted kanban tool by Atlassian, simple and widely known.

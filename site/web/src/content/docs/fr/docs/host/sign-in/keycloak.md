@@ -1,6 +1,7 @@
 ---
 title: "Keycloak"
-description: "Créer un client Looty dans Keycloak."
+seoTitle: "Connexion à Looty avec Keycloak (OpenID Connect)"
+description: "Connecter Looty à Keycloak : créer un client OpenID Connect confidentiel dans votre realm, déclarer l’URI de redirection et renseigner les variables OIDC."
 ---
 
 1. Dans votre realm, *Clients > Create client* : type **OpenID Connect**, identifiant `looty`.

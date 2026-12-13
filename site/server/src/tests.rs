@@ -7,7 +7,7 @@ fn cfg(dir: &std::path::Path) -> Config {
     std::fs::create_dir_all(dir.join("web")).unwrap();
     std::fs::write(dir.join("web/index.html"), "<h1>Looty</h1>").unwrap();
     std::fs::write(dir.join("web/404.html"), "<h1>404</h1>").unwrap();
-    Config { web: dir.join("web"), data: dir.join("data"), token: Some("secret".into()), site_url: None, appearance: Appearance::default() }
+    Config { web: dir.join("web"), data: dir.join("data"), token: Some("secret".into()), site_url: None, appearance: Appearance::default(), analytics: None }
 }
 
 fn tmp() -> std::path::PathBuf {
@@ -112,6 +112,11 @@ async fn pages_headers_and_listing() {
     assert_eq!(h[header::X_CONTENT_TYPE_OPTIONS], "nosniff");
     assert!(h.contains_key(header::CONTENT_SECURITY_POLICY));
     assert_eq!(call(&app, Request::get("/nope").body(Body::empty()).unwrap()).await.0, StatusCode::NOT_FOUND);
+    // Dossier sans « / » final : redirection permanente vers l'adresse canonique.
+    std::fs::create_dir_all(d.join("web/features")).unwrap();
+    std::fs::write(d.join("web/features/index.html"), "f").unwrap();
+    let (s, h, _) = call(&app, Request::get("/features").body(Body::empty()).unwrap()).await;
+    assert_eq!((s, h[header::LOCATION].to_str().unwrap()), (StatusCode::PERMANENT_REDIRECT, "/features/"));
     call(&app, put("/_upload/releases/android/b.apk", Some("secret"), "1")).await;
     call(&app, put("/_upload/releases/android/a.apk", Some("secret"), "1")).await;
     let ls = |tok: &str| Request::get("/_ls/releases/android").header("authorization", format!("Bearer {tok}")).body(Body::empty()).unwrap();
@@ -173,4 +178,66 @@ async fn site_theme_script_carries_the_defaults() {
 
 fn app_default(d: &std::path::Path) -> Router {
     app(cfg(d))
+}
+
+fn umami() -> Option<Analytics> {
+    Analytics::from_values(Some("https://stats.example.org/script.js"), Some("1b2c3d4e-0000-4000-8000-abcdef012345"), None, None, Some("https://looty.example.org"))
+}
+
+#[test]
+fn analytics_validation() {
+    let a = umami().unwrap();
+    assert_eq!(a.domains.as_deref(), Some("looty.example.org"));
+    assert_eq!(a.script_origin(), "https://stats.example.org");
+    assert_eq!(a.collect_origin(), "https://stats.example.org");
+    // Absent ou incomplet : aucun suivi.
+    assert!(Analytics::from_values(None, None, None, None, None).is_none());
+    assert!(Analytics::from_values(Some("https://s.example.org/script.js"), None, None, None, None).is_none());
+    assert!(Analytics::from_values(None, Some("abc"), None, None, None).is_none());
+    // Valeurs invalides ou dangereuses : refusées.
+    let id = Some("abc-123");
+    let url = Some("https://s.example.org/script.js");
+    assert!(Analytics::from_values(Some("http://s.example.org/script.js"), id, None, None, None).is_none());
+    assert!(Analytics::from_values(Some("http://localhost:3000/script.js"), id, None, None, None).is_some());
+    assert!(Analytics::from_values(Some("ftp://s.example.org/x.js"), id, None, None, None).is_none());
+    assert!(Analytics::from_values(Some("https://s.example.org/\"></script><script>x"), id, None, None, None).is_none());
+    assert!(Analytics::from_values(Some("https://user@s.example.org/x.js"), id, None, None, None).is_none());
+    assert!(Analytics::from_values(Some("pas une adresse"), id, None, None, None).is_none());
+    assert!(Analytics::from_values(url, Some("a\"</script>"), None, None, None).is_none());
+    assert!(Analytics::from_values(url, id, Some("https://c.example.org'; x"), None, None).is_none());
+    assert!(Analytics::from_values(url, id, None, Some("a.org,\"b"), None).is_none());
+    let b = Analytics::from_values(url, id, Some("https://c.example.org"), Some("a.org, b.org"), Some("https://x.org")).unwrap();
+    assert_eq!((b.domains.as_deref(), b.collect_origin().as_str()), (Some("a.org,b.org"), "https://c.example.org"));
+}
+
+#[tokio::test]
+async fn site_theme_script_with_analytics() {
+    let d = tmp();
+    let mut c = cfg(&d);
+    c.analytics = umami();
+    let app = app(c);
+    let (_, _, body) = call(&app, Request::builder().uri("/site-theme.js").body(Body::empty()).unwrap()).await;
+    assert!(body.starts_with("window.LOOTY_SITE={theme:\"nocturne\",accent:\"indigo\"};\n"));
+    assert!(body.contains(r#"["src","https://stats.example.org/script.js"]"#));
+    assert!(body.contains(r#"["data-website-id","1b2c3d4e-0000-4000-8000-abcdef012345"]"#));
+    assert!(body.contains(r#"["data-domains","looty.example.org"]"#));
+    assert!(body.contains(r#"["data-do-not-track","true"]"#));
+    // Sans suivi : exactement le script d'apparence.
+    let (_, _, body) = call(&app_default(&d), Request::builder().uri("/site-theme.js").body(Body::empty()).unwrap()).await;
+    assert_eq!(body, "window.LOOTY_SITE={theme:\"nocturne\",accent:\"indigo\"};\n");
+}
+
+#[tokio::test]
+async fn csp_mentions_umami_only_when_enabled() {
+    let d = tmp();
+    let req = || Request::builder().uri("/healthz").body(Body::empty()).unwrap();
+    let (_, h, _) = call(&app_default(&d), req()).await;
+    let base = h[header::CONTENT_SECURITY_POLICY].to_str().unwrap().to_string();
+    assert!(!base.contains("stats.example.org") && !base.contains("connect-src"));
+    let mut c = cfg(&d);
+    c.analytics = umami();
+    let (_, h, _) = call(&app(c), req()).await;
+    let csp = h[header::CONTENT_SECURITY_POLICY].to_str().unwrap();
+    assert!(csp.contains("'wasm-unsafe-eval' https://stats.example.org;"));
+    assert!(csp.ends_with("connect-src 'self' https://stats.example.org"));
 }

@@ -1,6 +1,7 @@
 ---
 title: "Updates and version pinning"
-description: "Update an instance and stay on a given version."
+seoTitle: "Update Looty and pin a version with Docker Compose"
+description: "Update a self-hosted Looty instance with docker compose pull, pin a release with LOOTY_VERSION and read release notes before changes to the compose files."
 ---
 
 By default the compose files use the `latest` images:

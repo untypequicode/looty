@@ -1,6 +1,7 @@
 ---
 title: "Workspaces and roles"
-description: "Workspaces, members, roles and invitations in Looty."
+seoTitle: "Looty workspaces and roles: members and invitations"
+description: "Organise a team, class or project in a Looty workspace: members, roles and permissions, invitations by link or email, guests and the tab bar."
 ---
 
 A **workspace** gathers the members, boards, documents and calendar of one team, class or project. You belong to as many workspaces as you are invited to, and you also have a **personal space** that only you see.
@@ -9,7 +10,7 @@ A **workspace** gathers the members, boards, documents and calendar of one team,
 - **Invitations**: administrators invite people by link or email; guests can be given limited access.
 - **Tabs**: pages you open stay in the tab bar of the workspace, each with its own path, like in a browser.
 
-<img class="shot shot-dark" src="/shots/home-dark-en.webp" alt="Workspace home" loading="lazy" />
-<img class="shot shot-light" src="/shots/home-light-en.webp" alt="Workspace home" loading="lazy" />
+<img width="1800" height="1108" class="shot shot-dark" src="/shots/home-dark-en.webp" alt="Workspace home" loading="lazy" />
+<img width="1800" height="1108" class="shot shot-light" src="/shots/home-light-en.webp" alt="Workspace home" loading="lazy" />
 
 [Try it in the demo](https://demo.looty.untypequicode.fr)

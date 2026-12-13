@@ -1,6 +1,7 @@
 ---
 title: "Diagnosing your instance"
-description: "The Diagnostic page and the doctor command, plus the logs."
+seoTitle: "Looty diagnostics: Diagnostic page and looty doctor"
+description: "Check a self-hosted Looty instance with the Diagnostic page and the looty doctor command: BASE_URL, HTTPS, WebSockets, CalDAV, OIDC, SMTP, database and logs."
 ---
 
 ## The Diagnostic page and `looty doctor`

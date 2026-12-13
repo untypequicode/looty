@@ -1,6 +1,7 @@
 ---
 title: "Host Looty"
-description: "Self-host Looty: requirements, installation, sign-in, operations and security."
+seoTitle: "Self-host Looty: install, configure and secure"
+description: "Self-host Looty: how to get your own instance, made of three small services plus PostgreSQL in Docker, with guides for install, sign-in and operations."
 ---
 
 Looty does not offer hosting: **this documentation is the way to get your own instance**. It is three small services plus PostgreSQL, shipped as Docker images for amd64 and arm64.

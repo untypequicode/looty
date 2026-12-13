@@ -1,6 +1,7 @@
 ---
 title: "Mail"
-description: "Lire et écrire vos e-mails depuis Looty."
+seoTitle: "Mail dans Looty : lire et écrire ses e-mails"
+description: "Lire et écrire vos e-mails dans Looty, à côté des tâches, documents et agenda : connexion de votre boîte mail, mots de passe chiffrés sur l’instance."
 ---
 
 Looty peut afficher votre boîte mail à côté de vos tâches, documents et agenda, pour ne pas avoir à changer d’app.

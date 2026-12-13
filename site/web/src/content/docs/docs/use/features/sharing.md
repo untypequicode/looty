@@ -1,6 +1,7 @@
 ---
 title: "Sharing"
-description: "Share a page with people inside or outside the space: levels, scope, groups, outsiders and access requests."
+seoTitle: "Looty sharing: permissions, groups and outside access"
+description: "Share a Looty page with people inside or outside the workspace: access levels, page or sub-page scope, groups, outsiders, refusals and access requests."
 ---
 
 Open a page and press **Share**. Anyone who can **manage** the page can use the dialog, not only space administrators.

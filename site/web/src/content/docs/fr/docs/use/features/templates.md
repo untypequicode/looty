@@ -1,6 +1,7 @@
 ---
 title: "Modèles"
-description: "Partir d’un modèle de tableau ou de document, et enregistrer les vôtres."
+seoTitle: "Modèles de tableaux et de documents dans Looty"
+description: "Modèles de Looty : tableaux Suivi de projet et Rétrospective, documents de compte rendu et de notes de cours, et modèles enregistrés par les administrateurs."
 ---
 
 Un **modèle** est un tableau ou un document prêt à l’emploi pour démarrer.

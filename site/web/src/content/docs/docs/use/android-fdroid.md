@@ -1,6 +1,7 @@
 ---
 title: "Android: the Looty F-Droid repository"
-description: "Install and update Looty on Android with F-Droid or Droid-ify, from the Looty repository."
+seoTitle: "Looty on Android: F-Droid repository and Droid-ify"
+description: "Install and update the Looty Android app from its own F-Droid repository, using F-Droid, Droid-ify or Neo Store, until it joins the main F-Droid catalogue."
 ---
 
 Looty publishes its own [F-Droid](https://f-droid.org) repository. Add it once in F-Droid, Droid-ify or Neo Store, and Looty then installs and updates like any other app. This build has **no built-in updater** and does not ask for the permission to install apps: your F-Droid client does the updating. It is otherwise the same app as the APK on the [download page](/#download), with the same identifier and the same signing key, so you can switch from one to the other without losing your data.
@@ -13,7 +14,7 @@ On your phone, open this link, or scan the QR code with the F-Droid client:
 
 [fdroidrepos://looty.untypequicode.fr/fdroid/repo](fdroidrepos://looty.untypequicode.fr/fdroid/repo)
 
-![QR code of the Looty F-Droid repository](/fdroid/repo/index.png)
+<img src="/fdroid/repo/index.png" alt="QR code of the Looty F-Droid repository" width="256" height="256" />
 
 If you type the address yourself, it is `https://looty.untypequicode.fr/fdroid/repo`.
 

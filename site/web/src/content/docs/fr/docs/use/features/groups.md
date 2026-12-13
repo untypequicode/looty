@@ -1,6 +1,7 @@
 ---
 title: "Groupes"
-description: "Nommer des ensembles de membres pour les mentionner ou les assigner ensemble."
+seoTitle: "Groupes dans Looty : mentionner et assigner ensemble"
+description: "Groupes de Looty : ensembles nommés de membres d’un espace à mentionner, assigner à une tâche ou un événement, ou destinataires d’une annonce."
 ---
 
 Un **groupe** est un ensemble nommé de membres d’un espace. Il ne donne aucun droit : il évite seulement de choisir les personnes une par une.

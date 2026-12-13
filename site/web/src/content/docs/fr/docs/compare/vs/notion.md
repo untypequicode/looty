@@ -1,6 +1,7 @@
 ---
 title: "Looty face à Notion"
-description: "Looty comparé à Notion : forces, limites et quand choisir l’un ou l’autre."
+seoTitle: "Looty ou Notion : alternative libre et auto-hébergée"
+description: "Looty ou Notion : alternative libre et auto-hébergée, comparée sur l’hébergement, les données, le hors ligne, les tableaux et l’écosystème."
 ---
 
 **Notion** : un espace de travail tout-en-un hébergé (notes, bases de données, wikis) avec un grand écosystème de modèles.

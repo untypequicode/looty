@@ -98,13 +98,13 @@ const strings = JSON.stringify({ lang, errors: g.out.errors, copy: g.out.copy, c
           <h2><Icon name="terminal" size={18} />{g.out.legend}</h2>
           <p id="invalid" hidden>{g.out.invalid}</p>
           <div id="ready" hidden>
-            <p class="out-act"><button class="btn primary" type="button" id="zip"><Icon name="download" size={16} />{g.out.zip}</button></p>
+            <p class="out-act"><button class="btn primary" type="button" id="zip" data-umami-event="install-zip"><Icon name="download" size={16} />{g.out.zip}</button></p>
             <p class="hint">{g.out.zipNote}</p>
           </div>
           <div id="command-box" hidden>
             <h3>{g.out.command}</h3>
             <pre id="command-pre"><code id="command"></code></pre>
-            <p class="out-act"><button class="btn sm" type="button" id="copy">{g.out.copy}</button> <a class="btn sm" href="/install.sh">{g.out.readScript}</a></p>
+            <p class="out-act"><button class="btn sm" type="button" id="copy" data-umami-event="install-command">{g.out.copy}</button> <a class="btn sm" href="/install.sh">{g.out.readScript}</a></p>
             <p class="hint">{g.out.commandNote}</p>
           </div>
           <div id="preview-box" hidden>

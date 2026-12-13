@@ -1,6 +1,7 @@
 ---
 title: "NixOS"
-description: "Faire tourner Looty sous NixOS avec le module services.looty : secrets dans un fichier, PostgreSQL local, Caddy ou nginx, Pocket ID inclus en option."
+seoTitle: "Looty sous NixOS : module services.looty (flake)"
+description: "Faire tourner Looty sous NixOS avec le module services.looty du flake : secrets dans un fichier, PostgreSQL local, Caddy ou nginx, Pocket ID inclus en option."
 ---
 
 Le flake de Looty fournit `nixosModules.default`. Il lance les mêmes images de release que l’installation Docker Compose (serveur, interface web, édition en direct), en unités systemd via Podman, avec un PostgreSQL local, un proxy configuré par les options NixOS habituelles (certificats HTTPS compris) et une sauvegarde quotidienne de la base.

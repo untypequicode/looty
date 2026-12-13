@@ -1,6 +1,7 @@
 ---
 title: "Flathub and winget"
-description: "Install the Looty desktop app from Flathub on Linux or with winget on Windows."
+seoTitle: "Looty desktop app: install from Flathub or winget"
+description: "Install the Looty desktop app on Linux from Flathub or on Windows with winget, same app as the website downloads; listings are still being set up."
 ---
 
 The desktop app is packaged for two package managers. Both install the same app as the downloads on the [website](/#download).

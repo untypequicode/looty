@@ -1,6 +1,7 @@
 ---
 title: "Éléments personnels"
-description: "Documents, tableaux et tâches que vous seul voyez, même dans un espace partagé."
+seoTitle: "Éléments personnels Looty : documents et tâches privés"
+description: "Éléments personnels de Looty : documents, projets, fichiers, tableaux et tâches visibles de leur seul propriétaire dans un espace partagé."
 ---
 
 Un **élément personnel** est un document, projet, fichier du Drive, tableau ou tâche d’un espace partagé visible de son seul propriétaire, même pas des administrateurs : votre TP sous la page du cours, votre notebook dans le projet du groupe. Ce qui est rangé dedans le reste aussi.

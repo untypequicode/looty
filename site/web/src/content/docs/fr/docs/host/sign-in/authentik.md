@@ -1,6 +1,7 @@
 ---
 title: "Authentik"
-description: "Créer un fournisseur et une application Looty dans Authentik."
+seoTitle: "Connexion à Looty avec Authentik (OpenID Connect)"
+description: "Connecter Looty à Authentik : créer un fournisseur OAuth2/OpenID et une application, puis renseigner OIDC_ISSUER et les identifiants du client dans .env."
 ---
 
 1. *Applications > Providers > Create* : **OAuth2/OpenID Provider**, type de client **Confidential**.

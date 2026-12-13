@@ -1,6 +1,7 @@
 ---
 title: "Prérequis"
-description: "Machine, Docker ou NixOS, domaine et ports nécessaires pour héberger Looty."
+seoTitle: "Prérequis pour héberger Looty : serveur, Docker, ports"
+description: "Prérequis pour héberger Looty : machine Linux amd64 ou arm64, Docker avec Compose, nom de domaine, ports 80 et 443, SMTP facultatif et méthode de connexion."
 ---
 
 - **Une machine** que vous maîtrisez (un petit VPS suffit pour une équipe) : Linux en amd64 ou arm64. Les fichiers compose plafonnent la mémoire à environ 1 Go pour le backend, 768 Mo pour PostgreSQL et quelques centaines de Mo pour le reste ; prévoyez **2 Go de RAM** et quelques Go de disque, plus la place des fichiers envoyés.

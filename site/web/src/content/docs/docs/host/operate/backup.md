@@ -1,6 +1,7 @@
 ---
 title: "Backup and restore"
-description: "Back up the database and uploads with the provided scripts, and restore them."
+seoTitle: "Looty backup and restore: PostgreSQL and uploads"
+description: "Back up and restore a Looty instance: automatic database backups with Compose, in-app backups and the backup.sh and restore.sh scripts for uploads."
 ---
 
 Three ways, which you can combine:

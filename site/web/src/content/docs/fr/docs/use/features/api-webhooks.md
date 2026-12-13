@@ -1,6 +1,7 @@
 ---
 title: "API, jetons d’accès et webhooks"
-description: "Relier des scripts, n8n ou des bots à Looty avec un jeton d’accès personnel, et recevoir des webhooks signés."
+seoTitle: "API Looty : jetons d’accès personnels et webhooks"
+description: "API HTTP de Looty : spécification OpenAPI, jetons d’accès personnels en lecture seule ou limités à des espaces, et webhooks signés pour n8n et bots."
 ---
 
 Looty a une API HTTP documentée pour les intégrations. La spécification **OpenAPI** des routes stables est servie par votre instance sur `/api/openapi.json` (à importer dans Postman, Insomnia ou un générateur de client).

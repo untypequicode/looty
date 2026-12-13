@@ -1,6 +1,7 @@
 ---
 title: "OpenID Connect (recommandé)"
-description: "Comment Looty connecte les gens avec un fournisseur OpenID Connect."
+seoTitle: "Connexion à Looty par OpenID Connect (OIDC, SSO)"
+description: "Connexion à Looty par OpenID Connect : client confidentiel PKCE, portées openid email profile, URL de callback et variables OIDC_ISSUER et OIDC_CLIENT_ID."
 ---
 
 Looty connecte les gens par **OpenID Connect (OIDC)** : le fournisseur d’identité de votre organisation, ou un que vous faites tourner. C’est la méthode recommandée.

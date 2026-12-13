@@ -1,6 +1,7 @@
 ---
 title: "Templates"
-description: "Start a board or a document from a template, and save your own."
+seoTitle: "Looty templates: boards and documents from templates"
+description: "Start a Looty board or document from a template: provided templates for projects, meeting notes and lab reports, and saving your own as an administrator."
 ---
 
 A **template** is a ready-made board or document to start from.

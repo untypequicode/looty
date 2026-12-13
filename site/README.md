@@ -101,6 +101,10 @@ lecture si le mouvement est réduit, et rien de rendu quand les fichiers manquen
 Variables du serveur : `PORT` (8080), `WEB_DIR`, `DATA_DIR`, `UPLOAD_TOKEN`, `SITE_URL` (adresse publique ; sinon
 déduite de l'en-tête `Host` / `X-Forwarded-*`), `SITE_DEFAULT_THEME` (thème du site pour qui n'a rien choisi, `nocturne` par défaut) et
 `SITE_DEFAULT_ACCENT` (couleur d'accent, `indigo` par défaut). Ces deux dernières sont lues au démarrage, **sans reconstruire les pages** : voir ci-dessous.
+Suivi d'audience [Umami](https://umami.is) facultatif, aussi sans reconstruction : `UMAMI_SCRIPT_URL` (adresse du script, en https) et
+`UMAMI_WEBSITE_ID` (identifiant du site) vont ensemble, sinon rien n'est suivi ; `UMAMI_HOST_URL` (adresse de collecte, si elle diffère de celle du
+script) et `UMAMI_DOMAINS` (domaines suivis, séparés par des virgules ; par défaut l'hôte de `SITE_URL`). Le script est chargé par `/site-theme.js`
+(« Do Not Track » respecté) et la CSP autorise alors son origine. Une valeur invalide est signalée dans le journal et désactive le suivi.
 
 ## Thèmes du site
 

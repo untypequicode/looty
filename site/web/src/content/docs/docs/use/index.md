@@ -1,6 +1,7 @@
 ---
 title: "Connect to your instance"
-description: "Sign in to a Looty instance that already exists: its address, sign-in, and what an instance is."
+seoTitle: "Connect to a Looty instance: sign in and first steps"
+description: "Sign in to an existing Looty instance: find its address, choose the sign-in method, open it in a browser or app, and understand what an instance is."
 ---
 
 An **instance** is one installation of Looty at an address such as `looty.my-club.org`, with its own accounts and workspaces. Looty does not offer hosting: your school, club or team runs its own instance, and nobody else holds its data.
@@ -13,8 +14,8 @@ An **instance** is one installation of Looty at an address such as `looty.my-clu
 
 An app is linked to **one** instance. A link that points to another instance opens in your browser, not in the app. To change instance in the Android app, use the launcher shortcut *Change server*.
 
-<img class="shot shot-dark" src="/shots/home-dark-en.webp" alt="The Looty home page" loading="lazy" />
-<img class="shot shot-light" src="/shots/home-light-en.webp" alt="The Looty home page" loading="lazy" />
+<img width="1800" height="1108" class="shot shot-dark" src="/shots/home-dark-en.webp" alt="The Looty home page" loading="lazy" />
+<img width="1800" height="1108" class="shot shot-light" src="/shots/home-light-en.webp" alt="The Looty home page" loading="lazy" />
 
 :::tip
 Just curious? [Try it in the demo](https://demo.looty.untypequicode.fr): a public instance filled with fictional data, where you enter without an account by picking a character. Nothing is kept there.

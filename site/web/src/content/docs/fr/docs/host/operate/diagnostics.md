@@ -1,6 +1,7 @@
 ---
 title: "Diagnostiquer son instance"
-description: "La page Diagnostic, la commande doctor, et les journaux."
+seoTitle: "Diagnostic Looty : page Diagnostic et commande doctor"
+description: "Diagnostiquer une instance Looty : page Diagnostic de l’administration, commande looty doctor, contrôles WebSocket, CalDAV, OIDC, SMTP et journaux."
 ---
 
 ## La page Diagnostic et `looty doctor`

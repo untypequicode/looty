@@ -1,6 +1,7 @@
 ---
 title: "Sécurité"
-description: "Secrets, LOOTY_DEV_LOGIN et ce qu’il faut exposer."
+seoTitle: "Sécuriser son instance Looty : secrets et exposition"
+description: "Sécuriser une instance Looty : secrets forts, LOOTY_DEV_LOGIN à ne jamais activer, ports exposés, réseaux privés, fichiers envoyés et mises à jour."
 ---
 
 - **Secrets** : mettez un `DB_PASSWORD` solide et un `LOOTY_SECRET_KEY` aléatoire (`openssl rand -base64 32`). Ne commitez jamais `.env`. Gardez `LOOTY_SECRET_KEY` avec vos sauvegardes.

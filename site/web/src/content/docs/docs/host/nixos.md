@@ -1,6 +1,7 @@
 ---
 title: "NixOS"
-description: "Run Looty on NixOS with the services.looty module: secrets in a file, local PostgreSQL, Caddy or nginx, optional bundled Pocket ID."
+seoTitle: "Run Looty on NixOS with the services.looty module"
+description: "Run Looty on NixOS with the services.looty module: secrets in a file, local PostgreSQL, Caddy or nginx reverse proxy and an optional bundled Pocket ID."
 ---
 
 The Looty flake provides `nixosModules.default`. It runs the same release images as the Docker Compose install (server, web interface, live editing), as systemd units through Podman, with a local PostgreSQL, a reverse proxy configured through the usual NixOS options (HTTPS certificates included) and a daily database dump.

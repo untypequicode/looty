@@ -1,6 +1,7 @@
 ---
 title: "Local accounts (not recommended)"
-description: "Optional email and password accounts, with two-step verification, and why OpenID Connect is still preferred."
+seoTitle: "Looty local accounts: email, password and 2FA"
+description: "Optional Looty local accounts with email, password and two-step verification, how to turn them on, signup modes, and why OpenID Connect is still preferred."
 ---
 
 Looty prefers **OpenID Connect**: password storage, resets and second factors are better handled by a dedicated identity provider. If you have none, the easiest path is the [bundled Pocket ID](/docs/host/sign-in/pocket-id/).

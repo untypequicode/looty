@@ -1,7 +1,7 @@
 // Textes de la page /install/ (générateur de configuration). Le français a exactement les mêmes clés que l'anglais.
 const en = {
   title: 'Install Looty: configuration generator',
-  description: 'Generate the files to self-host Looty with Docker Compose (Caddy or Traefik) or NixOS, in your browser. Secrets are made on your machine and never sent anywhere.',
+  description: 'Generate the files to self-host Looty with Docker Compose (Caddy or Traefik) or NixOS, right in your browser. Secrets never leave your machine.',
   h1: 'Host Looty: configuration generator',
   lead: 'Answer a few questions and get the files for your server: a zip with the Compose file, the settings and a README, a NixOS module, or a single command. Looty does not offer hosting: you run it.',
   privacy: 'Everything happens in this page. Nothing is sent to this site or to anyone else: the secrets (database password, secret key, OpenID Connect secret) are drawn by your browser and exist only in the zip you download. The page keeps working offline once loaded.',
@@ -40,7 +40,7 @@ const en = {
 
 const fr: typeof en = {
   title: 'Installer Looty : générateur de configuration',
-  description: 'Générez les fichiers pour auto-héberger Looty avec Docker Compose (Caddy ou Traefik) ou NixOS, dans votre navigateur. Les secrets sont créés sur votre machine et ne sont envoyés nulle part.',
+  description: 'Générez les fichiers pour auto-héberger Looty avec Docker Compose (Caddy ou Traefik) ou NixOS, dans votre navigateur. Vos secrets restent chez vous.',
   h1: 'Héberger Looty : générateur de configuration',
   lead: 'Répondez à quelques questions et obtenez les fichiers pour votre serveur : un zip avec le fichier Compose, les réglages et un README, un module NixOS, ou une seule commande. Looty ne propose pas d’hébergement : vous l’hébergez.',
   privacy: 'Tout se passe dans cette page. Rien n’est envoyé à ce site ni à personne : les secrets (mot de passe de la base, clé secrète, secret OpenID Connect) sont tirés par votre navigateur et n’existent que dans le zip que vous téléchargez. La page continue de fonctionner hors ligne une fois chargée.',

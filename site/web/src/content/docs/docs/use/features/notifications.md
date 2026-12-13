@@ -1,6 +1,7 @@
 ---
 title: "Notifications"
-description: "In-app, push and email notifications."
+seoTitle: "Looty notifications: in-app, push and email alerts"
+description: "Get Looty notifications for mentions, assignments, announcements and reminders in the inbox, by web push, UnifiedPush on Android, desktop and email."
 ---
 
 Looty notifies you of mentions, assignments, announcements and reminders, in the app's inbox.

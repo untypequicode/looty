@@ -1,6 +1,7 @@
 ---
 title: "Looty vs Vikunja"
-description: "Looty compared with Vikunja: strengths, limits and when to choose which."
+seoTitle: "Looty vs Vikunja: self-hosted task manager compared"
+description: "Looty vs Vikunja: compare two open-source, self-hosted task managers on documents, notebooks, mail, Moodle and offline apps, and when to choose which."
 ---
 
 **Vikunja**: an open-source, self-hosted task manager with list, kanban, Gantt and table views.

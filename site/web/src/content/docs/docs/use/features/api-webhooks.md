@@ -1,6 +1,7 @@
 ---
 title: "API, access tokens and webhooks"
-description: "Connect scripts, n8n or bots to Looty with a personal access token, and get signed webhooks."
+seoTitle: "Looty API, access tokens and webhooks (OpenAPI)"
+description: "Connect scripts, n8n or bots to Looty through the HTTP API: OpenAPI specification, personal access tokens sent as Bearer tokens, and signed webhooks."
 ---
 
 Looty has a documented HTTP API for integrations. The **OpenAPI** specification of the stable routes is served by your instance at `/api/openapi.json` (import it in Postman, Insomnia or a client generator).

@@ -1,6 +1,7 @@
 ---
 title: "Looty vs AppFlowy"
-description: "Looty compared with AppFlowy: strengths, limits and when to choose which."
+seoTitle: "Looty vs AppFlowy: open-source workspace comparison"
+description: "Looty vs AppFlowy: an honest comparison of two open-source Notion alternatives, with strengths, limits and when to choose each one."
 ---
 
 **AppFlowy**: an open-source, privacy-focused alternative to Notion with desktop and mobile apps.

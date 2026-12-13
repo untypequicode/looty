@@ -1,6 +1,7 @@
 ---
 title: "Pocket ID inclus"
-description: "Pas de fournisseur d’identité ? Faites tourner Pocket ID à côté de Looty, déjà relié."
+seoTitle: "Looty avec Pocket ID inclus : connexion par passkeys"
+description: "Utiliser Pocket ID avec Looty sans fournisseur d’identité : service inclus sur un sous-domaine auth, connexion par passkeys, déjà relié à Looty au démarrage."
 ---
 
 Les fichiers `*.pocket-id.*` ajoutent [Pocket ID](https://pocket-id.org) (connexion par passkeys) sur son propre sous-domaine `auth.<domaine>`, déjà relié à Looty : à chaque démarrage, le service ponctuel `pocket-id-init` crée le client OIDC de Looty dans Pocket ID (et ne change rien s’il existe).

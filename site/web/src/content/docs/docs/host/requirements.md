@@ -1,6 +1,7 @@
 ---
 title: "Requirements"
-description: "Machine, Docker or NixOS, domain name and ports needed to host Looty."
+seoTitle: "Looty requirements: server, Docker, domain and ports"
+description: "What you need to self-host Looty: a Linux amd64 or arm64 machine, Docker Compose, a domain name, ports 80 and 443, optional SMTP and a sign-in method."
 ---
 
 - **A machine** you control (a small VPS is enough for a team): Linux on amd64 or arm64. The compose files cap memory at about 1 GB for the backend, 768 MB for PostgreSQL and a few hundred MB for the other services; plan **2 GB of RAM** and a few GB of disk plus room for uploads.

@@ -1,6 +1,7 @@
 ---
 title: "Bundled Pocket ID"
-description: "No identity provider? Run Pocket ID next to Looty, already linked."
+seoTitle: "Looty with bundled Pocket ID: passkey sign-in"
+description: "No identity provider? Run Pocket ID next to Looty for passkey sign-in on an auth subdomain, already linked, with Caddy or Traefik and the provided files."
 ---
 
 The `*.pocket-id.*` files add [Pocket ID](https://pocket-id.org) (sign-in with passkeys) on its own subdomain `auth.<domain>`, already linked to Looty: on every start, the one-shot `pocket-id-init` service creates Looty's OIDC client in Pocket ID (and changes nothing if it exists).

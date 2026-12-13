@@ -1,6 +1,7 @@
 ---
 title: "Looty face à Focalboard"
-description: "Looty comparé à Focalboard : forces, limites et quand choisir l’un ou l’autre."
+seoTitle: "Looty ou Focalboard : alternative libre à Trello"
+description: "Looty ou Focalboard : comparatif de deux outils libres de tableaux et de gestion de projet, avec leurs forces, leurs limites et le choix selon le besoin."
 ---
 
 **Focalboard** : un outil libre de gestion de projet (alternative à Trello, Notion et Asana), issu de Mattermost.

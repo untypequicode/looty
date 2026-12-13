@@ -1,0 +1,14 @@
+{
+  "name": "Looty",
+  "short_name": "Looty",
+  "description": "Free, open-source and self-hosted workspace: kanban boards, collaborative documents, calendar, mail and offline apps.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "browser",
+  "background_color": "#0c0d10",
+  "theme_color": "#0c0d10",
+  "icons": [
+    { "src": "/favicon.svg", "type": "image/svg+xml", "sizes": "any" },
+    { "src": "/apple-touch-icon.png", "type": "image/png", "sizes": "180x180" }
+  ]
+}

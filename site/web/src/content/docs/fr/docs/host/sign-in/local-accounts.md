@@ -1,6 +1,7 @@
 ---
 title: "Comptes locaux (déconseillés)"
-description: "Comptes e-mail et mot de passe facultatifs, avec double authentification, et pourquoi OpenID Connect reste préféré."
+seoTitle: "Comptes locaux Looty : e-mail, mot de passe et 2FA"
+description: "Activer les comptes locaux de Looty, désactivés par défaut : e-mail, mot de passe, double authentification, inscription fermée ou ouverte, OIDC préféré."
 ---
 
 Looty préfère **OpenID Connect** : le stockage des mots de passe, les réinitialisations et les seconds facteurs sont mieux gérés par un fournisseur d’identité dédié. Si vous n’en avez pas, le plus simple est le [Pocket ID inclus](/fr/docs/host/sign-in/pocket-id/).

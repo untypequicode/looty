@@ -1,6 +1,7 @@
 ---
 title: "Zitadel"
-description: "Créer un client Looty dans Zitadel."
+seoTitle: "Connexion à Looty avec Zitadel (OpenID Connect)"
+description: "Connecter Looty à Zitadel : créer un projet et une application Web avec la méthode Code, déclarer l’URI de redirection, puis renseigner les variables OIDC."
 ---
 
 1. Dans Zitadel, créez un **projet**, puis une **application** de type *Web*, méthode d’authentification **Code** (PKCE ou basic).

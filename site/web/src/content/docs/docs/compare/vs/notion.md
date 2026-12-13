@@ -1,6 +1,7 @@
 ---
 title: "Looty vs Notion"
-description: "Looty compared with Notion: strengths, limits and when to choose which."
+seoTitle: "Looty vs Notion: self-hosted open-source alternative"
+description: "Looty vs Notion: a self-hosted, open-source alternative with boards, documents, calendar, mail and offline apps. Strengths, limits, when to choose which."
 ---
 
 **Notion**: a hosted all-in-one workspace (notes, databases, wikis) with a large template ecosystem.

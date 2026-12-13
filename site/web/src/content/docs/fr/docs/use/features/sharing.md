@@ -1,6 +1,7 @@
 ---
 title: "Partage"
-description: "Partager une page avec des personnes de l’espace ou extérieures : niveaux, portée, groupes, invités et demandes d’accès."
+seoTitle: "Partager une page Looty : droits, invités, groupes"
+description: "Partager une page dans Looty avec des personnes de l’espace ou extérieures : niveaux d’accès, portée, groupes, invités et demandes d’accès."
 ---
 
 Ouvrez une page et appuyez sur **Partager**. Toute personne qui peut **gérer** la page peut utiliser le dialogue, pas seulement les administrateurs de l’espace.

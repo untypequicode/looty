@@ -1,6 +1,7 @@
 ---
 title: "Troubleshooting"
-description: "WebSockets, collaboration and CalDAV problems."
+seoTitle: "Looty troubleshooting: WebSockets, collab, CalDAV"
+description: "Fix common Looty hosting problems: real-time updates and document editing over WebSockets, empty or offline documents, sign-in redirect errors and CalDAV."
 ---
 
 ## Real-time updates or document editing do not work

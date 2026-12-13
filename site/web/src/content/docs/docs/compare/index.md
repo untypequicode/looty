@@ -1,6 +1,7 @@
 ---
 title: "Looty compared"
-description: "Honest comparisons of Looty with Notion, Trello, Nextcloud Deck, AppFlowy, Vikunja and Focalboard."
+seoTitle: "Looty compared: alternatives to Notion, Trello and more"
+description: "Honest comparisons of Looty, the self-hosted open-source workspace, with Notion, Trello, Nextcloud Deck, AppFlowy, Vikunja and Focalboard."
 ---
 
 Looty is a self-hosted workspace: boards, collaborative documents, calendar, mail and projects in one place, free software, with apps that work offline. It is not the right tool for everyone. These pages say where Looty is strong and where another tool fits better.

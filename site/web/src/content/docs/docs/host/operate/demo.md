@@ -1,6 +1,7 @@
 ---
 title: "Run a public demo"
-description: "A throwaway demo instance with a nightly full reset, in its own stack."
+seoTitle: "Run a public Looty demo with a nightly reset"
+description: "Run a public Looty demo instance in its own Docker stack: visitors enter without signing in, get a throwaway workspace, and everything resets nightly."
 ---
 
 The public demo of Looty is a separate stack, never a real instance: sign-in is replaced by « Enter the demo », and every visitor gets a throwaway copy of the *Looty Demo* workspace with fictional data. Nothing is kept.

@@ -1,6 +1,7 @@
 ---
 title: "Mises à jour et épinglage de version"
-description: "Mettre à jour une instance et rester sur une version précise."
+seoTitle: "Mettre à jour Looty et épingler une version"
+description: "Mettre à jour une instance Looty avec docker compose pull, ou rester sur une version précise avec LOOTY_VERSION, après lecture des notes de version."
 ---
 
 Par défaut les fichiers compose utilisent les images `latest` :

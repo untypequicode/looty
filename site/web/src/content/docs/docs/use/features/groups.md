@@ -1,6 +1,7 @@
 ---
 title: "Groups"
-description: "Name sets of members to mention or assign them together."
+seoTitle: "Looty groups: mention and assign members together"
+description: "Use Looty groups to mention or assign several workspace members at once, address announcements and keep tasks and events linked to group membership."
 ---
 
 A **group** is a named set of members of a workspace. It carries no rights: it only saves you from picking people one by one.

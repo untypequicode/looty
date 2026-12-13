@@ -29,7 +29,7 @@ const base = l.homeHref
           </div>
           <p class="hm-facts">
             {h.hero.facts.map((f) => <span>{f}</span>)}
-            <a href={DEMO}>{h.hero.demo}</a>
+            <a href={DEMO} data-umami-event="demo">{h.hero.demo}</a>
           </p>
         </div>
         <div class="hm-hero-shot">
@@ -81,7 +81,7 @@ const base = l.homeHref
           <p class="hm-sub">{h.devices.p}</p>
           <ul class="hm-plat">
             {h.devices.cards.map(([icon, name, text, href]) => (
-              <li><a href={href}><b><Icon name={icon as 'phone'} size={18} />{name}</b><span>{text}</span></a></li>
+              <li><a href={href} data-umami-event="download" data-umami-event-platform={icon}><b><Icon name={icon as 'phone'} size={18} />{name}</b><span>{text}</span></a></li>
             ))}
           </ul>
         </div>
@@ -110,7 +110,7 @@ const base = l.homeHref
 git clone ${REPO}
 cd looty
 docker compose up -d`}</code></pre>
-          <p class="hm-links"><a href={`${base}install/`}>{h.host.generator}</a><a href={`${base}docs/host/`}>{h.host.guide}</a><a href={REPO}>{h.host.source}</a></p>
+          <p class="hm-links"><a href={`${base}install/`}>{h.host.generator}</a><a href={`${base}docs/host/`}>{h.host.guide}</a><a href={REPO} data-umami-event="github">{h.host.source}</a></p>
         </div>
         <dl class="hm-facts4">
           {h.host.facts.map(([name, text]) => <div><dt>{name}</dt><dd>{text}</dd></div>)}

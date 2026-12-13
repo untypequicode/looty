@@ -1,6 +1,7 @@
 ---
 title: "Use my PC as a Jupyter or R server"
-description: "Connect your own computer to a Looty project with one outgoing connection, to run Jupyter, Python and R notebooks on it: prerequisites, step by step, commands, security and troubleshooting."
+seoTitle: "Use your PC as a Jupyter or R server with Looty"
+description: "Connect your own computer to a Looty project with one outgoing connection to run Jupyter, Python and R notebooks on it: prerequisites, steps and commands."
 ---
 
 A **PC tunnel** lets Looty use **your own computer** as the Jupyter server of a project, **for as long as the tunnel is up**. A small program, `looty-bridge` (the *agent*), runs on your PC and opens **one outgoing connection** to your Looty instance. You open no port and change nothing on your router or firewall, and it works behind NAT or a home box.

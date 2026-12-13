@@ -1,6 +1,7 @@
 ---
 title: "Héberger Looty"
-description: "Auto-héberger Looty : prérequis, installation, connexion, exploitation et sécurité."
+seoTitle: "Héberger Looty : guide d’auto-hébergement complet"
+description: "Auto-héberger Looty : trois services plus PostgreSQL en images Docker (amd64, arm64), du choix des prérequis à la sécurité en passant par l’installation."
 ---
 
 Looty ne propose pas d’hébergement : **cette documentation est le chemin pour avoir votre propre instance**. Ce sont trois petits services plus PostgreSQL, livrés en images Docker pour amd64 et arm64.

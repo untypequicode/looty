@@ -1,6 +1,7 @@
 ---
 title: "Installer les apps"
-description: "Looty sur Android, Linux, Windows, iPhone et iPad, et le travail hors ligne."
+seoTitle: "Applications Looty : Android, Linux, Windows, iPhone"
+description: "Installer les apps Looty : APK Android sans service Google, .deb pour Linux, Windows, iPhone et iPad, avec widgets, partage et travail hors ligne."
 ---
 
 Tous les téléchargements sont sur le [site de Looty](/fr/#download). Chaque app se connecte à votre instance et garde vos tableaux, documents et agenda sur l’appareil.

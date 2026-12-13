@@ -1,6 +1,7 @@
 ---
 title: "Personal items"
-description: "Documents, boards and tasks that only you can see, even in a shared workspace."
+seoTitle: "Looty personal items: private pages in shared spaces"
+description: "Make documents, projects, files, boards and tasks personal in a shared Looty workspace so only you see them, and what happens when you leave the workspace."
 ---
 
 A **personal item** is a document, project, Drive file, board or task of a shared workspace that only its owner sees, not even the administrators: your lab work under the course page, your notebook in the group project. What you store inside stays personal too.

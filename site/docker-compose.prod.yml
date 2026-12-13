@@ -12,6 +12,11 @@ services:
       # Thème et accent proposés aux visiteurs qui n'ont rien choisi (vide = nocturne / indigo).
       SITE_DEFAULT_THEME: ${SITE_DEFAULT_THEME:-}
       SITE_DEFAULT_ACCENT: ${SITE_DEFAULT_ACCENT:-}
+      # Suivi d'audience Umami (facultatif) : vide = aucun suivi. Voir .env.example.
+      UMAMI_SCRIPT_URL: ${UMAMI_SCRIPT_URL:-}
+      UMAMI_WEBSITE_ID: ${UMAMI_WEBSITE_ID:-}
+      UMAMI_HOST_URL: ${UMAMI_HOST_URL:-}
+      UMAMI_DOMAINS: ${UMAMI_DOMAINS:-}
     volumes:
       - site_data:/data
     read_only: true

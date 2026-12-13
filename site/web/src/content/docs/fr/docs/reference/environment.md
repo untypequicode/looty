@@ -1,6 +1,7 @@
 ---
 title: "Variables d’environnement"
-description: "Toutes les variables d’environnement du backend, de l’interface web et du service de collaboration de Looty : rôle, valeur par défaut, obligatoire ou non, exemple et version."
+seoTitle: "Variables d’environnement de Looty : référence .env"
+description: "Référence des variables d’environnement de Looty (backend, interface web, collaboration, Compose) : rôle, défaut, obligatoire ou non, exemple et version."
 ---
 
 <!-- Généré par scripts/env-reference.mjs à partir de docs/env-vars.json. Ne pas modifier à la main. -->

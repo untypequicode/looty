@@ -1,6 +1,7 @@
 ---
 title: "E-mails, push, Moodle, Jupyter et stockage"
-description: "Services facultatifs : e-mails SMTP, notifications push, Moodle, Jupyter et stockage des fichiers."
+seoTitle: "Services Looty : SMTP, push, Moodle, Jupyter, stockage"
+description: "Configurer les services facultatifs de Looty : e-mails SMTP, notifications push (Web Push, UnifiedPush), Moodle, serveurs Jupyter et stockage des fichiers."
 ---
 
 ## E-mails (SMTP)

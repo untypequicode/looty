@@ -1,6 +1,7 @@
 ---
 title: "Looty face à Vikunja"
-description: "Looty comparé à Vikunja : forces, limites et quand choisir l’un ou l’autre."
+seoTitle: "Looty ou Vikunja : gestion de tâches libre comparée"
+description: "Looty ou Vikunja : comparatif de deux gestionnaires de tâches libres et auto-hébergés, entre espace de travail complet et outil léger centré sur les tâches."
 ---
 
 **Vikunja** : un gestionnaire de tâches open source auto-hébergé avec vues liste, kanban, Gantt et tableau.

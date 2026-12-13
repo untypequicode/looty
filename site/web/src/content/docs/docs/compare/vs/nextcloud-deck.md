@@ -1,6 +1,7 @@
 ---
 title: "Looty vs Nextcloud Deck"
-description: "Looty compared with Nextcloud Deck: strengths, limits and when to choose which."
+seoTitle: "Looty vs Nextcloud Deck: standalone kanban compared"
+description: "Looty vs Nextcloud Deck: a standalone self-hosted workspace with boards, documents and offline apps compared with a kanban inside Nextcloud."
 ---
 
 **Nextcloud Deck**: a kanban app that runs inside a Nextcloud server.

@@ -1,6 +1,7 @@
 ---
 title: "Moodle"
-description: "Browse your Moodle courses, grades and files from Looty."
+seoTitle: "Looty and Moodle: courses, grades and offline files"
+description: "Browse Moodle courses, grades and files from Looty: automatic sign-in, a free-form dashboard, course folders, personal course names and offline files."
 ---
 
 If your school uses Moodle, link your account once and use it from Looty.

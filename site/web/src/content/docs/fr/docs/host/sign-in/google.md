@@ -1,6 +1,7 @@
 ---
 title: "Google"
-description: "Se connecter avec des comptes Google."
+seoTitle: "Connexion à Looty avec Google (OpenID Connect)"
+description: "Connecter Looty à Google : écran de consentement OAuth et ID client dans Google Cloud, URI de redirection, puis variables OIDC_ISSUER et secret du client."
 ---
 
 1. Dans la [console Google Cloud](https://console.cloud.google.com/), créez un projet, configurez l’**écran de consentement OAuth**, puis *Identifiants > Créer des identifiants > ID client OAuth*, type **Application Web**.

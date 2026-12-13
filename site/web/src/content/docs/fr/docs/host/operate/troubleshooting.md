@@ -1,6 +1,7 @@
 ---
 title: "Dépannage"
-description: "Problèmes de WebSockets, de collaboration et de CalDAV."
+seoTitle: "Dépannage Looty : WebSocket, collaboration, CalDAV"
+description: "Dépanner Looty : WebSocket bloqués par le proxy, documents hors ligne, redirection de connexion en erreur, CalDAV avec DAVx5, fonctions externes refusées."
 ---
 
 ## Les mises à jour en direct ou l’édition de documents ne marchent pas
