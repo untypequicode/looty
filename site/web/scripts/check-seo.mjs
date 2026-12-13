@@ -38,6 +38,8 @@ for (const file of pages) {
   const meta = (key, value) => metas.find((m) => attr(m, key) === value)
   const title = head.match(/<title[^>]*>([^<]*)<\/title>/)?.[1]?.trim()
   if (!title) fail(page, 'no <title>')
+  // Polices en fichiers seulement : la CSP du serveur (font-src 'self') bloque les polices en data:.
+  if (html.includes('url(data:font')) fail(page, 'font inlined as data: (blocked by the CSP)')
   const description = attr(meta('name', 'description') ?? '', 'content')?.trim()
   if (!description) fail(page, 'no meta description')
   const len = (v) => [...unescape(v ?? '')].length

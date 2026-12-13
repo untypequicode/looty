@@ -38,7 +38,10 @@ export default defineConfig({
   build: { inlineStylesheets: 'always' },
   devToolbar: { enabled: false },
   // Le générateur (/install/) embarque les modèles de deploy/ (hors de ce dossier) : le serveur de développement doit les lire.
-  vite: { server: { fs: { allow: ['../..'] } } },
+  // Polices : toujours en fichiers (/_astro/*.woff2, cache d'un an), jamais intégrées en data: dans la page. Vite intègre les
+  // fichiers de moins de 4 Ko (petits sous-ensembles de @fontsource) : la CSP du serveur (font-src 'self') les bloquerait,
+  // et chaque page les porterait dans son CSS.
+  vite: { server: { fs: { allow: ['../..'] } }, build: { assetsInlineLimit: (file) => (/\.(woff2?|ttf|otf)$/.test(file) ? false : undefined) } },
   integrations: [
     precompress,
     starlight({
