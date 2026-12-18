@@ -40,6 +40,7 @@ The server has a large selection of TeX Live, not all of it. When a document nee
 - If you can edit the project, **Install and compile again** downloads that package from TeX Live, adds it to the instance and compiles again; if another file is then missing, it goes on by itself (ten packages at most per click).
 - A package is added **for the whole instance**: every LaTeX project compiled on the server can use it afterwards. It is kept with the instance files, so it survives updates.
 - The administrator can turn this off and remove packages in *Administration > Instance > LaTeX packages*. It is unavailable in the demo.
+- EPS images (`\includegraphics{logo.eps}`) are converted to PDF by Looty before compiling, since the server never lets LaTeX run external programs.
 - A file that is in no TeX Live package (often a file of your own project, misspelled or not uploaded) shows *not found in TeX Live*: fix its name or add it to the project.
 - A project compiled on **your PC** (tunnel) or by the desktop app uses the TeX of that computer: Looty shows the package and the command to run there (`tlmgr install …`, the MiKTeX console, or the `texlive-*` packages on Debian and Ubuntu) and never installs anything on your computer.
 

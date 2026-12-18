@@ -13,11 +13,13 @@
       "notes": {
         "en": [
           "When a LaTeX document needs a file the server does not have (a class, a package, a babel language, a TikZ library, a font), the compile panel names the missing file and the TeX Live package that holds it. Someone who can edit the project clicks Install and compile again: the package is downloaded from TeX Live, added for every LaTeX project of the instance, and the document compiles again, going on by itself if another file is missing.",
-          "Administrators can turn this off and remove added packages in Administration > Instance > LaTeX packages, and the diagnostic checks that the TeX Live repository answers. A project compiled on a PC or by the desktop app shows the package and the command to install it on that computer."
+          "Administrators can turn this off and remove added packages in Administration > Instance > LaTeX packages, and the diagnostic checks that the TeX Live repository answers. A project compiled on a PC or by the desktop app shows the package and the command to install it on that computer.",
+          "EPS images (\\includegraphics{logo.eps}) now work on the server: Looty converts them to PDF before compiling, instead of the conversion pdfLaTeX could not run there."
         ],
         "fr": [
           "Quand un document LaTeX demande un fichier que le serveur n’a pas (une classe, un paquet, une langue babel, une bibliothèque TikZ, une police), le panneau de compilation indique le fichier manquant et le paquet TeX Live qui le contient. Une personne qui peut modifier le projet clique sur Installer et recompiler : le paquet est téléchargé depuis TeX Live, ajouté pour tous les projets LaTeX de l’instance, et le document est recompilé, en continuant tout seul s’il manque un autre fichier.",
-          "L’administration peut couper la fonction et retirer les paquets ajoutés dans Administration > Instance > Paquets LaTeX, et le diagnostic vérifie que le dépôt TeX Live répond. Un projet compilé sur un PC ou par l’application de bureau indique le paquet et la commande pour l’installer sur cet ordinateur."
+          "L’administration peut couper la fonction et retirer les paquets ajoutés dans Administration > Instance > Paquets LaTeX, et le diagnostic vérifie que le dépôt TeX Live répond. Un projet compilé sur un PC ou par l’application de bureau indique le paquet et la commande pour l’installer sur cet ordinateur.",
+          "Les images EPS (\\includegraphics{logo.eps}) fonctionnent maintenant sur le serveur : Looty les convertit en PDF avant la compilation, au lieu de la conversion que pdfLaTeX ne pouvait pas y lancer."
         ]
       }
     },

@@ -184,6 +184,9 @@ pub async fn compile(State(state): State<AppState>, user: AuthUser, Path(id): Pa
             };
             tokio::fs::write(&target, bytes).await.map_err(|e| ApiError::Internal(e.to_string()))?;
         }
+        // Images EPS : pdfLaTeX les convertit par le shell escape, coupé ici. Looty les convertit avant (epstopdf, Ghostscript
+        // en mode sûr) sous le nom que cherche le paquet epstopdf (`logo-eps-converted-to.pdf`), sauf si le projet l'a déjà.
+        convert_eps(&dir, &files).await;
         let stem = main.trim_end_matches(".tex").to_string();
         // Compilation depuis la racine du projet (chemins relatifs à la racine, comme Overleaf).
         let main_dir = dir.clone();
@@ -275,6 +278,35 @@ pub async fn compile(State(state): State<AppState>, user: AuthUser, Path(id): Pa
         "can_install": can_install,
         "log": log,
     })))
+}
+
+/// PDF des images `.eps` du projet (50 au plus, 30 s chacune), à côté de l'original.
+async fn convert_eps(dir: &FsPath, files: &[crate::projects::FileRow]) {
+    let Some(epstopdf) = find("epstopdf") else { return };
+    let eps = files.iter().filter(|f| !f.is_dir && f.path.to_ascii_lowercase().ends_with(".eps")).take(50);
+    for f in eps {
+        let stem = &f.path[..f.path.len() - 4];
+        let out = format!("{stem}-eps-converted-to.pdf");
+        if files.iter().any(|g| g.path == out) {
+            continue;
+        }
+        let mut cmd = tokio::process::Command::new(&epstopdf);
+        cmd.arg("--safer")
+            .arg(format!("--outfile={out}"))
+            .arg(&f.path)
+            .current_dir(dir)
+            .env("HOME", dir)
+            .stdin(std::process::Stdio::null())
+            .stdout(std::process::Stdio::null())
+            .stderr(std::process::Stdio::piped())
+            .kill_on_drop(true);
+        let Ok(child) = cmd.spawn() else { return };
+        match tokio::time::timeout(Duration::from_secs(30), child.wait_with_output()).await {
+            Ok(Ok(o)) if !o.status.success() => tracing::info!("epstopdf {}: {}", f.path, String::from_utf8_lossy(&o.stderr)),
+            Err(_) => tracing::info!("epstopdf {}: timeout", f.path),
+            _ => {}
+        }
+    }
 }
 
 async fn log_needs_rerun(dir: &FsPath, base: &str) -> bool {

@@ -99,8 +99,9 @@ fn quoted(s: &str, open: char, close: char) -> Option<&str> {
 /// bibliothèques TikZ, styles de bibliographie. Huit au plus, sans doublon.
 pub(crate) fn missing_files(log: &str) -> Vec<String> {
     let mut out: Vec<String> = Vec::new();
+    // `logo-eps-converted-to.pdf` : produit par la compilation depuis une image du projet, jamais dans TeX Live.
     let mut push = |name: String| {
-        if plausible_file(&name) && !out.contains(&name) && out.len() < 8 {
+        if plausible_file(&name) && !name.contains("-converted-to.") && !out.contains(&name) && out.len() < 8 {
             out.push(name);
         }
     };
@@ -418,6 +419,7 @@ mod tests {
             ! Font \\T1/foo/m/n/10=foorm10 at 10.0pt not loadable: Metric (TFM) file not found.\n\
             ! Package tikz Error: I did not find the tikz library 'shadows.blur'. I looked for files named tikzlibraryshadows.blur.code.tex and pgflibraryshadows.blur.code.tex.\n\
             ! Package babel Error: Unknown option 'ngerman'. Either you misspelled it\n(babel)                or the language definition file ngerman.ldf\n(babel)                was not found.\n\
+            ! Package pdftex.def Error: File `logo-eps-converted-to.pdf' not found: using draft setting.\n\
             I couldn't open style file plainnat.bst\n\
             ! Package biblatex Error: Style 'ieee' not found.\n\
             ! LaTeX Error: File `fontawesome5.sty' not found.\n";

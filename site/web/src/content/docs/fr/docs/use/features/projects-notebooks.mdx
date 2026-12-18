@@ -40,6 +40,7 @@ Le serveur a une large sélection de TeX Live, pas tout. Quand un document deman
 - Si vous pouvez modifier le projet, **Installer et recompiler** télécharge ce paquet depuis TeX Live, l'ajoute à l'instance et recompile ; s'il manque ensuite un autre fichier, il continue tout seul (dix paquets au plus par clic).
 - Un paquet est ajouté **pour toute l'instance** : tous les projets LaTeX compilés sur le serveur peuvent ensuite s'en servir. Il est rangé avec les fichiers de l'instance et survit donc aux mises à jour.
 - L'administration peut couper la fonction et retirer des paquets dans *Administration > Instance > Paquets LaTeX*. Elle est indisponible dans la démo.
+- Les images EPS (`\includegraphics{logo.eps}`) sont converties en PDF par Looty avant la compilation, car le serveur ne laisse jamais LaTeX lancer de programme externe.
 - Un fichier qui n'est dans aucun paquet TeX Live (souvent un fichier du projet mal nommé ou pas envoyé) affiche *introuvable dans TeX Live* : corrigez son nom ou ajoutez-le au projet.
 - Un projet compilé sur **votre PC** (tunnel) ou par l'application de bureau utilise le TeX de cet ordinateur : Looty indique le paquet et la commande à lancer (`tlmgr install …`, la console MiKTeX, ou les paquets `texlive-*` sous Debian et Ubuntu) et n'installe jamais rien sur votre ordinateur.
 
