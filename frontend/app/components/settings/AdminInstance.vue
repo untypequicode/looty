@@ -4,17 +4,30 @@ import { useQuery, useQueryClient } from '@tanstack/vue-query'
 import { api, uploadFile } from '~/composables/api'
 import { useI18n } from '~/composables/useI18n'
 import { toast } from '~/composables/useToast'
+import { confirmDialog } from '~/composables/useConfirm'
 
-interface Settings { app_name: string; favicon_url?: string | null; allow_public_signups: boolean; umami_website_id?: string | null; umami_script_url?: string | null; default_locale?: 'fr' | 'en' | null; default_timezone?: string | null; calls_enabled: boolean; calls_max_participants: number; calls_video: boolean; calls_screen_share: boolean; tunnels_enabled: boolean; tunnels_max_per_user: number; tunnels_max_token_days: number; tunnels_max_streams: number; tunnels_max_kbps: number; tunnels_kinds: string[]; tunnels_audit_days: number }
+interface Settings { app_name: string; favicon_url?: string | null; allow_public_signups: boolean; umami_website_id?: string | null; umami_script_url?: string | null; default_locale?: 'fr' | 'en' | null; default_timezone?: string | null; calls_enabled: boolean; calls_max_participants: number; calls_video: boolean; calls_screen_share: boolean; tunnels_enabled: boolean; tunnels_max_per_user: number; tunnels_max_token_days: number; tunnels_max_streams: number; tunnels_max_kbps: number; tunnels_kinds: string[]; tunnels_audit_days: number; latex_install_enabled: boolean }
 const { t } = useI18n()
 const qc = useQueryClient()
 const { data } = useQuery({ queryKey: ['admin', 'settings'], queryFn: () => api<Settings>('/api/admin/settings') })
-const form = reactive<Settings>({ app_name: 'Looty', favicon_url: null, allow_public_signups: true, umami_website_id: '', umami_script_url: '', default_locale: null, default_timezone: null, calls_enabled: true, calls_max_participants: 6, calls_video: true, calls_screen_share: true, tunnels_enabled: false, tunnels_max_per_user: 20, tunnels_max_token_days: 365, tunnels_max_streams: 16, tunnels_max_kbps: 0, tunnels_kinds: ['jupyter', 'latex', 'http'], tunnels_audit_days: 90 })
+const form = reactive<Settings>({ app_name: 'Looty', favicon_url: null, allow_public_signups: true, umami_website_id: '', umami_script_url: '', default_locale: null, default_timezone: null, calls_enabled: true, calls_max_participants: 6, calls_video: true, calls_screen_share: true, tunnels_enabled: false, tunnels_max_per_user: 20, tunnels_max_token_days: 365, tunnels_max_streams: 16, tunnels_max_kbps: 0, tunnels_kinds: ['jupyter', 'latex', 'http'], tunnels_audit_days: 90, latex_install_enabled: true })
 const num = (k: 'tunnels_max_per_user' | 'tunnels_max_token_days' | 'tunnels_max_streams' | 'tunnels_max_kbps' | 'tunnels_audit_days') => (v: string | number | null | undefined) => { form[k] = Number(v) }
 const kinds = ['jupyter', 'latex', 'http']
 function toggleKind(k: string, on: boolean) { form.tunnels_kinds = on ? [...new Set([...form.tunnels_kinds, k])] : form.tunnels_kinds.filter((x) => x !== k) }
 const tunnelsValid = computed(() => form.tunnels_max_per_user >= 1 && form.tunnels_max_per_user <= 100 && form.tunnels_max_token_days >= 1 && form.tunnels_max_token_days <= 365 && form.tunnels_max_streams >= 1 && form.tunnels_max_streams <= 64 && (form.tunnels_max_kbps === 0 || (form.tunnels_max_kbps >= 16 && form.tunnels_max_kbps <= 1000000)) && form.tunnels_audit_days >= 1 && form.tunnels_audit_days <= 365)
 watch(data, (d) => { if (d) Object.assign(form, { ...d, umami_website_id: d.umami_website_id ?? '', umami_script_url: d.umami_script_url ?? '' }) }, { immediate: true })
+// Paquets LaTeX de l'instance (ADR 0025) : ajoutés depuis les projets, retirés ici.
+interface LatexPackage { name: string; installed_at: string; installed_by_name: string | null; project_name: string | null }
+const { data: latex } = useQuery({ queryKey: ['admin', 'latex-packages'], queryFn: () => api<{ available: boolean; packages: LatexPackage[] }>('/api/admin/latex-packages') })
+const removing = ref<string | null>(null)
+async function removePackage(p: LatexPackage) {
+  if (!(await confirmDialog({ title: t('settings.instance.latexRemoveTitle', { name: p.name }), message: t('settings.instance.latexRemoveMessage'), confirmLabel: t('settings.instance.latexRemove'), danger: true }))) return
+  removing.value = p.name
+  try {
+    await api(`/api/admin/latex-packages/${encodeURIComponent(p.name)}`, { method: 'DELETE' })
+    qc.invalidateQueries({ queryKey: ['admin', 'latex-packages'] })
+  } finally { removing.value = null }
+}
 const saving = ref(false)
 const uploading = ref(false)
 const fileInput = ref<HTMLInputElement | null>(null)
@@ -95,6 +108,20 @@ async function save() {
       <UiInput :model-value="form.tunnels_audit_days" type="number" min="1" max="365" style="width: 90px" @update:model-value="num('tunnels_audit_days')" />
     </SettingsRow>
   </SettingsSection>
+  <SettingsSection :title="t('settings.instance.latex')" :description="t('settings.instance.latexHint')">
+    <SettingsRow :label="t('settings.instance.latexInstall')" :hint="latex && !latex.available ? t('settings.instance.latexUnavailable') : t('settings.instance.latexInstallHint')">
+      <UiSwitch v-model="form.latex_install_enabled" data-testid="latex-install-enabled" />
+    </SettingsRow>
+    <SettingsRow :label="t('settings.instance.latexPackages')" :hint="latex?.packages.length ? undefined : t('settings.instance.latexNone')">
+      <ul v-if="latex?.packages.length" class="tex-list" data-testid="latex-packages">
+        <li v-for="p in latex.packages" :key="p.name">
+          <code>{{ p.name }}</code>
+          <span class="tex-meta">{{ [p.project_name, p.installed_by_name, new Date(p.installed_at).toLocaleDateString()].filter(Boolean).join(' · ') }}</span>
+          <UiButton size="xs" variant="ghost" :icon="Trash2" :aria-label="t('settings.instance.latexRemove')" :loading="removing === p.name" @click="removePackage(p)" />
+        </li>
+      </ul>
+    </SettingsRow>
+  </SettingsSection>
   <SettingsTunnelAudit />
   <SettingsSection :title="t('settings.instance.defaults')" :description="t('settings.instance.defaultsHint')">
     <SettingsRow :label="t('settings.instance.defaultLocale')">
@@ -119,5 +146,9 @@ async function save() {
 .tz-select { min-width: 200px; }
 .fav { width: 28px; height: 28px; border-radius: var(--r-sm); object-fit: contain; background: var(--bg-hover); }
 .kind { display: inline-flex; align-items: center; gap: 6px; margin-left: 12px; }
+.tex-list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 2px; min-width: 0; max-width: 420px; }
+.tex-list li { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.tex-list code { font-family: var(--font-mono); font-size: var(--fs-sm); color: var(--text); }
+.tex-meta { flex: 1; min-width: 0; font-size: var(--fs-xs); color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .actions { display: flex; justify-content: flex-end; margin-top: 14px; }
 </style>

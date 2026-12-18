@@ -324,6 +324,8 @@ pub async fn compile(state: &AppState, route: &Route, caller: Uuid, project: Uui
         tokio::fs::write(&out, pdf).await.map_err(|e| ApiError::Internal(e.to_string()))?;
     }
     sqlx::query("UPDATE projects SET last_build_at = NOW(), last_build_ok = $2 WHERE id = $1").bind(project).bind(ok).execute(&state.pool).await?;
+    // Paquets manquants du TeX du PC : seulement indiqués (l'instance n'installe rien sur un PC).
+    let missing = if ok { Vec::new() } else { crate::latex_packages::missing(state, &log).await };
     let log = if log.len() > 200_000 {
         let mut cut = log.len() - 200_000;
         while !log.is_char_boundary(cut) {
@@ -339,6 +341,7 @@ pub async fn compile(state: &AppState, route: &Route, caller: Uuid, project: Uui
         "engine": engine,
         "duration_ms": started.elapsed().as_millis() as u64,
         "issues": issues,
+        "missing": missing,
         "log": log,
         "via": "tunnel",
     }))

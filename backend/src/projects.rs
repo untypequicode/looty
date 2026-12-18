@@ -49,6 +49,7 @@ pub fn routes() -> Router<AppState> {
         .route("/{id}/page", post(attach_page))
         .route("/{id}/compile", post(crate::latex::compile))
         .route("/{id}/output.pdf", get(crate::latex::output_pdf))
+        .route("/{id}/latex/packages", post(crate::latex_packages::install))
         .route("/files/{fid}/access", get(file_access))
 }
 

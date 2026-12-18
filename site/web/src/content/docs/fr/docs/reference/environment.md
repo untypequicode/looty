@@ -93,6 +93,7 @@ Cette page est générée à partir de `docs/env-vars.json` et vérifiée en CI 
 | `SITES_BASE_URL` | backend | Adresse qui sert les petits sites web des projets, si elle diffère de BASE_URL. | `BASE_URL` | non | `https://sites.looty.example.org` | 0.10.0 | non |
 | `SITES_SANDBOX` | backend | Servir les sites web des projets dans un bac à sable. Mettre false pour le désactiver. | `true` | non | `false` | 0.10.0 | non |
 | `LATEX_BIN_DIR` | backend | Dossier du compilateur LaTeX, quand il n'est pas dans le PATH. | `PATH` | non | `/usr/local/texlive/bin` | 0.10.0 | non |
+| `LATEX_TLMGR_REPOSITORY` | backend | Dépôt TeX Live utilisé pour ajouter les paquets LaTeX manquants. | `frozen repository of the image's TeX Live year` | non | `https://mirror.ctan.org/systems/texlive/tlnet` | 0.100.0 | non |
 | `BACKUP_DIR` | backend | Dossier des sauvegardes faites depuis l'administration. | `backups` | non | `/app/backups` | 0.7.0 | non |
 
 ## Démo publique

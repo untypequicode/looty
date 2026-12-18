@@ -42,6 +42,7 @@ mod tunnel;
 mod tunnel_latex;
 mod tunnel_relay;
 mod latex;
+mod latex_packages;
 mod drive;
 mod extract;
 mod trash;

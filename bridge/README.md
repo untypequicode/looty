@@ -65,6 +65,21 @@ LOOTY_TOKEN=lty_tun_... ./looty-bridge --instance https://looty.example.org --se
 
 To start your own Jupyter first: `jupyter lab --no-browser --ServerApp.ip=127.0.0.1 --IdentityProvider.token=<token>`.
 
+The archive also holds `looty-latex-service`, the LaTeX compile service, for a TeX you installed yourself.
+
+### LaTeX with the TeX of your PC, without Docker (Debian, Ubuntu…)
+
+The tunnel does not install LaTeX: it connects the TeX already on your PC to Looty. On Debian or Ubuntu:
+
+```sh
+sudo apt install latexmk texlive-latex-extra texlive-fonts-recommended texlive-lang-french biber   # or texlive-full, about 5 GB, for almost every package
+tar xzf looty-bridge-<version>-linux-x86_64.tar.gz && cd looty-bridge-<version>-linux-x86_64
+./looty-latex-service &                      # listens on 127.0.0.1:8080 only
+LOOTY_TOKEN=lty_tun_... ./looty-bridge --instance https://looty.example.org --service latex=http://127.0.0.1:8080
+```
+
+Then attach the tunnel's `latex` service in the LaTeX project. When a document needs a package your TeX does not have, Looty names it: install it on the PC (`sudo apt install texlive-…`, or `tlmgr install <package>` with an upstream TeX Live) and compile again. The same works on macOS (MacTeX) and Windows (MiKTeX, `looty-latex-service.exe`).
+
 ## Options
 
 | Option | Environment | Meaning |

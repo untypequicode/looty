@@ -100,6 +100,10 @@ _Avoid_: environnement, paquets installés, venv
 Fichier Python du projet (hors notebook) qu'une cellule peut importer par son nom, dossiers compris. Sa dernière version enregistrée est prise en compte à chaque exécution de cellule.
 _Avoid_: script, librairie locale
 
+**Paquet LaTeX de l'instance**:
+Paquet TeX Live ajouté à l'installation LaTeX d'une instance, en plus de ceux qu'elle a d'origine, parce qu'un projet en avait besoin. Il sert ensuite à tous les projets LaTeX compilés sur l'instance (pas à ceux compilés sur un PC par le tunnel). Il n'entre que par un geste explicite d'une personne qui peut modifier le projet (« Installer et recompiler »), l'administration peut couper la fonction et retirer un paquet. À ne pas confondre avec les dépendances du projet des notebooks, propres à un projet.
+_Avoid_: dépendance LaTeX, extension, package
+
 **Lien public**:
 Adresse secrète qui permet de lire une page sans compte, en lecture seule. Si la page porte un notebook, le visiteur le voit tel qu'il est enregistré (texte, code, sorties, images) sans pouvoir l'exécuter. Si elle porte un projet LaTeX, il voit le dernier PDF compilé. Il ne voit jamais les autres fichiers du projet.
 _Avoid_: lien de partage, page publiée, partage public

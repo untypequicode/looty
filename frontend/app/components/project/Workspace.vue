@@ -2,7 +2,7 @@
 import {
   FolderCode, FilePlus, FolderPlus, Upload, Download, Globe, RefreshCw, ExternalLink, Play, Settings2, Monitor, Tablet, Smartphone,
   PanelLeftClose, PanelLeftOpen, PanelRightClose, PanelRightOpen, AlertCircle, AlertTriangle, CheckCircle2, Pencil, Trash2, Star,
-  FileText, Laptop, Server, ScrollText, Copy, Lock, Users, Sigma, NotebookText, BookOpen,
+  FileText, Laptop, Server, ScrollText, Copy, Lock, Users, Sigma, NotebookText, BookOpen, Package,
 } from 'lucide-vue-next'
 import { useLocalStorage } from '@vueuse/core'
 import AppPageHeader from '~/components/app/PageHeader.vue'
@@ -21,7 +21,7 @@ import { isNotebookDrop } from '~/editor/notebookFiles'
 import { rmdToNotebook } from '~/editor/rmarkdown'
 import { notebookToIpynb } from '~/editor/notebookExport'
 import {
-  useProject, useProjectActions, buildFileTree, parseLatexLog, fileSize,
+  useProject, useProjectActions, buildFileTree, parseLatexLog, missingFromLog, fileSize,
   type TreeNode, type CompileResult, type LatexIssue,
 } from '~/composables/useProjects'
 
@@ -271,8 +271,33 @@ async function compileLocal(overrides: Record<string, string>): Promise<CompileR
     pdfSrc.value = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }))
   }
   const issues = parseLatexLog(r.log)
-  return { ok: !!r.pdf && !issues.some((i) => i.level === 'error'), pdf: !!r.pdf, engine: bundle.engine, duration_ms: Date.now() - started, issues, log: r.log, local: true }
+  return { ok: !!r.pdf && !issues.some((i) => i.level === 'error'), pdf: !!r.pdf, engine: bundle.engine, duration_ms: Date.now() - started, issues, log: r.log, missing: r.pdf ? [] : missingFromLog(r.log), local: true }
 }
+// Paquets LaTeX de l'instance (ADR 0025) : un clic installe le paquet du premier fichier manquant, recompile, et
+// recommence tant qu'il en manque un (10 paquets au plus).
+const MAX_CHAIN = 10
+const installing = ref<string | null>(null)
+const missingList = computed(() => result.value?.missing ?? [])
+const onServer = computed(() => !result.value?.local && result.value?.via !== 'tunnel')
+const installable = computed(() => onServer.value && !!result.value?.can_install && missingList.value.some((m) => m.package))
+async function installMissing() {
+  const done: string[] = []
+  try {
+    while (done.length < MAX_CHAIN && result.value?.can_install) {
+      const next = result.value.missing?.find((m) => m.package && !done.includes(m.package))?.package
+      if (!next) break
+      installing.value = next
+      await api(`/api/projects/${id.value}/latex/packages`, { method: 'POST', body: { package: next }, silent: true })
+      done.push(next)
+      installing.value = null
+      await compile()
+    }
+    if (done.length) toast.success(t('projects.missing.installed', { count: done.length, list: done.join(', ') }))
+  } catch (e) {
+    toast.error(errorMessage(e))
+  } finally { installing.value = null }
+}
+function pcCommand(m: { file: string; package: string | null }) { return `tlmgr install ${m.package ?? m.file.replace(/\.[^.]+$/, '')}` }
 function goToIssue(i: LatexIssue) {
   if (!i.line) return
   const path = i.file ?? project.value?.settings.main ?? 'main.tex'
@@ -453,6 +478,24 @@ if (!props.embedded) useHead({ title: () => project.value?.name ?? t('projects.t
               <UiTooltip :text="t('projects.log')"><UiButton size="xs" variant="ghost" :icon="ScrollText" :aria-label="t('projects.log')" :class="{ on: showLog }" @click="showLog = !showLog" /></UiTooltip>
               <UiTooltip v-if="pdfSrc" :text="t('projects.downloadPdf')"><UiButton size="xs" variant="ghost" :icon="Download" :aria-label="t('projects.downloadPdf')" @click="openUrl(pdfSrc)" /></UiTooltip>
             </div>
+            <div v-if="missingList.length" class="pv-missing" data-testid="latex-missing">
+              <Package :size="14" class="pv-missing-icon" />
+              <div class="pv-missing-body">
+                <div class="pv-missing-title">{{ t('projects.missing.title', { count: missingList.length }) }}</div>
+                <ul class="pv-missing-list">
+                  <li v-for="m in missingList" :key="m.file">
+                    <code>{{ m.file }}</code>
+                    <template v-if="m.package"> · {{ t('projects.missing.inPackage') }} <strong>{{ m.package }}</strong></template>
+                    <template v-else-if="onServer"> · {{ t('projects.missing.notInTexLive') }}</template>
+                    <code v-if="!onServer && (m.package || /\.(sty|cls)$/.test(m.file))" class="pv-missing-cmd">{{ pcCommand(m) }}</code>
+                  </li>
+                </ul>
+                <p class="pv-missing-hint">{{ !onServer ? (result?.local ? t('projects.missing.hintLocal') : t('projects.missing.hintPc')) : installable ? t('projects.missing.hintInstall') : missingList.some((m) => m.package) ? t('projects.missing.hintNoRight') : t('projects.missing.hintNotFound') }}</p>
+              </div>
+              <UiButton v-if="installable" size="xs" variant="primary" :icon="Package" :loading="!!installing || compiling" :disabled="isDemo" data-testid="latex-install" @click="installMissing">
+                {{ installing ? t('projects.missing.installing', { name: installing }) : t('projects.missing.install') }}
+              </UiButton>
+            </div>
             <div v-if="result && (errors.length || warnings.length)" class="pv-issues">
               <button v-for="(i, k) in [...errors, ...warnings].slice(0, 30)" :key="k" class="pv-issue" :class="i.level" @click="goToIssue(i)">
                 <component :is="i.level === 'error' ? AlertCircle : AlertTriangle" :size="12" />
@@ -545,6 +588,15 @@ if (!props.embedded) useHead({ title: () => project.value?.name ?? t('projects.t
 .pv-frame iframe { width: 100%; height: 100%; border: 0; background: var(--bg-card); }
 .pv-frame.tablet iframe { width: 768px; max-width: 100%; margin: 12px 0; border-radius: var(--r-md); box-shadow: var(--shadow-card); height: calc(100% - 24px); }
 .pv-frame.mobile iframe { width: 390px; max-width: 100%; margin: 12px 0; border-radius: var(--r-lg); box-shadow: var(--shadow-card); height: calc(100% - 24px); }
+.pv-missing { display: flex; align-items: flex-start; gap: 10px; padding: 10px 16px; border-bottom: 1px solid var(--border); background: var(--bg-hover); font-size: var(--fs-sm); color: var(--text); }
+.pv-missing-icon { flex: none; margin-top: 2px; color: var(--accent-text); }
+.pv-missing-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.pv-missing-title { font-weight: 600; }
+.pv-missing-list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 2px; color: var(--text-2); }
+.pv-missing-list code { font-family: var(--font-mono); font-size: var(--fs-xs); color: var(--text); }
+.pv-missing-list strong { color: var(--text); font-weight: 600; }
+.pv-missing-cmd { display: inline-block; margin-left: 6px; padding: 1px 6px; border-radius: var(--r-sm); background: var(--bg-code); user-select: all; }
+.pv-missing-hint { margin: 0; font-size: var(--fs-xs); color: var(--text-2); }
 .pv-issues { max-height: 150px; overflow-y: auto; border-bottom: 1px solid var(--border); }
 .pv-issue { width: 100%; display: flex; align-items: center; gap: 6px; padding: 10px 16px; border-top: 1px solid var(--border); border-radius: var(--r-sm); font-size: var(--fs-xs); text-align: left; }
 .pv-issue:hover { background: var(--bg-hover); }

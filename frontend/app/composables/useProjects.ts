@@ -54,7 +54,13 @@ export interface ProjectDetail {
   page_id: string | null
 }
 export interface LatexIssue { file: string | null; line: number | null; message: string; level: 'error' | 'warning' }
-export interface CompileResult { ok: boolean; pdf: boolean; engine: string; duration_ms: number; issues: LatexIssue[]; log: string; local?: boolean; via?: string }
+/** Fichier qu'une compilation n'a pas trouvé et paquet TeX Live qui le contient (null : introuvable). */
+export interface LatexMissing { file: string; package: string | null }
+export interface CompileResult {
+  ok: boolean; pdf: boolean; engine: string; duration_ms: number; issues: LatexIssue[]; log: string; local?: boolean; via?: string
+  /** Fichiers manquants (paquets LaTeX de l'instance, ADR 0025) et droit d'installer leur paquet sur le serveur. */
+  missing?: LatexMissing[]; can_install?: boolean
+}
 
 export const projectKeys = {
   list: (ws: string) => ['projects', ws] as const,
@@ -166,6 +172,15 @@ export function parseLatexLog(log: string): LatexIssue[] {
     }
   })
   return out.slice(0, 200)
+}
+
+/** Fichiers manquants d'un journal compilé sur cet ordinateur (application de bureau) : aucune recherche de paquet. */
+export function missingFromLog(log: string): LatexMissing[] {
+  const out: LatexMissing[] = []
+  for (const m of log.matchAll(/File `([A-Za-z0-9._+-]+)' not found/g)) {
+    if (!out.some((x) => x.file === m[1]) && out.length < 8) out.push({ file: m[1]!, package: null })
+  }
+  return out
 }
 
 export const fileSize = (n: number) => (n < 1024 ? `${n} o` : n < 1048576 ? `${Math.round(n / 1024)} Ko` : n < 1073741824 ? `${(n / 1048576).toFixed(1)} Mo` : `${(n / 1073741824).toFixed(2)} Go`)

@@ -63,6 +63,7 @@ pub async fn run(pool: Option<&PgPool>, base_url: &str, local_accounts: bool, he
     out.push(check_files());
     out.push(check_secret_key());
     out.push(check_turn().await);
+    out.push(check_latex().await);
     out.push(check_version().await);
     out
 }
@@ -232,6 +233,23 @@ fn check_files() -> Check {
             }
         }
         None => check("files", Status::Ok, "", dir),
+    }
+}
+
+/// Paquets LaTeX de l'instance (ADR 0025) : dossier accessible en écriture et dépôt TeX Live joignable.
+async fn check_latex() -> Check {
+    let Some(repo) = crate::latex_packages::repository_url().await else {
+        return check("latex", Status::Skip, "latex_none", "");
+    };
+    let dir = match crate::latex_packages::writable() {
+        Ok(d) => d,
+        Err(d) => return check("latex", Status::Error, "latex_not_writable", d.display().to_string()),
+    };
+    let Some(http) = client(true) else { return check("latex", Status::Error, "client", "") };
+    match http.head(format!("{repo}/tlpkg/texlive.tlpdb.sha512")).send().await {
+        Ok(r) if r.status().is_success() => check("latex", Status::Ok, "", format!("{repo} · {}", dir.display())),
+        Ok(r) => check("latex", Status::Warn, "latex_repo_unreachable", format!("{repo}: HTTP {}", r.status())),
+        Err(e) => check("latex", Status::Warn, "latex_repo_unreachable", format!("{repo}: {}", chain(&e))),
     }
 }
 

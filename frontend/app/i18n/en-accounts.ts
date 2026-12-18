@@ -139,6 +139,7 @@ export default {
       files: 'File storage',
       secret_key: 'Encryption key',
       turn: 'Call relay (TURN)',
+      latex: 'LaTeX packages',
       version: 'Version',
     },
     msg: {
@@ -173,6 +174,9 @@ export default {
       db_unreachable: 'The database does not answer.',
       db_old: 'This PostgreSQL version is old: plan an upgrade.',
       files_not_writable: 'The uploads folder is not writable.',
+      latex_none: 'No TeX Live on this server: LaTeX projects compile only on a PC.',
+      latex_not_writable: 'The folder of added LaTeX packages is not writable.',
+      latex_repo_unreachable: 'The TeX Live repository does not answer from this server: missing packages cannot be added (LATEX_TLMGR_REPOSITORY picks another one).',
       disk_full: 'The disk is almost full.',
       disk_low: 'The disk is running low.',
       turn_secret: 'LOOTY_TURN_URLS is set but LOOTY_TURN_SECRET is not: calls cannot use the relay.',

@@ -139,6 +139,7 @@ export default {
       files: 'Stockage des fichiers',
       secret_key: 'Clé de chiffrement',
       turn: 'Relais des appels (TURN)',
+      latex: 'Paquets LaTeX',
       version: 'Version',
     },
     msg: {
@@ -173,6 +174,9 @@ export default {
       db_unreachable: 'La base de données ne répond pas.',
       db_old: 'Cette version de PostgreSQL est ancienne : prévoyez une mise à niveau.',
       files_not_writable: 'Le dossier des fichiers n’est pas accessible en écriture.',
+      latex_none: 'Pas de TeX Live sur ce serveur : les projets LaTeX ne compilent que sur un PC.',
+      latex_not_writable: 'Le dossier des paquets LaTeX ajoutés n’est pas accessible en écriture.',
+      latex_repo_unreachable: 'Le dépôt TeX Live ne répond pas depuis ce serveur : les paquets manquants ne peuvent pas être ajoutés (LATEX_TLMGR_REPOSITORY en choisit un autre).',
       disk_full: 'Le disque est presque plein.',
       disk_low: 'Le disque se remplit.',
       turn_secret: 'LOOTY_TURN_URLS est définie mais pas LOOTY_TURN_SECRET : les appels ne peuvent pas utiliser le relais.',

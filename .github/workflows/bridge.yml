@@ -1,5 +1,6 @@
 # looty-bridge, the PC tunnel agent (bridge/): checks on pull requests that touch it, release binaries
-# (Linux x86_64/aarch64, macOS, Windows) and container image on a `bridge-v<version>` tag.
+# (looty-bridge and the LaTeX compile service looty-latex-service; Linux x86_64/aarch64, macOS, Windows)
+# and container image on a `bridge-v<version>` tag.
 name: Bridge
 
 on:
@@ -75,16 +76,18 @@ jobs:
       - run: cargo build --release --locked --target ${{ matrix.target }}
       - name: Smoke test
         if: matrix.target != 'x86_64-apple-darwin'
-        run: target/${{ matrix.target }}/release/looty-bridge${{ matrix.os == 'windows' && '.exe' || '' }} --version
+        run: |
+          target/${{ matrix.target }}/release/looty-bridge${{ matrix.os == 'windows' && '.exe' || '' }} --version
+          target/${{ matrix.target }}/release/looty-latex-service${{ matrix.os == 'windows' && '.exe' || '' }} --version
       - name: Package
         run: |
           ver="${GITHUB_REF_NAME#bridge-v}"; [ "$ver" = "$GITHUB_REF_NAME" ] && ver=dev
           name="looty-bridge-$ver-${{ matrix.os }}-${{ matrix.arch }}"
           mkdir -p "dist/$name"
           if [ "${{ matrix.os }}" = windows ]; then
-            cp target/${{ matrix.target }}/release/looty-bridge.exe "dist/$name/"
+            cp target/${{ matrix.target }}/release/looty-bridge.exe target/${{ matrix.target }}/release/looty-latex-service.exe "dist/$name/"
           else
-            cp target/${{ matrix.target }}/release/looty-bridge "dist/$name/"
+            cp target/${{ matrix.target }}/release/looty-bridge target/${{ matrix.target }}/release/looty-latex-service "dist/$name/"
           fi
           cp README.md "dist/$name/"
           cd dist

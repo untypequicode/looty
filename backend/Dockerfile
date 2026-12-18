@@ -14,12 +14,14 @@ RUN cargo build --release --locked
 FROM debian:trixie-slim
 WORKDIR /app
 # Compilation des projets LaTeX sur le serveur (TeX Live, ~1 Go).
+# xz-utils : `tlmgr --usermode` ajoute les paquets manquants dans uploads/latex (ADR 0025).
 # Image plus légère sans : docker build --build-arg WITH_LATEX=0
 ARG WITH_LATEX=1
 RUN apt-get update && apt-get install -y --no-install-recommends libssl3t64 ca-certificates \
  && if [ "$WITH_LATEX" = "1" ]; then apt-get install -y --no-install-recommends \
       latexmk texlive-latex-base texlive-latex-recommended texlive-latex-extra texlive-fonts-recommended \
-      texlive-lang-french texlive-lang-english texlive-xetex texlive-luatex texlive-bibtex-extra texlive-science texlive-pictures biber lmodern; fi \
+      texlive-lang-french texlive-lang-english texlive-xetex texlive-luatex texlive-bibtex-extra texlive-science texlive-pictures biber lmodern \
+      xz-utils; fi \
  && rm -rf /var/lib/apt/lists/*
 COPY --from=builder /app/target/release/backend /app/backend
 # `docker compose exec backend looty doctor` : diagnostic de l'installation.
