@@ -4,6 +4,23 @@
   "releases": [
     {
       "platform": "web",
+      "version": "0.102.1",
+      "date": "2026-12-23",
+      "title": {
+        "en": "Calendar colours in every theme",
+        "fr": "Les couleurs du calendrier dans tous les thèmes"
+      },
+      "notes": {
+        "en": [
+          "In the Nocturne, Grid and Cocoon themes, events show the colour of their calendar again in the week and day views, instead of being all grey."
+        ],
+        "fr": [
+          "Dans les thèmes Nocturne, Grille et Cocon, les événements reprennent la couleur de leur calendrier en vues Semaine et Jour, au lieu d’être tous gris."
+        ]
+      }
+    },
+    {
+      "platform": "web",
       "version": "0.102.0",
       "date": "2026-12-23",
       "title": {
