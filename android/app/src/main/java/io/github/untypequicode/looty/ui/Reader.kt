@@ -214,6 +214,7 @@ fun ReaderScreen(state: AppState, pageId: String, onBack: () -> Unit, onRoute: (
                 onBack = onBack,
                 actions = {
                     if (p != null) {
+                        CallButton(state, "page", pageId, p.title.ifBlank { stringResource(R.string.untitled) })
                         IconButton(onClick = { state.toggleFavorite(listed ?: p) }) {
                             Icon(if (p.is_favorite == true) Icons.Filled.Star else Icons.Outlined.StarOutline, stringResource(if (p.is_favorite == true) R.string.remove_favorite else R.string.add_favorite),
                                 tint = if (p.is_favorite == true) stateColors.yellow else LocalContentColor.current)

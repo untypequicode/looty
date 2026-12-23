@@ -78,6 +78,14 @@
     <string name="call_ongoing">Appel en cours</string>
     <string name="call_ongoing_muted">Appel en cours (micro coupé)</string>
     <string name="call_hangup">Raccrocher</string>
+    <string name="call_mute">Couper le micro</string>
+    <string name="call_unmute">Réactiver le micro</string>
+    <string name="call_start">Lancer un appel</string>
+    <plurals name="call_join">
+        <item quantity="one">Rejoindre l’appel, %1$d personne</item>
+        <item quantity="other">Rejoindre l’appel, %1$d personnes</item>
+    </plurals>
+    <string name="call_failed">L’appel n’a pas pu s’ouvrir. Vérifiez votre connexion, puis réessayez.</string>
     <string name="call_speaker">Haut-parleur</string>
     <string name="call_earpiece">Écouteur</string>
     <!-- Canaux de notification (réglables dans Android : son, vibration, importance) -->

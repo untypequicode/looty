@@ -1,4 +1,5 @@
-import { computed } from 'vue'
+import { computed, ref, watch } from 'vue'
+import { featured } from '~/utils/callLayout'
 import { useI18n } from './useI18n'
 import { useAuth } from './useAuth'
 import { useWorkspace } from './useWorkspace'
@@ -19,6 +20,23 @@ export interface CallTile {
   muted: boolean
   speaking: boolean
   status: string
+}
+
+/** La seule tuile montrée quand la place manque (vignette, image dans l'image d'Android). */
+export function useFeaturedTile() {
+  const { people, shares } = useCallTiles()
+  // Dernière personne qui a parlé (hors soi), gardée au moins 1,5 s pour que la vignette ne saute pas.
+  const speaker = ref('')
+  let since = 0
+  watch(() => peerList.value.find((p) => p.speaking)?.id, (id) => {
+    if (!id || id === speaker.value || Date.now() - since < 1500) return
+    speaker.value = id
+    since = Date.now()
+  }, { immediate: true })
+  return computed(() => {
+    const id = featured(peerList.value.map((p) => ({ id: p.id, speaking: p.speaking, cam: !!p.camStream, share: !!p.shareStream })), speaker.value)
+    return shares.value.find((x) => x.id === id) ?? people.value.find((x) => x.id === id) ?? people.value[people.value.length - 1]!
+  })
 }
 
 export function useCallTiles() {

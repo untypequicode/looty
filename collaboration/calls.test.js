@@ -189,3 +189,17 @@ test('admin limits: raising the cap on the shared object applies to the next joi
   assert.equal(a.last('presence').peers[0].cam, 'cam-1')
   assert.equal(limitsOf({}), null)
 })
+
+test('the people hook fires only when who is there changes', () => {
+  const seen = []
+  const rooms = new CallRooms({}, { setTimer: () => ({}), clearTimer: () => {}, now: () => 0, onPeople: (name, people) => seen.push([name, people.map((p) => p.name)]) })
+  const join = (conn, user, peerId) => { rooms.attach(ROOM, conn, () => {}, user); rooms.handle(ROOM, conn, JSON.stringify({ t: 'join', peerId, muted: false })) }
+  join('c1', alice, 'peer-aaaaaaaa')
+  join('c2', alice, 'peer-bbbbbbbb') // deuxième appareil de la même personne : rien de neuf
+  rooms.handle(ROOM, 'c1', JSON.stringify({ t: 'state', muted: true }))
+  join('c3', bob, 'peer-cccccccc')
+  assert.deepEqual(rooms.busy(), [ROOM])
+  for (const c of ['c1', 'c2', 'c3']) rooms.handle(ROOM, c, JSON.stringify({ t: 'leave' }))
+  assert.deepEqual(seen, [[ROOM, ['Alice']], [ROOM, ['Alice', 'Bob']], [ROOM, ['Bob']], [ROOM, []]])
+  assert.deepEqual(rooms.busy(), [])
+})

@@ -100,6 +100,8 @@ fun LootyApp(state: AppState, onSignedOut: () -> Unit) {
                 title = when (route) { "home" -> workspace; "tasks" -> stringResource(R.string.my_tasks); else -> stringResource(TABS.firstOrNull { it.route == route }?.label ?: R.string.nav_home) },
                 actions = {
                     when (route) {
+                        // Appel de l'espace (sans objet dans l'espace perso, où l'on est seul).
+                        "home" -> if (!state.isPersonalSpace) state.ws?.let { CallButton(state, "workspace", it, workspace) }
                         "inbox" -> if (state.unread > 0) TextButton(onClick = { state.markAllRead() }) { Text(stringResource(R.string.mark_all_read)) }
                         "docs" -> if (state.canEditDocs) IconButton(onClick = {
                             scope.launch { state.createPage().onSuccess { id -> state.ws?.let { openWeb(ctx, Paths.doc(it, id)) } } }

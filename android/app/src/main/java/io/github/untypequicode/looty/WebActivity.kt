@@ -34,6 +34,8 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
+import io.github.untypequicode.looty.call.CallActivity
+import io.github.untypequicode.looty.call.CallLink
 import io.github.untypequicode.looty.call.CallPolicy
 import io.github.untypequicode.looty.call.CallService
 import org.json.JSONObject
@@ -161,7 +163,7 @@ class WebActivity : ComponentActivity() {
 
     override fun onDestroy() {
         // L'appel vit dans cette page : sans elle, plus rien à garder en vie.
-        if (isFinishing) { CallService.onHangup = null; CallService.stop(this) }
+        if (isFinishing && ownCall) { CallService.onHangup = null; CallService.onMute = null; CallService.stop(this) }
         super.onDestroy()
     }
 
@@ -455,14 +457,21 @@ class WebActivity : ComponentActivity() {
             "theme" -> applyTheme(m.optBoolean("dark"))
             "moodleLogin" -> moodleLogin.launch(Intent(this, MoodleLoginActivity::class.java).putExtra(MoodleLoginActivity.EXTRA_URL, m.optString("url")))
             "call" -> onCall(m)
+            // Bouton d'appel d'une page web : l'écran d'appel le prend, il survit à la fermeture de celui-ci.
+            "openCall" -> CallActivity.open(this, CallLink(m.optString("ws"), m.optString("kind"), m.optString("id"), m.optString("label")))
             "callSpeaker" -> CallService.speaker(this, m.optBoolean("on", true))
             "file" -> saveFile(m.optString("name", "download"), m.optString("mime"), m.optString("data"))
         }
     }
 
+    /** Appel mené par cette page (serveur sans l'écran d'appel dédié) ; celui de CallActivity ne la concerne pas. */
+    private var ownCall = false
+
     /** La page signale un appel actif (service au premier plan, notification) ou terminé. */
     private fun onCall(m: JSONObject) {
-        if (!m.optBoolean("active")) { CallService.stop(this); return }
+        if (!m.optBoolean("active")) { if (ownCall) CallService.stop(this); ownCall = false; return }
+        ownCall = true
+        CallService.onMute = { main.post { web.evaluateJavascript("window.dispatchEvent(new CustomEvent('looty:call-mute'))", null) } }
         CallService.onHangup = { main.post { web.evaluateJavascript("window.dispatchEvent(new CustomEvent('looty:call-hangup'))", null) } }
         CallService.start(this, m.optString("title"), Uri.parse(server).host.orEmpty(), m.optBoolean("video"), m.optBoolean("muted"))
     }
@@ -524,7 +533,7 @@ private const val PAGE_SCRIPT = """
   // Page affichée dans l'application native : l'interface masque sa propre navigation.
   window.__lootyNative = true;
   // Capacités de l'application : getDisplayMedia (partage d'écran) n'existe pas dans la WebView Android.
-  window.__lootyCaps = { screenShare: false, calls: true };
+  window.__lootyCaps = { screenShare: false, calls: true, callScreen: true };
   document.documentElement.classList.add('native-embed');
   if (!window.LootyApp) return;
   const post = (m) => LootyApp.postMessage(JSON.stringify(m));

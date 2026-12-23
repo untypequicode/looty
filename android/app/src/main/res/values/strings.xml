@@ -79,6 +79,14 @@
     <string name="call_ongoing">Call in progress</string>
     <string name="call_ongoing_muted">Call in progress (muted)</string>
     <string name="call_hangup">Hang up</string>
+    <string name="call_mute">Mute</string>
+    <string name="call_unmute">Unmute</string>
+    <string name="call_start">Start a call</string>
+    <plurals name="call_join">
+        <item quantity="one">Join the call, %1$d person</item>
+        <item quantity="other">Join the call, %1$d people</item>
+    </plurals>
+    <string name="call_failed">The call could not open. Check your connection, then try again.</string>
     <string name="call_speaker">Speaker</string>
     <string name="call_earpiece">Earpiece</string>
     <!-- Canaux de notification (réglables dans Android : son, vibration, importance) -->

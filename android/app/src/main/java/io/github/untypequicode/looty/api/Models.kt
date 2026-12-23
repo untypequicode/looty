@@ -174,6 +174,8 @@ import kotlinx.serialization.json.JsonObject
 @Serializable data class DeleteResult(val permanent: Boolean = false)
 @Serializable data class FolderCreated(val name: String = "")
 @Serializable data class Created(val id: String)
+@Serializable data class CallPerson(val id: String = "", val name: String = "")
+@Serializable data class CallPeople(val people: List<CallPerson> = emptyList())
 
 // --- Tableaux et tâches (G2) ---
 @Serializable data class Label(val id: String, val name: String, val color: String = "#5e6ad2")

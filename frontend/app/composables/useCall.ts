@@ -648,17 +648,20 @@ export async function joinCall(kind: CallKind, id: string, label: string, to: st
   callState.view = 'full'
   callState.joinedAt = 0
   callState.status = 'joining'
+  callState.room = { name: roomName(kind, id), kind, id, label, to }
   try {
     const [stream] = await Promise.all([captureMic(callState.inputId || undefined), loadConfig()])
+    // Raccroché avant la réponse à la demande de micro.
+    if ((callState.status as string) !== 'joining') { stopStream(stream); return }
     local = stream
-    if (!callState.enabled) { stopStream(local); local = null; callState.status = 'idle'; callState.error = 'calls-disabled'; return }
+    if (!callState.enabled) { stopStream(local); local = null; callState.status = 'idle'; callState.room = null; callState.error = 'calls-disabled'; return }
   } catch (e) {
     callState.status = 'idle'
+    callState.room = null
     callState.error = micError(e)
     return
   }
   leaving = false
-  callState.room = { name: roomName(kind, id), kind, id, label, to }
   callState.selfId = newPeerId()
   callState.muted = false
   callState.cam = false

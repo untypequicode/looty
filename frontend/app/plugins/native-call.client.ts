@@ -9,7 +9,7 @@ export default defineNuxtPlugin(() => {
   const native = (window as unknown as { LootyApp?: { postMessage: (m: string) => void } }).LootyApp
   if (!native) return
   // Import différé et non attendu : le module d'appel (yjs) ne retarde pas le démarrage.
-  void import('~/composables/useCall').then(({ callState, leave }) => {
+  void import('~/composables/useCall').then(({ callState, leave, toggleMute }) => {
     const post = (m: Record<string, unknown>) => native.postMessage(JSON.stringify(m))
     const video = () => callState.cam
     watch(
@@ -18,5 +18,6 @@ export default defineNuxtPlugin(() => {
       { immediate: false },
     )
     window.addEventListener('looty:call-hangup', () => { void leave() })
+    window.addEventListener('looty:call-mute', () => toggleMute())
   })
 })

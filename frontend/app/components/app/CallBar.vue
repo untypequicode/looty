@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import { AlertCircle, ExternalLink, X } from 'lucide-vue-next'
 import { NavigationFailureType, isNavigationFailure } from 'vue-router'
+import { useWindowSize } from '@vueuse/core'
+import { useFeaturedTile } from '~/composables/useCallTiles'
+import { isNativeApp, postNative } from '~/composables/useNative'
 import { useI18n } from '~/composables/useI18n'
 import { useLayer } from '~/composables/useLayer'
 import { useShortcuts } from '~/composables/useShortcuts'
@@ -18,12 +21,22 @@ const { t } = useI18n()
 const { isMobile } = useBreakpoint()
 useShortcuts([{ keys: 'mod+alt+m', global: true, handler: () => { if (!inCall.value) return false; toggleMute() } }])
 
-const full = computed(() => inCall.value && callState.view === 'full')
-const minimize = () => { if (callState.view === 'full') callState.view = 'mini' }
+// Écran d'appel de l'application Android (/w/…/call/…) : la page n'est que l'appel. « Réduire » rend la main à l'application,
+// qui garde une petite fenêtre flottante (image dans l'image) : on n'y montre qu'une tuile.
+const route = useRoute()
+const solo = computed(() => /^\/w\/[^/]+\/call\//.test(route.path))
+const { width: winW, height: winH } = useWindowSize()
+const tiny = computed(() => solo.value && (winW.value < 300 || winH.value < 260))
+const featuredTile = useFeaturedTile()
+const full = computed(() => inCall.value && (solo.value || callState.view === 'full'))
+function minimize() {
+  if (solo.value) postNative('callMinimize')
+  else if (callState.view === 'full') callState.view = 'mini'
+}
 useLayer(full, minimize, { modal: true })
 // Autre page ouverte (ou lien de la page déjà affichée dessous) : on veut la voir. Un simple paramètre d'adresse ne compte pas.
 const stop = useRouter().afterEach((to, from, failure) => {
-  if (to.path !== from.path || isNavigationFailure(failure, NavigationFailureType.duplicated)) minimize()
+  if (!solo.value && (to.path !== from.path || isNavigationFailure(failure, NavigationFailureType.duplicated))) minimize()
   nextTick(track)
 })
 onBeforeUnmount(stop)
@@ -56,7 +69,7 @@ onMounted(() => {
 })
 onBeforeUnmount(() => { ro?.disconnect(); window.removeEventListener('resize', measure); document.removeEventListener('visibilitychange', onVisible) })
 watch(inCall, () => nextTick(track))
-const fullStyle = computed(() => (isMobile.value ? { inset: '0' } : { left: `${area.left}px`, top: `${area.top}px`, width: `${area.width}px`, height: `${area.height}px` }))
+const fullStyle = computed(() => (isMobile.value || solo.value ? { inset: '0' } : { left: `${area.left}px`, top: `${area.top}px`, width: `${area.width}px`, height: `${area.height}px` }))
 
 // --- Durée ---
 const now = ref(Date.now())
@@ -77,7 +90,10 @@ async function inBrowser() {
 <template>
   <div v-if="inCall" class="callbar" role="region" :aria-label="t('calls.bar')" @pointerdown="resumeAudio">
     <!-- Animée à l'entrée seulement (CSS) : à la sortie, la page doit être libre tout de suite. -->
-    <div v-if="full" class="cw-wrap" :class="{ phone: isMobile }" :style="fullStyle"><AppCallView :duration="duration" @minimize="minimize" /></div>
+    <div v-if="full" class="cw-wrap" :class="{ phone: isMobile || solo }" :style="fullStyle">
+      <AppCallTile v-if="tiny" :key="featuredTile.key" :tile="featuredTile" small />
+      <AppCallView v-else :duration="duration" :can-minimize="!solo || isNativeApp" @minimize="minimize" />
+    </div>
     <AppCallMini v-else :pill="callState.view === 'pill'" :duration="duration" :area="area" @expand="callState.view = 'full'" @mini="callState.view = 'mini'" @pill="callState.view = 'pill'" />
     <!-- Son des écrans partagés : joué ici, donc entendu dans les trois affichages. -->
     <template v-for="p in peerList" :key="p.id"><audio v-if="p.shareStream" autoplay :srcObject.prop="p.shareStream" :volume.prop="p.volume" /></template>

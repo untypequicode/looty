@@ -2,9 +2,9 @@
 import { useElementSize, useLocalStorage } from '@vueuse/core'
 import { ChevronDown, GripVertical, Maximize2, PictureInPicture2, Users } from 'lucide-vue-next'
 import { useI18n } from '~/composables/useI18n'
-import { useCallTiles } from '~/composables/useCallTiles'
+import { useCallTiles, useFeaturedTile } from '~/composables/useCallTiles'
 import { callState, peerList } from '~/composables/useCall'
-import { featured, isCorner, moveCorner, nearestCorner, type Corner } from '~/utils/callLayout'
+import { isCorner, moveCorner, nearestCorner, type Corner } from '~/utils/callLayout'
 
 /**
  * Appel réduit, pour continuer à utiliser Looty : vignette (la personne qui parle ou l'écran partagé) ou simple pastille
@@ -13,20 +13,8 @@ import { featured, isCorner, moveCorner, nearestCorner, type Corner } from '~/ut
 const props = defineProps<{ pill: boolean; duration: string; area: { left: number; top: number; width: number; height: number } }>()
 const emit = defineEmits<{ (e: 'expand'): void; (e: 'mini'): void; (e: 'pill'): void }>()
 const { t } = useI18n()
-const { people, shares } = useCallTiles()
-
-// Dernière personne qui a parlé (hors soi), gardée au moins 1,5 s pour que la vignette ne saute pas.
-const speaker = ref('')
-let since = 0
-watch(() => peerList.value.find((p) => p.speaking)?.id, (id) => {
-  if (!id || id === speaker.value || Date.now() - since < 1500) return
-  speaker.value = id
-  since = Date.now()
-}, { immediate: true })
-const tile = computed(() => {
-  const id = featured(peerList.value.map((p) => ({ id: p.id, speaking: p.speaking, cam: !!p.camStream, share: !!p.shareStream })), speaker.value)
-  return shares.value.find((x) => x.id === id) ?? people.value.find((x) => x.id === id) ?? people.value[people.value.length - 1]!
-})
+const { people } = useCallTiles()
+const tile = useFeaturedTile()
 const status = computed(() => (callState.status === 'joining' ? t('calls.connecting') : peerList.value.length ? props.duration : t('calls.alone')))
 
 // --- Position : un coin de la zone de contenu ---

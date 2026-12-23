@@ -1,3 +1,0 @@
-• Vos sous-tâches finies, vous pouvez valider la tâche parente pour vous pendant que d’autres sont encore attendus. « Je ne ferai pas » ne s’affiche plus comme fait.
-• Widgets : les dates en retard sont lisibles dans tous les thèmes, en clair et en sombre.
-• Moodle : l’application indique quand l’université n’a pas activé l’accès mobile, au lieu de proposer une connexion impossible.

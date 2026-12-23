@@ -167,6 +167,7 @@ const evTime = (e: { all_day: boolean; starts_at: string }) => {
 <template>
   <div class="page">
     <AppPageHeader :crumbs="[{ label: t('nav.home') }]">
+      <AppCallButton v-if="workspace.data.value && !workspace.data.value.personal" kind="workspace" :id="wsId" :label="workspace.data.value.name" />
       <UiTooltip v-if="dash.saved.value" :text="dash.locked.value ? t('dashboard.unlock') : t('dashboard.lock')"><UiButton size="sm" variant="ghost" :icon="dash.locked.value ? Lock : LockOpen" :aria-label="dash.locked.value ? t('dashboard.unlock') : t('dashboard.lock')" :aria-pressed="dash.locked.value" data-testid="home-lock" @click="dash.setLocked(!dash.locked.value)" /></UiTooltip>
       <UiTooltip :text="t('dashboard.customize')"><UiButton size="sm" variant="ghost" :icon="LayoutGrid" :aria-label="t('dashboard.customize')" @click="customizeOpen = true" /></UiTooltip>
       <UiButton v-if="can.editTasks" size="sm" variant="primary" :icon="Plus" @click="openCreateTask()">{{ t('task.new') }}</UiButton>

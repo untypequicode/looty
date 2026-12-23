@@ -172,6 +172,7 @@ fun ProjectScreen(state: AppState, id: String, onBack: () -> Unit, onFile: (Stri
                 p?.let { stringResource(kindLabel(it.kind)) }.orEmpty(), onBack = onBack,
                 actions = {
                     if (d != null) {
+                        CallButton(state, "project", id, p?.name.orEmpty())
                         IconButton(onClick = { state.ws?.let { openWeb(ctx, "/w/$it/projects/$id") } }) { Icon(Icons.Outlined.Edit, stringResource(R.string.edit_in_editor)) }
                         IconButton(onClick = { menu = true }) { Icon(Icons.Outlined.MoreVert, null) }
                         DropdownMenu(menu, { menu = false }) {

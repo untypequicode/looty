@@ -90,3 +90,12 @@ Not verified on a physical device: Bluetooth routing, Android 14/15 foreground-s
 - **Three displays, one state** (`callState.view`: `full`, `mini`, `pill`), rendered by `CallBar.vue`, still mounted once in `app.vue`. Joining opens `full`, which covers the content area (`.panes`) and leaves the sidebar and tabs usable. Navigation to another path, Esc or *Minimize* go to `mini`; nothing ever goes back to `full` by itself, a shared screen included. A query-only change (`?file=`) is not a navigation.
 - **Sound never depends on what is shown.** Every call video is muted; voices play from the audio elements of `useCall.ts` and the sound of shared screens from hidden audio elements in `CallBar.vue`. Before this, the sound of a share came from its video, so hiding it would have silenced it.
 - Layout arithmetic (tile grid, corners, who is featured) is pure and unit tested in `utils/callLayout.ts`.
+
+## Addendum: call screen in the Android app
+
+The addendum on #267 kept the call inside the web screen, so it needed that screen to join and ended with it. The app now has a call screen of its own (`call/CallActivity`).
+
+- **Same engine, dedicated page.** The screen is a WebView on `/w/<ws>/call/<kind>/<id>`, a page that holds nothing but the call (`CallBar.vue` in its "solo" mode). A fully native call (org.webrtc) was rejected: a second implementation of negotiation, adaptation and recovery to keep in step with `useCall.ts`, a large native library, and a harder F-Droid build. What it would add, sharing the phone's screen, stays out of reach for now.
+- **Own task and picture-in-picture.** The activity has its own task affinity, so minimizing leaves the rest of the app usable. The page shows a single tile when its viewport is tiny; it needs no message for that. Only hanging up ends the call. Closing the floating window leaves it running, reachable from the notification or the call button.
+- **Presence for native screens.** Only the collaboration server knows who is in a room, and native screens have no signaling connection. It copies the people present to an unlogged table (`call_presence`, emptied when it starts, rows older than 90 s ignored), read through `GET /api/calls/{kind}/{id}/people` with the rights of the room. The app hides its call button when that route does not answer, which also covers older servers.
+- A call button on a web page shown inside the app hands over to this screen (`openCall`, only when `__lootyCaps.callScreen` is set).

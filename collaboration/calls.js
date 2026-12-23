@@ -55,6 +55,8 @@ class CallRooms {
   constructor(options = {}, hooks = {}) {
     this.opts = { ...DEFAULTS, ...options }
     this.log = hooks.log || (() => {})
+    /** Appelé quand les personnes présentes dans une salle changent (pas à chaque micro coupé). */
+    this.onPeople = hooks.onPeople || (() => {})
     this.setTimer = hooks.setTimer || ((fn, ms) => { const t = setTimeout(fn, ms); t.unref?.(); return t })
     this.clearTimer = hooks.clearTimer || clearTimeout
     this.now = hooks.now || (() => Date.now())
@@ -64,7 +66,7 @@ class CallRooms {
 
   room(name) {
     let r = this.rooms.get(name)
-    if (!r) { r = { conns: new Map(), peers: new Map() }; this.rooms.set(name, r) }
+    if (!r) { r = { name, conns: new Map(), peers: new Map(), who: '[]' }; this.rooms.set(name, r) }
     return r
   }
 
@@ -175,6 +177,21 @@ class CallRooms {
   broadcast(r) {
     const msg = { t: 'presence', peers: this.snapshot(r) }
     for (const c of r.conns.values()) this.emit(c.send, msg)
+    const people = this.people(r)
+    const who = JSON.stringify(people)
+    if (who !== r.who) { r.who = who; this.onPeople(r.name, people) }
+  }
+
+  /** Personnes présentes, une seule fois chacune même avec deux appareils. */
+  people(r) {
+    const seen = new Map()
+    for (const p of r.peers.values()) seen.set(p.user.id, p.user.name)
+    return [...seen].map(([id, name]) => ({ id, name }))
+  }
+
+  /** Salles où il y a quelqu'un. */
+  busy() {
+    return [...this.rooms.values()].filter((r) => r.peers.size).map((r) => r.name)
   }
 
   emit(send, msg) {

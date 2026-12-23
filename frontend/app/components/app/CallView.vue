@@ -11,7 +11,7 @@ import { bestGrid } from '~/utils/callLayout'
  * partagé ou une personne épinglée passe en grand et les autres vont dans une bande. Commandes centrées en bas,
  * participants et réglages dans un panneau à droite.
  */
-defineProps<{ duration: string }>()
+defineProps<{ duration: string; canMinimize?: boolean }>()
 const emit = defineEmits<{ (e: 'minimize'): void }>()
 const { t } = useI18n()
 const { people, shares } = useCallTiles()
@@ -41,7 +41,7 @@ const status = computed(() => (callState.status === 'joining' ? t('calls.connect
       <span v-if="duration" class="cw-time">{{ duration }}</span>
       <span v-if="peerList.length" class="cw-quality" :class="`q-${callState.quality}`" role="img" :aria-label="quality" :title="quality" />
       <span class="cw-status truncate" aria-live="polite">{{ status }}</span>
-      <UiButton size="sm" variant="secondary" :icon="Minimize2" class="cw-min" :title="t('calls.minimizeHint')" @click="emit('minimize')">{{ t('calls.minimize') }}</UiButton>
+      <UiButton v-if="canMinimize" size="sm" variant="secondary" :icon="Minimize2" class="cw-min" :title="t('calls.minimizeHint')" @click="emit('minimize')">{{ t('calls.minimize') }}</UiButton>
     </header>
 
     <div v-if="callState.sharing" class="cw-note" role="status">

@@ -92,6 +92,18 @@
             </intent-filter>
         </activity>
 
+        <!-- Écran d'appel : sa propre tâche, pour passer en fenêtre flottante sans quitter l'application. -->
+        <activity
+            android:name=".call.CallActivity"
+            android:exported="false"
+            android:launchMode="singleTask"
+            android:taskAffinity="${applicationId}.call"
+            android:label="@string/call_ongoing"
+            android:supportsPictureInPicture="true"
+            android:resizeableActivity="true"
+            android:windowSoftInputMode="adjustResize"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode|density|fontScale" />
+
         <!-- Appel en cours : micro/caméra gardés actifs écran éteint ou application en arrière-plan. -->
         <service
             android:name=".call.CallService"

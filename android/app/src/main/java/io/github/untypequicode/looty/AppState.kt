@@ -326,6 +326,10 @@ class AppState(app: Application) : AndroidViewModel(app) {
     val canEditDocs: Boolean get() = allows({ it.docs }, 4)
     val canEditCalendar: Boolean get() = allows({ it.calendar }, 4)
     /** Document complet (titre + HTML) pour la lecture native ; null si introuvable. */
+    /** Personnes présentes dans un appel ; null : appels coupés, serveur sans cette route, hors ligne ou accès refusé. */
+    suspend fun callPeople(link: io.github.untypequicode.looty.call.CallLink): List<String>? =
+        if (!link.valid) null else runCatching { api.get<CallPeople>(link.peoplePath).people.map { it.name } }.getOrNull()
+
     suspend fun pageDoc(id: String): Page? = ws?.let { w ->
         runCatching { api.get<Page>("/api/workspaces/$w/pages/$id").also { p -> markOnline(); withContext(Dispatchers.IO) { cache.put("page-$id", api.json.encodeToString(p)) } } }.onFailure { if (it.isOffline()) markOffline() }.getOrNull()
             ?: withContext(Dispatchers.IO) { cache.get("page-$id") }?.let { raw -> runCatching { api.json.decodeFromString<Page>(raw) }.getOrNull() }

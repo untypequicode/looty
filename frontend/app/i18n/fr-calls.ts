@@ -6,7 +6,7 @@ export default {
     microphone: 'Microphone', defaultMic: 'Microphone par défaut', settings: 'Réglages de l’appel',
     volume: 'Volume de {name}', muted: 'Micro coupé', speaking: 'Parle', connecting: 'Connexion…', failed: 'Connexion échouée',
     alone: 'En attente d’autres participants…', you: 'Vous', open: 'Ouvrir', unknown: 'Participant',
-    minimize: 'Réduire', minimizeHint: 'Continuer dans Looty, l’appel reste dans un coin (Échap)', expand: 'Agrandir l’appel', backToCall: 'Revenir à l’appel',
+    retry: 'Réessayer', minimize: 'Réduire', minimizeHint: 'Continuer dans Looty, l’appel reste dans un coin (Échap)', expand: 'Agrandir l’appel', backToCall: 'Revenir à l’appel',
     hideVideo: 'Cacher la vidéo', showVideo: 'Afficher la vidéo', moveMini: 'Déplacer (glisser, ou flèches du clavier)',
     pinName: 'Épingler {name}', unpinName: 'Ne plus épingler {name}', youAreSharing: 'Vous partagez votre écran avec les participants.',
     participants: 'Participants', max: 'Jusqu’à {max} personnes',

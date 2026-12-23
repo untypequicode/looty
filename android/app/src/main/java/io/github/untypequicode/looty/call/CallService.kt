@@ -20,12 +20,11 @@ import android.os.PowerManager
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import io.github.untypequicode.looty.R
-import io.github.untypequicode.looty.WebActivity
 
 /**
  * Service au premier plan pendant un appel : le micro (et la caméra) restent utilisables écran éteint ou
  * application en arrière-plan, avec une notification « Appel en cours » et un bouton Raccrocher.
- * Démarré par l'écran web (WebActivity) quand la page signale un appel, arrêté quand elle signale la fin.
+ * Démarré par l'écran d'appel (CallActivity) quand la page signale un appel, arrêté quand elle signale la fin.
  * L'audio lui-même reste dans la WebView : le service ne fait que garder le processus actif et régler la sortie.
  */
 class CallService : Service() {
@@ -35,6 +34,8 @@ class CallService : Service() {
         private const val ACTION_START = "io.github.untypequicode.looty.call.START"
         private const val ACTION_HANGUP = "io.github.untypequicode.looty.call.HANGUP"
         private const val ACTION_SPEAKER = "io.github.untypequicode.looty.call.SPEAKER"
+        private const val ACTION_MUTE = "io.github.untypequicode.looty.call.MUTE"
+        private const val ACTION_REFRESH = "io.github.untypequicode.looty.call.REFRESH"
         private const val EXTRA_TITLE = "title"
         private const val EXTRA_HOST = "host"
         private const val EXTRA_VIDEO = "video"
@@ -42,6 +43,8 @@ class CallService : Service() {
 
         /** Raccrocher depuis la notification : renseigné par l'écran web, qui quitte l'appel dans la page. */
         @Volatile var onHangup: (() -> Unit)? = null
+        /** Couper ou réactiver le micro depuis la notification ou la fenêtre flottante. */
+        @Volatile var onMute: (() -> Unit)? = null
         @Volatile var running = false
             private set
 
@@ -57,6 +60,16 @@ class CallService : Service() {
 
         fun stop(ctx: Context) {
             ctx.stopService(Intent(ctx, CallService::class.java))
+        }
+
+        private fun action(ctx: Context, action: String, code: Int): PendingIntent =
+            PendingIntent.getService(ctx, code, Intent(ctx, CallService::class.java).setAction(action), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        fun hangupIntent(ctx: Context): PendingIntent = action(ctx, ACTION_HANGUP, 1)
+        fun muteIntent(ctx: Context): PendingIntent = action(ctx, ACTION_MUTE, 3)
+
+        /** Réaffiche la notification (permission accordée en cours d'appel). */
+        fun refresh(ctx: Context) {
+            if (running) runCatching { ctx.startService(Intent(ctx, CallService::class.java).setAction(ACTION_REFRESH)) }
         }
 
         /** Choix du haut-parleur (true) ou de l'écouteur (false) demandé par la page. */
@@ -95,11 +108,13 @@ class CallService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
             ACTION_START -> {
+                val hadVideo = video
                 title = intent.getStringExtra(EXTRA_TITLE).orEmpty()
                 host = intent.getStringExtra(EXTRA_HOST).orEmpty()
                 video = intent.getBooleanExtra(EXTRA_VIDEO, false)
                 muted = intent.getBooleanExtra(EXTRA_MUTED, false)
-                if (!running) begin() else notifyUpdate()
+                // Caméra allumée en cours d'appel : le service change de type, sinon elle se fige en arrière-plan.
+                if (!running) begin() else if (video && !hadVideo) runCatching { foreground() } else notifyUpdate()
             }
             ACTION_SPEAKER -> {
                 audio.setSpeaker(intent.getBooleanExtra("on", true))
@@ -110,6 +125,8 @@ class CallService : Service() {
                 val cb = onHangup
                 if (cb != null) cb() else end()
             }
+            ACTION_REFRESH -> if (running) notifyUpdate() else end()
+            ACTION_MUTE -> { val cb = onMute; if (cb != null) cb() else if (!running) end() }
             // Redémarrage par le système sans appel connu : rien à faire.
             else -> if (!running) end()
         }
@@ -118,20 +135,21 @@ class CallService : Service() {
 
     private fun granted(p: String) = checkSelfPermission(p) == PackageManager.PERMISSION_GRANTED
 
+    /** Passe (ou repasse, si la caméra s'allume) au premier plan ; false : rien à garder en vie. */
+    private fun foreground(): Boolean {
+        if (Build.VERSION.SDK_INT < 29) { startForeground(ID, notification()); return true }
+        var type = 0
+        if (granted(android.Manifest.permission.RECORD_AUDIO)) type = type or ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE
+        if (video && granted(android.Manifest.permission.CAMERA)) type = type or ServiceInfo.FOREGROUND_SERVICE_TYPE_CAMERA
+        // Sans micro accordé, un type « microphone » serait refusé : l'appel sans micro n'a pas besoin du service.
+        if (type == 0) return false
+        androidx.core.app.ServiceCompat.startForeground(this, ID, notification(), type)
+        return true
+    }
+
     private fun begin() {
-        val mic = granted(android.Manifest.permission.RECORD_AUDIO)
-        val cam = video && granted(android.Manifest.permission.CAMERA)
         try {
-            if (Build.VERSION.SDK_INT >= 29) {
-                var type = 0
-                if (mic) type = type or ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE
-                if (cam) type = type or ServiceInfo.FOREGROUND_SERVICE_TYPE_CAMERA
-                // Sans micro accordé, un type « microphone » serait refusé : l'appel sans micro n'a pas besoin du service.
-                if (type == 0) { stopSelf(); return }
-                androidx.core.app.ServiceCompat.startForeground(this, ID, notification(), type)
-            } else {
-                startForeground(ID, notification())
-            }
+            if (!foreground()) { stopSelf(); return }
         } catch (_: Exception) {
             // Démarrage refusé (application en arrière-plan, permission retirée) : l'appel continue tant que l'écran est allumé.
             stopSelf()
@@ -166,9 +184,9 @@ class CallService : Service() {
         super.onDestroy()
     }
 
-    /** L'utilisateur retire l'application des récents : l'écran web est détruit, l'appel avec lui. */
+    /** Une tâche retirée des récents : l'appel ne s'arrête que si c'est la sienne (l'application a la sienne à part). */
     override fun onTaskRemoved(rootIntent: Intent?) {
-        end()
+        if (rootIntent?.component?.className == CallActivity::class.java.name || CallActivity.current == null) end()
     }
 
     private fun notifyUpdate() {
@@ -180,7 +198,7 @@ class CallService : Service() {
 
     private fun notification(): Notification {
         val open = PendingIntent.getActivity(
-            this, 0, Intent(this, WebActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT),
+            this, 0, CallActivity.current?.let { CallActivity.intent(this, it) } ?: Intent(this, CallActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
         val text = listOfNotNull(title.ifBlank { null }, host.ifBlank { null }).joinToString(" · ")
@@ -194,7 +212,8 @@ class CallService : Service() {
             .setSilent(true)
             .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
             .setContentIntent(open)
-            .addAction(0, getString(R.string.call_hangup), pending(ACTION_HANGUP, 1))
+            .addAction(0, getString(if (muted) R.string.call_unmute else R.string.call_mute), muteIntent(this))
+            .addAction(0, getString(R.string.call_hangup), hangupIntent(this))
         // Bascule haut-parleur / écouteur, seulement sans casque (avec un casque, la sortie suit le casque).
         if (!audio.headsetAvailable()) {
             b.addAction(0, getString(if (audio.speaker) R.string.call_earpiece else R.string.call_speaker), pending(ACTION_SPEAKER, 2))

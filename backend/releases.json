@@ -4,6 +4,50 @@
   "releases": [
     {
       "platform": "web",
+      "version": "0.102.0",
+      "date": "2026-12-23",
+      "title": {
+        "en": "Calls from the Android app and for a whole workspace",
+        "fr": "Appels depuis l’application Android et pour tout un espace"
+      },
+      "notes": {
+        "en": [
+          "Android 0.38 starts and joins calls from its own screens. It needs this server version.",
+          "The home page of a workspace has a call button too, for a call open to all its members.",
+          "Leaving a call while the browser is still asking for the microphone now cancels it."
+        ],
+        "fr": [
+          "Android 0.38 lance et rejoint les appels depuis ses propres écrans. Il lui faut cette version du serveur.",
+          "L’accueil d’un espace a lui aussi un bouton d’appel, pour un appel ouvert à tous ses membres.",
+          "Quitter un appel pendant que le navigateur demande encore le micro l’annule vraiment."
+        ]
+      }
+    },
+    {
+      "platform": "android",
+      "version": "0.38.0",
+      "date": "2026-12-23",
+      "title": {
+        "en": "Calls in the app",
+        "fr": "Les appels dans l’application"
+      },
+      "notes": {
+        "en": [
+          "Start or join a call from a document, a project or the workspace home, and see how many people are already in it (server 0.102 or later).",
+          "Minimize, the back gesture or the home gesture keep the call in a small floating window while you use Looty or another app. It ends only when you hang up.",
+          "The call notification mutes the microphone, hangs up, switches the speaker and brings you back to the call.",
+          "A camera turned on during a call keeps working in the background."
+        ],
+        "fr": [
+          "Lancez ou rejoignez un appel depuis un document, un projet ou l’accueil de l’espace, et voyez combien de personnes y sont déjà (serveur 0.102 ou plus récent).",
+          "Réduire, le geste retour ou le geste d’accueil gardent l’appel dans une petite fenêtre flottante pendant que vous utilisez Looty ou une autre application. Il ne s’arrête que quand vous raccrochez.",
+          "La notification d’appel coupe le micro, raccroche, change la sortie audio et ramène à l’appel.",
+          "Une caméra allumée en cours d’appel continue de fonctionner en arrière-plan."
+        ]
+      }
+    },
+    {
+      "platform": "web",
       "version": "0.101.0",
       "date": "2026-12-23",
       "title": {

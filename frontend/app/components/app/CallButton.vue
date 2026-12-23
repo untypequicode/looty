@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/vue-query'
 import { api } from '~/composables/api'
 import { useI18n } from '~/composables/useI18n'
 import { useCallPresence, joinCall, leave, isInRoom, callState } from '~/composables/useCall'
+import { hasCallScreen, postNative } from '~/composables/useNative'
 import type { CallKind } from '~/utils/callRtc'
 
 /**
@@ -21,7 +22,11 @@ const here = computed(() => isInRoom(props.kind, props.id))
 const busy = computed(() => callState.status === 'joining')
 const count = computed(() => peers.value.length)
 const names = computed(() => peers.value.map((p) => p.name).join(', '))
-const toggle = () => (here.value ? leave() : joinCall(props.kind, props.id, props.label, route.fullPath))
+function toggle() {
+  if (here.value) return void leave()
+  if (hasCallScreen() && postNative('openCall', { ws: route.params.ws, kind: props.kind, id: props.id, label: props.label })) return
+  void joinCall(props.kind, props.id, props.label, route.fullPath)
+}
 </script>
 
 <template>

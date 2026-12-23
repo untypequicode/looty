@@ -334,8 +334,26 @@ for (const sig of ['SIGTERM', 'SIGINT', 'SIGQUIT']) process.on(sig, onStopSignal
 /** Salles d'appel (signalisation WebRTC en mémoire, voir calls.js et docs/adr/0019). */
 const calls = new CallRooms(
   { maxParticipants: Number(process.env.LOOTY_CALL_MAX_PARTICIPANTS || 6) },
-  { log: (m) => console.log(m) },
+  { log: (m) => console.log(m), onPeople: savePeople },
 )
+
+/**
+ * Copie des présences en base pour les applications sans signalisation (GET /api/calls/…/people). Une écriture à la fois,
+ * dans l'ordre. Un échec est sans gravité : la ligne se périme seule, et le battement ci-dessous la rafraîchit.
+ */
+let presenceWrites = Promise.resolve()
+function presenceQuery(sql, params) {
+  presenceWrites = presenceWrites.then(() => pool.query(sql, params)).catch((e) => console.warn(`call presence: ${e.message}`))
+}
+function savePeople(room, people) {
+  if (people.length) presenceQuery('INSERT INTO call_presence (room, people) VALUES ($1, $2) ON CONFLICT (room) DO UPDATE SET people = $2, seen_at = NOW()', [room, JSON.stringify(people)])
+  else presenceQuery('DELETE FROM call_presence WHERE room = $1', [room])
+}
+presenceQuery('DELETE FROM call_presence', [])
+setInterval(() => {
+  const rooms = calls.busy()
+  if (rooms.length) presenceQuery('UPDATE call_presence SET seen_at = NOW() WHERE room = ANY($1)', [rooms])
+}, 30_000).unref()
 function attachCall(name, connection, context) {
   const user = context?.user
   if (!user) return

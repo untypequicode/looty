@@ -2,6 +2,8 @@
 //! - `/api/calls/{page|project|workspace}/{id}/access` : appelé par le serveur de collaboration (comme
 //!   `/api/pages/{id}/access`) à la connexion à une salle et à chaque revalidation. Mêmes droits que
 //!   le contenu : lire la page, le projet ou l'espace suffit pour entendre et parler.
+//! - `/api/calls/{page|project|workspace}/{id}/people` : qui est dans l'appel, pour les écrans natifs d'Android (le web
+//!   le sait par la signalisation).
 //! - `/api/calls/config` : serveurs ICE et limite de participants pour le navigateur.
 
 use axum::{extract::{Path, State}, routing::get, Json, Router};
@@ -17,7 +19,7 @@ use crate::projects::Need;
 use crate::state::AppState;
 
 pub fn routes() -> Router<AppState> {
-    Router::new().route("/config", get(config)).route("/{kind}/{id}/access", get(room_access))
+    Router::new().route("/config", get(config)).route("/{kind}/{id}/access", get(room_access)).route("/{kind}/{id}/people", get(people))
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -135,8 +137,9 @@ async fn config(State(state): State<AppState>, user: AuthUser) -> ApiResult<Json
     Ok(Json(json!({ "ice_servers": servers, "max_participants": lim.max_participants, "enabled": lim.enabled, "video": lim.video, "screen_share": lim.screen_share })))
 }
 
-async fn room_access(State(state): State<AppState>, user: AuthUser, Path((kind, id)): Path<(String, Uuid)>) -> ApiResult<Json<Value>> {
-    let kind = parse_kind(&kind).ok_or(ApiError::NotFound)?;
+/// Droit d'entrer dans une salle, le même que celui de lire l'élément ; renvoie les réglages d'appel de l'instance.
+async fn check_room(state: &AppState, user: &AuthUser, kind: &str, id: Uuid) -> ApiResult<Limits> {
+    let kind = parse_kind(kind).ok_or(ApiError::NotFound)?;
     let pool = &state.pool;
     // Appels désactivés par l'administrateur : salle refusée (la signalisation est coupée à la révalidation).
     let lim = limits(pool).await?;
@@ -145,18 +148,38 @@ async fn room_access(State(state): State<AppState>, user: AuthUser, Path((kind, 
     }
     match kind {
         Kind::Page => {
-            let (_, _, a) = access::page_access(pool, &user, id).await?;
+            let (_, _, a) = access::page_access(pool, user, id).await?;
             if a == PageAccess::None {
                 return Err(ApiError::NotFound);
             }
         }
         Kind::Project => {
-            crate::projects::project_for(&state, &user, id, Need::Read).await?;
+            crate::projects::project_for(state, user, id, Need::Read).await?;
         }
         Kind::Workspace => {
-            access::require_member_or_guest(pool, &user, id).await?;
+            access::require_member_or_guest(pool, user, id).await?;
         }
     }
+    Ok(lim)
+}
+
+/// Personnes présentes dans la salle (une ligne muette depuis 90 s vient d'un serveur de collaboration arrêté).
+async fn people_in(pool: &PgPool, kind: &str, id: Uuid) -> ApiResult<Value> {
+    let v: Option<Value> = sqlx::query_scalar("SELECT people FROM call_presence WHERE room = $1 AND seen_at > NOW() - INTERVAL '90 seconds'")
+        .bind(format!("call:{kind}:{id}"))
+        .fetch_optional(pool)
+        .await?;
+    Ok(v.unwrap_or_else(|| json!([])))
+}
+
+async fn people(State(state): State<AppState>, user: AuthUser, Path((kind, id)): Path<(String, Uuid)>) -> ApiResult<Json<Value>> {
+    check_room(&state, &user, &kind, id).await?;
+    Ok(Json(json!({ "people": people_in(&state.pool, &kind, id).await? })))
+}
+
+async fn room_access(State(state): State<AppState>, user: AuthUser, Path((kind, id)): Path<(String, Uuid)>) -> ApiResult<Json<Value>> {
+    let lim = check_room(&state, &user, &kind, id).await?;
+    let pool = &state.pool;
     let name: String = sqlx::query_scalar("SELECT name FROM users WHERE id = $1").bind(user.id).fetch_one(pool).await?;
     Ok(Json(json!({ "user_id": user.id, "name": name, "can_write": false, "max_participants": lim.max_participants, "calls": lim.json() })))
 }
@@ -171,6 +194,17 @@ mod tests {
         assert_eq!(parse_kind("project"), Some(Kind::Project));
         assert_eq!(parse_kind("workspace"), Some(Kind::Workspace));
         assert_eq!(parse_kind("user"), None);
+    }
+
+    #[sqlx::test]
+    async fn stale_rooms_are_empty(pool: PgPool) {
+        let id = Uuid::new_v4();
+        assert_eq!(people_in(&pool, "page", id).await.unwrap(), json!([]));
+        sqlx::query("INSERT INTO call_presence (room, people) VALUES ($1, $2)").bind(format!("call:page:{id}")).bind(json!([{ "id": "u", "name": "Ana" }])).execute(&pool).await.unwrap();
+        assert_eq!(people_in(&pool, "page", id).await.unwrap()[0]["name"], "Ana");
+        assert_eq!(people_in(&pool, "project", id).await.unwrap(), json!([]));
+        sqlx::query("UPDATE call_presence SET seen_at = NOW() - INTERVAL '2 minutes'").execute(&pool).await.unwrap();
+        assert_eq!(people_in(&pool, "page", id).await.unwrap(), json!([]));
     }
 
     #[test]
