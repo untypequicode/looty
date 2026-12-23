@@ -170,6 +170,12 @@ in
         example = "/run/secrets/looty-turn";
         description = "File containing the shared secret (a long random string, no trailing newline needed), read by coturn. The same value goes in the environment file as LOOTY_TURN_SECRET.";
       };
+      relayIp = mkOption {
+        type = types.nullOr types.str;
+        default = null;
+        example = "203.0.113.10";
+        description = "Address of this machine that relayed calls use. Set it when the machine has several addresses (containers, VPN): otherwise coturn may pick one that participants cannot reach, and calls stay on \"Connecting\".";
+      };
     };
 
     imageFiles = mkOption {
@@ -315,6 +321,7 @@ in
         no-dtls = true;
         min-port = 49160;
         max-port = 49200;
+        relay-ips = lib.optional (cfg.turn.relayIp != null) cfg.turn.relayIp;
         extraConfig = ''
           fingerprint
           no-multicast-peers

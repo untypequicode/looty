@@ -31,6 +31,8 @@ test('turn is off by default and adds coturn, a shared secret and the relay addr
     assert.match(withTurn, /^ {2}coturn:\n {4}image: coturn\/coturn:/m)
     assert.match(withTurn, /LOOTY_TURN_SECRET: \$\{TURN_SECRET:\?/)
     assert.match(withTurn, /--static-auth-secret="\$\$TURN_SECRET"/)
+    // Relais annoncés sur l'adresse de l'hôte, jamais sur un réseau interne de Docker.
+    assert.match(withTurn, /RELAY_IP="\$\$\(ip -4 route get [\s\S]*--relay-ip=\$\$RELAY_IP/)
   }
   const { env } = buildEnv({ proxy: 'caddy', auth: 'local', domain: 'looty.example.org', turn: true })
   assert.match(env, /^TURN_SECRET=[0-9a-f]{64}$/m)

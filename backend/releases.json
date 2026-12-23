@@ -4,6 +4,27 @@
   "releases": [
     {
       "platform": "web",
+      "version": "0.103.2",
+      "date": "2026-12-23",
+      "title": {
+        "en": "Calls no longer stuck on “Connecting…”",
+        "fr": "Des appels qui ne restent plus sur « Connexion… »"
+      },
+      "notes": {
+        "en": [
+          "The optional call relay (TURN) could announce an internal Docker address that nobody can reach, so calls that needed it stayed on “Connecting…”. It now announces the address of the server.",
+          "**If you host Looty with the relay on, update your docker-compose.yml too** (`install.sh --upgrade --turn`, or the file of this release): updating the images alone does not change the relay.",
+          "NixOS: `services.looty.turn.relayIp` sets the address of the relay on a machine with several addresses."
+        ],
+        "fr": [
+          "Le relais d’appels facultatif (TURN) pouvait annoncer une adresse interne de Docker que personne ne peut joindre : les appels qui en avaient besoin restaient sur « Connexion… ». Il annonce maintenant l’adresse du serveur.",
+          "**Si vous hébergez Looty avec le relais activé, mettez aussi à jour votre docker-compose.yml** (`install.sh --upgrade --turn`, ou le fichier de cette version) : mettre à jour les images ne change pas le relais.",
+          "NixOS : `services.looty.turn.relayIp` fixe l’adresse du relais sur une machine à plusieurs adresses."
+        ]
+      }
+    },
+    {
+      "platform": "web",
       "version": "0.103.1",
       "date": "2026-12-23",
       "title": {

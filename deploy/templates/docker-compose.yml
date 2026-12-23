@@ -287,12 +287,15 @@ services:
     entrypoint: ["sh", "-c"]
     command:
       - |
+        # Adresse des relais : celle de l'hôte. Sans elle, coturn en prend une au hasard parmi toutes ses interfaces, dont les
+        # réseaux internes de Docker : personne ne peut les joindre et l'appel reste sur « Connexion… ».
+        RELAY_IP="$$(ip -4 route get 1.1.1.1 | sed -n 's/.* src \([0-9.]*\).*/\1/p')"
         exec turnserver --no-cli --no-tls --no-dtls --fingerprint --use-auth-secret \
           --static-auth-secret="$$TURN_SECRET" --realm="$$TURN_REALM" --listening-port=3478 \
           --min-port=$$TURN_MIN_PORT --max-port=$$TURN_MAX_PORT --no-multicast-peers --log-file=stdout --simple-log \
           --denied-peer-ip=0.0.0.0-0.255.255.255 --denied-peer-ip=10.0.0.0-10.255.255.255 --denied-peer-ip=127.0.0.0-127.255.255.255 \
           --denied-peer-ip=169.254.0.0-169.254.255.255 --denied-peer-ip=172.16.0.0-172.31.255.255 --denied-peer-ip=192.168.0.0-192.168.255.255 \
-          $${TURN_EXTERNAL_IP:+--external-ip=$$TURN_EXTERNAL_IP}
+          $${RELAY_IP:+--relay-ip=$$RELAY_IP} $${TURN_EXTERNAL_IP:+--external-ip=$$TURN_EXTERNAL_IP}
     environment:
       TURN_SECRET: ${TURN_SECRET:?TURN_SECRET must be set in .env}
       TURN_REALM: ${APP_DOMAIN:?APP_DOMAIN must be set in .env}
