@@ -9,6 +9,8 @@ const b = await ctxB.newPage()
 await login(b, 'bob@x.io')
 const invite = await api(a, `/api/workspaces/${WS}/invites`, 'POST', { role: 'member', expires_in_days: 1 })
 await api(b, `/api/invites/${invite.token}/accept`, 'POST')
+// Compte neuf de cette instance : la fenêtre « Nouveautés » couvrirait le tableau.
+await api(b, '/api/user/releases/seen', 'PUT', { version: (await api(b, '/api/releases')).server_version })
 await api(b, `/api/workspaces/${WS}/prefs`, 'PATCH', { modes: { docs: 'write', boards: 'write', calendar: 'write' }, modesChosen: true })
 await api(a, `/api/workspaces/${WS}/prefs`, 'PATCH', { modes: { docs: 'write', boards: 'write', calendar: 'write' }, modesChosen: true })
 const [alice, bob] = [(await api(a, '/api/auth/me')).user.id, (await api(b, '/api/auth/me')).user.id]

@@ -76,11 +76,9 @@ async function inBrowser() {
 
 <template>
   <div v-if="inCall" class="callbar" role="region" :aria-label="t('calls.bar')" @pointerdown="resumeAudio">
-    <!-- Entrée animée seulement : à la sortie, la page doit être libre tout de suite. -->
-    <Transition name="cw" appear :duration="{ enter: 180, leave: 0 }">
-      <div v-if="full" class="cw-wrap" :class="{ phone: isMobile }" :style="fullStyle"><AppCallView :duration="duration" @minimize="minimize" /></div>
-    </Transition>
-    <AppCallMini v-if="!full" :pill="callState.view === 'pill'" :duration="duration" :area="area" @expand="callState.view = 'full'" @mini="callState.view = 'mini'" @pill="callState.view = 'pill'" />
+    <!-- Animée à l'entrée seulement (CSS) : à la sortie, la page doit être libre tout de suite. -->
+    <div v-if="full" class="cw-wrap" :class="{ phone: isMobile }" :style="fullStyle"><AppCallView :duration="duration" @minimize="minimize" /></div>
+    <AppCallMini v-else :pill="callState.view === 'pill'" :duration="duration" :area="area" @expand="callState.view = 'full'" @mini="callState.view = 'mini'" @pill="callState.view = 'pill'" />
     <!-- Son des écrans partagés : joué ici, donc entendu dans les trois affichages. -->
     <template v-for="p in peerList" :key="p.id"><audio v-if="p.shareStream" autoplay :srcObject.prop="p.shareStream" :volume.prop="p.volume" /></template>
   </div>
@@ -93,10 +91,9 @@ async function inBrowser() {
 
 <style scoped>
 /* Sous le tiroir mobile (50), les menus et les fenêtres ; au-dessus du contenu et de la barre d'onglets mobile (35). */
-.cw-wrap { position: fixed; z-index: 38; }
+.cw-wrap { position: fixed; z-index: 38; animation: cw-in 180ms var(--ease-out); }
 .cw-wrap.phone { z-index: 60; padding-top: var(--safe-top, 0px); background: var(--bg); }
-.cw-enter-active { transition: opacity 180ms var(--ease-out), transform 180ms var(--ease-out); }
-.cw-enter-from { opacity: 0; transform: scale(0.985); }
+@keyframes cw-in { from { opacity: 0; transform: scale(0.985); } }
 .call-error { position: fixed; left: 50%; bottom: calc(24px + var(--safe-bottom)); transform: translateX(-50%); z-index: 1910; display: flex; align-items: center; gap: 10px; width: max-content; max-width: min(560px, calc(100vw - 32px)); margin: 0; padding: 10px 10px 10px 14px; border: 1px solid var(--border-strong); border-radius: var(--r-md); background: var(--bg-elevated); box-shadow: var(--shadow-lg); color: var(--text); font-size: var(--fs-md); line-height: 1.4; }
 .call-error > svg { flex: none; color: var(--red); }
 .call-error span { flex: 1; }
@@ -104,5 +101,5 @@ async function inBrowser() {
 .ce-x:hover { background: var(--bg-hover); }
 .ce-x:focus-visible { outline: 2px solid var(--accent); }
 @media (max-width: 639px) { .call-error { bottom: calc(80px + var(--safe-bottom)); } }
-@media (prefers-reduced-motion: reduce) { .cw-enter-active { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .cw-wrap { animation: none; } }
 </style>
