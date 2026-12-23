@@ -3,6 +3,7 @@ import { Users, Building2, Activity, Database, FolderOpen, HardDrive, Archive, C
 import { useQuery } from '@tanstack/vue-query'
 import { api } from '~/composables/api'
 import { useI18n } from '~/composables/useI18n'
+import { useReleases } from '~/composables/useReleases'
 
 /** État de l'instance : espace utilisé, comptes, tâches de fond, sauvegarde, version (GET /api/admin/status). */
 interface Job { name: string; runs: number; errors: number; last_run: string | null; last_ok: string | null; last_error: string | null; last_error_at: string | null }
@@ -15,7 +16,9 @@ interface Status {
   backup: { last_at: string | null; schedule: 'off' | 'daily' | 'weekly' }
   metrics_enabled: boolean
 }
-const { t, relativeTime, formatDateTime } = useI18n()
+const { t, relativeTime, formatDateTime, locale } = useI18n()
+const { data: releases } = useReleases()
+const howTo = computed(() => `${releases.value?.site || 'https://looty.untypequicode.fr'}${locale.value === 'fr' ? '/fr' : ''}/docs/host/operate/updates/`)
 const { data, isLoading } = useQuery({ queryKey: ['admin', 'status'], queryFn: () => api<Status>('/api/admin/status'), refetchInterval: 30_000 })
 
 function bytes(n: number) {
@@ -48,6 +51,7 @@ const backupStale = computed(() => {
         <span v-if="data.update.checked && data.update.available" class="warn">
           {{ t('adminStatus.updateAvailable', { version: data.update.latest }) }}
           <a v-if="data.update.url" :href="data.update.url" target="_blank" rel="noopener" :aria-label="data.update.latest"><ExternalLink :size="12" /></a>
+          <a :href="howTo" target="_blank" rel="noopener" class="st-how">{{ t('updateCheck.howTo') }}</a>
         </span>
         <span v-else-if="data.update.checked && data.update.error">{{ t('adminStatus.updateError') }}</span>
         <span v-else-if="data.update.checked" class="ok">{{ t('adminStatus.upToDate') }}</span>
@@ -109,6 +113,7 @@ const backupStale = computed(() => {
 </template>
 
 <style scoped>
+.st-how { color: var(--accent-text); text-decoration: underline; }
 .st-loading { display: grid; gap: 20px; }
 .st-loading .skeleton { height: 220px; border-radius: var(--r-md); }
 .warn { color: var(--orange); }

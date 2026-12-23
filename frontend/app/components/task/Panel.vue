@@ -18,6 +18,7 @@ import { useShortcuts } from '~/composables/useShortcuts'
 import { useBreakpoint } from '~/composables/useBreakpoint'
 import { motion } from '~/composables/useMotion'
 import { toast } from '~/composables/useToast'
+import { awaitedOn, validatedBy } from '~/utils/taskState'
 import { useGroups } from '~/composables/useGroups'
 import { usePersonal } from '~/composables/usePersonalItems'
 
@@ -27,7 +28,12 @@ const emit = defineEmits<{ (e: 'close'): void; (e: 'navigate', id: string): void
 // Clic à côté du panneau : il se ferme. Sauf sur une autre tâche (le panneau passe à
 // celle-ci) et dans les menus, sélecteurs et fenêtres ouverts depuis le panneau.
 const panelEl = ref<HTMLElement | null>(null)
-onClickOutside(panelEl, () => emit('close'), {
+// Page gardée en mémoire (autre onglet) : un clic sur la page affichée ne concerne pas ce panneau. Le fermer
+// changerait l’adresse de l’autre page (fichier LaTeX ouvert perdu).
+let shown = true
+onActivated(() => { shown = true })
+onDeactivated(() => { shown = false })
+onClickOutside(panelEl, () => { if (shown) emit('close') }, {
   ignore: ['[data-task-id]', '.tl-name', '.tl-bar', '.popover', '.menu', '.combo', '[role="dialog"]', '.dialog-overlay', '.toast', '.toaster', '.android-banner'],
 })
 
@@ -146,7 +152,9 @@ function setPerPerson(v: boolean) { if (task.value) actions.updateTask(task.valu
 function setRequireAll(v: boolean) { if (task.value) actions.updateTask(task.value.id, { require_all_validations: v }) }
 
 const myWontDo = computed(() => !!task.value?.is_per_person && !!user.value && !!task.value.wont_do?.includes(user.value.id))
-const myValidated = computed(() => !!task.value?.is_per_person && !!user.value && task.value.validations.includes(user.value.id) && !myWontDo.value)
+const myValidated = computed(() => !!task.value && validatedBy(task.value, user.value?.id))
+/** Parente validée pour moi : qui est encore attendu sur ses sous-tâches. */
+const awaited = computed(() => (task.value && !task.value.is_per_person && !task.value.is_completed && myValidated.value ? awaitedOn(subtasks.value).map((id) => member(id)?.name ?? '?').join(', ') : ''))
 const allWontDo = computed(() => !!task.value?.is_per_person && !!task.value.assignees.length && task.value.assignees.every((a) => task.value!.wont_do?.includes(a)))
 const checkEl = ref<HTMLElement | null>(null)
 function toggleDone() {
@@ -260,6 +268,8 @@ watch(() => props.taskId, () => nextTick(() => body.value && motion.stagger(body
             />
           </div>
 
+          <p v-if="awaited" class="mine-note" role="status"><Users :size="13" aria-hidden="true" /> {{ t('task.validatedForMe', { names: awaited }) }}</p>
+
           <div class="desc" @focusin="descFocused = true" @focusout="descFocused = false; saveDesc()">
             <EditorLite v-model="description" :editable="canWrite" :placeholder="t('task.descriptionPlaceholder')" />
           </div>
@@ -267,6 +277,7 @@ watch(() => props.taskId, () => nextTick(() => body.value && motion.stagger(body
           <TaskSubtasks
             :subtasks="subtasks"
             :can-write="canWrite"
+            :can-validate="canValidate"
             @create="(title) => actions.createSubtask(task!.id, title)"
             @toggle="(s) => actions.toggleDone(s.id, user?.id)"
             @open="(s) => emit('navigate', s.id)"
@@ -429,6 +440,7 @@ a.crumb:hover { color: var(--text); }
 }
 .big-check:hover:not(:disabled) { border-color: var(--accent); }
 .big-check.on { background: var(--accent); border-color: var(--accent); }
+.mine-note { display: flex; align-items: center; gap: 6px; margin: 0; color: var(--text-2); font-size: var(--fs-sm); }
 .big-check.partial { border-color: var(--accent); border-style: dashed; color: var(--accent); }
 .title {
   flex: 1; border: none; outline: none; resize: none; background: transparent; overflow: hidden;

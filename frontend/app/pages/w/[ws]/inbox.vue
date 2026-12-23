@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Inbox, CheckCheck, AtSign, UserPlus, MessageSquare, Circle, Bell, BellRing, CalendarClock, CircleCheck, Mail, CalendarHeart, GraduationCap, Megaphone, Share2, LockKeyhole, Check, X } from 'lucide-vue-next'
+import { Inbox, CheckCheck, AtSign, UserPlus, MessageSquare, Circle, Bell, BellRing, CalendarClock, CircleCheck, Mail, CalendarHeart, GraduationCap, Megaphone, Share2, LockKeyhole, Check, X, PackageCheck } from 'lucide-vue-next'
 import type { Notification } from '~/types'
 import { useNotifications } from '~/composables/useNotifications'
 import { useWorkspace, links } from '~/composables/useWorkspace'
@@ -29,7 +29,7 @@ async function decide(n: Notification, decision: 'approve' | 'deny') {
   }
 }
 const list = computed(() => (notifications.value ?? []).filter((n) => filter.value === 'all' || !n.read_at))
-const icons: Record<string, any> = { mention: AtSign, assigned: UserPlus, comment: MessageSquare, due_soon: CalendarClock, completed: CircleCheck, mail: Mail, moodle: GraduationCap, event_tag: CalendarHeart, announcement: Megaphone, share: Share2, access_request: LockKeyhole, access_denied: LockKeyhole }
+const icons: Record<string, any> = { mention: AtSign, assigned: UserPlus, comment: MessageSquare, due_soon: CalendarClock, completed: CircleCheck, mail: Mail, moodle: GraduationCap, event_tag: CalendarHeart, announcement: Megaphone, share: Share2, access_request: LockKeyhole, access_denied: LockKeyhole, app_update: PackageCheck }
 
 function targetLink(n: Notification): string {
   const [kind, id = ''] = n.target.split(':')
@@ -41,6 +41,7 @@ function targetLink(n: Notification): string {
   if (kind === 'mail') return links.mail(wsId.value, id)
   if (kind === 'moodle') return links.moodle(wsId.value)
   if (kind === 'announcement') return links.announcements(wsId.value)
+  if (kind === 'update') return links.settings(wsId.value, 'admin-status')
   return links.home(wsId.value)
 }
 function targetLabel(n: Notification): string {

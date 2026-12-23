@@ -4,6 +4,60 @@
   "releases": [
     {
       "platform": "web",
+      "version": "0.101.0",
+      "date": "2026-12-23",
+      "title": {
+        "en": "Calls you can put aside, and update alerts for administrators",
+        "fr": "Des appels qu’on peut réduire, et des alertes de mise à jour"
+      },
+      "notes": {
+        "en": [
+          "**Calls have a real view.** Joining opens a full view with one tile per person; a shared screen takes the large place with the others beside it, and one click pins someone. The controls sit at the bottom, participants and settings in a side panel.",
+          "**Keep working during a call.** Minimize, Esc or opening another page turns the call into a small window showing who speaks or the shared screen. Drag it to any corner, or hide the video and keep only a pill with the time, the microphone and hang up.",
+          "**Per-person sub-tasks count for you.** A sub-task you validated is ticked and counted for you, even while others are awaited. Once your own parts are done you can validate the parent task for yourself; it completes for everyone when the last person has validated.",
+          "**Hear about new versions.** Super administrators are asked once whether Looty should tell them about new versions, by notification and email, with what changed and how to update. Nothing is checked before someone agrees, and Looty never updates itself.",
+          "LaTeX: clicking in the code no longer closes the open file. A task panel left open in another tab reacted to the click.",
+          "Mail: changing the subject, sender or recipients no longer clears the message, its attachments or the cursor.",
+          "Moodle: when the university has not enabled mobile access, the connection card says so and links to the calendar export.",
+          "Esc pressed while a dialog is still loading now closes it."
+        ],
+        "fr": [
+          "**Les appels ont une vraie vue.** Rejoindre ouvre une vue complète avec une tuile par personne ; un écran partagé prend la grande place avec les autres à côté, et un clic épingle quelqu’un. Les commandes sont en bas, les participants et les réglages dans un panneau.",
+          "**Continuez à travailler pendant un appel.** Réduire, Échap ou l’ouverture d’une autre page transforme l’appel en petite fenêtre avec la personne qui parle ou l’écran partagé. Glissez-la dans un coin, ou cachez la vidéo pour ne garder que la durée, le micro et raccrocher.",
+          "**Les sous-tâches par personne comptent pour vous.** Une sous-tâche que vous avez validée est cochée et comptée pour vous, même si d’autres sont attendus. Vos parts finies, vous pouvez valider la tâche parente pour vous ; elle se termine pour tout le monde quand la dernière personne a validé.",
+          "**Soyez prévenu des nouvelles versions.** Looty demande aux super-administrateurs s’ils veulent être prévenus des nouvelles versions, par notification et e-mail, avec les nouveautés et la marche à suivre. Rien n’est vérifié avant un accord, et Looty ne se met jamais à jour tout seul.",
+          "LaTeX : cliquer dans le code ne ferme plus le fichier ouvert. Un panneau de tâche resté ouvert dans un autre onglet réagissait au clic.",
+          "Mail : modifier l’objet, l’expéditeur ou les destinataires n’efface plus le message, ses pièces jointes ni la position du curseur.",
+          "Moodle : quand l’université n’a pas activé l’accès mobile, la carte de connexion le dit et propose l’export du calendrier.",
+          "Échap pendant le chargement d’une fenêtre la referme."
+        ]
+      }
+    },
+    {
+      "platform": "android",
+      "version": "0.37.2",
+      "date": "2026-12-23",
+      "title": {
+        "en": "Clearer tasks, widgets and Moodle sign-in",
+        "fr": "Tâches, widgets et connexion Moodle plus clairs"
+      },
+      "notes": {
+        "en": [
+          "Once your own sub-tasks are done, you can validate the parent task for yourself while others are still awaited. “I won’t do this” no longer shows as done.",
+          "Widgets: overdue dates are readable in every theme, light and dark.",
+          "Moodle: the app says when the university has not enabled mobile access, instead of offering a sign-in that cannot work.",
+          "Super administrators see new server versions in their inbox."
+        ],
+        "fr": [
+          "Vos sous-tâches finies, vous pouvez valider la tâche parente pour vous pendant que d’autres sont encore attendus. « Je ne ferai pas » ne s’affiche plus comme fait.",
+          "Widgets : les dates en retard sont lisibles dans tous les thèmes, en clair et en sombre.",
+          "Moodle : l’application indique quand l’université n’a pas activé l’accès mobile, au lieu de proposer une connexion impossible.",
+          "Les super-administrateurs voient les nouvelles versions du serveur dans leur boîte de réception."
+        ]
+      }
+    },
+    {
+      "platform": "web",
       "version": "0.100.0",
       "date": "2026-12-18",
       "title": {
@@ -2859,7 +2913,10 @@
       "platform": "web",
       "version": "0.23.0",
       "date": "2026-10-30",
-      "title": { "en": "Projects inside documents, canvases, blocks, and Moodle offline", "fr": "Projets dans les documents, canevas, blocs, et Moodle hors ligne" },
+      "title": {
+        "en": "Projects inside documents, canvases, blocks, and Moodle offline",
+        "fr": "Projets dans les documents, canevas, blocs, et Moodle hors ligne"
+      },
       "notes": {
         "en": [
           "**Projects in documents**: a page can hold a LaTeX project, a website or a Python notebook. It opens on its files, editor and preview, with a *Notes* tab for its text. Use *New* in the documents, or *Turn into a project* in a page’s menu. It follows the page’s access, comments and place in the tree.",
@@ -2887,17 +2944,27 @@
       "platform": "desktop",
       "version": "0.8.1",
       "date": "2026-10-30",
-      "title": { "en": "Notifications without the permission prompt", "fr": "Notifications sans demande de permission" },
+      "title": {
+        "en": "Notifications without the permission prompt",
+        "fr": "Notifications sans demande de permission"
+      },
       "notes": {
-        "en": ["Notifications no longer ask for the browser permission again, even though the app already has access. A switch in *Settings › Notifications* (and the tray menu) turns them on or off."],
-        "fr": ["Les notifications ne redemandent plus la permission du navigateur alors que l’application y a déjà accès. Un interrupteur dans *Réglages › Notifications* (et le menu de la zone de notification) les active ou les coupe."]
+        "en": [
+          "Notifications no longer ask for the browser permission again, even though the app already has access. A switch in *Settings › Notifications* (and the tray menu) turns them on or off."
+        ],
+        "fr": [
+          "Les notifications ne redemandent plus la permission du navigateur alors que l’application y a déjà accès. Un interrupteur dans *Réglages › Notifications* (et le menu de la zone de notification) les active ou les coupe."
+        ]
       }
     },
     {
       "platform": "web",
       "version": "0.22.2",
       "date": "2026-10-25",
-      "title": { "en": "Move a task to another board, tighter access rules", "fr": "Déplacer une tâche vers un autre tableau, droits mieux appliqués" },
+      "title": {
+        "en": "Move a task to another board, tighter access rules",
+        "fr": "Déplacer une tâche vers un autre tableau, droits mieux appliqués"
+      },
       "notes": {
         "en": [
           "**Move to another board**: in a task’s *…* menu, pick a board. The task lands in its first column with its sub-tasks, and its labels are created there if needed.",
@@ -2927,7 +2994,10 @@
       "platform": "android",
       "version": "0.23.0",
       "date": "2026-10-30",
-      "title": { "en": "Widgets you can make your own, and a channel per notification type", "fr": "Des widgets à votre goût, et un canal par type de notification" },
+      "title": {
+        "en": "Widgets you can make your own, and a channel per notification type",
+        "fr": "Des widgets à votre goût, et un canal par type de notification"
+      },
       "notes": {
         "en": [
           "**Four widgets**: *To do* (tick tasks off right from the home screen), *Agenda* (events and deadlines by day), *Today* (how many tasks are due, your next event) and *Shortcuts* (big buttons: new task, inbox, calendar…).",
@@ -2947,7 +3017,10 @@
       "platform": "android",
       "version": "0.22.0",
       "date": "2026-10-21",
-      "title": { "en": "Looty in your phone’s calendar", "fr": "Looty dans l’agenda du téléphone" },
+      "title": {
+        "en": "Looty in your phone’s calendar",
+        "fr": "Looty dans l’agenda du téléphone"
+      },
       "notes": {
         "en": [
           "**Phone calendar**: in *Settings › Calendar sync*, tap *Connect* to show your Looty calendars and events in your phone’s Calendar app. It uses DAVx⁵, which the app opens already filled in (it offers to install it, or shows the details to copy, if it is missing).",
@@ -2963,7 +3036,10 @@
       "platform": "web",
       "version": "0.22.1",
       "date": "2026-10-23",
-      "title": { "en": "Open a task straight from My tasks", "fr": "Ouvrir une tâche directement depuis Mes tâches" },
+      "title": {
+        "en": "Open a task straight from My tasks",
+        "fr": "Ouvrir une tâche directement depuis Mes tâches"
+      },
       "notes": {
         "en": [
           "**My tasks**: clicking a task now opens its panel on the right of the list instead of jumping to the board.",
@@ -2979,7 +3055,10 @@
       "platform": "web",
       "version": "0.22.0",
       "date": "2026-10-21",
-      "title": { "en": "Your calendars in any calendar app", "fr": "Vos calendriers dans n’importe quelle application d’agenda" },
+      "title": {
+        "en": "Your calendars in any calendar app",
+        "fr": "Vos calendriers dans n’importe quelle application d’agenda"
+      },
       "notes": {
         "en": [
           "**Subscription feeds**: in *Settings › Calendars*, create a read-only address and paste it into Infomaniak, Google Calendar, Apple Calendar or Outlook to see your events and task due dates there. One feed per app, each revocable on its own, shown only once.",
@@ -2997,7 +3076,10 @@
       "platform": "web",
       "version": "0.21.2",
       "date": "2026-10-21",
-      "title": { "en": "PostgreSQL 18", "fr": "PostgreSQL 18" },
+      "title": {
+        "en": "PostgreSQL 18",
+        "fr": "PostgreSQL 18"
+      },
       "notes": {
         "en": [
           "The Docker Compose files now use PostgreSQL 18 (new volume `postgres_data_18`). **If you already run Looty, do not just pull**: run `scripts/pg-upgrade.sh docker-compose.prod.yml` once first, it dumps your data, restores it into PostgreSQL 18 and keeps the old volume for rollback. New installations need nothing."
@@ -3011,7 +3093,10 @@
       "platform": "desktop",
       "version": "0.8.0",
       "date": "2026-10-21",
-      "title": { "en": "Windows updates itself", "fr": "Windows se met à jour tout seul" },
+      "title": {
+        "en": "Windows updates itself",
+        "fr": "Windows se met à jour tout seul"
+      },
       "notes": {
         "en": [
           "On Windows, Looty now checks for a new version in the background (at most every 6 hours), downloads it, checks its signature, installs it and restarts. No need to download the installer again.",
@@ -3027,7 +3112,10 @@
       "platform": "web",
       "version": "0.21.1",
       "date": "2026-10-21",
-      "title": { "en": "Real-time editing without a reverse proxy", "fr": "Édition en temps réel sans reverse proxy" },
+      "title": {
+        "en": "Real-time editing without a reverse proxy",
+        "fr": "Édition en temps réel sans reverse proxy"
+      },
       "notes": {
         "en": [
           "Live updates and collaborative editing now work with `docker compose up` alone: the web interface relays the WebSocket connections itself, so Traefik (or another proxy) is no longer required for them."
@@ -3041,7 +3129,10 @@
       "platform": "web",
       "version": "0.21.0",
       "date": "2026-10-21",
-      "title": { "en": "A home page you arrange freely", "fr": "Un accueil que vous disposez librement" },
+      "title": {
+        "en": "A home page you arrange freely",
+        "fr": "Un accueil que vous disposez librement"
+      },
       "notes": {
         "en": [
           "The home page now works like the Moodle dashboard: drag a widget by its header to move it, resize it from its corner, and the others make room. Everything is saved as you go.",
@@ -3059,7 +3150,10 @@
       "platform": "web",
       "version": "0.20.0",
       "date": "2026-10-21",
-      "title": { "en": "Sort, filter and organize your Moodle courses", "fr": "Triez, filtrez et rangez vos cours Moodle" },
+      "title": {
+        "en": "Sort, filter and organize your Moodle courses",
+        "fr": "Triez, filtrez et rangez vos cours Moodle"
+      },
       "notes": {
         "en": [
           "The courses panel shows your courses as cards (with the course image), a list or a compact list, and you can search, sort (last access, name, progress, next deadline, or by hand) and filter (in progress, upcoming, past, favourites, hidden).",
@@ -3079,7 +3173,10 @@
       "platform": "web",
       "version": "0.19.0",
       "date": "2026-10-21",
-      "title": { "en": "Your own Moodle dashboard", "fr": "Votre tableau de bord Moodle" },
+      "title": {
+        "en": "Your own Moodle dashboard",
+        "fr": "Votre tableau de bord Moodle"
+      },
       "notes": {
         "en": [
           "The Moodle dashboard is now made of panels you arrange freely: drag a panel by its header, resize it by its corner, the others make room. Your layout is saved as you go.",
@@ -3099,7 +3196,10 @@
       "platform": "web",
       "version": "0.18.0",
       "date": "2026-10-20",
-      "title": { "en": "Moodle courses in Looty", "fr": "Les cours Moodle dans Looty" },
+      "title": {
+        "en": "Moodle courses in Looty",
+        "fr": "Les cours Moodle dans Looty"
+      },
       "notes": {
         "en": [
           "Open a Moodle course in Looty: its sections and activities, files (PDF, images, videos previewed), pages read in place, folders, and assignments with their brief, due date, submission status and grade.",
@@ -3119,7 +3219,10 @@
       "platform": "android",
       "version": "0.21.0",
       "date": "2026-10-21",
-      "title": { "en": "Organize your Moodle courses", "fr": "Rangez vos cours Moodle" },
+      "title": {
+        "en": "Organize your Moodle courses",
+        "fr": "Rangez vos cours Moodle"
+      },
       "notes": {
         "en": [
           "A new Dashboard tab stacks your Moodle panels in the order you arranged them on the web.",
@@ -3137,7 +3240,10 @@
       "platform": "android",
       "version": "0.20.0",
       "date": "2026-10-20",
-      "title": { "en": "Moodle courses in the app", "fr": "Les cours Moodle dans l’application" },
+      "title": {
+        "en": "Moodle courses in the app",
+        "fr": "Les cours Moodle dans l’application"
+      },
       "notes": {
         "en": [
           "Tap a course to browse it natively: sections, files opened on your phone, pages read in the app, assignments with their status and grade.",
@@ -3153,7 +3259,10 @@
       "platform": "web",
       "version": "0.17.0",
       "date": "2026-10-20",
-      "title": { "en": "Member groups", "fr": "Groupes de membres" },
+      "title": {
+        "en": "Member groups",
+        "fr": "Groupes de membres"
+      },
       "notes": {
         "en": [
           "**Groups**: in Settings → Groups, gather members under a name (a person can be in several groups). Groups give no rights; they save time.",
@@ -3175,7 +3284,10 @@
       "platform": "android",
       "version": "0.19.0",
       "date": "2026-10-20",
-      "title": { "en": "Mentions and member groups", "fr": "Mentions et groupes de membres" },
+      "title": {
+        "en": "Mentions and member groups",
+        "fr": "Mentions et groupes de membres"
+      },
       "notes": {
         "en": [
           "Type **@** in a task or document comment to mention a member or a whole group; they are notified.",
@@ -3191,7 +3303,10 @@
       "platform": "web",
       "version": "0.16.10",
       "date": "2026-10-20",
-      "title": { "en": "Clicking in formulas works again", "fr": "Le clic fonctionne à nouveau dans les formules" },
+      "title": {
+        "en": "Clicking in formulas works again",
+        "fr": "Le clic fonctionne à nouveau dans les formules"
+      },
       "notes": {
         "en": [
           "Firefox: clicking or selecting with the mouse inside a block formula or a Mermaid diagram places the cursor again (only the arrow keys worked).",
@@ -3207,7 +3322,10 @@
       "platform": "android",
       "version": "0.18.0",
       "date": "2026-10-17",
-      "title": { "en": "Settings in the app: the app is fully native", "fr": "Les réglages dans l’application : l’application est entièrement native" },
+      "title": {
+        "en": "Settings in the app: the app is fully native",
+        "fr": "Les réglages dans l’application : l’application est entièrement native"
+      },
       "notes": {
         "en": [
           "Settings (in More): profile with photo, light or dark theme, app language, notifications (what you receive, by push or email, and your devices), calendar sync with Nextcloud, iCloud and others, security (sign-in accounts, API tokens).",
@@ -3227,7 +3345,10 @@
       "platform": "android",
       "version": "0.17.0",
       "date": "2026-10-17",
-      "title": { "en": "Moodle, activity, trash and graph in the app", "fr": "Moodle, activité, corbeille et graphe dans l’application" },
+      "title": {
+        "en": "Moodle, activity, trash and graph in the app",
+        "fr": "Moodle, activité, corbeille et graphe dans l’application"
+      },
       "notes": {
         "en": [
           "Moodle: connect your account with your university sign-in (or a Moodle password), then see your deadlines, courses with progress, notifications and messages, and reply to conversations. Add Moodle’s calendar, turn message notifications on or off, or disconnect.",
@@ -3247,7 +3368,10 @@
       "platform": "android",
       "version": "0.16.0",
       "date": "2026-10-16",
-      "title": { "en": "Drive and projects in the app", "fr": "Drive et projets dans l’application" },
+      "title": {
+        "en": "Drive and projects in the app",
+        "fr": "Drive et projets dans l’application"
+      },
       "notes": {
         "en": [
           "Drive (in More): browse folders, search, upload files from your phone and choose how long they’re kept, open them, create a download link, rename, move, keep longer or delete. Large files are sent without filling the phone’s memory.",
@@ -3269,7 +3393,10 @@
       "platform": "android",
       "version": "0.15.0",
       "date": "2026-10-16",
-      "title": { "en": "Documents: organise, share, discuss", "fr": "Documents : organiser, partager, discuter" },
+      "title": {
+        "en": "Documents: organise, share, discuss",
+        "fr": "Documents : organiser, partager, discuter"
+      },
       "notes": {
         "en": [
           "Long-press a document (or tap ⋮) to rename it, change its icon, add it to favourites, move it under another page, add a subpage or put it in the trash (with Undo).",
@@ -3295,7 +3422,10 @@
       "platform": "android",
       "version": "0.14.0",
       "date": "2026-10-16",
-      "title": { "en": "Mail, fully in the app", "fr": "La messagerie, entièrement dans l’application" },
+      "title": {
+        "en": "Mail, fully in the app",
+        "fr": "La messagerie, entièrement dans l’application"
+      },
       "notes": {
         "en": [
           "Write, reply, reply to all and forward messages, with formatting, attachments from your phone, your signature and suggested recipients.",
@@ -3319,7 +3449,10 @@
       "platform": "desktop",
       "version": "0.7.2",
       "date": "2026-10-15",
-      "title": { "en": "LaTeX on Windows, updated libraries", "fr": "LaTeX sous Windows, bibliothèques à jour" },
+      "title": {
+        "en": "LaTeX on Windows, updated libraries",
+        "fr": "LaTeX sous Windows, bibliothèques à jour"
+      },
       "notes": {
         "en": [
           "Windows: LaTeX projects compile on your computer when TeX Live or MiKTeX is installed (the app could not find them before).",
@@ -3335,7 +3468,10 @@
       "platform": "android",
       "version": "0.13.0",
       "date": "2026-10-16",
-      "title": { "en": "Boards and tasks, fully in the app", "fr": "Tableaux et tâches, entièrement dans l’application" },
+      "title": {
+        "en": "Boards and tasks, fully in the app",
+        "fr": "Tableaux et tâches, entièrement dans l’application"
+      },
       "notes": {
         "en": [
           "Write task descriptions right in the app: headings, bulleted and numbered lists, checklists, quotes, code, bold, italic and links. Checklists can be ticked directly.",
@@ -3363,7 +3499,10 @@
       "platform": "web",
       "version": "0.16.9",
       "date": "2026-10-15",
-      "title": { "en": "Safer document saving, iPhone notifications", "fr": "Enregistrement des documents plus sûr, notifications sur iPhone" },
+      "title": {
+        "en": "Safer document saving, iPhone notifications",
+        "fr": "Enregistrement des documents plus sûr, notifications sur iPhone"
+      },
       "notes": {
         "en": [
           "If the database is briefly unreachable while a document or project file opens, Looty now waits and retries instead of opening it empty, so a later save can no longer erase its content.",
@@ -3389,57 +3528,95 @@
       "platform": "web",
       "version": "0.16.8",
       "date": "2026-10-13",
-      "title": { "en": "Download site address", "fr": "Adresse du site de téléchargement" },
+      "title": {
+        "en": "Download site address",
+        "fr": "Adresse du site de téléchargement"
+      },
       "notes": {
-        "en": ["The apps’ download site is now **looty.untypequicode.fr**: the “new version” links and the Android in-app updates point to it (and fall back to GitHub if it is unreachable). Administrators can point their server to another site with `LOOTY_SITE_URL`."],
-        "fr": ["Le site de téléchargement des applications est maintenant **looty.untypequicode.fr** : les liens « nouvelle version » et les mises à jour Android dans l’application y mènent (et se rabattent sur GitHub s’il est injoignable). Les administrateurs peuvent pointer leur serveur vers un autre site avec `LOOTY_SITE_URL`."]
+        "en": [
+          "The apps’ download site is now **looty.untypequicode.fr**: the “new version” links and the Android in-app updates point to it (and fall back to GitHub if it is unreachable). Administrators can point their server to another site with `LOOTY_SITE_URL`."
+        ],
+        "fr": [
+          "Le site de téléchargement des applications est maintenant **looty.untypequicode.fr** : les liens « nouvelle version » et les mises à jour Android dans l’application y mènent (et se rabattent sur GitHub s’il est injoignable). Les administrateurs peuvent pointer leur serveur vers un autre site avec `LOOTY_SITE_URL`."
+        ]
       }
     },
     {
       "platform": "desktop",
       "version": "0.7.1",
       "date": "2026-10-13",
-      "title": { "en": "Windows installer on the release page, apt updates", "fr": "Installateur Windows sur la page des versions, mises à jour apt" },
+      "title": {
+        "en": "Windows installer on the release page, apt updates",
+        "fr": "Installateur Windows sur la page des versions, mises à jour apt"
+      },
       "notes": {
-        "en": ["The **Windows installer** (`…-setup.exe`) is now attached to the release next to the Linux package. The Linux package is also the first to register Looty’s **signed apt repository**, so after installing it once, `sudo apt update && sudo apt upgrade` keeps Looty up to date."],
-        "fr": ["**L’installateur Windows** (`…-setup.exe`) est maintenant joint à la version, à côté du paquet Linux. Le paquet Linux est aussi le premier à enregistrer le **dépôt apt signé** de Looty : après l’avoir installé une fois, `sudo apt update && sudo apt upgrade` garde Looty à jour."]
+        "en": [
+          "The **Windows installer** (`…-setup.exe`) is now attached to the release next to the Linux package. The Linux package is also the first to register Looty’s **signed apt repository**, so after installing it once, `sudo apt update && sudo apt upgrade` keeps Looty up to date."
+        ],
+        "fr": [
+          "**L’installateur Windows** (`…-setup.exe`) est maintenant joint à la version, à côté du paquet Linux. Le paquet Linux est aussi le premier à enregistrer le **dépôt apt signé** de Looty : après l’avoir installé une fois, `sudo apt update && sudo apt upgrade` garde Looty à jour."
+        ]
       }
     },
     {
       "platform": "web",
       "version": "0.16.7",
       "date": "2026-10-13",
-      "title": { "en": "A download site for the apps", "fr": "Un site de téléchargement pour les applications" },
+      "title": {
+        "en": "A download site for the apps",
+        "fr": "Un site de téléchargement pour les applications"
+      },
       "notes": {
-        "en": ["Looty now has an optional **download site** (`site/`): a presentation page, the latest Android, Linux and Windows apps, update information and an apt repository, served by a tiny container. Your server tells the apps where it is (`LOOTY_SITE_URL` or `site` in `releases.json`), and the “new version” links point to it instead of GitHub, so the code repository can stay private."],
-        "fr": ["Looty a maintenant un **site de téléchargement** facultatif (`site/`) : une page de présentation, les dernières applications Android, Linux et Windows, les informations de mise à jour et un dépôt apt, servis par un tout petit conteneur. Votre serveur indique aux applications où il se trouve (`LOOTY_SITE_URL` ou `site` dans `releases.json`), et les liens « nouvelle version » y mènent au lieu de GitHub : le dépôt du code peut rester privé."]
+        "en": [
+          "Looty now has an optional **download site** (`site/`): a presentation page, the latest Android, Linux and Windows apps, update information and an apt repository, served by a tiny container. Your server tells the apps where it is (`LOOTY_SITE_URL` or `site` in `releases.json`), and the “new version” links point to it instead of GitHub, so the code repository can stay private."
+        ],
+        "fr": [
+          "Looty a maintenant un **site de téléchargement** facultatif (`site/`) : une page de présentation, les dernières applications Android, Linux et Windows, les informations de mise à jour et un dépôt apt, servis par un tout petit conteneur. Votre serveur indique aux applications où il se trouve (`LOOTY_SITE_URL` ou `site` dans `releases.json`), et les liens « nouvelle version » y mènent au lieu de GitHub : le dépôt du code peut rester privé."
+        ]
       }
     },
     {
       "platform": "desktop",
       "version": "0.7.0",
       "date": "2026-10-13",
-      "title": { "en": "Updates through apt (Debian, Ubuntu)", "fr": "Mises à jour par apt (Debian, Ubuntu)" },
+      "title": {
+        "en": "Updates through apt (Debian, Ubuntu)",
+        "fr": "Mises à jour par apt (Debian, Ubuntu)"
+      },
       "notes": {
-        "en": ["**On Debian and Ubuntu, Looty now updates through apt**: installing the `.deb` once adds Looty’s signed package repository, so new versions arrive with `sudo apt update && sudo apt upgrade` (or automatically with unattended-upgrades). Delete `/etc/apt/sources.list.d/looty.sources` to opt out. With Nix, `nix profile upgrade` or your flake update does it."],
-        "fr": ["**Sur Debian et Ubuntu, Looty se met maintenant à jour par apt** : installer le `.deb` une fois ajoute le dépôt de paquets signé de Looty, et les nouvelles versions arrivent avec `sudo apt update && sudo apt upgrade` (ou automatiquement avec unattended-upgrades). Supprimez `/etc/apt/sources.list.d/looty.sources` pour ne plus en recevoir. Avec Nix, `nix profile upgrade` ou la mise à jour de votre flake s’en charge."]
+        "en": [
+          "**On Debian and Ubuntu, Looty now updates through apt**: installing the `.deb` once adds Looty’s signed package repository, so new versions arrive with `sudo apt update && sudo apt upgrade` (or automatically with unattended-upgrades). Delete `/etc/apt/sources.list.d/looty.sources` to opt out. With Nix, `nix profile upgrade` or your flake update does it."
+        ],
+        "fr": [
+          "**Sur Debian et Ubuntu, Looty se met maintenant à jour par apt** : installer le `.deb` une fois ajoute le dépôt de paquets signé de Looty, et les nouvelles versions arrivent avec `sudo apt update && sudo apt upgrade` (ou automatiquement avec unattended-upgrades). Supprimez `/etc/apt/sources.list.d/looty.sources` pour ne plus en recevoir. Avec Nix, `nix profile upgrade` ou la mise à jour de votre flake s’en charge."
+        ]
       }
     },
     {
       "platform": "web",
       "version": "0.16.6",
       "date": "2026-10-13",
-      "title": { "en": "Offline document editing in the Android app", "fr": "Édition de documents hors ligne dans l’application Android" },
+      "title": {
+        "en": "Offline document editing in the Android app",
+        "fr": "Édition de documents hors ligne dans l’application Android"
+      },
       "notes": {
-        "en": ["The document editor keeps a local copy of each page in the **Android app** too (as the desktop app already did): documents you have opened can be edited without a connection, and your changes merge with everyone else’s as soon as you are back online."],
-        "fr": ["L’éditeur de documents garde aussi une copie locale de chaque page dans **l’application Android** (comme l’application de bureau le faisait déjà) : les documents déjà ouverts se modifient sans connexion, et vos changements fusionnent avec ceux des autres dès le retour en ligne."]
+        "en": [
+          "The document editor keeps a local copy of each page in the **Android app** too (as the desktop app already did): documents you have opened can be edited without a connection, and your changes merge with everyone else’s as soon as you are back online."
+        ],
+        "fr": [
+          "L’éditeur de documents garde aussi une copie locale de chaque page dans **l’application Android** (comme l’application de bureau le faisait déjà) : les documents déjà ouverts se modifient sans connexion, et vos changements fusionnent avec ceux des autres dès le retour en ligne."
+        ]
       }
     },
     {
       "platform": "web",
       "version": "0.16.5",
       "date": "2026-10-13",
-      "title": { "en": "Install Looty on iPhone and iPad", "fr": "Installer Looty sur iPhone et iPad" },
+      "title": {
+        "en": "Install Looty on iPhone and iPad",
+        "fr": "Installer Looty sur iPhone et iPad"
+      },
       "notes": {
         "en": [
           "**Looty can be installed as an app** on iPhone, iPad and Android: in Safari tap Share → “Add to Home Screen” (in Chrome: “Install app”). It opens full screen with its own icon.",
@@ -3455,27 +3632,44 @@
       "platform": "desktop",
       "version": "0.6.1",
       "date": "2026-10-13",
-      "title": { "en": "Windows: Save as and taskbar badge", "fr": "Windows : Enregistrer sous et pastille de la barre des tâches" },
+      "title": {
+        "en": "Windows: Save as and taskbar badge",
+        "fr": "Windows : Enregistrer sous et pastille de la barre des tâches"
+      },
       "notes": {
-        "en": ["**Windows**: downloads now open the standard *Save as* window (turn it off from the tray menu to save straight to Downloads), and a red dot shows on the taskbar icon when you have unread notifications."],
-        "fr": ["**Windows** : les téléchargements ouvrent maintenant la fenêtre *Enregistrer sous* habituelle (désactivable depuis le menu de la barre système pour enregistrer directement dans Téléchargements), et une pastille rouge s’affiche sur l’icône de la barre des tâches quand vous avez des notifications non lues."]
+        "en": [
+          "**Windows**: downloads now open the standard *Save as* window (turn it off from the tray menu to save straight to Downloads), and a red dot shows on the taskbar icon when you have unread notifications."
+        ],
+        "fr": [
+          "**Windows** : les téléchargements ouvrent maintenant la fenêtre *Enregistrer sous* habituelle (désactivable depuis le menu de la barre système pour enregistrer directement dans Téléchargements), et une pastille rouge s’affiche sur l’icône de la barre des tâches quand vous avez des notifications non lues."
+        ]
       }
     },
     {
       "platform": "web",
       "version": "0.16.4",
       "date": "2026-10-13",
-      "title": { "en": "Desktop app: Linux and Windows", "fr": "Application de bureau : Linux et Windows" },
+      "title": {
+        "en": "Desktop app: Linux and Windows",
+        "fr": "Application de bureau : Linux et Windows"
+      },
       "notes": {
-        "en": ["The desktop app is now labelled “Looty for desktop” in the release notes, since it exists for both Linux and Windows."],
-        "fr": ["L’application de bureau s’appelle maintenant « Looty pour ordinateur » dans les notes de version, puisqu’elle existe pour Linux et pour Windows."]
+        "en": [
+          "The desktop app is now labelled “Looty for desktop” in the release notes, since it exists for both Linux and Windows."
+        ],
+        "fr": [
+          "L’application de bureau s’appelle maintenant « Looty pour ordinateur » dans les notes de version, puisqu’elle existe pour Linux et pour Windows."
+        ]
       }
     },
     {
       "platform": "desktop",
       "version": "0.6.0",
       "date": "2026-10-13",
-      "title": { "en": "Looty for Windows, and a new icon", "fr": "Looty pour Windows, et une nouvelle icône" },
+      "title": {
+        "en": "Looty for Windows, and a new icon",
+        "fr": "Looty pour Windows, et une nouvelle icône"
+      },
       "notes": {
         "en": [
           "**Looty now runs on Windows 10 and 11**: the same app, with the Windows web engine (WebView2), a system-tray icon with the unread badge, Windows notifications (click to open, *Mark as done* button), global shortcuts **Ctrl+Alt+N** and **Ctrl+Alt+L**, *Launch at login*, `looty://` links, offline mode and local LaTeX compilation. Download the `-setup.exe` installer from the releases page; it installs for your user only, no administrator rights needed. Windows may warn that the publisher is unknown, because the installer is not signed yet.",
@@ -3493,10 +3687,17 @@
       "platform": "web",
       "version": "0.16.3",
       "date": "2026-10-13",
-      "title": { "en": "A new Looty icon", "fr": "Une nouvelle icône Looty" },
+      "title": {
+        "en": "A new Looty icon",
+        "fr": "Une nouvelle icône Looty"
+      },
       "notes": {
-        "en": ["Looty has a new icon, a rounded star with a little sparkle, used as the browser tab icon (unless your administrator set their own favicon). The apps get it too."],
-        "fr": ["Looty a une nouvelle icône, une étoile arrondie avec une petite étincelle, utilisée dans l’onglet du navigateur (sauf si votre administrateur a choisi son propre favicon). Les applications l’adoptent aussi."]
+        "en": [
+          "Looty has a new icon, a rounded star with a little sparkle, used as the browser tab icon (unless your administrator set their own favicon). The apps get it too."
+        ],
+        "fr": [
+          "Looty a une nouvelle icône, une étoile arrondie avec une petite étincelle, utilisée dans l’onglet du navigateur (sauf si votre administrateur a choisi son propre favicon). Les applications l’adoptent aussi."
+        ]
       }
     },
     {
@@ -4094,17 +4295,27 @@
       "platform": "android",
       "version": "0.12.1",
       "date": "2026-10-13",
-      "title": { "en": "Updates from GitHub too", "fr": "Mises à jour aussi depuis GitHub" },
+      "title": {
+        "en": "Updates from GitHub too",
+        "fr": "Mises à jour aussi depuis GitHub"
+      },
       "notes": {
-        "en": ["The in-app updater now also works when your server has no download site configured: it falls back to the project’s GitHub release, checking the file’s SHA-256 digest. Release notes show their formatting, and if Android refuses an update (for example because it is signed with another key) the reason is displayed."],
-        "fr": ["La mise à jour dans l’application fonctionne maintenant aussi quand votre serveur n’a pas de site de téléchargement : elle passe par la publication GitHub du projet, en vérifiant la somme SHA-256 du fichier. Les notes de version s’affichent mises en forme, et si Android refuse une mise à jour (par exemple signée avec une autre clé), la raison est affichée."]
+        "en": [
+          "The in-app updater now also works when your server has no download site configured: it falls back to the project’s GitHub release, checking the file’s SHA-256 digest. Release notes show their formatting, and if Android refuses an update (for example because it is signed with another key) the reason is displayed."
+        ],
+        "fr": [
+          "La mise à jour dans l’application fonctionne maintenant aussi quand votre serveur n’a pas de site de téléchargement : elle passe par la publication GitHub du projet, en vérifiant la somme SHA-256 du fichier. Les notes de version s’affichent mises en forme, et si Android refuse une mise à jour (par exemple signée avec une autre clé), la raison est affichée."
+        ]
       }
     },
     {
       "platform": "android",
       "version": "0.12.0",
       "date": "2026-10-13",
-      "title": { "en": "Update the app from the app", "fr": "Mettre à jour l’application depuis l’application" },
+      "title": {
+        "en": "Update the app from the app",
+        "fr": "Mettre à jour l’application depuis l’application"
+      },
       "notes": {
         "en": [
           "**Updates without an app store**: *More → App updates* shows the version you have and, when a new one is published, its notes and a **Download and install** button. Looty also checks once a day and sends a notification when a new version is out (you can turn this off).",
@@ -4120,7 +4331,10 @@
       "platform": "android",
       "version": "0.11.0",
       "date": "2026-10-13",
-      "title": { "en": "Edit documents offline", "fr": "Modifier les documents hors ligne" },
+      "title": {
+        "en": "Edit documents offline",
+        "fr": "Modifier les documents hors ligne"
+      },
       "notes": {
         "en": [
           "**Write in your documents without a connection**: the web editor now opens and works offline for the documents you have opened before. Your changes are kept on the phone and merge automatically (even with other people’s edits) when the connection returns.",
@@ -4136,7 +4350,10 @@
       "platform": "android",
       "version": "0.10.0",
       "date": "2026-10-13",
-      "title": { "en": "Offline: documents, files and background sending", "fr": "Hors ligne : documents, fichiers et envoi en arrière-plan" },
+      "title": {
+        "en": "Offline: documents, files and background sending",
+        "fr": "Hors ligne : documents, fichiers et envoi en arrière-plan"
+      },
       "notes": {
         "en": [
           "**Documents are ready offline**: your favourite and most recently edited documents (and their images) are downloaded in the background, on Wi-Fi or any unmetered connection, so they open without having been viewed first. All your boards are downloaded too, so you can add and open tasks offline from the start.",
@@ -4154,7 +4371,10 @@
       "platform": "android",
       "version": "0.9.0",
       "date": "2026-10-13",
-      "title": { "en": "Works offline", "fr": "Fonctionne hors ligne" },
+      "title": {
+        "en": "Works offline",
+        "fr": "Fonctionne hors ligne"
+      },
       "notes": {
         "en": [
           "**The app now works without a connection**: it opens on the data saved on your phone (tasks, boards, documents with their images, inbox, calendar, mail lists) and shows an *Offline — showing saved data* banner instead of an error screen.",
@@ -4172,7 +4392,10 @@
       "platform": "android",
       "version": "0.8.0",
       "date": "2026-10-13",
-      "title": { "en": "Share photos and files to Looty", "fr": "Partager photos et fichiers vers Looty" },
+      "title": {
+        "en": "Share photos and files to Looty",
+        "fr": "Partager photos et fichiers vers Looty"
+      },
       "notes": {
         "en": [
           "**Share images, PDFs and other files to Looty**: from your gallery or any app, “Share” → Looty creates a task (named after the file, in the board you choose) and **attaches the files to it** (up to 10 files, 25 MB each). If some files can’t be attached, you are told.",
@@ -4188,10 +4411,17 @@
       "platform": "android",
       "version": "0.7.1",
       "date": "2026-10-13",
-      "title": { "en": "A new icon", "fr": "Une nouvelle icône" },
+      "title": {
+        "en": "A new icon",
+        "fr": "Une nouvelle icône"
+      },
       "notes": {
-        "en": ["The app has the new Looty icon (a rounded star), including the themed monochrome version of the launcher icon and the notification icon."],
-        "fr": ["L’application adopte la nouvelle icône Looty (une étoile arrondie), y compris la version monochrome du lanceur pour les icônes thématiques et l’icône des notifications."]
+        "en": [
+          "The app has the new Looty icon (a rounded star), including the themed monochrome version of the launcher icon and the notification icon."
+        ],
+        "fr": [
+          "L’application adopte la nouvelle icône Looty (une étoile arrondie), y compris la version monochrome du lanceur pour les icônes thématiques et l’icône des notifications."
+        ]
       }
     },
     {

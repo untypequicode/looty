@@ -34,6 +34,8 @@ pub const EVENTS: &[(&str, bool, bool)] = &[
     // Partage d'une page (l'e-mail du premier partage à une personne extérieure part à part) et demandes d'accès.
     ("page_shared", false, true),
     ("access_request", true, true),
+    // Nouvelle version de Looty : super-administrateurs seulement (voir updates.rs).
+    ("app_update", true, true),
 ];
 
 pub fn event_of(kind: &str, target: &str) -> &'static str {
@@ -49,6 +51,7 @@ pub fn event_of(kind: &str, target: &str) -> &'static str {
         "announcement" => "announcement",
         "share" => "page_shared",
         "access_request" => "access_request",
+        "app_update" => "app_update",
         _ => "other",
     }
 }
@@ -92,7 +95,11 @@ async fn load_prefs(pool: &PgPool, user_id: Uuid) -> ApiResult<Vec<EventPref>> {
 
 async fn get_prefs(State(pool): State<PgPool>, user: AuthUser) -> ApiResult<Json<PrefsDto>> {
     let (email_enabled, email): (bool, String) = sqlx::query_as("SELECT email_notifications, email FROM users WHERE id = $1").bind(user.id).fetch_one(&pool).await?;
-    Ok(Json(PrefsDto { email_enabled, events: load_prefs(&pool, user.id).await?, email_available: crate::mail::config(&pool).await.is_some(), email }))
+    let mut events = load_prefs(&pool, user.id).await?;
+    if !user.is_super_admin {
+        events.retain(|e| e.event != "app_update");
+    }
+    Ok(Json(PrefsDto { email_enabled, events, email_available: crate::mail::config(&pool).await.is_some(), email }))
 }
 
 #[derive(Deserialize)]
@@ -286,7 +293,7 @@ async fn due_reminders(state: &AppState) -> ApiResult<()> {
            AND t.due_date > NOW() - interval '12 hours'
            AND (t.due_date <= NOW() + make_interval(mins => $1::int) OR jsonb_path_exists(COALESCE(t.reminders, '[]'::jsonb), '$[*].at'))
            AND ta.user_id ~ '^[0-9a-fA-F-]{36}$'
-           AND NOT (t.is_per_person AND EXISTS(SELECT 1 FROM task_validations v WHERE v.task_id = t.id AND v.user_id = ta.user_id))
+           AND NOT EXISTS(SELECT 1 FROM task_validations v WHERE v.task_id = t.id AND v.user_id = ta.user_id)
          ORDER BY t.due_date
          LIMIT 5000",
     )
@@ -377,6 +384,7 @@ async fn message(state: &AppState, p: &Pending) -> Rendered {
         "mail" => format!("/w/{}/mail?account={}", p.workspace_id, id),
         "moodle" => format!("/w/{}/moodle", p.workspace_id),
         "announcement" => format!("/w/{}/announcements", p.workspace_id),
+        "update" => format!("/w/{}/settings/admin-status", p.workspace_id),
         _ => format!("/w/{}/inbox", p.workspace_id),
     };
     if title.trim().is_empty() {
@@ -418,11 +426,17 @@ async fn message(state: &AppState, p: &Pending) -> Rendered {
         ("access_request", true) => format!("{actor} demande l’accès à {}", q(&title)),
         ("announcement", false) => format!("{actor} posted an announcement: {}", q(&title)),
         ("announcement", true) => format!("{actor} a publié une annonce : {}", q(&title)),
+        ("app_update", false) => format!("{title} is available"),
+        ("app_update", true) => format!("{title} est disponible"),
         ("task_completed", false) => format!("{actor} completed {}", q(&title)),
         ("task_completed", true) => format!("{actor} a terminé {}", q(&title)),
         (_, false) => format!("New activity from {actor}"),
         (_, true) => format!("Nouvelle activité de {actor}"),
     };
+    // Nouvelle version : ce qui change et la marche à suivre.
+    if kind == "update" {
+        return Rendered { line, excerpt: Some(update_excerpt(&p.data["notes"], fr)), path };
+    }
     // Extrait du commentaire ou du texte de l'annonce, s'il y en a un.
     let html = if let Some(cid) = p.data["comment_id"].as_str().and_then(|s| Uuid::parse_str(s).ok()) {
         sqlx::query_scalar::<_, String>("SELECT content FROM task_comments WHERE id = $1").bind(cid).fetch_optional(&state.pool).await.ok().flatten()
@@ -436,6 +450,20 @@ async fn message(state: &AppState, p: &Pending) -> Rendered {
         if text.chars().count() > 400 { format!("{short}…") } else { short }
     });
     Rendered { line, excerpt, path }
+}
+
+/// Nouveautés d'une version (dans la langue de la personne, sinon l'anglais) et lien vers la marche à suivre.
+fn update_excerpt(notes: &serde_json::Value, fr: bool) -> String {
+    let n = if fr && notes["fr"]["title"].as_str().is_some_and(|t| !t.is_empty()) { &notes["fr"] } else { &notes["en"] };
+    let mut out: Vec<String> = n["title"].as_str().filter(|t| !t.is_empty()).map(str::to_string).into_iter().collect();
+    out.extend(n["items"].as_array().into_iter().flatten().filter_map(|i| i.as_str()).take(6).map(|i| {
+        let short: String = i.chars().take(280).collect();
+        format!("• {short}{}", if i.chars().count() > 280 { "…" } else { "" })
+    }));
+    if let Some(site) = crate::releases::site() {
+        out.push(if fr { format!("Mettre à jour : {site}/fr/docs/host/operate/updates/") } else { format!("How to update: {site}/docs/host/operate/updates/") });
+    }
+    out.join("\n")
 }
 
 fn esc(s: &str) -> String {

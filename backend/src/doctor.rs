@@ -64,7 +64,7 @@ pub async fn run(pool: Option<&PgPool>, base_url: &str, local_accounts: bool, he
     out.push(check_secret_key());
     out.push(check_turn().await);
     out.push(check_latex().await);
-    out.push(check_version().await);
+    out.push(check_version(pool).await);
     out
 }
 
@@ -284,8 +284,9 @@ fn check_secret_key() -> Check {
     }
 }
 
-async fn check_version() -> Check {
-    let u = crate::status::update_status().await;
+async fn check_version(pool: Option<&PgPool>) -> Check {
+    let Some(pool) = pool else { return check("version", Status::Skip, "update_off", env!("CARGO_PKG_VERSION")) };
+    let u = crate::status::update_status(pool).await;
     let current = env!("CARGO_PKG_VERSION");
     if !u["checked"].as_bool().unwrap_or(false) {
         return check("version", Status::Skip, "update_off", current);

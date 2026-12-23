@@ -54,7 +54,7 @@ object Notifier {
                 "mail_received", "mail" -> MAIL
                 "moodle_received", "moodle" -> MOODLE
                 "event_tag" -> EVENTS
-                "update" -> UPDATES
+                "update", "app_update" -> UPDATES
                 else -> OTHER
             }
         }
@@ -164,6 +164,7 @@ object Notifier {
             "moodle" -> ctx.getString(R.string.n_moodle)
             "event_tag" -> ctx.getString(R.string.n_event_tag, who)
             "announcement" -> ctx.getString(R.string.n_announcement, who)
+            "app_update" -> ctx.getString(R.string.update_available_title)
             else -> ctx.getString(R.string.n_other)
         }
     }
@@ -178,6 +179,7 @@ object Notifier {
             "board" -> "/w/$ws/board/$id"
             "mail" -> "/w/$ws/mail?account=$id"
             "announcement" -> "/w/$ws/announcements"
+            "update" -> "/w/$ws/settings/admin-status"
             else -> "/w/$ws/inbox"
         }
     }

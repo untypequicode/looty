@@ -1,9 +1,12 @@
 <script setup lang="ts">
-import { Plus, ListTree } from 'lucide-vue-next'
+import { Plus, ListTree, Users, X } from 'lucide-vue-next'
 import type { Task } from '~/types'
 import { motion } from '~/composables/useMotion'
+import { useAuth } from '~/composables/useAuth'
+import { useWorkspace } from '~/composables/useWorkspace'
+import { awaitedOn, doneFor, validatedBy } from '~/utils/taskState'
 
-const props = defineProps<{ subtasks: Task[]; canWrite: boolean }>()
+const props = defineProps<{ subtasks: Task[]; canWrite: boolean; canValidate?: boolean }>()
 const emit = defineEmits<{
   (e: 'create', title: string): void
   (e: 'toggle', t: Task): void
@@ -12,7 +15,14 @@ const emit = defineEmits<{
 const adding = ref(false)
 const value = ref('')
 const input = ref<HTMLInputElement | null>(null)
-const done = computed(() => props.subtasks.filter((s) => s.is_completed).length)
+const { user } = useAuth()
+const { member } = useWorkspace()
+// « Terminée » vaut pour moi : ma part validée suffit, même si d'autres sont encore attendus.
+const isDone = (s: Task) => doneFor(s, user.value?.id)
+const myWontDo = (s: Task) => !!user.value && !s.is_completed && !!s.wont_do?.includes(user.value.id)
+const done = computed(() => props.subtasks.filter(isDone).length)
+const awaited = (s: Task) => awaitedOn([s]).map((id) => member(id)?.name ?? '?').join(', ')
+const progress = (s: Task) => `${s.assignees.filter((a) => validatedBy(s, a)).length}/${s.assignees.length}`
 
 function start() {
   adding.value = true
@@ -39,11 +49,13 @@ function toggle(s: Task, e: MouseEvent) {
       <UiButton v-if="canWrite" size="xs" variant="ghost" :icon="Plus" :aria-label="$t('task.addSubtask')" @click="start" />
     </header>
     <div class="st-list">
-      <div v-for="s in subtasks" :key="s.id" class="st-row tp-row" :class="{ done: s.is_completed }" @click="emit('open', s)">
-        <button class="st-check tp-ck" :class="{ on: s.is_completed }" :disabled="!canWrite" :aria-pressed="s.is_completed" :aria-label="s.title" @click.stop="toggle(s, $event)">
-          <svg v-if="s.is_completed" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 5.2 4.1 7.2 8 3" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" /></svg>
+      <div v-for="s in subtasks" :key="s.id" class="st-row tp-row" :class="{ done: isDone(s) }" @click="emit('open', s)">
+        <button class="st-check tp-ck" :class="{ on: isDone(s), wont: myWontDo(s) }" :disabled="!(canValidate ?? canWrite)" :aria-pressed="isDone(s)" :aria-label="s.title" :title="myWontDo(s) ? $t('task.wontDoState') : undefined" @click.stop="toggle(s, $event)">
+          <X v-if="myWontDo(s)" :size="10" :stroke-width="3" aria-hidden="true" />
+          <svg v-else-if="isDone(s)" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 5.2 4.1 7.2 8 3" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" /></svg>
         </button>
-        <span class="st-name truncate" :class="{ done: s.is_completed }">{{ s.title }}</span>
+        <span class="st-name truncate" :class="{ done: isDone(s) }">{{ s.title }}</span>
+        <span v-if="s.is_per_person && s.assignees.length > 1 && !s.is_completed" class="st-people" :title="$t('task.waitingFor', { names: awaited(s) })"><Users :size="12" aria-hidden="true" />{{ progress(s) }}</span>
         <TaskPriorityIcon v-if="s.priority" :priority="s.priority" :size="13" />
       </div>
       <form v-if="adding" class="st-row tp-row adding" @submit.prevent="submit">
@@ -75,6 +87,8 @@ function toggle(s: Task, e: MouseEvent) {
 .st-check:hover:not(:disabled) { border-color: var(--accent); }
 .st-check:focus-visible { outline: 2px solid var(--border-focus); outline-offset: 2px; }
 .st-check.on { background: var(--accent); border-color: var(--accent); }
+.st-check.wont { color: var(--text-2); }
+.st-people { display: inline-flex; align-items: center; gap: 4px; flex: none; font-family: var(--font-mono); font-size: var(--fs-xs); color: var(--text-2); font-variant-numeric: tabular-nums; }
 .st-name { flex: 1; }
 .st-name.done { color: var(--text-3); text-decoration: line-through; }
 .st-empty { display: flex; align-items: center; gap: 8px; width: 100%; margin: 0; text-align: left; color: var(--text-2); padding: 10px 16px; border-top: 1px solid var(--border); font-size: var(--fs-md); }

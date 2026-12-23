@@ -84,6 +84,7 @@ mod backup;
 mod calls;
 mod session_store;
 mod state;
+mod updates;
 mod upload;
 mod user_settings;
 mod workspace;
@@ -170,6 +171,7 @@ async fn main() {
         account::start_deletion_loop(state.clone());
         webhooks::start_worker(state.clone());
         slides_api::start_worker(state.clone());
+        updates::start_worker(state.clone());
     }
     {
         let pool = state.pool.clone();
@@ -232,6 +234,7 @@ fn app(state: state::AppState) -> Router {
         .nest("/admin/insights", analytics::admin_routes())
         .nest("/admin/backups", backup::routes())
         .nest("/admin/status", status::routes())
+        .nest("/admin/updates", updates::routes())
         .nest("/admin/local", local_auth::admin_routes())
         .nest("/setup", setup::routes())
         .nest("/admin/doctor", doctor::routes())

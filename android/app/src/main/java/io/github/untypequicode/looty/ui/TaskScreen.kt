@@ -49,6 +49,7 @@ import io.github.untypequicode.looty.api.BoardFull
 import io.github.untypequicode.looty.api.Comment
 import io.github.untypequicode.looty.api.Label
 import io.github.untypequicode.looty.api.Task
+import io.github.untypequicode.looty.api.doneFor
 import io.github.untypequicode.looty.api.TaskActivity
 import io.github.untypequicode.looty.readSharedFile
 import kotlinx.coroutines.launch
@@ -143,7 +144,7 @@ fun TaskScreen(state: AppState, taskId: String, onBack: () -> Unit, onTask: (Str
             // Terminer / rouvrir
             Row(Modifier.padding(horizontal = 16.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (done) FilledTonalButton(enabled = validate, onClick = { haptics.performHapticFeedback(HapticFeedbackType.Confirm); state.toggleDone(task) }) {
-                    Icon(Icons.Filled.CheckCircle, null); Spacer(Modifier.width(8.dp)); Text(stringResource(if (task.is_per_person) R.string.done_by_me else R.string.completed))
+                    Icon(Icons.Filled.CheckCircle, null); Spacer(Modifier.width(8.dp)); Text(stringResource(if (task.is_per_person || !task.is_completed) R.string.done_by_me else R.string.completed))
                 } else Button(enabled = validate, onClick = { haptics.performHapticFeedback(HapticFeedbackType.Confirm); state.toggleDone(task) }) {
                     Icon(Icons.Outlined.TaskAlt, null); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.mark_done))
                 }

@@ -22,6 +22,9 @@ import { useUi, notepadOpen } from '~/composables/useUi'
 import { moveRequest } from '~/composables/useMovePage'
 import { studyCreateRequest } from '~/composables/useStudyCreate'
 import { useShortcuts } from '~/composables/useShortcuts'
+import { useUpdateCheck } from '~/composables/useUpdateCheck'
+import { useReleases } from '~/composables/useReleases'
+import { useLayer } from '~/composables/useLayer'
 import { useNotifications } from '~/composables/useNotifications'
 import { usePages } from '~/composables/usePages'
 import { useBreakpoint } from '~/composables/useBreakpoint'
@@ -49,10 +52,25 @@ watch(shortcutsOpen, (v) => { if (v) everOpen.shortcuts = true }, { immediate: t
 watch(createTaskOpen, (v) => { if (v) everOpen.task = true }, { immediate: true })
 watch(moveRequest, (v) => { if (v) everOpen.move = true }, { immediate: true })
 watch(studyCreateRequest, (v) => { if (v) everOpen.study = true }, { immediate: true })
+// Échap pendant le chargement d'un de ces dialogues : son calque n'existe pas encore, celui-ci referme à sa place.
+// Une fois le dialogue monté, son propre calque passe au-dessus et prend Échap comme d'habitude.
+const whileLoading = (open: () => boolean, close: () => void) => useLayer(computed(open), close, { modal: true })
+whileLoading(() => commandOpen.value, () => { commandOpen.value = false })
+whileLoading(() => createBoardOpen.value, () => { createBoardOpen.value = false })
+whileLoading(() => shortcutsOpen.value, () => { shortcutsOpen.value = false })
+whileLoading(() => createTaskOpen.value, () => { createTaskOpen.value = false })
+whileLoading(() => !!moveRequest.value, () => { moveRequest.value = null })
+whileLoading(() => !!studyCreateRequest.value, () => { studyCreateRequest.value = null })
 const { unread } = useNotifications()
 const { createAndOpen } = usePages()
 const { isTablet } = useBreakpoint()
 const { t } = useI18n()
+
+// Super-administrateur, et personne n'a encore choisi : prévenir des nouvelles versions ? Après les nouveautés, jamais par-dessus.
+const updateCheck = useUpdateCheck()
+const { unseen: unseenNotes, data: releasesInfo } = useReleases()
+const askUpdates = ref(false)
+watch(() => !isPane && !!updateCheck.data.value?.ask && !!releasesInfo.value && !unseenNotes.value.length, (v) => { if (v) askUpdates.value = true }, { immediate: true })
 
 // Temps réel réservé aux membres : un invité ne reçoit pas les événements de l'espace.
 // Invités aussi : ils reçoivent seulement la présence (le serveur filtre le reste).
@@ -372,6 +390,7 @@ function onEdgeStart(e: TouchEvent) {
       <LazyAppCreateBoardDialog v-if="everOpen.board" />
     </AppShellScope>
     <AppWhatsNewDialog v-if="!isPane" />
+    <LazyAppUpdateCheckDialog v-if="askUpdates" />
     <LazyAppShortcutsDialog v-if="everOpen.shortcuts" />
     <LazyTaskCreateDialog v-if="everOpen.task" />
     <LazyDocMoveDialog v-if="!isPane && everOpen.move" />

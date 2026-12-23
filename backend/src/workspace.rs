@@ -700,7 +700,7 @@ async fn get_my_tasks(
             SELECT t.id, t.title, t.due_date, t.priority, t.is_completed, b.id AS board_id, b.name AS board_name,
                 c.name AS column_name, t.updated_at, COALESCE(t.is_per_person, FALSE) AS is_per_person,
                 EXISTS(SELECT 1 FROM task_assignees ta WHERE ta.task_id = t.id AND ta.user_id = $1) AS assigned_to_me,
-                (COALESCE(t.is_per_person, FALSE) AND EXISTS(SELECT 1 FROM task_validations v WHERE v.task_id = t.id AND v.user_id = $1)) AS done_by_me,
+                EXISTS(SELECT 1 FROM task_validations v WHERE v.task_id = t.id AND v.user_id = $1) AS done_by_me,
                 ARRAY(SELECT ta.user_id FROM task_assignees ta WHERE ta.task_id = t.id ORDER BY ta.user_id) AS assignees,
                 COALESCE((SELECT json_agg(json_build_object('id', l.id, 'name', l.name, 'color', l.color) ORDER BY l.name)
                           FROM task_labels tl JOIN labels l ON l.id = tl.label_id WHERE tl.task_id = t.id), '[]'::json) AS labels
@@ -1110,8 +1110,8 @@ async fn get_overview(
             count(*) FILTER (WHERE NOT t.done AND t.due_date BETWEEN NOW() AND NOW() + INTERVAL '7 days') AS due_week,
             count(*) FILTER (WHERE t.is_completed AND t.updated_at > NOW() - INTERVAL '7 days') AS completed_week
          FROM (
-            -- « Fait » pour moi : tâche terminée, ou ma part d'une tâche individuelle validée.
-            SELECT t.*, (t.is_completed OR (t.is_per_person AND EXISTS(SELECT 1 FROM task_validations v WHERE v.task_id = t.id AND v.user_id = $2))) AS done
+            -- « Fait » pour moi : tâche terminée, ou ma part validée (tâche individuelle, ou parente validée pour moi).
+            SELECT t.*, (t.is_completed OR EXISTS(SELECT 1 FROM task_validations v WHERE v.task_id = t.id AND v.user_id = $2)) AS done
             FROM tasks t
          ) t
          JOIN task_assignees ta ON ta.task_id = t.id AND ta.user_id = $2

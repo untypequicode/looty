@@ -330,10 +330,19 @@ _Avoid_: installateur, onboarding (réservé à l'accueil des membres)
 **Diagnostic**:
 Page d'administration et commande `looty doctor` qui vérifient l'installation : adresse, HTTPS, proxy, WebSocket, CalDAV, connexion, e-mails, base et fichiers. Chaque contrôle donne OK, avertissement ou erreur avec un lien vers le dépannage. À ne pas confondre avec l'*État de l'instance* (ce qui tourne et ce que ça occupe).
 
+## Tâches
+
+**Validation par personne**:
+Tâche ou sous-tâche où chaque personne assignée fait sa part. Une part validée vaut « terminée » pour cette personne seulement ; la tâche se termine pour l'équipe quand tout le monde a répondu. « Je ne ferai pas » est une réponse, pas une validation.
+_Avoid_: validation collective (son résultat), approbation
+
+**Validée pour moi**:
+État d'une tâche parente normale quand une personne a fini toutes ses sous-tâches par personne et que d'autres sont encore attendus. Elle reste ouverte pour l'équipe et se termine avec la dernière sous-tâche.
+
 ## Appels
 
 **Appel**:
-Conversation vocale, avec caméra et partage d'écran en option, entre les personnes qui travaillent sur un même élément. Elle passe directement d'un navigateur à l'autre : le serveur de Looty n'écoute rien et ne garde rien. L'appel continue quand on change de page, grâce à la barre d'appel.
+Conversation vocale, avec caméra et partage d'écran en option, entre les personnes qui travaillent sur un même élément. Elle passe directement d'un navigateur à l'autre : le serveur de Looty n'écoute rien et ne garde rien. L'appel continue quand on change de page, dans la vignette.
 _Avoid_: conférence, visio (réservé à la vidéo), chat vocal
 
 **Salle d'appel**:
@@ -347,6 +356,17 @@ _Avoid_: invité (qui désigne un invité d'espace), interlocuteur
 **Signalisation**:
 Échange de petits messages (arrivée, départ, offres et réponses WebRTC, candidats réseau, micro coupé) par lequel les navigateurs se mettent en relation. C'est la seule chose que le serveur relaie dans un appel ; elle passe par le serveur de collaboration. Voir ADR 0019.
 _Avoid_: serveur d'appel, relais audio
+
+**Vue d'appel**:
+Affichage complet d'un appel, à la place du contenu de la page : une tuile par personne, l'écran partagé ou la personne épinglée en grand, commandes en bas. S'ouvre quand on rejoint.
+_Avoid_: plein écran (réservé à une vidéo seule), fenêtre d'appel
+
+**Vignette**:
+Appel réduit dans un coin pour continuer à utiliser Looty : la personne qui parle ou l'écran partagé. Ouvrir une autre page y passe tout seul ; revenir à la vue d'appel est toujours un geste de la personne.
+_Avoid_: barre d'appel, image dans l'image (celle du navigateur)
+
+**Pastille**:
+Vignette sans vidéo : durée, micro, raccrocher.
 
 **Partage d'écran**:
 Flux vidéo dédié d'un appel (écran, fenêtre ou onglet, avec le son du système si le navigateur le permet), affiché en grand chez tous les participants avec le nom de la personne qui partage. Il privilégie la netteté du texte (peu d'images par seconde) ; la caméra, elle, est limitée à 4 personnes par appel.

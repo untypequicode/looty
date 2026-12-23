@@ -47,6 +47,7 @@ object Paths {
             "board" -> board(ws, id)
             "mail" -> "/w/$ws/mail?account=$id"
             "announcement" -> "/w/$ws/announcements"
+            "update" -> "/w/$ws/settings/admin-status"
             else -> "/w/$ws/inbox"
         }
     }
@@ -284,6 +285,7 @@ fun notificationText(n: Notification): String {
         "completed" -> stringResource(R.string.n_completed, who)
         "mail" -> stringResource(R.string.n_mail)
         "announcement" -> stringResource(R.string.n_announcement, who)
+        "app_update" -> stringResource(R.string.update_available_title)
         else -> stringResource(R.string.n_other)
     }
 }

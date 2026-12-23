@@ -14,6 +14,7 @@ interface Latest { version: string; date: string; url: string }
 export interface ReleasesInfo {
   server_version: string
   repository: string
+  site?: string | null
   latest: { web?: Latest | null; desktop?: Latest | null; android?: Latest | null }
   releases: Release[]
   last_seen?: string | null

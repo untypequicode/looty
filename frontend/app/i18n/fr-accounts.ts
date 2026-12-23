@@ -183,7 +183,7 @@ export default {
       turn_urls: 'LOOTY_TURN_SECRET est définie mais pas LOOTY_TURN_URLS : le relais n’est pas proposé aux navigateurs.',
       turn_unreachable: 'Le relais TURN ne répond pas sur son port TCP (3478 par défaut) : vérifiez que coturn tourne et que le pare-feu laisse passer 3478 et la plage de ports du relais.',
       secret_key_file: 'LOOTY_SECRET_KEY n’est pas définie : la clé vit dans le volume des fichiers et doit être sauvegardée avec lui.',
-      update_off: 'La vérification des mises à jour est désactivée (LOOTY_UPDATE_CHECK).',
+      update_off: 'La vérification des mises à jour est désactivée (Administration > Instance).',
       update_error: 'La dernière version n’a pas pu être vérifiée.',
       update_available: 'Une version plus récente est disponible.',
     },

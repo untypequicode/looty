@@ -118,7 +118,7 @@ async fn snapshot(state: &AppState) -> ApiResult<Snapshot> {
 async fn status(State(state): State<AppState>, user: AuthUser) -> ApiResult<Json<serde_json::Value>> {
     require_super_admin(&user)?;
     let s = snapshot(&state).await?;
-    let update = update_status().await;
+    let update = update_status(&state.pool).await;
     Ok(Json(serde_json::json!({
         "version": s.version,
         "update": update,
@@ -141,17 +141,24 @@ async fn status(State(state): State<AppState>, user: AuthUser) -> ApiResult<Json
 }
 
 // ---------------------------------------------------------------------------
-// Mise à jour disponible (facultatif : LOOTY_UPDATE_CHECK=true)
+// Mise à jour disponible (réglage de l'administration, ou LOOTY_UPDATE_CHECK)
 // ---------------------------------------------------------------------------
 
-/// Numéro de la dernière version web publiée parmi les versions d'un dépôt GitHub (étiquettes `web-vX.Y.Z`).
-fn latest_web_tag(releases: &serde_json::Value) -> Option<String> {
+/// Dernière version web publiée et texte de sa page.
+#[derive(Clone, Debug, PartialEq)]
+pub(crate) struct Latest {
+    pub version: String,
+    pub body: String,
+}
+
+/// Dernière version web publiée parmi les versions d'un dépôt GitHub (étiquettes `web-vX.Y.Z`).
+fn latest_web(releases: &serde_json::Value) -> Option<Latest> {
     releases
         .as_array()?
         .iter()
         .filter(|r| !r["draft"].as_bool().unwrap_or(false) && !r["prerelease"].as_bool().unwrap_or(false))
-        .filter_map(|r| r["tag_name"].as_str()?.strip_prefix("web-v").map(str::to_string))
-        .max_by_key(|v| crate::releases::semver(v))
+        .filter_map(|r| Some(Latest { version: r["tag_name"].as_str()?.strip_prefix("web-v")?.to_string(), body: r["body"].as_str().unwrap_or("").to_string() }))
+        .max_by_key(|l| crate::releases::semver(&l.version))
 }
 
 /// `https://github.com/<proprio>/<dépôt>` → point d'accès de l'API des versions.
@@ -160,38 +167,40 @@ fn api_url(repository: &str) -> Option<String> {
     (path.split('/').count() == 2).then(|| format!("https://api.github.com/repos/{path}/releases?per_page=30"))
 }
 
-fn update_cache() -> &'static Mutex<Option<(Instant, Option<String>)>> {
-    static C: std::sync::OnceLock<Mutex<Option<(Instant, Option<String>)>>> = std::sync::OnceLock::new();
+fn update_cache() -> &'static Mutex<Option<(Instant, Option<Latest>)>> {
+    static C: std::sync::OnceLock<Mutex<Option<(Instant, Option<Latest>)>>> = std::sync::OnceLock::new();
     C.get_or_init(Default::default)
 }
 
-/// La vérification sort vers GitHub : elle est désactivée par défaut et mise en cache six heures.
-pub(crate) async fn update_status() -> serde_json::Value {
-    let enabled = std::env::var("LOOTY_UPDATE_CHECK").is_ok_and(|v| matches!(v.trim().to_ascii_lowercase().as_str(), "1" | "true" | "yes"));
-    if !enabled {
+/// Dernière version publiée : une requête à GitHub, gardée six heures (dix minutes après un échec).
+pub(crate) async fn latest_release() -> Option<Latest> {
+    let cached = update_cache().lock().unwrap_or_else(|e| e.into_inner()).clone()
+        .filter(|(at, v)| at.elapsed() < Duration::from_secs(if v.is_some() { 6 * 3600 - 60 } else { 600 }));
+    if let Some((_, v)) = cached {
+        return v;
+    }
+    let v = fetch_latest().await;
+    *update_cache().lock().unwrap_or_else(|e| e.into_inner()) = Some((Instant::now(), v.clone()));
+    v
+}
+
+/// La vérification sort vers GitHub : seulement si l'administration l'a acceptée (voir updates.rs).
+pub(crate) async fn update_status(pool: &sqlx::PgPool) -> serde_json::Value {
+    if !crate::updates::enabled(pool).await {
         return serde_json::json!({ "checked": false });
     }
     let current = env!("CARGO_PKG_VERSION");
-    let cached = update_cache().lock().unwrap_or_else(|e| e.into_inner()).clone().filter(|(at, _)| at.elapsed() < Duration::from_secs(6 * 3600));
-    let latest = match cached {
-        Some((_, v)) => v,
-        None => {
-            let v = fetch_latest().await;
-            *update_cache().lock().unwrap_or_else(|e| e.into_inner()) = Some((Instant::now(), v.clone()));
-            v
-        }
-    };
-    match latest {
+    match latest_release().await.map(|l| l.version) {
         Some(l) => serde_json::json!({ "checked": true, "latest": l, "available": crate::releases::semver(&l) > crate::releases::semver(current), "url": crate::releases::release_url("web", &l) }),
         None => serde_json::json!({ "checked": true, "error": true }),
     }
 }
 
-async fn fetch_latest() -> Option<String> {
+async fn fetch_latest() -> Option<Latest> {
     let url = api_url(&crate::releases::repository())?;
     let client = reqwest::Client::builder().timeout(Duration::from_secs(8)).user_agent("looty-instance").build().ok()?;
     let body: serde_json::Value = client.get(url).send().await.ok()?.error_for_status().ok()?.json().await.ok()?;
-    latest_web_tag(&body)
+    latest_web(&body)
 }
 
 // ---------------------------------------------------------------------------
@@ -288,8 +297,8 @@ mod tests {
             { "tag_name": "web-v1.0.0", "draft": true },
             { "tag_name": "web-v1.1.0", "prerelease": true },
         ]);
-        assert_eq!(latest_web_tag(&r).as_deref(), Some("0.10.0"));
-        assert_eq!(latest_web_tag(&serde_json::json!([])), None);
+        assert_eq!(latest_web(&r).map(|l| l.version).as_deref(), Some("0.10.0"));
+        assert_eq!(latest_web(&serde_json::json!([])), None);
     }
 
     #[test]

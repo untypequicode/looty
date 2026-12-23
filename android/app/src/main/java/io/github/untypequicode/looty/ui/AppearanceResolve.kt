@@ -47,6 +47,20 @@ object Appearance {
         return (maxOf(x, y) + 0.05) / (minOf(x, y) + 0.05)
     }
 
+    /**
+     * [c] assombrie ou éclaircie, juste assez pour atteindre [min] sur [bg] : la teinte du thème reste reconnaissable.
+     * Une couleur déjà lisible est rendue telle quelle.
+     */
+    fun readable(c: Long, bg: Long, min: Double = 4.5): Long {
+        if (contrast(c, bg) >= min) return c
+        val to = if (contrast(0xFF000000L, bg) >= contrast(0xFFFFFFFFL, bg)) 0x000000L else 0xFFFFFFL
+        for (i in 1..50) {
+            val mixed = over(((i * 255L / 50) shl 24) or to, c)
+            if (contrast(mixed, bg) >= min) return mixed
+        }
+        return 0xFF000000L or to
+    }
+
     /** Palette effective : celle du thème, l'accent (hors « theme ») remplaçant les couleurs d'accent comme sur le web. */
     fun palette(theme: String, accent: String, dark: Boolean): Palette {
         val pair = ThemeCatalogue.palettes[theme] ?: ThemeCatalogue.palettes.getValue(BUILT_IN_THEME)

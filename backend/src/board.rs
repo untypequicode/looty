@@ -309,10 +309,99 @@ async fn notify_completed(state: &AppState, task_id: Uuid, actor: Uuid) {
 
 /// Une tâche vient d'être terminée : prévenir, puis créer l'occurrence suivante si elle se répète.
 async fn task_completed(state: &AppState, task_id: Uuid, actor: Uuid) {
-    notify_completed(state, task_id, actor).await;
-    if let Some(Err(e)) = crate::bg::guard("next occurrence", spawn_next_occurrence(state, task_id, actor)).await {
-        tracing::warn!("next occurrence of {task_id}: {e:?}");
+    let mut done = task_id;
+    // Sous-tâche : sa parente attendait peut-être ce dernier « fait » (voir `complete_waiting_parent`), et ainsi de suite.
+    for _ in 0..20 {
+        notify_completed(state, done, actor).await;
+        if let Some(Err(e)) = crate::bg::guard("next occurrence", spawn_next_occurrence(state, done, actor)).await {
+            tracing::warn!("next occurrence of {done}: {e:?}");
+        }
+        match complete_waiting_parent(state, done, actor).await {
+            Ok(Some(parent)) => done = parent,
+            Ok(None) => break,
+            Err(e) => {
+                tracing::warn!("parent of {done}: {e:?}");
+                break;
+            }
+        }
     }
+}
+
+/// Tâche parente normale que quelqu'un a déjà validée pour soi : elle se termine pour tout le monde dès que sa dernière
+/// sous-tâche ouverte est terminée. Sans validation personnelle, elle attend qu'on la termine, comme toujours.
+async fn complete_waiting_parent(state: &AppState, task_id: Uuid, actor: Uuid) -> ApiResult<Option<Uuid>> {
+    let pool = &state.pool;
+    let parent: Option<Uuid> = sqlx::query_scalar(
+        "UPDATE tasks p SET is_completed = true, updated_at = NOW() FROM tasks s
+         WHERE s.id = $1 AND p.id = s.parent_id AND NOT p.is_completed AND NOT p.is_per_person
+           AND EXISTS(SELECT 1 FROM task_validations v WHERE v.task_id = p.id AND NOT v.wont_do)
+           AND NOT EXISTS(SELECT 1 FROM tasks o WHERE o.parent_id = p.id AND NOT o.is_completed)
+         RETURNING p.id",
+    )
+    .bind(task_id)
+    .fetch_optional(pool)
+    .await?;
+    let Some(parent) = parent else { return Ok(None) };
+    log_activity(pool, parent, actor, "toggle_validation",
+        Some(serde_json::json!({ "is_completed": false })), Some(serde_json::json!({ "is_completed": true }))).await;
+    let ctx = task_ctx(pool, parent).await?;
+    apply_completion_automation(pool, ctx.board_id, &fetch_task(pool, parent).await?).await?;
+    emit_task(state, ctx.workspace_id, "TASK_UPDATED", parent).await;
+    Ok(Some(parent))
+}
+
+/// Ce que devient une tâche normale quand une personne la coche ou la décoche.
+#[derive(Debug, PartialEq)]
+enum SharedToggle {
+    /// Terminée ou rouverte pour tout le monde.
+    Everyone(bool),
+    /// Seule la validation de cette personne a changé : d'autres ont encore des sous-tâches « par personne » à valider.
+    Mine,
+}
+
+/// Tâche normale (un seul état pour l'équipe). Avec des sous-tâches « par personne » encore attendues chez d'autres, qui a
+/// fini les siennes valide la parente pour soi ; une sous-tâche normale ouverte, ou la sienne, bloque toujours.
+async fn toggle_shared(pool: &PgPool, task: &Task, me: &str, done: bool) -> ApiResult<SharedToggle> {
+    if !done {
+        let mine = sqlx::query("DELETE FROM task_validations WHERE task_id = $1 AND ($2::text IS NULL OR user_id = $2)")
+            .bind(task.id).bind((!task.is_completed).then_some(me)).execute(pool).await?.rows_affected();
+        return Ok(if !task.is_completed && mine > 0 { SharedToggle::Mine } else { SharedToggle::Everyone(false) });
+    }
+    // `left` : à faire par moi ou par l'équipe ; `mine` : validées par moi, encore attendues chez d'autres.
+    let (open, left, mine): (i64, i64, i64) = sqlx::query_as(
+        "SELECT count(*), count(*) FILTER (WHERE NOT validated AND (NOT per_person OR expected)), count(*) FILTER (WHERE validated)
+         FROM (SELECT s.is_per_person AS per_person,
+                      EXISTS(SELECT 1 FROM task_validations v WHERE v.task_id = s.id AND v.user_id = $2) AS validated,
+                      EXISTS(SELECT 1 FROM task_assignees a WHERE a.task_id = s.id AND a.user_id = $2)
+                        OR NOT EXISTS(SELECT 1 FROM task_assignees a WHERE a.task_id = s.id) AS expected
+               FROM tasks s WHERE s.parent_id = $1 AND NOT s.is_completed) x",
+    )
+    .bind(task.id)
+    .bind(me)
+    .fetch_one(pool)
+    .await?;
+    if open == 0 {
+        return Ok(SharedToggle::Everyone(true));
+    }
+    if left > 0 || mine == 0 {
+        return Err(ApiError::Conflict("open_subtasks".into()));
+    }
+    set_person_state(pool, task.id, me, false).await?;
+    Ok(SharedToggle::Mine)
+}
+
+/// Une part de sous-tâche n'est plus faite : la validation personnelle de la parente ne tient plus.
+async fn clear_parent_validation(state: &AppState, ws: Uuid, task: &Task, me: Option<&str>) -> ApiResult<()> {
+    let Some(parent) = task.parent_id else { return Ok(()) };
+    let n = sqlx::query(
+        "DELETE FROM task_validations v USING tasks p
+         WHERE p.id = $1 AND v.task_id = p.id AND NOT p.is_per_person AND NOT p.is_completed AND ($2::text IS NULL OR v.user_id = $2)",
+    )
+    .bind(parent).bind(me).execute(&state.pool).await?.rows_affected();
+    if n > 0 {
+        emit_task(state, ws, "TASK_UPDATED", parent).await;
+    }
+    Ok(())
 }
 
 /// Crée la prochaine occurrence d'une tâche récurrente terminée : même tableau (dans sa
@@ -1149,6 +1238,11 @@ async fn update_task(
     .fetch_one(pool)
     .await?;
 
+    // Plus « par personne » : les validations individuelles n'ont plus de sens, l'état commun reste.
+    // Rouverte pour l'équipe : les « validée pour moi » d'une parente tombent aussi.
+    if !task.is_per_person && (old.is_per_person || (old.is_completed && !task.is_completed)) {
+        sqlx::query("DELETE FROM task_validations WHERE task_id = $1").bind(task_id).execute(pool).await?;
+    }
     if old.repeat != task.repeat {
         log_activity(pool, task_id, user.id, "update_repeat",
             Some(serde_json::json!({ "repeat": old.repeat })), Some(serde_json::json!({ "repeat": task.repeat }))).await;
@@ -1317,9 +1411,7 @@ async fn move_task(
                         .bind(task_id)
                         .execute(pool)
                         .await?;
-                    if old.is_per_person {
-                        sqlx::query("DELETE FROM task_validations WHERE task_id = $1").bind(task_id).execute(pool).await?;
-                    }
+                    sqlx::query("DELETE FROM task_validations WHERE task_id = $1").bind(task_id).execute(pool).await?;
                 }
             }
         }
@@ -1460,6 +1552,8 @@ async fn create_subtask(
     .await?;
     let t = load_task_enriched(pool, id).await?;
     state.emit(ctx.workspace_id, serde_json::json!({ "type": "TASK_CREATED", "task": &t })).await;
+    // Du travail en plus : plus personne n'a fini sa part de la parente.
+    clear_parent_validation(&state, ctx.workspace_id, &t.task, None).await?;
     Ok(Json(t))
 }
 
@@ -1474,18 +1568,6 @@ async fn toggle_task_validation(
     let mut task = fetch_task(pool, task_id).await?;
     let was_completed = task.is_completed;
 
-    // On ne peut pas terminer une tâche dont des sous-tâches sont ouvertes.
-    if !was_completed {
-        let open_subtasks: bool =
-            sqlx::query_scalar("SELECT EXISTS(SELECT 1 FROM tasks WHERE parent_id = $1 AND is_completed = false)")
-                .bind(task_id)
-                .fetch_one(pool)
-                .await?;
-        if open_subtasks && !task.is_per_person {
-            return Err(ApiError::Conflict("open_subtasks".into()));
-        }
-    }
-
     let me = user.id.to_string();
     if task.is_per_person {
         // Déjà « fait » : on retire ; « je ne ferai pas » ou rien : on passe à « fait ».
@@ -1497,10 +1579,17 @@ async fn toggle_task_validation(
             .rows_affected();
         if removed == 0 {
             set_person_state(pool, task_id, &me, false).await?;
+        } else {
+            clear_parent_validation(&state, ctx.workspace_id, &task, Some(&me)).await?;
         }
         task.is_completed = per_person_completed(pool, &task).await?;
     } else {
-        task.is_completed = !task.is_completed;
+        // Déjà validée pour moi : on retire ma validation ; sinon on termine (ou on valide pour moi).
+        let mine: bool = sqlx::query_scalar("SELECT EXISTS(SELECT 1 FROM task_validations WHERE task_id = $1 AND user_id = $2)")
+            .bind(task_id).bind(&me).fetch_one(pool).await?;
+        if let SharedToggle::Everyone(done) = toggle_shared(pool, &task, &me, !task.is_completed && !mine).await? {
+            task.is_completed = done;
+        }
     }
     sqlx::query("UPDATE tasks SET is_completed = $1, updated_at = NOW() WHERE id = $2")
         .bind(task.is_completed)
@@ -1556,6 +1645,72 @@ fn per_person_done(require_all: bool, assignees: &[String], states: &[(String, b
         any_done && assignees.iter().all(|a| states.iter().any(|(u, _)| u == a))
     } else {
         any_done
+    }
+}
+
+#[cfg(test)]
+mod shared_parent_tests {
+    use super::*;
+
+    struct Db { pool: PgPool, a: Uuid, b: Uuid, parent: Uuid }
+
+    impl Db {
+        /// Parente normale et une sous-tâche « par personne » assignée à A et B.
+        async fn new(pool: PgPool) -> (Db, Uuid) {
+            let mut ids = Vec::new();
+            for n in ["a", "b"] {
+                ids.push(sqlx::query_scalar::<_, Uuid>("INSERT INTO users (email, name) VALUES ($1 || '@x.io', $1) RETURNING id").bind(n).fetch_one(&pool).await.unwrap());
+            }
+            let ws: Uuid = sqlx::query_scalar("INSERT INTO workspaces (name) VALUES ('W') RETURNING id").fetch_one(&pool).await.unwrap();
+            let board: Uuid = sqlx::query_scalar("INSERT INTO boards (workspace_id, name) VALUES ($1, 'B') RETURNING id").bind(ws).fetch_one(&pool).await.unwrap();
+            let col: Uuid = sqlx::query_scalar("INSERT INTO board_columns (board_id, name, position) VALUES ($1, 'C', 1) RETURNING id").bind(board).fetch_one(&pool).await.unwrap();
+            let parent: Uuid = sqlx::query_scalar("INSERT INTO tasks (column_id, title, position) VALUES ($1, 'P', 1) RETURNING id").bind(col).fetch_one(&pool).await.unwrap();
+            let db = Db { pool, a: ids[0], b: ids[1], parent };
+            let sub = db.sub(col, true).await;
+            for u in &ids {
+                sqlx::query("INSERT INTO task_assignees (task_id, user_id) VALUES ($1, $2)").bind(sub).bind(u.to_string()).execute(&db.pool).await.unwrap();
+            }
+            (db, sub)
+        }
+        async fn sub(&self, col: Uuid, per_person: bool) -> Uuid {
+            sqlx::query_scalar("INSERT INTO tasks (column_id, parent_id, title, position, is_per_person) VALUES ($1, $2, 'S', 1, $3) RETURNING id")
+                .bind(col).bind(self.parent).bind(per_person).fetch_one(&self.pool).await.unwrap()
+        }
+        async fn toggle(&self, who: Uuid, done: bool) -> ApiResult<SharedToggle> {
+            let t = fetch_task(&self.pool, self.parent).await?;
+            toggle_shared(&self.pool, &t, &who.to_string(), done).await
+        }
+        async fn mine(&self) -> i64 {
+            sqlx::query_scalar("SELECT count(*) FROM task_validations WHERE task_id = $1").bind(self.parent).fetch_one(&self.pool).await.unwrap()
+        }
+    }
+
+    #[sqlx::test]
+    async fn parent_is_validated_for_me_once_my_parts_are_done(pool: PgPool) {
+        let (db, sub) = Db::new(pool).await;
+        // Ma part n'est pas faite : refusé.
+        assert!(matches!(db.toggle(db.a, true).await, Err(ApiError::Conflict(_))));
+        set_person_state(&db.pool, sub, &db.a.to_string(), false).await.unwrap();
+        assert_eq!(db.toggle(db.a, true).await.unwrap(), SharedToggle::Mine);
+        assert_eq!(db.mine().await, 1);
+        // B n'a rien fait : toujours refusé pour B.
+        assert!(matches!(db.toggle(db.b, true).await, Err(ApiError::Conflict(_))));
+        // Je peux retirer ma validation sans toucher à l'état commun.
+        assert_eq!(db.toggle(db.a, false).await.unwrap(), SharedToggle::Mine);
+        assert_eq!(db.mine().await, 0);
+        // Toutes les sous-tâches terminées : la parente se termine pour tout le monde.
+        sqlx::query("UPDATE tasks SET is_completed = true WHERE id = $1").bind(sub).execute(&db.pool).await.unwrap();
+        assert_eq!(db.toggle(db.b, true).await.unwrap(), SharedToggle::Everyone(true));
+    }
+
+    #[sqlx::test]
+    async fn an_open_shared_subtask_still_blocks_the_parent(pool: PgPool) {
+        let (db, sub) = Db::new(pool).await;
+        set_person_state(&db.pool, sub, &db.a.to_string(), false).await.unwrap();
+        let col = fetch_task(&db.pool, sub).await.unwrap().column_id;
+        db.sub(col, false).await;
+        assert!(matches!(db.toggle(db.a, true).await, Err(ApiError::Conflict(_))));
+        assert_eq!(db.mine().await, 0);
     }
 }
 
@@ -2106,8 +2261,16 @@ pub async fn sync_apply_remote(state: &AppState, task_id: Uuid, user_id: Uuid, c
                     .bind(task_id).bind(&me).execute(pool).await?;
             }
             task.is_completed = per_person_completed(pool, &task).await?;
-        } else {
-            task.is_completed = done;
+        } else if done != was {
+            // Refusé (sous-tâches ouvertes) : comme avant, l'agenda externe a le dernier mot sur l'état commun.
+            task.is_completed = match toggle_shared(pool, &task, &user_id.to_string(), done).await {
+                Ok(SharedToggle::Everyone(d)) => d,
+                Ok(SharedToggle::Mine) => was,
+                Err(ApiError::Conflict(_)) => done,
+                Err(e) => return Err(e),
+            };
+        } else if !done {
+            toggle_shared(pool, &task, &user_id.to_string(), false).await?;
         }
         if task.is_completed != was {
             sqlx::query("UPDATE tasks SET is_completed = $1, updated_at = NOW() WHERE id = $2").bind(task.is_completed).bind(task_id).execute(pool).await?;

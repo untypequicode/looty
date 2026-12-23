@@ -369,7 +369,7 @@ class AppState(app: Application) : AndroidViewModel(app) {
     /** Coche / décoche (pour une tâche individuelle : ma part seulement). */
     fun toggleTask(id: String, onDone: () -> Unit = {}) {
         // Copie locale tout de suite (visible aussi hors ligne), puis envoi ou mise en file d'attente.
-        tasks = tasks.copy(data = tasks.data?.map { if (it.id == id) { if (it.is_per_person) it.copy(done_by_me = !it.done_by_me) else it.copy(is_completed = !it.is_completed) } else it })
+        tasks = tasks.copy(data = tasks.data?.map { if (it.id == id) { if (it.is_per_person || it.done_by_me) it.copy(done_by_me = !it.done_by_me) else it.copy(is_completed = !it.is_completed) } else it })
         saveTasksCache()
         viewModelScope.launch {
             runCatching { write("PUT", "/api/boards/tasks/$id/toggle_validation", null, tasks.data?.firstOrNull { it.id == id }?.title ?: "task") }
@@ -701,10 +701,7 @@ class AppState(app: Application) : AndroidViewModel(app) {
     fun toggleDone(task: Task) {
         val b = taskBoard[task.id] ?: return
         val meId = me?.id ?: return
-        mutate(b, { bd -> mapTask(bd, task.id) { t ->
-            if (t.is_per_person) t.copy(validations = if (meId in t.validations) t.validations - meId else t.validations + meId)
-            else t.copy(is_completed = !t.is_completed)
-        } }) { write("PUT", "/api/boards/tasks/${task.id}/toggle_validation", null, task.title) }
+        mutate(b, { bd -> mapTask(bd, task.id) { t -> t.toggled(bd.allTasks.filter { it.parent_id == t.id }, meId) } }) { write("PUT", "/api/boards/tasks/${task.id}/toggle_validation", null, task.title) }
     }
 
     fun moveTask(task: Task, columnId: String) {

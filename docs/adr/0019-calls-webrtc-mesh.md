@@ -84,3 +84,9 @@ Not verified on a physical device: Bluetooth routing, Android 14/15 foreground-s
 - **Known gap**: a person who already has a camera or share running when the administrator turns it off keeps sending media (peer-to-peer, the server cannot cut it) until they stop it; other participants no longer display it because the room state is forced empty.
 - **Push to talk**: optional (off by default), per device (`localStorage`), fixed to a key chosen by the person (backtick by default). Holding the key unmutes, release or window blur mutes; ignored while typing in a field. No server involvement.
 - **Privacy**: media is peer-to-peer and encrypted (DTLS-SRTP), nothing is recorded; participants see each other's IP addresses in the mesh unless TURN relays the media; STUN only sees the request for a public address.
+
+## Addendum: call view, thumbnail and pill
+
+- **Three displays, one state** (`callState.view`: `full`, `mini`, `pill`), rendered by `CallBar.vue`, still mounted once in `app.vue`. Joining opens `full`, which covers the content area (`.panes`) and leaves the sidebar and tabs usable. Navigation to another path, Esc or *Minimize* go to `mini`; nothing ever goes back to `full` by itself, a shared screen included. A query-only change (`?file=`) is not a navigation.
+- **Sound never depends on what is shown.** Every call video is muted; voices play from the audio elements of `useCall.ts` and the sound of shared screens from hidden audio elements in `CallBar.vue`. Before this, the sound of a share came from its video, so hiding it would have silenced it.
+- Layout arithmetic (tile grid, corners, who is featured) is pure and unit tested in `utils/callLayout.ts`.

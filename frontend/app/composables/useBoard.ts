@@ -2,6 +2,7 @@ import { clone } from '~/utils/clone'
 import { computed, toRaw, type Ref } from 'vue'
 import { useQuery, useQueryClient } from '@tanstack/vue-query'
 import type { Board, Column, Label, Task, Priority } from '~/types'
+import { togglesOnlyMine } from '~/utils/taskState'
 import { api } from './api'
 import { boardKey, taskKey, upsertTaskInBoards, removeTaskFromBoards } from './useRealtime'
 import { confirmDialog } from './useConfirm'
@@ -141,7 +142,7 @@ export function useBoardActions(boardId: Ref<string | null | undefined>) {
       () => patch((b) => {
         for (const c of b.columns) for (const t of c.tasks) {
           if (t.id !== id) continue
-          if (t.is_per_person && selfId) {
+          if (selfId && togglesOnlyMine(t, b.columns.flatMap((x) => x.tasks).filter((x) => x.parent_id === id), selfId)) {
             const wasWontDo = !!t.wont_do?.includes(selfId)
             t.validations = t.validations.includes(selfId) && !wasWontDo ? t.validations.filter((v) => v !== selfId) : [...new Set([...t.validations, selfId])]
             t.wont_do = (t.wont_do ?? []).filter((v) => v !== selfId)

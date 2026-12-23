@@ -1,1 +1,0 @@
-• In the widget picker, the four Looty widgets now show a true preview with sample tasks and events, in the colours of the default theme, light or dark, and in your language.

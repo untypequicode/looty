@@ -14,15 +14,21 @@ Un **appel vocal** permet aux personnes qui peuvent ouvrir une page ou un projet
 ## Lancer ou rejoindre un appel
 
 - Cliquez sur **Lancer un appel** dans l'en-tête d'une page ou d'un projet. Si un appel est déjà en cours, le bouton indique **Rejoindre l'appel · 2** avec le nombre de personnes, et leurs noms au survol.
-- Le navigateur demande le micro la première fois. Si vous refusez, la barre d'appel explique comment l'autoriser de nouveau.
-- La barre d'appel flotte en bas de l'écran et **reste quand vous changez de page** : continuez à parler en ouvrant un tableau ou un autre document. **Quitter** (ou fermer l'onglet) raccroche.
+- Le navigateur demande le micro la première fois. Si vous refusez, un message explique comment l'autoriser de nouveau.
+- Rejoindre ouvre la **vue d'appel** à la place du contenu ; la barre latérale reste accessible. **Quitter** (ou fermer l'onglet) raccroche.
+
+## Continuer à utiliser Looty
+
+- **Réduire**, `Échap` ou l'ouverture d'une autre page transforme l'appel en **vignette** : la personne qui parle, ou l'écran partagé. Rien ne se rouvre en grand tout seul.
+- Glissez la vignette dans le coin de votre choix (ou placez le focus sur sa poignée et utilisez les flèches).
+- **Cacher la vidéo** ne laisse qu'une **pastille** avec la durée, le micro et raccrocher. Un clic sur la durée revient à la vignette, **Agrandir** à la vue d'appel.
 
 ## Pendant l'appel
 
 - **Couper le micro** : le bouton micro, ou `Ctrl`+`Alt`+`M` (`Cmd`+`Alt`+`M` sur Mac). Les autres voient qui est coupé.
 - **Appuyer pour parler** (optionnel, désactivé par défaut) : dans les réglages de l'appel, cochez *Appuyer pour parler*. Le micro reste coupé tant que vous **maintenez une touche** (la touche accent grave par défaut ; *Changer la touche* en choisit une autre). Relâcher la touche, ou quitter la fenêtre, vous coupe de nouveau. La touche est ignorée pendant la saisie dans un champ texte et avec `Ctrl`, `Alt` ou `Cmd` enfoncé. Le choix est conservé sur cet appareil.
-- **Qui parle** est indiqué par un anneau autour de l'avatar.
-- **Réglages** (engrenage) : choix du micro et volume de chaque personne. Si le micro est débranché, Looty passe au micro par défaut ou vous invite à en choisir un autre ; vous continuez à écouter.
+- **Qui parle** est indiqué par un anneau autour de sa tuile. Un clic sur une tuile l'**épingle** en grand.
+- **Participants** : volume de chaque personne. **Réglages de l'appel** : choix du micro et de la caméra. Si le micro est débranché, Looty passe au micro par défaut ou vous invite à en choisir un autre ; vous continuez à écouter.
 - Annulation d'écho, suppression de bruit et gain automatique sont actifs. L'audio est en Opus, optimisé pour la voix, avec suppression des silences.
 
 ## Sur Android et sur le bureau
@@ -34,8 +40,8 @@ Un **appel vocal** permet aux personnes qui peuvent ouvrir une page ou un projet
 
 ## Caméra et partage d'écran
 
-- **Caméra** : le bouton caméra active ou coupe votre caméra ; les réglages de l'appel permettent de choisir l'appareil. Vous voyez votre aperçu et une vignette de chaque personne dont la caméra est active, la personne qui parle étant mise en évidence.
-- **Partager l'écran** : le bouton écran permet de partager tout l'écran, une fenêtre ou un onglet du navigateur. Le son du système est partagé quand le navigateur le permet (Chrome et Edge, pour un onglet ou tout l'écran). Tout le monde voit l'écran partagé en grand, avec **qui partage** ; **Arrêter le partage** se fait en un clic, dans la barre d'appel ou sous l'aperçu, et la barre « arrêter le partage » du navigateur fonctionne aussi.
+- **Caméra** : le bouton caméra active ou coupe votre caméra ; les réglages de l'appel permettent de choisir l'appareil. Chaque personne a sa tuile, avec son avatar quand la caméra est coupée.
+- **Partager l'écran** : le bouton écran permet de partager tout l'écran, une fenêtre ou un onglet du navigateur. Le son du système est partagé quand le navigateur le permet (Chrome et Edge, pour un onglet ou tout l'écran). Tout le monde voit l'écran partagé en grand, avec **qui partage** ; **Arrêter le partage** se fait en un clic, dans la vue d'appel, et la barre « arrêter le partage » du navigateur fonctionne aussi.
 - **Plein écran** et **image dans l'image** sont disponibles sur chaque vidéo (au survol).
 - L'écran est envoyé net mais avec peu d'images par seconde (5 à 15), ce dont le texte a besoin ; les caméras sont en 640x360 à 24 i/s à deux et plus légères quand d'autres personnes arrivent.
 - **L'audio reste prioritaire** : quand le réseau est faible, la vidéo perd d'abord en qualité, et Looty baisse le débit vidéo quand il mesure de la perte de paquets ou une latence élevée.
@@ -43,7 +49,7 @@ Un **appel vocal** permet aux personnes qui peuvent ouvrir une page ou un projet
 
 ## Qualité de connexion et reprise
 
-- Un point coloré dans la barre d'appel indique la pire liaison : **bonne** (latence sous 150 ms, perte sous 3 %, gigue sous 30 ms), **moyenne** (jusqu'à 300 ms, 8 % de perte, 60 ms de gigue) ou **mauvaise** au-delà. **Réglages de l'appel > Détails de la connexion** donne latence, perte, gigue et débit de chaque participant.
+- Un point coloré en haut de la vue d'appel indique la pire liaison : **bonne** (latence sous 150 ms, perte sous 3 %, gigue sous 30 ms), **moyenne** (jusqu'à 300 ms, 8 % de perte, 60 ms de gigue) ou **mauvaise** au-delà. **Réglages de l'appel > Détails de la connexion** donne latence, perte, gigue et débit de chaque participant.
 - Après un changement de réseau (Wi-Fi vers données mobiles, câble débranché) ou une coupure, chaque liaison redémarre seule (ICE restart) avec des délais croissants (1 s, 2 s, 4 s ... jusqu'à 30 s) et est reconstruite si elle échoue durablement. Vous restez dans l'appel.
 - Si la connexion au serveur Looty est perdue, la voix et la vidéo **continuent entre les participants** ; un message s'affiche et l'appel se resynchronise au retour du serveur. Les revalidations de session ne coupent jamais un appel.
 - Mesuré par le test automatique avec deux navigateurs : latence aller-retour sous 150 ms exigée (en général quelques millisecondes en réseau local).

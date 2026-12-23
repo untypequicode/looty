@@ -45,6 +45,25 @@ class AppearanceTest {
         assertEquals(0xFF000000L, Appearance.over(0x00FFFFFFL, 0xFF000000L))
     }
 
+    /** Widgets : le rouge « en retard » reste lisible sur leur fond, dans chaque thème, mode et style (#567). */
+    @Test fun widgetRedIsReadableEverywhere() {
+        for (theme in Appearance.THEMES) for (dark in listOf(false, true)) {
+            val p = Appearance.palette(theme, "theme", dark)
+            val other = Appearance.palette(theme, "theme", !dark)
+            for ((style, red, bg) in listOf(Triple("tonal", p.red, p.column), Triple("surface", p.red, p.card), Triple("contrast", other.red, p.text))) {
+                val c = Appearance.readable(red, bg)
+                assertTrue("$theme/$dark/$style", Appearance.contrast(c, bg) >= 4.5)
+                // Encore rouge : la composante rouge domine nettement.
+                val (r, g, b) = Triple((c shr 16) and 0xFF, (c shr 8) and 0xFF, c and 0xFF)
+                assertTrue("$theme/$dark/$style hue ${c.toString(16)}", r > g + 40 && r > b + 20)
+            }
+        }
+    }
+
+    @Test fun readableColoursAreLeftAlone() {
+        assertEquals(0xFF000000L, Appearance.readable(0xFF000000L, 0xFFFFFFFFL))
+    }
+
     /** onPrimary sur primary, onSurface et onSurfaceVariant sur le fond : au moins 4,5:1 partout. */
     @Test fun contrastIsAtLeast4_5ForEveryThemeModeAndAccent() {
         val failures = mutableListOf<String>()

@@ -68,7 +68,7 @@ export function useBoardFilters(board: Ref<Board | null | undefined>) {
 
   function matches(t: Task): boolean {
     if (!showDone.value && t.is_completed) return false
-    if (doneMode.value === 'mine' && t.is_per_person && user.value && t.validations.includes(user.value.id)) return false
+    if (doneMode.value === 'mine' && user.value && t.validations.includes(user.value.id)) return false
     if (wontDo.value && !isMyWontDo(t, user.value?.id)) return false
     if (q.value && !t.title.toLowerCase().includes(q.value.toLowerCase())) return false
     if (assignees.value.length) {

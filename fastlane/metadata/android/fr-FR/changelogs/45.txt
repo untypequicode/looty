@@ -1,1 +1,0 @@
-• Dans le sélecteur de widgets, les quatre widgets Looty montrent maintenant un vrai aperçu avec des tâches et des événements d’exemple, aux couleurs du thème par défaut, en clair ou en sombre, et dans votre langue.

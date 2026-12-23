@@ -4,6 +4,8 @@ import type { Board, Task } from '~/types'
 import { columnProgress, allTasks } from '~/composables/useBoard'
 import { useWorkspace } from '~/composables/useWorkspace'
 import { useI18n } from '~/composables/useI18n'
+import { useAuth } from '~/composables/useAuth'
+import { doneFor } from '~/utils/taskState'
 
 const props = defineProps<{ board: Board; fullBoard: Board; canWrite: boolean; canValidate?: boolean; focusedId?: string | null }>()
 const emit = defineEmits<{
@@ -16,6 +18,7 @@ const emit = defineEmits<{
 }>()
 const { member } = useWorkspace()
 const { formatDate } = useI18n()
+const { user } = useAuth()
 const collapsed = ref<Record<string, boolean>>({})
 const adding = ref<string | null>(null)
 
@@ -24,7 +27,7 @@ const subCount = computed(() => {
   for (const tk of allTasks(props.fullBoard)) {
     if (!tk.parent_id) continue
     const cur = m.get(tk.parent_id) ?? [0, 0]
-    m.set(tk.parent_id, [cur[0] + (tk.is_completed ? 1 : 0), cur[1] + 1])
+    m.set(tk.parent_id, [cur[0] + (doneFor(tk, user.value?.id) ? 1 : 0), cur[1] + 1])
   }
   return m
 })

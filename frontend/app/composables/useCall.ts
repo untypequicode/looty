@@ -24,7 +24,7 @@ import {
 
 export interface CallPresence { id: string; user: string; name: string; muted: boolean; cam?: string; share?: string }
 export interface CallPeer {
-  id: string; name: string; muted: boolean; speaking: boolean; volume: number; state: 'connecting' | 'connected' | 'failed'
+  id: string; user: string; name: string; muted: boolean; speaking: boolean; volume: number; state: 'connecting' | 'connected' | 'failed'
   /** Identifiants des flux caméra et partage annoncés par la personne ('' = éteint). */
   cam: string; share: string
   camStream: MediaStream | null; shareStream: MediaStream | null
@@ -37,6 +37,10 @@ export interface CallDevice { id: string; label: string }
 export const callState = reactive({
   status: 'idle' as 'idle' | 'joining' | 'connected',
   room: null as null | { name: string; kind: CallKind; id: string; label: string; to: string },
+  /** Affichage de l'appel : vue d'appel, vignette ou pastille (components/app/CallBar.vue). */
+  view: 'full' as 'full' | 'mini' | 'pill',
+  /** Entrée dans la salle (durée affichée), 0 tant que la connexion n'est pas faite. */
+  joinedAt: 0,
   peers: {} as Record<string, CallPeer>,
   selfId: '',
   muted: false,
@@ -271,7 +275,7 @@ function tick() {
 
 function peerEntry(id: string, name = ''): CallPeer {
   return (callState.peers[id] ??= {
-    id, name, muted: false, speaking: false, volume: 1, state: 'connecting', cam: '', share: '', camStream: null, shareStream: null,
+    id, user: '', name, muted: false, speaking: false, volume: 1, state: 'connecting', cam: '', share: '', camStream: null, shareStream: null,
     reconnecting: false, stats: null, quality: 'unknown',
   })
 }
@@ -559,6 +563,7 @@ function reconcile(list: CallPresence[]) {
     ids.add(p.id)
     const e = peerEntry(p.id, p.name)
     e.name = p.name
+    e.user = p.user
     e.muted = p.muted
     e.cam = p.cam ?? ''
     e.share = p.share ?? ''
@@ -588,6 +593,7 @@ function onMessage(m: any) {
       break
     case 'joined': {
       callState.status = 'connected'
+      callState.joinedAt ||= Date.now()
       callState.signalingLost = false
       if (m.max) callState.max = m.max
       // Coupure longue : le serveur nous avait retiré, les autres ont fermé leurs connexions vers nous.
@@ -639,6 +645,8 @@ export async function joinCall(kind: CallKind, id: string, label: string, to: st
   // Application de bureau Linux : WebKitGTK des distributions compilé sans WebRTC. L'appel se fait dans le navigateur.
   if (isDesktop && typeof RTCPeerConnection === 'undefined') { callState.error = 'desktop-no-webrtc'; callState.browserPath = to; return }
   if (!navigator.mediaDevices?.getUserMedia || typeof RTCPeerConnection === 'undefined') { callState.error = 'mic-unsupported'; return }
+  callState.view = 'full'
+  callState.joinedAt = 0
   callState.status = 'joining'
   try {
     const [stream] = await Promise.all([captureMic(callState.inputId || undefined), loadConfig()])
@@ -773,6 +781,7 @@ export async function leave() {
   callState.room = null
   callState.peers = {}
   callState.selfId = ''
+  callState.joinedAt = 0
   callState.selfSpeaking = false
   callState.cam = false
   callState.sharing = false

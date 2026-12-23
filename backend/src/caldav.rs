@@ -331,7 +331,6 @@ struct SyncTask {
     start_date: Option<DateTime<Utc>>,
     priority: i32,
     is_completed: bool,
-    is_per_person: bool,
     created_at: DateTime<Utc>,
     updated_at: DateTime<Utc>,
     workspace_id: Uuid,
@@ -348,7 +347,7 @@ fn fields_of(t: &SyncTask) -> TodoFields {
         due: t.due_date,
         start: t.start_date,
         priority: t.priority,
-        completed: if t.is_per_person { t.my_validation || t.is_completed } else { t.is_completed },
+        completed: t.my_validation || t.is_completed,
     }
 }
 
@@ -465,7 +464,7 @@ async fn sync_account_inner(state: &AppState, account_id: Uuid) -> ApiResult<Syn
     let me = acc.user_id.to_string();
     let load_tasks = || async {
         sqlx::query_as::<_, SyncTask>(
-            "SELECT t.id, t.title, t.description, t.due_date, t.start_date, t.priority, t.is_completed, t.is_per_person,
+            "SELECT t.id, t.title, t.description, t.due_date, t.start_date, t.priority, t.is_completed,
                     t.created_at, t.updated_at, b.workspace_id,
                     EXISTS(SELECT 1 FROM task_validations v WHERE v.task_id = t.id AND v.user_id = $1) AS my_validation,
                     t.reminders, (SELECT default_reminder_minutes FROM users WHERE id::text = $1) AS default_reminder_minutes

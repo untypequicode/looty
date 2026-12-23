@@ -33,7 +33,7 @@ export default {
     version: 'Version',
     updateAvailable: 'La version {version} est disponible',
     upToDate: 'À jour',
-    updateOff: 'La vérification des mises à jour est désactivée. Définissez LOOTY_UPDATE_CHECK=true pour voir ici les nouvelles versions.',
+    updateOff: 'La vérification des mises à jour est désactivée. Activez-la dans Administration > Instance pour être prévenu des nouvelles versions.',
     updateError: 'La vérification des mises à jour a échoué',
     releases: 'Notes de version',
     accounts: 'Comptes',

@@ -38,14 +38,12 @@ import io.github.untypequicode.looty.AppState
 import io.github.untypequicode.looty.R
 import io.github.untypequicode.looty.api.BoardFull
 import io.github.untypequicode.looty.api.Task
+import io.github.untypequicode.looty.api.doneFor
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 
 /** Couleur d'une étiquette (#rrggbb). */
 fun labelColor(hex: String): Color = runCatching { Color(android.graphics.Color.parseColor(hex.take(7))) }.getOrDefault(Color(0xFF5E6AD2))
-
-/** Tâche terminée (pour moi, si validation individuelle). */
-fun Task.doneFor(me: String?): Boolean = if (is_per_person) me != null && me in validations || is_completed else is_completed
 
 /**
  * Tableau : en colonnes (une colonne par page, balayer pour changer) ou en liste groupée

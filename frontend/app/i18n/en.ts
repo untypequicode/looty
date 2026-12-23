@@ -14,7 +14,7 @@ export default {
     provider_error: 'The sign-in provider can’t be reached or isn’t set up correctly. The administrator will find details in the Looty server logs.',
     generic: 'Something went wrong', forbidden: 'You don’t have permission to do that', not_found: 'Not found',
     unauthorized: 'Session expired', invalid_name: 'Invalid name', last_owner: 'Not possible: this is the last owner',
-    open_subtasks: 'Complete the sub-tasks first', use_toggle_validation: 'Use per-person validation',
+    open_subtasks: 'Complete your sub-tasks first', update_check_locked: 'Set by the server (LOOTY_UPDATE_CHECK)', use_toggle_validation: 'Use per-person validation',
     label_not_in_board: 'This label belongs to another board', not_a_member: 'This person is not a member',
     invalid_role: 'Invalid role', invalid_parent: 'Can’t move it there', title_too_long: 'Title is too long',
     invalid_color: 'Invalid color', empty_comment: 'Comment is empty', comment_too_long: 'Comment is too long',

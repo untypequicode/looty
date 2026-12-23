@@ -33,7 +33,7 @@ export default {
     version: 'Version',
     updateAvailable: 'Version {version} is available',
     upToDate: 'Up to date',
-    updateOff: 'Update check is off. Set LOOTY_UPDATE_CHECK=true to see new versions here.',
+    updateOff: 'Update check is off. Turn it on in Administration > Instance to hear about new versions.',
     updateError: 'The update check failed',
     releases: 'Release notes',
     accounts: 'Accounts',

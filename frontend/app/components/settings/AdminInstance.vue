@@ -7,6 +7,8 @@ import { toast } from '~/composables/useToast'
 import { confirmDialog } from '~/composables/useConfirm'
 
 interface Settings { app_name: string; favicon_url?: string | null; allow_public_signups: boolean; umami_website_id?: string | null; umami_script_url?: string | null; default_locale?: 'fr' | 'en' | null; default_timezone?: string | null; calls_enabled: boolean; calls_max_participants: number; calls_video: boolean; calls_screen_share: boolean; tunnels_enabled: boolean; tunnels_max_per_user: number; tunnels_max_token_days: number; tunnels_max_streams: number; tunnels_max_kbps: number; tunnels_kinds: string[]; tunnels_audit_days: number; latex_install_enabled: boolean }
+// Assistant de premier lancement : les mises à jour y ont leur propre étape.
+defineProps<{ setup?: boolean }>()
 const { t } = useI18n()
 const qc = useQueryClient()
 const { data } = useQuery({ queryKey: ['admin', 'settings'], queryFn: () => api<Settings>('/api/admin/settings') })
@@ -55,6 +57,7 @@ async function save() {
 </script>
 
 <template>
+  <SettingsUpdateCheck v-if="!setup" />
   <SettingsSection :title="t('settings.instance.branding')">
     <SettingsRow :label="t('settings.instance.appName')" :hint="t('settings.instance.appNameHint')">
       <UiInput v-model="form.app_name" style="width: 240px" maxlength="60" />

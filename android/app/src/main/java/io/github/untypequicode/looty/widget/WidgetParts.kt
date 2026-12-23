@@ -44,6 +44,7 @@ import io.github.untypequicode.looty.forWidget
 import io.github.untypequicode.looty.MainActivity
 import io.github.untypequicode.looty.R
 import io.github.untypequicode.looty.api.Api
+import io.github.untypequicode.looty.ui.Appearance
 import io.github.untypequicode.looty.ui.ResolvedColors
 
 /** Couleurs d'un widget, déclinées selon le style choisi. [line] : filet fin entre deux lignes. */
@@ -63,11 +64,13 @@ fun palette(style: WidgetStyle): Palette {
         // Le style « contrasté » inverse le thème : l'accent et le rouge viennent de l'autre mode.
         val o = ResolvedColors.palette(ctx, !dark)
         fun c(v: Long) = Color(v)
+        // Texte « en retard » : le rouge du thème, foncé ou éclairci si le fond du widget l'exige (4,5:1).
+        fun red(v: Long, bg: Long) = Color(Appearance.readable(v, bg))
         return when (style.look) {
-            "surface" -> Palette(c(t.card).copy(alpha = a), c(t.text), c(t.text2), c(t.accent), c(t.onAccent), c(t.hover), c(t.red), c(t.border))
+            "surface" -> Palette(c(t.card).copy(alpha = a), c(t.text), c(t.text2), c(t.accent), c(t.onAccent), c(t.hover), red(t.red, t.card), c(t.border))
             "accent" -> Palette(c(t.accent).copy(alpha = a), c(t.onAccent), c(t.onAccent).copy(alpha = .78f), c(t.onAccent), c(t.accent), c(t.onAccent).copy(alpha = .18f), c(t.accentSoft), c(t.onAccent).copy(alpha = .28f))
-            "contrast" -> Palette(c(t.text).copy(alpha = a), c(t.bg), c(t.bg).copy(alpha = .72f), c(o.accent), c(o.onAccent), c(t.bg).copy(alpha = .14f), c(o.red), c(t.bg).copy(alpha = .22f))
-            else -> Palette(c(t.column).copy(alpha = a), c(t.text), c(t.text2), c(t.accent), c(t.onAccent), c(t.card), c(t.red), c(t.border))
+            "contrast" -> Palette(c(t.text).copy(alpha = a), c(t.bg), c(t.bg).copy(alpha = .72f), c(o.accent), c(o.onAccent), c(t.bg).copy(alpha = .14f), red(o.red, t.text), c(t.bg).copy(alpha = .22f))
+            else -> Palette(c(t.column).copy(alpha = a), c(t.text), c(t.text2), c(t.accent), c(t.onAccent), c(t.card), red(t.red, t.column), c(t.border))
         }
     }
     val c = GlanceTheme.colors

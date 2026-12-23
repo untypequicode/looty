@@ -1,0 +1,4 @@
+• Once your own sub-tasks are done, you can validate the parent task for yourself while others are still awaited. “I won’t do this” no longer shows as done.
+• Widgets: overdue dates are readable in every theme, light and dark.
+• Moodle: the app says when the university has not enabled mobile access, instead of offering a sign-in that cannot work.
+• Super administrators see new server versions in their inbox.

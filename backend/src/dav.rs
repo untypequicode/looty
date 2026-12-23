@@ -155,7 +155,6 @@ struct Item {
     start_date: Option<DateTime<Utc>>,
     priority: i32,
     is_completed: bool,
-    is_per_person: bool,
     created_at: DateTime<Utc>,
     updated_at: DateTime<Utc>,
     workspace_id: Uuid,
@@ -178,7 +177,7 @@ impl Item {
             due: self.due_date,
             start: self.start_date,
             priority: self.priority,
-            completed: if self.is_per_person { self.my_validation || self.is_completed } else { self.is_completed },
+            completed: self.my_validation || self.is_completed,
         }
     }
     fn ics(&self, state: &AppState) -> String {
@@ -326,7 +325,7 @@ async fn items(state: &AppState, user: &DavUser, kind: CalKind, only: Option<Uui
     // Espaces où la personne a accès aux tableaux.
     let spaces: Vec<Uuid> = space_perms(state, user).await?.into_iter().filter(|(_, p)| p.boards > level::NONE).map(|(id, _)| id).collect();
     Ok(sqlx::query_as::<_, Item>(
-        "SELECT t.id, t.title, t.description, t.due_date, t.start_date, t.priority, t.is_completed, t.is_per_person,
+        "SELECT t.id, t.title, t.description, t.due_date, t.start_date, t.priority, t.is_completed,
                 t.created_at, t.updated_at, b.workspace_id,
                 EXISTS(SELECT 1 FROM task_validations v WHERE v.task_id = t.id AND v.user_id = $1) AS my_validation,
                 COALESCE((SELECT array_agg(l.name::text ORDER BY l.name) FROM labels l JOIN task_labels tl ON tl.label_id = l.id WHERE tl.task_id = t.id), '{}') AS categories,

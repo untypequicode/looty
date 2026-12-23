@@ -4,6 +4,7 @@ import type { Task } from '~/types'
 import { useWorkspace } from '~/composables/useWorkspace'
 import { useAuth } from '~/composables/useAuth'
 import { useI18n } from '~/composables/useI18n'
+import { doneFor, validatedBy } from '~/utils/taskState'
 
 const props = defineProps<{
   task: Task
@@ -40,9 +41,9 @@ const due = computed(() => {
   return { label: formatDate(d), tone, weekday, day: String(d.getDate()), month }
 })
 const rel = computed(() => dueRel(props.task.due_date, props.task.is_completed, allWontDo.value))
-const subDone = computed(() => props.subtasks.filter((s) => s.is_completed).length)
+const subDone = computed(() => props.subtasks.filter((s) => doneFor(s, user.value?.id)).length)
 const myWontDo = computed(() => props.task.is_per_person && !!user.value && !!props.task.wont_do?.includes(user.value.id))
-const myValidation = computed(() => props.task.is_per_person && !!user.value && props.task.validations.includes(user.value.id) && !myWontDo.value)
+const myValidation = computed(() => validatedBy(props.task, user.value?.id))
 const allWontDo = computed(() => props.task.is_per_person && props.task.assignees.length > 0 && props.task.assignees.every((a) => props.task.wont_do?.includes(a)))
 // État lisible par les thèmes (tampon, palette) : « done », « cancelled » ou rien ; masqué par défaut.
 const status = computed(() => (allWontDo.value ? 'cancelled' : props.task.is_completed ? 'done' : undefined))

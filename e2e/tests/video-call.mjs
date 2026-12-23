@@ -47,10 +47,10 @@ const btn = (p, en, fr) => bar(p).getByRole('button', { name: rx(en, fr) })
 
 await a.p.goto(url, { waitUntil: 'networkidle' })
 await a.p.getByRole('button', { name: rx('Start call', 'Lancer un appel') }).click()
-await bar(a.p).waitFor({ timeout: 15000 })
+await bar(a.p).waitFor({ state: 'attached', timeout: 15000 })
 await b.p.goto(url, { waitUntil: 'networkidle' })
 await b.p.getByRole('button', { name: rx('Join call', 'Rejoindre l’appel') }).click()
-await bar(b.p).waitFor({ timeout: 15000 })
+await bar(b.p).waitFor({ state: 'attached', timeout: 15000 })
 
 const stat = (p, kind, dir = 'inbound-rtp') => p.evaluate(async ([kind, dir]) => {
   let best = 0
@@ -85,7 +85,14 @@ await btn(a.p, 'Share your screen, a window or a tab', 'Partager l’écran, une
 const shared = await b.p.waitForFunction(() => [...document.querySelectorAll('.stage-share video')].some((v) => v.videoWidth > 0), null, { timeout: 15000 }).then(() => true, () => false)
 if (shared) {
   ok('B reçoit le partage d’écran de A', true)
-  ok('B voit qui partage', (await bar(b.p).getByText(/Sharing:|Partage en cours/).count()) > 0)
+  ok('B voit qui partage', (await bar(b.p).getByText(/is sharing|partage son écran/).count()) > 0)
+  // Réduit, l'appel montre toujours l'écran partagé ; en pastille, plus de vidéo mais l'appel continue.
+  await btn(b.p, 'Minimize', 'Réduire').click()
+  ok('vignette : l’écran partagé reste visible', await b.p.waitForFunction(() => [...document.querySelectorAll('.cm video')].some((v) => v.videoWidth > 0), null, { timeout: 10000 }).then(() => true, () => false))
+  await btn(b.p, 'Hide the video', 'Cacher la vidéo').click()
+  ok('pastille : plus de vidéo, toujours en appel', (await b.p.locator('.cm.pill').count()) === 1 && (await b.p.locator('.callbar video').count()) === 0)
+  await btn(b.p, 'Show the video', 'Afficher la vidéo').click()
+  await btn(b.p, 'Expand the call', 'Agrandir l’appel').click()
   const hint = await a.p.evaluate(() => { for (const pc of window.__pcs) for (const s of pc.getSenders()) if (s.track?.kind === 'video') return s.track.contentHint; return null })
   ok('contentHint « detail » pour le texte', hint === 'detail', String(hint))
   await bar(a.p).getByRole('button', { name: rx('Stop sharing', 'Arrêter le partage') }).first().click()
@@ -95,7 +102,7 @@ if (shared) {
 // --- Diagnostic de liaison ---
 await btn(b.p, 'Call settings', 'Réglages de l’appel').click()
 await b.p.getByRole('button', { name: rx('Connection details', 'Détails de la connexion') }).click()
-ok('diagnostic : latence mesurée', await b.p.waitForFunction(() => /\d+ ms/.test(document.querySelector('.cb-diag tbody')?.textContent ?? ''), null, { timeout: 15000 }).then(() => true, () => false))
+ok('diagnostic : latence mesurée', await b.p.waitForFunction(() => /\d+ ms/.test(document.querySelector('.cb-diag')?.textContent ?? ''), null, { timeout: 15000 }).then(() => true, () => false))
 ok('indicateur de qualité affiché', (await bar(b.p).getByRole('img', { name: /Connection quality|Qualité de connexion/ }).count()) === 1)
 
 // --- ICE restart sur changement de réseau ---
@@ -114,11 +121,11 @@ const audioAtDrop = await stat(b.p, 'audio')
 for (const s of sockets.splice(0)) { await s.ws.close({ code: 1006 }).catch(() => {}); await s.server.close().catch(() => {}) }
 await b.p.waitForTimeout(3000)
 ok('audio inchangé pendant la coupure de signalisation', (await stat(b.p, 'audio')) > audioAtDrop)
-ok('B toujours dans l’appel', await bar(b.p).isVisible())
+ok('B toujours dans l’appel', (await bar(b.p).count()) === 1)
 // Une fois reconnecté, les messages repassent : B coupe son micro, A le voit.
 await b.p.waitForFunction(() => !document.body.textContent.includes('Connection to the server lost') && !document.body.textContent.includes('Connexion au serveur perdue'), null, { timeout: 30000 }).catch(() => {})
 await btn(b.p, 'Mute', 'Couper le micro').click()
-await btn(a.p, 'Call settings', 'Réglages de l’appel').click()
+await btn(a.p, 'Participants', 'Participants').click()
 ok('la signalisation a repris après la coupure', await a.p.locator('.cb-peer .cb-off').first().waitFor({ timeout: 30000 }).then(() => true, () => false))
 ok('A et B toujours deux dans l’appel', (await a.p.locator('.cb-peer').count()) === 2)
 

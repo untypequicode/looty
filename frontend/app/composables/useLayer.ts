@@ -1,4 +1,4 @@
-import { watch, onBeforeUnmount, type Ref } from 'vue'
+import { watch, onBeforeUnmount, onActivated, onDeactivated, type Ref } from 'vue'
 
 /**
  * Pile des calques ouverts (popovers, dialogues, panneaux...).
@@ -48,4 +48,7 @@ export function useLayer(open: Ref<boolean>, close: () => void, opts: { modal?: 
     { immediate: true },
   )
   onBeforeUnmount(remove)
+  // Page gardée en mémoire (autre onglet) : son calque ne capte plus Échap tant qu’elle n’est pas affichée.
+  onDeactivated(remove)
+  onActivated(() => { if (open.value && !stack.some((l) => l.id === id)) stack.push({ id, close, modal: !!opts.modal }) })
 }

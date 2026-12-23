@@ -6,12 +6,13 @@ import { useAuth } from '~/composables/useAuth'
 import { useI18n } from '~/composables/useI18n'
 import { setupFlag } from '~/composables/useSetup'
 import { toast } from '~/composables/useToast'
+import { useUpdateCheck } from '~/composables/useUpdateCheck'
 import { links, useWorkspaces } from '~/composables/useWorkspace'
 
 /** Assistant de premier lancement (issue 163) : chaque étape reste disponible dans l'administration. */
 const { t } = useI18n()
 const { user, isLoading } = useAuth()
-const STEPS = ['signin', 'instance', 'email', 'push', 'space', 'finish'] as const
+const STEPS = ['signin', 'instance', 'email', 'push', 'updates', 'space', 'finish'] as const
 type Step = (typeof STEPS)[number]
 const step = ref<Step>('signin')
 const index = computed(() => STEPS.indexOf(step.value))
@@ -24,7 +25,14 @@ const { data: workspaces } = useWorkspaces()
 const anySpace = computed(() => spaceId.value ?? workspaces.value?.[0]?.id ?? '')
 const settingsLink = (section: string) => (anySpace.value ? links.settings(anySpace.value, section) : null)
 
-const next = () => { step.value = STEPS[Math.min(STEPS.length - 1, index.value + 1)]! }
+// Nouvelles versions : proposé, déjà coché ; le choix part quand on passe à l'étape suivante.
+const updates = useUpdateCheck()
+const wantUpdates = ref(true)
+watch(updates.data, (d) => { if (d && (d.locked || !d.ask)) wantUpdates.value = d.enabled })
+const next = async () => {
+  if (step.value === 'updates' && updates.data.value && !updates.data.value.locked) await updates.choose(wantUpdates.value)
+  step.value = STEPS[Math.min(STEPS.length - 1, index.value + 1)]!
+}
 const prev = () => { step.value = STEPS[Math.max(0, index.value - 1)]! }
 
 // Premier espace et invitations.
@@ -77,7 +85,7 @@ definePageMeta({ layout: false })
       <section v-else-if="step === 'instance'" class="step wide">
         <h2>{{ t('setup.instance.title') }}</h2>
         <p class="faint">{{ t('setup.instance.hint') }}</p>
-        <SettingsAdminInstance />
+        <SettingsAdminInstance setup />
       </section>
 
       <section v-else-if="step === 'email'" class="step wide">
@@ -90,6 +98,14 @@ definePageMeta({ layout: false })
         <h2>{{ t('setup.push.title') }}</h2>
         <p>{{ t('setup.push.hint') }}</p>
         <p :class="https ? 'ok' : 'bad'">{{ https ? t('setup.push.https') : t('setup.push.noHttps') }}</p>
+      </section>
+
+      <section v-else-if="step === 'updates'" class="step">
+        <h2>{{ t('updateCheck.askTitle') }}</h2>
+        <p>{{ t('updateCheck.askHint') }}</p>
+        <SettingsRow :label="t('updateCheck.label')" :hint="updates.data.value?.locked ? t('updateCheck.locked') : t('updateCheck.pointPrivacy')">
+          <UiSwitch v-model="wantUpdates" :disabled="updates.data.value?.locked" :aria-label="t('updateCheck.label')" data-testid="update-check" />
+        </SettingsRow>
       </section>
 
       <section v-else-if="step === 'space'" class="step">

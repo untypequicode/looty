@@ -48,15 +48,16 @@ const bar = (p) => p.getByRole('region', { name: /^(Voice call|Appel vocal)$/ })
 
 await a.p.goto(url, { waitUntil: 'networkidle' })
 await start(a.p).click()
-await bar(a.p).waitFor({ timeout: 15000 })
+await bar(a.p).waitFor({ state: 'attached', timeout: 15000 })
 ok('barre d’appel affichée', true)
+ok('rejoindre ouvre la vue d’appel', await a.p.locator('.cw').isVisible())
 
 await b.p.goto(url, { waitUntil: 'networkidle' })
 // Pastille : B voit qu'un appel est en cours avant de le rejoindre.
 await b.p.getByRole('button', { name: /^(Join call|Rejoindre l’appel)$/ }).waitFor({ timeout: 15000 })
 ok('présence visible avant de rejoindre', true)
 await start(b.p).click()
-await bar(b.p).waitFor({ timeout: 15000 })
+await bar(b.p).waitFor({ state: 'attached', timeout: 15000 })
 
 // Audio reçu par chacun (octets RTP entrants, connexion établie). Interrogation manuelle : waitForFunction
 // n'attend pas les fonctions asynchrones.
@@ -91,7 +92,7 @@ ok('latence aller-retour sous 150 ms', rtt != null && rtt < 150, String(rtt))
 // Chaque barre voit l'autre participant ; la sourdine est partagée.
 await a.p.getByRole('button', { name: /^(Mute|Couper le micro)$/ }).click()
 ok('micro coupé (état local)', (await a.p.getByRole('button', { name: /^(Unmute|Réactiver le micro)$/ }).getAttribute('aria-pressed')) === 'true')
-await b.p.getByRole('button', { name: /^(Call settings|Réglages de l’appel)$/ }).click()
+await bar(b.p).getByRole('button', { name: /^Participants$/ }).click()
 await b.p.locator('.cb-peer .cb-off').first().waitFor({ timeout: 10000 }).then(() => ok('B voit A en sourdine', true), () => ok('B voit A en sourdine', false))
 
 // L'appel survit à un changement de page.
@@ -99,13 +100,31 @@ const before = await b.p.evaluate(() => performance.timeOrigin)
 await b.p.locator(`a[href="/w/${WS}/docs"]`).first().click()
 await b.p.waitForURL(/\/docs$/)
 ok('navigation sans rechargement', (await b.p.evaluate(() => performance.timeOrigin)) === before)
-ok('la barre reste pendant la navigation', await bar(b.p).isVisible())
+ok('ouvrir une page réduit l’appel en vignette', (await b.p.locator('.cm').waitFor({ timeout: 5000 }).then(() => true, () => false)) && (await b.p.locator('.cw').waitFor({ state: 'detached', timeout: 3000 }).then(() => true, () => false)))
+const box = async () => b.p.locator('.cm').boundingBox()
+const start0 = await box()
+await b.p.locator('.cm-grip').focus()
+await b.p.keyboard.press('ArrowLeft')
+await b.p.waitForTimeout(400)
+const left = await box()
+ok('vignette déplacée au clavier', left.x < start0.x - 200, JSON.stringify([start0.x, left.x]))
+await b.p.mouse.move(left.x + left.width / 2, left.y + 40)
+await b.p.mouse.down()
+await b.p.mouse.move(1000, 200, { steps: 8 })
+await b.p.mouse.up()
+await b.p.waitForTimeout(400)
+const dragged = await box()
+ok('vignette glissée dans le coin en haut à droite', dragged.x > left.x + 200 && dragged.y < 200, JSON.stringify(dragged))
+await bar(b.p).getByRole('button', { name: /^(Expand the call|Agrandir l’appel)$/ }).click()
+await b.p.locator('.cw').waitFor({ timeout: 5000 })
+await b.p.keyboard.press('Escape')
+ok('Échap réduit la vue d’appel', await b.p.locator('.cm').waitFor({ timeout: 5000 }).then(() => true, () => false))
 
 // Quitter : A reste seul.
 await bar(b.p).getByRole('button', { name: /^(Leave|Quitter)$/ }).click()
 await a.p.getByText(/Waiting for others|En attente d’autres/).waitFor({ timeout: 15000 }).then(() => ok('B quitte : A est seul', true), () => ok('B quitte : A est seul', false))
 await bar(a.p).getByRole('button', { name: /^(Leave|Quitter)$/ }).click()
-ok('appel terminé', await bar(a.p).isHidden())
+ok('appel terminé', (await bar(a.p).count()) === 0)
 
 await browser.close()
 process.exit(failed() ? 1 : 0)
