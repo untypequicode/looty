@@ -1,4 +1,0 @@
-• Start or join a call from a document, a project or the workspace home, and see how many people are already in it (server 0.102 or later).
-• Minimize, the back gesture or the home gesture keep the call in a small floating window while you use Looty or another app. It ends only when you hang up.
-• The call notification mutes the microphone, hangs up, switches the speaker and brings you back to the call.
-• A camera turned on during a call keeps working in the background.

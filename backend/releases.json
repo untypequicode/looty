@@ -4,6 +4,48 @@
   "releases": [
     {
       "platform": "web",
+      "version": "0.103.0",
+      "date": "2026-12-23",
+      "title": {
+        "en": "Mail: your mailboxes always in view",
+        "fr": "Mail : vos boîtes toujours visibles"
+      },
+      "notes": {
+        "en": [
+          "**Mailboxes and folders sit in a pane on the left**, with unread counts and a warning when the last check failed. The pane can be hidden, and opens as a drawer on small screens.",
+          "Webmail, edit and remove are now in the menu of each mailbox.",
+          "Replying to or forwarding a message from another mailbox than the one it arrived in now works, attachments included.",
+          "Opening another message to write asks before it discards the draft you started.",
+          "Mark all as read covers the whole folder, not only the messages already loaded."
+        ],
+        "fr": [
+          "**Les boîtes et les dossiers sont dans un volet à gauche**, avec les non lus et un avertissement quand la dernière relève a échoué. Le volet se masque, et devient un tiroir sur les petits écrans.",
+          "Webmail, modifier et retirer sont maintenant dans le menu de chaque boîte.",
+          "Répondre à un message ou le transférer depuis une autre boîte que celle où il est arrivé fonctionne, pièces jointes comprises.",
+          "Commencer un autre message demande confirmation avant d’abandonner le brouillon en cours.",
+          "Tout marquer comme lu vaut pour tout le dossier, plus seulement pour les messages déjà chargés."
+        ]
+      }
+    },
+    {
+      "platform": "android",
+      "version": "0.38.1",
+      "date": "2026-12-23",
+      "title": {
+        "en": "Mail: forwards between mailboxes",
+        "fr": "Mail : transferts entre boîtes"
+      },
+      "notes": {
+        "en": [
+          "Replying to or forwarding a message from another mailbox than the one it arrived in now works, attachments included (server 0.103 or later)."
+        ],
+        "fr": [
+          "Répondre à un message ou le transférer depuis une autre boîte que celle où il est arrivé fonctionne, pièces jointes comprises (serveur 0.103 ou plus récent)."
+        ]
+      }
+    },
+    {
+      "platform": "web",
       "version": "0.102.1",
       "date": "2026-12-23",
       "title": {

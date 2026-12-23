@@ -1,0 +1,1 @@
+• Répondre à un message ou le transférer depuis une autre boîte que celle où il est arrivé fonctionne, pièces jointes comprises (serveur 0.103 ou plus récent).

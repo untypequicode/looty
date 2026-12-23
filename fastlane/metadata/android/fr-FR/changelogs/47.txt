@@ -1,3 +1,0 @@
-• Lancez ou rejoignez un appel depuis un document, un projet ou l’accueil de l’espace, et voyez combien de personnes y sont déjà (serveur 0.102 ou plus récent).
-• Réduire, le geste retour ou le geste d’accueil gardent l’appel dans une petite fenêtre flottante pendant que vous utilisez Looty ou une autre application. Il ne s’arrête que quand vous raccrochez.
-• La notification d’appel coupe le micro, raccroche, change la sortie audio et ramène à l’appel.
