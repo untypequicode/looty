@@ -4,6 +4,31 @@
   "releases": [
     {
       "platform": "web",
+      "version": "0.103.1",
+      "date": "2026-12-23",
+      "title": {
+        "en": "Windows close the way you expect",
+        "fr": "Des fenêtres qui se ferment comme prévu"
+      },
+      "notes": {
+        "en": [
+          "A click beside the search palette closes it.",
+          "Esc or a click closes only the window on top: an enlarged task image no longer closes the task behind it.",
+          "Esc no longer hides an import or export while it is running.",
+          "Keyboard shortcuts are off behind a file preview.",
+          "In the reading view, a click in the text closes the outline."
+        ],
+        "fr": [
+          "Un clic à côté de la recherche la ferme.",
+          "Échap ou un clic ne ferme que la fenêtre du dessus : une image de tâche agrandie ne ferme plus la tâche derrière elle.",
+          "Échap ne masque plus un import ou un export en cours.",
+          "Les raccourcis clavier sont coupés derrière l’aperçu d’un fichier.",
+          "En mode lecture, un clic dans le texte ferme le plan."
+        ]
+      }
+    },
+    {
+      "platform": "web",
       "version": "0.103.0",
       "date": "2026-12-23",
       "title": {
