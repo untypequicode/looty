@@ -713,7 +713,7 @@ class AppState(app: Application) : AndroidViewModel(app) {
         val board = boardData[b]?.data ?: return
         val target = board.column(columnId) ?: return
         // En haut de la colonne d'arrivée.
-        val pos = (target.tasks.filter { it.parent_id == null }.minOfOrNull { it.position } ?: 65536.0) / 2
+        val pos = (target.tasks.filter { it.hasOwnCard }.minOfOrNull { it.position } ?: 65536.0) / 2
         mutate(b, { bd ->
             val moved = task.copy(column_id = columnId, position = pos)
             bd.copy(columns = bd.columns.map { c ->

@@ -1,1 +1,0 @@
-• Replying to or forwarding a message from another mailbox than the one it arrived in now works, attachments included (server 0.103 or later).

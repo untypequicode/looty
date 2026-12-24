@@ -3,6 +3,25 @@
   "site": "https://looty.untypequicode.fr",
   "releases": [
     {
+      "platform": "android",
+      "version": "0.38.2",
+      "date": "2026-12-24",
+      "title": {
+        "en": "GitHub sub-issues on your boards",
+        "fr": "Les sous-issues GitHub sur vos tableaux"
+      },
+      "notes": {
+        "en": [
+          "On a board linked to GitHub, a sub-issue keeps its own card, and stays on the board when its parent task is deleted (server 0.104 or later).",
+          "Completing a task no longer takes its GitHub sub-issues into account: each issue is closed on its own."
+        ],
+        "fr": [
+          "Sur un tableau relié à GitHub, une sous-issue garde sa propre carte, et reste sur le tableau quand sa tâche parente est supprimée (serveur 0.104 ou plus récent).",
+          "Terminer une tâche ne tient plus compte de ses sous-issues GitHub : chaque issue se ferme séparément."
+        ]
+      }
+    },
+    {
       "platform": "web",
       "version": "0.104.0",
       "date": "2026-12-24",

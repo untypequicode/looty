@@ -1,0 +1,2 @@
+• Sur un tableau relié à GitHub, une sous-issue garde sa propre carte, et reste sur le tableau quand sa tâche parente est supprimée (serveur 0.104 ou plus récent).
+• Terminer une tâche ne tient plus compte de ses sous-issues GitHub : chaque issue se ferme séparément.
