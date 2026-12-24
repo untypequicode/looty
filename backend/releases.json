@@ -4,6 +4,33 @@
   "releases": [
     {
       "platform": "web",
+      "version": "0.104.0",
+      "date": "2026-12-24",
+      "title": {
+        "en": "Boards linked to GitHub",
+        "fr": "Des tableaux reliés à GitHub"
+      },
+      "notes": {
+        "en": [
+          "**A board can follow the issues of one or more GitHub repositories**: open issues become tasks, and completing or reopening a task closes or reopens its issue, in your own name.",
+          "Titles, the repository’s labels, the people assigned and sub-issues follow in both directions. Descriptions are edited on GitHub; columns, dates and comments stay in Looty.",
+          "Create an issue from a task, or a whole board from a repository. Nothing is sent to GitHub without you asking for it.",
+          "**To set it up**: an instance administrator creates the GitHub app from Administration → GitHub, then each member connects their account in Security & access. Everyone who can see a board linked to a private repository sees its issues.",
+          "An open task no longer freezes when its description becomes read-only, and two settings changed in quick succession are both kept.",
+          "If you already tested the GitHub link: on GitHub, add the Setup URL `https://<your instance>/api/github/installed` to your app and tick the `Sub issues` event."
+        ],
+        "fr": [
+          "**Un tableau peut suivre les issues d’un ou plusieurs dépôts GitHub** : les issues ouvertes deviennent des tâches, et terminer ou rouvrir une tâche ferme ou rouvre son issue, en votre nom.",
+          "Le titre, les labels du dépôt, les personnes assignées et les sous-issues suivent dans les deux sens. La description se modifie sur GitHub ; les colonnes, les dates et les commentaires restent dans Looty.",
+          "Créez une issue depuis une tâche, ou tout un tableau depuis un dépôt. Rien n’est envoyé à GitHub sans que vous le demandiez.",
+          "**Pour commencer** : un administrateur de l’instance crée l’application GitHub dans Administration → GitHub, puis chaque membre connecte son compte dans Sécurité et accès. Toute personne qui voit un tableau relié à un dépôt privé voit ses issues.",
+          "Une tâche ouverte ne se fige plus quand sa description passe en lecture seule, et deux réglages changés coup sur coup sont tous les deux gardés.",
+          "Si vous aviez déjà essayé la liaison GitHub : sur GitHub, ajoutez à votre application la Setup URL `https://<votre instance>/api/github/installed` et cochez l’événement `Sub issues`."
+        ]
+      }
+    },
+    {
+      "platform": "web",
       "version": "0.103.2",
       "date": "2026-12-23",
       "title": {
