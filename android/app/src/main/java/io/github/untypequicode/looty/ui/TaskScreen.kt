@@ -545,17 +545,19 @@ private fun ActivitySection(state: AppState, board: BoardFull, task: Task) {
     entries.forEach { (_, e) ->
         when (e) {
             is Comment -> {
-                val who = state.members[e.user_id]?.name
+                val who = state.members[e.user_id]?.name ?: e.github_login
                 val mine = e.user_id == me
+                // Un commentaire de l'issue se modifie sur GitHub.
+                val there = e.github_url != null && task.github != null
                 var menu by remember { mutableStateOf(false) }
                 Box {
-                    Row(Modifier.fillMaxWidth().combinedClickable(onClick = {}, onLongClick = { if (mine || state.isAdmin) menu = true }).padding(horizontal = 16.dp, vertical = 8.dp)) {
+                    Row(Modifier.fillMaxWidth().combinedClickable(onClick = {}, onLongClick = { if ((mine || state.isAdmin) && !there) menu = true }).padding(horizontal = 16.dp, vertical = 8.dp)) {
                         Avatar(who, 30.dp)
                         Spacer(Modifier.width(10.dp))
                         Column(Modifier.weight(1f)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text(who ?: "?", style = MaterialTheme.typography.labelLarge); Spacer(Modifier.width(8.dp))
-                                Text(relativeTime(e.created_at, ctx) + if (e.updated_at != null && e.updated_at != e.created_at) " · " + stringResource(R.string.edited) else "",
+                                Text(relativeTime(e.created_at, ctx) + if (e.updated_at != null && e.updated_at != e.created_at) " · " + stringResource(R.string.edited) else "" + if (e.github_url != null) " · GitHub" else "",
                                     style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                             HtmlBlocks(state, e.content)

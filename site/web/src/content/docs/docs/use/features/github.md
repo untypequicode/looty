@@ -8,7 +8,7 @@ A board can follow one or several **GitHub repositories**: their open issues bec
 
 | Edited on GitHub | Follows in both directions | Stays in Looty |
 |---|---|---|
-| Description | Title, open or closed, repository labels, people assigned, parent issue | Column, dates, priority, comments |
+| Description | Title, open or closed, repository labels, people assigned, parent issue | Column, dates, priority, comments you do not send |
 
 Pull requests are not imported.
 
@@ -25,7 +25,7 @@ Looty only asks for access to issues, never to code.
 
 GitHub announces changes to `https://your-address/api/github/webhook`. If you filter access to Looty with a proxy, let this address through. Without it, Looty checks for changes every five minutes. *Administration > Diagnostic* reports a problem with the app or with these messages.
 
-For an app created before Looty sent people back after installation, add `https://your-address/api/github/installed` as the *Setup URL* in the app's settings on GitHub, and tick *Redirect on update*. For an app created before sub-issues were followed, tick the *Sub issues* event under *Permissions & events*: without it, these changes arrive with the next hourly check.
+For an app created before Looty sent people back after installation, add `https://your-address/api/github/installed` as the *Setup URL* in the app's settings on GitHub, and tick *Redirect on update*. An app created by an earlier version may also lack events, such as *Sub issues* or *Issue comment*: *Administration > GitHub* says which ones to tick and links to the page. Without them, these changes arrive with the next hourly check.
 
 ## Create or link a board (workspace administrator)
 
@@ -69,6 +69,14 @@ All the labels of the repository are offered on the board, with their colour. Ad
 Assigning someone works the same way, if that person has **connected their GitHub account** to Looty and has access to the repository. An assignment made on GitHub shows on the task when the account belongs to a member of the workspace. Groups stay in Looty.
 
 If GitHub refuses, or if you have not connected your account, the change stays in Looty and a message says why. Tasks linked before this feature keep their people as they were: only later changes follow.
+
+## Comments
+
+The comments of the issue show in the *Activity* of the task, with their author and a *GitHub* link. New ones notify the people assigned to the task and the members mentioned who connected their GitHub account, except those written by bots. They are edited and deleted on GitHub.
+
+Your own comments stay in Looty: *Comment* sends nothing to GitHub. To answer on the issue, write your text and choose *Reply on GitHub*: it is published in your name. A member you mention is mentioned on GitHub too if they connected their account; otherwise only their name is sent. A reply cannot contain an image stored in Looty.
+
+After an update or a new link, older comments arrive little by little, without notifying anyone.
 
 ## Close and reopen issues (everyone)
 

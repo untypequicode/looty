@@ -177,6 +177,7 @@ export default {
       github_unreachable: 'Ce serveur ne peut pas joindre GitHub.',
       github_app_refused: 'GitHub refuse l’application : elle a sans doute été supprimée. Retirez-la puis recréez-la dans Administration > GitHub.',
       github_no_webhook: 'Application créée sans webhook : les changements sont relevés toutes les cinq minutes.',
+      github_missing_events: 'L’application GitHub ne reçoit pas tous les événements utiles : Administration > GitHub indique lesquels cocher.',
       github_no_message: 'Aucun message reçu de GitHub. Si l’application est installée sur un dépôt, vérifiez que le proxy laisse passer /api/github/webhook.',
       db_unreachable: 'La base de données ne répond pas.',
       db_old: 'Cette version de PostgreSQL est ancienne : prévoyez une mise à niveau.',

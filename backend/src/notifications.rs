@@ -47,7 +47,7 @@ pub async fn notify(
             INSERT INTO notifications (user_id, workspace_id, actor_id, kind, target, data)
             VALUES ($1, $2, $3, $4, $5, $6) RETURNING *
          )
-         SELECT n.id, n.workspace_id, n.actor_id, u.name AS actor_name, n.kind, n.target, n.data, n.read_at, n.created_at
+         SELECT n.id, n.workspace_id, n.actor_id, COALESCE(u.name, n.data->>'actor') AS actor_name, n.kind, n.target, n.data, n.read_at, n.created_at
          FROM n LEFT JOIN users u ON u.id = n.actor_id",
     )
     .bind(user_id)
@@ -87,7 +87,7 @@ async fn list(
 ) -> ApiResult<Json<Vec<Notification>>> {
     crate::access::require_member_or_guest(&pool, &user, q.workspace_id).await?;
     let rows = sqlx::query_as::<_, Notification>(
-        "SELECT n.id, n.workspace_id, n.actor_id, u.name AS actor_name, n.kind, n.target, n.data, n.read_at, n.created_at
+        "SELECT n.id, n.workspace_id, n.actor_id, COALESCE(u.name, n.data->>'actor') AS actor_name, n.kind, n.target, n.data, n.read_at, n.created_at
          FROM notifications n LEFT JOIN users u ON u.id = n.actor_id
          WHERE n.user_id = $1 AND n.workspace_id = $2
          ORDER BY n.created_at DESC LIMIT 100",

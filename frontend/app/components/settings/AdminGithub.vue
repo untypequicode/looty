@@ -21,7 +21,7 @@ const { data } = useQuery({ queryKey: key, queryFn: () => api<Status>('/api/admi
 
 const hasApp = computed(() => !!data.value?.app)
 const { data: me } = useGithubMe(() => hasApp.value)
-const installs = useQuery({ queryKey: [...key, 'installations'], queryFn: () => api<{ accounts: string[] }>('/api/admin/github/installations', { silent: true }), enabled: hasApp, refetchOnWindowFocus: true, retry: false })
+const installs = useQuery({ queryKey: [...key, 'installations'], queryFn: () => api<{ accounts: string[]; missing_events: string[]; events_url: string | null }>('/api/admin/github/installations', { silent: true }), enabled: hasApp, refetchOnWindowFocus: true, retry: false })
 const installed = computed(() => !!installs.data.value?.accounts.length)
 const connected = computed(() => !!me.value?.account && !me.value.account.broken)
 const steps = computed(() => [
@@ -31,6 +31,10 @@ const steps = computed(() => [
 ] as const)
 const finished = computed(() => steps.value.every((s) => s.done))
 const nextStep = computed(() => steps.value.find((s) => !s.done)?.id)
+
+// Noms affichés par GitHub, qui n'est pas traduit.
+const EVENT_NAMES: Record<string, string> = { issues: 'Issues', sub_issues: 'Sub issues', issue_comment: 'Issue comment' }
+const missing = computed(() => (installs.data.value?.missing_events ?? []).map((e) => EVENT_NAMES[e] ?? e).join(', '))
 
 const { wsId } = useWorkspace()
 const { createBoardOpen, createBoardGithub } = useUi()
@@ -90,6 +94,9 @@ async function forget() {
     <template #actions><a class="out" :href="data.app.html_url" target="_blank" rel="noopener">{{ t('github.openOnGithub') }} <ExternalLink :size="13" aria-hidden="true" /></a></template>
     <SettingsRow v-if="data.app.owner" :label="t('github.owner')"><span class="muted">{{ data.app.owner }}</span></SettingsRow>
     <SettingsRow :label="t('github.updates')" :hint="webhookHint" />
+    <SettingsRow v-if="missing" :label="t('github.missingEvents')" :hint="t('github.missingEventsHint', { events: missing })">
+      <a v-if="installs.data.value?.events_url" class="out" :href="installs.data.value.events_url" target="_blank" rel="noopener">{{ t('github.openOnGithub') }} <ExternalLink :size="13" aria-hidden="true" /></a>
+    </SettingsRow>
     <SettingsRow :label="t('github.usage')" :hint="t('github.usageHint', { accounts: data.accounts, boards: data.boards })">
       <UiButton size="sm" variant="ghost" :icon="Trash2" @click="forget">{{ t('github.forget') }}</UiButton>
     </SettingsRow>

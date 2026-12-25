@@ -213,7 +213,7 @@ async fn process(state: &AppState) -> ApiResult<()> {
                 FROM due WHERE d.id = due.id RETURNING d.*
              )
              SELECT c.id, c.channel, c.attempts, n.workspace_id, n.kind, n.target, n.data, n.read_at,
-                    a.name AS actor_name, u.id AS user_id, u.email, u.name, u.locale, u.timezone, w.name AS workspace_name
+                    COALESCE(a.name, n.data->>'actor') AS actor_name, u.id AS user_id, u.email, u.name, u.locale, u.timezone, w.name AS workspace_name
              FROM claimed c
              JOIN notifications n ON n.id = c.notification_id
              JOIN users u ON u.id = c.user_id

@@ -8,7 +8,7 @@ Un tableau peut suivre un ou plusieurs **dépôts GitHub** : leurs issues ouvert
 
 | Se modifie sur GitHub | Suit dans les deux sens | Reste dans Looty |
 |---|---|---|
-| Description | Titre, ouverte ou fermée, étiquettes du dépôt, personnes assignées, issue parente | Colonne, dates, priorité, commentaires |
+| Description | Titre, ouverte ou fermée, étiquettes du dépôt, personnes assignées, issue parente | Colonne, dates, priorité, commentaires que vous n’envoyez pas |
 
 Les pull requests ne sont pas importées.
 
@@ -25,7 +25,7 @@ Looty ne demande accès qu’aux issues, jamais au code.
 
 GitHub annonce les changements à `https://votre-adresse/api/github/webhook`. Si un proxy filtre l’accès à Looty, laissez passer cette adresse. Sans elle, Looty relève les changements toutes les cinq minutes. *Administration > Diagnostic* signale un problème avec l’application ou avec ces messages.
 
-Pour une application créée avant que Looty ne ramène les personnes après l’installation, ajoutez `https://votre-adresse/api/github/installed` comme *Setup URL* dans les réglages de l’application sur GitHub, et cochez *Redirect on update*. Pour une application créée avant le suivi des sous-issues, cochez l’événement *Sub issues* dans *Permissions & events* : sans lui, ces changements arrivent avec le relevé suivant, toutes les heures.
+Pour une application créée avant que Looty ne ramène les personnes après l’installation, ajoutez `https://votre-adresse/api/github/installed` comme *Setup URL* dans les réglages de l’application sur GitHub, et cochez *Redirect on update*. Il peut aussi manquer des événements à une application créée par une version précédente, comme *Sub issues* ou *Issue comment* : *Administration > GitHub* indique lesquels cocher et mène à la page. Sans eux, ces changements arrivent avec le relevé suivant, toutes les heures.
 
 ## Créer ou relier un tableau (administrateur de l’espace)
 
@@ -69,6 +69,14 @@ Toutes les étiquettes du dépôt sont proposées dans le tableau, avec leur cou
 Assigner quelqu’un marche de la même façon, si cette personne a **connecté son compte GitHub** à Looty et a accès au dépôt. Une assignation faite sur GitHub apparaît sur la tâche quand le compte est celui d’un membre de l’espace. Les groupes restent dans Looty.
 
 Si GitHub refuse, ou si vous n’avez pas connecté votre compte, le changement reste dans Looty et un message dit pourquoi. Les tâches liées avant cette fonction gardent leurs personnes telles quelles : seuls les changements suivants sont reportés.
+
+## Commentaires
+
+Les commentaires de l’issue s’affichent dans l’*Activité* de la tâche, avec leur auteur et un lien *GitHub*. Les nouveaux préviennent les personnes assignées à la tâche et les membres mentionnés qui ont connecté leur compte GitHub, sauf ceux des robots. Ils se modifient et se suppriment sur GitHub.
+
+Vos propres commentaires restent dans Looty : *Commenter* n’envoie rien sur GitHub. Pour répondre sur l’issue, écrivez votre texte puis choisissez *Répondre sur GitHub* : il est publié à votre nom. Un membre que vous mentionnez l’est aussi sur GitHub s’il a connecté son compte ; sinon, seul son nom est envoyé. Une réponse ne peut pas contenir d’image stockée dans Looty.
+
+Après une mise à jour ou une nouvelle liaison, les anciens commentaires arrivent peu à peu, sans prévenir personne.
 
 ## Fermer et rouvrir des issues (tout le monde)
 

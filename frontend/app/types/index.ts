@@ -204,6 +204,9 @@ export interface TaskComment {
   content: string
   created_at: string
   updated_at: string
+  /** Commentaire de l'issue : auteur et adresse sur GitHub. */
+  github_login?: string | null
+  github_url?: string | null
 }
 
 export interface Notification {

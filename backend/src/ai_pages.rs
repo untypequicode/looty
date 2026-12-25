@@ -19,7 +19,7 @@ use yrs::{Any, Doc, Options, OffsetKind, ReadTxn, StateVector, Text, Transact, U
 mod html;
 mod rich_md;
 pub use html::{blocks_to_state, html_to_blocks, state_to_html};
-pub use rich_md::html_to_markdown;
+pub use rich_md::{html_to_markdown, markdown_for_github, mentioned_logins};
 
 const FRAGMENT: &str = "default";
 

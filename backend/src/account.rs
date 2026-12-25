@@ -304,7 +304,7 @@ async fn add_tasks(pool: &sqlx::PgPool, ar: &mut Archive, dir: &str, space: &Spa
     }
     let ids: Vec<Uuid> = rows.iter().map(|r| r.id).collect();
     let comments: Vec<CommentRow> = sqlx::query_as(
-        "SELECT c.task_id, c.content, u.name AS author, c.created_at FROM task_comments c LEFT JOIN users u ON u.id::text = c.user_id
+        "SELECT c.task_id, c.content, COALESCE(CASE WHEN u.id = '00000000-0000-0000-0000-000000000000' THEN c.github_login END, u.name, c.github_login) AS author, c.created_at FROM task_comments c LEFT JOIN users u ON u.id::text = c.user_id
          WHERE c.task_id = ANY($1) AND ($2 <> 'own' OR c.user_id = $3::text) ORDER BY c.created_at",
     )
     .bind(&ids)
@@ -664,7 +664,7 @@ pub async fn erase_user(pool: &sqlx::PgPool, id: Uuid) -> ApiResult<()> {
         "DELETE FROM workspace_members WHERE user_id = $1",
         "DELETE FROM task_assignees WHERE user_id = $1",
         "DELETE FROM task_validations WHERE user_id = $1",
-        "UPDATE task_comments SET user_id = '00000000-0000-0000-0000-000000000000' WHERE user_id = $1",
+        "UPDATE task_comments SET user_id = '00000000-0000-0000-0000-000000000000', github_login = NULL WHERE user_id = $1",
     ] {
         sqlx::query(sql).bind(&uid).execute(&mut *tx).await?;
     }

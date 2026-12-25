@@ -1,10 +1,13 @@
 //! HTML de l'éditeur léger (description d'une tâche) vers Markdown. Tolérant : une balise inconnue garde son texte.
 
 use super::html::{attr, tokenize, Tok};
+use std::collections::HashMap;
+use uuid::Uuid;
 
 const MAX_DEPTH: usize = 40;
 
-struct Writer {
+struct Writer<'a> {
+    logins: &'a HashMap<Uuid, String>,
     toks: Vec<Tok>,
     pos: usize,
     depth: usize,
@@ -18,12 +21,36 @@ struct Part {
 /// Markdown à publier hors de Looty : les images internes en sont retirées, car illisibles sans compte, et les
 /// mentions perdent leur `@`, qui désignerait quelqu'un d'autre.
 pub fn html_to_markdown(html: &str) -> String {
-    let mut w = Writer { toks: tokenize(html), pos: 0, depth: 0 };
+    markdown_for_github(html, &HashMap::new())
+}
+
+/// Les personnes de `logins` sont mentionnées par leur pseudo GitHub ; les autres perdent leur `@`.
+pub fn markdown_for_github(html: &str, logins: &HashMap<Uuid, String>) -> String {
+    let mut w = Writer { logins, toks: tokenize(html), pos: 0, depth: 0 };
     let mut parts = vec![];
     while w.pos < w.toks.len() {
         parts.extend(w.blocks(""));
     }
     join(&parts, "\n\n")
+}
+
+/// Pseudos mentionnés dans un texte rendu par GitHub. Une citation reprend les mots d'un autre : elle ne compte pas.
+pub fn mentioned_logins(html: &str) -> Vec<String> {
+    let toks = tokenize(html);
+    let (mut out, mut quotes) = (Vec::new(), 0usize);
+    for (i, tok) in toks.iter().enumerate() {
+        match tok {
+            Tok::Open(t, _) if t == "blockquote" => quotes += 1,
+            Tok::Close(t) if t == "blockquote" => quotes = quotes.saturating_sub(1),
+            Tok::Open(t, a) if t == "a" && quotes == 0 && attr(a, "class").is_some_and(|c| c.split_whitespace().any(|c| c == "user-mention")) => {
+                if let Some(login) = toks.get(i + 1).and_then(|t| if let Tok::Text(t) = t { t.trim().strip_prefix('@') } else { None }) {
+                    out.push(login.to_lowercase());
+                }
+            }
+            _ => {}
+        }
+    }
+    out
 }
 
 fn join(parts: &[Part], before_list: &str) -> String {
@@ -108,7 +135,7 @@ fn prefix(text: &str, first: &str, next: &str) -> String {
     out
 }
 
-impl Writer {
+impl Writer<'_> {
     fn blocks(&mut self, stop: &str) -> Vec<Part> {
         let mut out = vec![];
         let mut text = String::new();
@@ -254,9 +281,30 @@ impl Writer {
                     _ => text,
                 }
             }
-            "span" if attr(&attrs, "data-type") == Some("mention") => self.inline("span").trim_start_matches('@').to_string(),
+            "span" if attr(&attrs, "data-type") == Some("mention") => self.mention(attr(&attrs, "data-id").and_then(|i| Uuid::parse_str(i).ok())),
             _ => self.inline(&tag),
         }
+    }
+
+    fn mention(&mut self, id: Option<Uuid>) -> String {
+        let name = self.inline("span").trim_start_matches('@').to_string();
+        match id.and_then(|i| self.logins.get(&i)) {
+            Some(login) if !self.glued() => format!("@{login}"),
+            _ => name,
+        }
+    }
+
+    /// La suite du texte prolongerait le pseudo, et désignerait quelqu'un d'autre.
+    fn glued(&self) -> bool {
+        for tok in &self.toks[self.pos..] {
+            match tok {
+                Tok::Text(t) if t.is_empty() => {}
+                Tok::Text(t) => return t.starts_with(|c: char| c.is_alphanumeric() || matches!(c, '-' | '_' | '/')),
+                Tok::Open(t, _) | Tok::Close(t) if is_block(t) || t == "br" => return false,
+                _ => {}
+            }
+        }
+        false
     }
 
     fn raw(&mut self, stop: &str) -> String {
@@ -275,7 +323,8 @@ impl Writer {
 
 #[cfg(test)]
 mod tests {
-    use super::html_to_markdown as md;
+    use super::{html_to_markdown as md, markdown_for_github, mentioned_logins};
+    use uuid::Uuid;
 
     #[test]
     fn everything_the_task_editor_writes_becomes_markdown() {
@@ -291,6 +340,31 @@ mod tests {
     fn what_only_makes_sense_in_looty_stays_there() {
         assert_eq!(md("<p>Voir <span class=\"mention\" data-type=\"mention\" data-id=\"1\">@Ana</span> et <a data-type=\"page-mention\" href=\"/w/1/doc/2\">Notes</a></p>"), "Voir Ana et Notes");
         assert_eq!(md("<p>a</p><img src=\"/uploads/x.png\"><img src=\"https://e.org/x.png\" alt=\"vue\">"), "a\n\n![vue](<https://e.org/x.png>)");
+    }
+
+    #[test]
+    fn only_people_with_a_github_account_are_mentioned_there() {
+        let (ben, zed) = (Uuid::from_u128(1), Uuid::from_u128(2));
+        let logins = [(ben, "ben-gh".to_string())].into();
+        let at = |id: Uuid, name: &str| format!("<span class=\"mention\" data-type=\"mention\" data-id=\"{id}\">@{name}</span>");
+        let to = |html: String| markdown_for_github(&html, &logins);
+        assert_eq!(to(format!("<p>{} et {}, merci</p>", at(ben, "Ben Le Grand"), at(zed, "Zed"))), "@ben-gh et Zed, merci");
+        assert_eq!(to(format!("<p><strong>{}</strong>: ok</p><p>suite</p>", at(ben, "Ben"))), "**@ben-gh**: ok\n\nsuite");
+        assert_eq!(to(format!("<p>{}</p><p>suite</p>", at(ben, "Ben"))), "@ben-gh\n\nsuite");
+        assert_eq!(to(format!("<p>{}<br>suite</p>", at(ben, "Ben"))), "@ben-gh\nsuite");
+        for next in ["jamin", "-x", "_x", "/equipe", "<u>jamin</u>", "2"] {
+            assert!(!to(format!("<p>{}{next}</p>", at(ben, "Ben"))).contains('@'), "{next}");
+        }
+        assert_eq!(md(&format!("<p>{}</p>", at(ben, "Ben"))), "Ben");
+    }
+
+    #[test]
+    fn mentions_are_read_from_what_github_renders() {
+        let at = |l: &str| format!("<a class=\"user-mention notranslate\" data-hovercard-type=\"user\" href=\"https://github.com/{l}\">@{l}</a>");
+        assert_eq!(mentioned_logins(&format!("<p dir=\"auto\">{} and {}</p>", at("Ben-GH"), at("zoe"))), ["ben-gh", "zoe"]);
+        assert_eq!(mentioned_logins(&format!("<blockquote><p>{}</p></blockquote><p>{}</p>", at("ben"), at("zoe"))), ["zoe"]);
+        assert!(mentioned_logins("<p>@ben <code>@ben</code> <a href=\"https://github.com/ben\">@ben</a> <a class=\"team-mention\" href=\"#\">@acme/ben</a></p>").is_empty());
+        assert!(mentioned_logins("<a class=\"user-mention\"").is_empty() && mentioned_logins("</blockquote><a class=\"user-mention\">").is_empty());
     }
 
     #[test]

@@ -58,7 +58,7 @@ pub async fn run(pool: Option<&PgPool>, base_url: &str, local_accounts: bool, he
             out.push(check_smtp(pool).await);
             out.push(match crate::github::diagnose(pool).await {
                 None => check("github", Status::Skip, "github_off", ""),
-                Some((code, name)) => check("github", match code { "" => Status::Ok, "github_no_webhook" | "github_no_message" => Status::Warn, _ => Status::Error }, code, name),
+                Some((code, name)) => check("github", match code { "" => Status::Ok, "github_no_webhook" | "github_no_message" | "github_missing_events" => Status::Warn, _ => Status::Error }, code, name),
             });
             out.push(check_database(pool).await);
         }

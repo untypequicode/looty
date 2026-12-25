@@ -318,7 +318,7 @@ Tableau partagé rattaché à un ou plusieurs dépôts GitHub par un administrat
 _Avoid_: tableau synchronisé, miroir
 
 **Tâche liée à une issue**:
-Tâche d'un *tableau relié* qui suit une issue, importée de GitHub ou créée depuis la tâche à la demande d'une personne : la description se modifie sur GitHub, la terminer ou la rouvrir ferme ou rouvre l'issue au nom de la personne qui le fait. Le titre, les étiquettes du dépôt, les personnes assignées et la tâche parente suivent dans les deux sens. Rangée sous une autre, elle garde sa propre carte et sa colonne. Le reste (colonne, dates, commentaires) n'appartient qu'à Looty.
+Tâche d'un *tableau relié* qui suit une issue, importée de GitHub ou créée depuis la tâche à la demande d'une personne : la description se modifie sur GitHub, la terminer ou la rouvrir ferme ou rouvre l'issue au nom de la personne qui le fait. Le titre, les étiquettes du dépôt, les personnes assignées et la tâche parente suivent dans les deux sens. Rangée sous une autre, elle garde sa propre carte et sa colonne. Les commentaires de l'issue s'affichent dans l'activité ; ceux de Looty n'en sortent que par une réponse sur GitHub. Le reste (colonne, dates, priorité) n'appartient qu'à Looty.
 _Avoid_: ticket, tâche GitHub
 
 **Compte GitHub connecté**:

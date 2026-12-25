@@ -177,6 +177,7 @@ export default {
       github_unreachable: 'This server cannot reach GitHub.',
       github_app_refused: 'GitHub refuses the app: it was probably deleted. Remove it, then create it again in Administration > GitHub.',
       github_no_webhook: 'App created without a webhook: changes are checked every five minutes.',
+      github_missing_events: 'The GitHub app does not receive every useful event: Administration > GitHub says which ones to tick.',
       github_no_message: 'No message received from GitHub. If the app is installed on a repository, check that the proxy lets /api/github/webhook through.',
       db_unreachable: 'The database does not answer.',
       db_old: 'This PostgreSQL version is old: plan an upgrade.',

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { MessageSquare, MoreHorizontal, Pencil, Trash2, RotateCcw, ArrowRight, CircleCheck, CircleDot, UserPlus, UserMinus, Tag, Paperclip, Plus, Type, AlignLeft, Signal, CalendarDays, ListTree } from 'lucide-vue-next'
 import { useQuery, useQueryClient } from '@tanstack/vue-query'
-import type { Board, TaskActivity, TaskComment } from '~/types'
+import type { Board, BoardGithub, TaskActivity, TaskComment } from '~/types'
 import type { MenuItem } from '~/components/ui/Menu.vue'
 import { api } from '~/composables/api'
 import { useWorkspace } from '~/composables/useWorkspace'
@@ -9,7 +9,7 @@ import { useAuth } from '~/composables/useAuth'
 import { useI18n } from '~/composables/useI18n'
 import { confirmDialog } from '~/composables/useConfirm'
 
-const props = defineProps<{ taskId: string; board: Board; canWrite: boolean }>()
+const props = defineProps<{ taskId: string; board: Board; canWrite: boolean; repo?: BoardGithub }>()
 // Mode lecture : ni nouveau commentaire, ni modification (les lecteurs peuvent commenter sinon).
 const { member, isAdmin } = useWorkspace()
 const { user } = useAuth()
@@ -65,18 +65,18 @@ async function restore(a: TaskActivity) {
 
 // --- Composer ---
 const draft = ref('')
-const sending = ref(false)
+const sending = ref<'looty' | 'github' | null>(null)
 const composer = ref<{ clear: () => void } | null>(null)
-async function send() {
+async function send(github = false) {
   if (!draft.value.trim() || sending.value) return
-  sending.value = true
+  sending.value = github ? 'github' : 'looty'
   try {
-    const c = await api<TaskComment>(`/api/boards/tasks/${props.taskId}/comments`, { method: 'POST', body: { content: draft.value } })
+    const c = await api<TaskComment>(`/api/boards/tasks/${props.taskId}/comments`, { method: 'POST', body: { content: draft.value, github } })
     qc.setQueryData<TaskComment[]>(commentsKey.value, (old) => (old && !old.some((x) => x.id === c.id) ? [...old, c] : old))
     draft.value = ''
     composer.value?.clear()
-  } finally {
-    sending.value = false
+  } catch { /* `api` a déjà affiché l'erreur ; le brouillon reste */ } finally {
+    sending.value = null
   }
 }
 
@@ -94,7 +94,9 @@ async function remove(c: TaskComment) {
   qc.setQueryData<TaskComment[]>(commentsKey.value, (old) => old?.filter((x) => x.id !== c.id))
 }
 const menus = ref<Record<string, boolean>>({})
+const author = (c: TaskComment) => member(c.user_id)?.name ?? c.github_login ?? t('common.unknown')
 function commentMenu(c: TaskComment): MenuItem[] {
+  if (c.github_url && props.repo) return []
   const mine = c.user_id === user.value?.id
   return [
     ...(mine ? [{ label: t('common.edit'), icon: Pencil, onSelect: () => { editing.value = c.id; editDraft.value = c.content } }] : []),
@@ -128,8 +130,9 @@ function commentMenu(c: TaskComment): MenuItem[] {
         </template>
         <div v-else class="comment">
           <div class="comment-head">
-            <UiAvatar :name="member(e.c.user_id)?.name" :src="member(e.c.user_id)?.avatar_url" :size="22" />
-            <strong>{{ member(e.c.user_id)?.name ?? t('common.unknown') }}</strong>
+            <UiAvatar :name="author(e.c)" :src="member(e.c.user_id)?.avatar_url" :size="22" />
+            <strong>{{ author(e.c) }}</strong>
+            <a v-if="e.c.github_url" class="comment-gh" :href="e.c.github_url" target="_blank" rel="noopener" :title="t('github.openOnGithub')" :aria-label="t('github.openOnGithub')"><CircleDot :size="12" aria-hidden="true" /> GitHub</a>
             <span v-if="e.c.updated_at !== e.c.created_at" class="comment-edited">{{ t('comments.edited') }}</span>
             <span class="spacer" />
             <time class="act-time" :title="formatDateTime(e.c.created_at)">{{ relativeTime(e.c.created_at) }}</time>
@@ -153,11 +156,13 @@ function commentMenu(c: TaskComment): MenuItem[] {
     <div class="composer">
       <UiAvatar :name="user?.name" :src="user?.avatar_url" :size="24" />
       <div class="composer-box">
-        <EditorLite ref="composer" v-model="draft" :placeholder="t('comments.placeholder')" submit-on-enter @submit="send" />
+        <EditorLite ref="composer" v-model="draft" :placeholder="t('comments.placeholder')" submit-on-enter @submit="send()" />
         <div class="composer-actions">
           <span class="composer-hint"><UiKbd :keys="['mod', 'enter']" /></span>
-          <UiButton size="xs" variant="primary" :disabled="!draft.trim()" :loading="sending" @click="send">{{ t('comments.send') }}</UiButton>
+          <UiButton v-if="repo" size="xs" :icon="CircleDot" :disabled="!draft.trim() || sending === 'looty'" :loading="sending === 'github'" @click="send(true)">{{ t('github.reply') }}</UiButton>
+          <UiButton size="xs" variant="primary" :disabled="!draft.trim() || sending === 'github'" :loading="sending === 'looty'" @click="send()">{{ t('comments.send') }}</UiButton>
         </div>
+        <p v-if="repo && draft.trim()" class="composer-note">{{ t(repo.private ? 'github.replyHint' : 'github.replyHintPublic', { repo: repo.repo }) }}</p>
       </div>
     </div>
   </section>
@@ -185,6 +190,9 @@ function commentMenu(c: TaskComment): MenuItem[] {
 .comment { padding: 10px 12px 12px 16px; }
 .comment-head { display: flex; align-items: center; gap: 8px; font-size: var(--fs-md); margin-bottom: 4px; }
 .comment-head strong { font-weight: 600; }
+.comment-gh { display: inline-flex; align-items: center; gap: 4px; padding: 1px 7px; border: 1px solid var(--border-strong); border-radius: var(--r-full); color: var(--text-2); font-size: var(--fs-xs); }
+.comment-gh:hover { background: var(--bg-hover); color: var(--text); }
+.comment-gh:focus-visible { outline: 2px solid var(--border-focus); outline-offset: 1px; }
 .comment-edited { font-size: var(--fs-sm); color: var(--text-2); }
 .comment-body { padding-left: 30px; }
 .comment-edit { padding-left: 30px; }
@@ -201,5 +209,6 @@ function commentMenu(c: TaskComment): MenuItem[] {
 .composer-box:focus-within { border-color: var(--border-focus); box-shadow: 0 0 0 3px var(--accent-soft); }
 .composer-actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; margin-top: 6px; }
 .composer-hint { color: var(--text-3); }
+.composer-note { margin: 6px 0 0; color: var(--text-2); font-size: var(--fs-sm); line-height: 1.45; }
 @media (pointer: coarse) { .comment-more { opacity: 1; } }
 </style>

@@ -218,7 +218,7 @@ import kotlinx.serialization.json.JsonObject
     fun column(id: String): ColumnFull? = columns.firstOrNull { it.id == id }
 }
 @Serializable data class TaskEnvelope(val task: Task, val board_id: String)
-@Serializable data class Comment(val id: String, val task_id: String, val user_id: String, val content: String, val created_at: String, val updated_at: String? = null)
+@Serializable data class Comment(val id: String, val task_id: String, val user_id: String, val content: String, val created_at: String, val updated_at: String? = null, val github_login: String? = null, val github_url: String? = null)
 /** Historique d'une tâche (valeurs avant / après selon le type). */
 @Serializable data class TaskActivity(val id: String, val task_id: String, val user_id: String, val activity_type: String, val old_value: JsonElement? = null, val new_value: JsonElement? = null, val created_at: String)
 @Serializable data class Attachment(val id: String, val filename: String, val file_path: String, val mime_type: String? = null, val size_bytes: Long? = null)

@@ -11,7 +11,7 @@ use dashmap::DashMap;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use sqlx::{PgConnection, PgPool};
-use std::collections::BTreeSet;
+use std::collections::{BTreeSet, HashMap};
 use std::sync::{Arc, OnceLock};
 use std::time::Duration;
 use uuid::Uuid;
@@ -25,6 +25,9 @@ const PER_PAGE: usize = 100;
 const MAX_PAGES: usize = 50;
 const MAX_LABEL_PAGES: usize = 5;
 const MAX_EVENT_PAGES: usize = 5;
+const SYNC_WAIT: Duration = Duration::from_secs(20);
+const MAX_COMMENTED_ISSUES: i64 = 1000;
+const MAX_FAILED_ISSUES: usize = 20;
 const MAX_ASSIGNEES: i64 = 10;
 const MAX_TITLE: usize = 255;
 const MAX_BODY: usize = 65_536;
@@ -682,7 +685,12 @@ async fn unlink(State(state): State<AppState>, user: AuthUser, Path((board, repo
 async fn sync_now(State(state): State<AppState>, user: AuthUser, Path(board): Path<Uuid>) -> ApiResult<Json<Vec<BoardLink>>> {
     let ws = crate::access::board_workspace_for(&state.pool, &user, board).await?;
     crate::access::require_perm(&state.pool, &user, ws, |p| p.boards >= crate::access::level::EDIT).await?;
-    sync_board(&state, board).await?;
+    // Au-delà, la lecture continue seule : un proxy couperait la demande.
+    let st = state.clone();
+    let reading = tokio::spawn(async move { sync_board(&st, board).await });
+    if let Ok(Ok(done)) = tokio::time::timeout(SYNC_WAIT, reading).await {
+        done?;
+    }
     Ok(Json(board_links(&state.pool, board).await?))
 }
 
@@ -695,9 +703,10 @@ struct Link {
     label: Option<String>,
     open_column_id: Option<Uuid>,
     synced_until: Option<DateTime<Utc>>,
+    comments_until: Option<DateTime<Utc>>,
 }
 
-const LINK: &str = "SELECT g.board_id, b.workspace_id, g.repo_id, g.repo, g.label, g.open_column_id, g.synced_until FROM github_boards g JOIN boards b ON b.id = g.board_id";
+const LINK: &str = "SELECT g.board_id, b.workspace_id, g.repo_id, g.repo, g.label, g.open_column_id, g.synced_until, g.comments_until FROM github_boards g JOIN boards b ON b.id = g.board_id";
 
 async fn load_link(pool: &PgPool, board: Uuid, repo: i64) -> ApiResult<Option<Link>> {
     Ok(sqlx::query_as(sqlx::AssertSqlSafe(format!("{LINK} WHERE g.board_id = $1 AND g.repo_id = $2"))).bind(board).bind(repo).fetch_optional(pool).await?)
@@ -787,7 +796,7 @@ pub(crate) async fn sync_board(state: &AppState, board: Uuid) -> ApiResult<()> {
 
 async fn sync_repo(state: &AppState, board: Uuid, repo: i64) -> ApiResult<()> {
     let lock = lock_of(board, repo);
-    let _one = lock.lock().await;
+    let one = lock.lock().await;
     let Some(link) = load_link(&state.pool, board, repo).await? else { return Ok(()) };
     let r = pull(state, &link).await;
     let error = match &r {
@@ -810,6 +819,13 @@ async fn sync_repo(state: &AppState, board: Uuid, repo: i64) -> ApiResult<()> {
             .await?;
     if link.synced_until.is_none() || before.flatten() != error {
         announce(state, link.workspace_id, board).await;
+    }
+    // Issue par issue, sans garder le verrou : des centaines de lectures bloqueraient les actions sur les tâches.
+    drop(one);
+    if r.is_ok() && link.synced_until.is_some() {
+        if let Err(e) = read_waiting_comments(state, &link).await {
+            tracing::warn!("github: comments of {}: {e:?}", link.repo);
+        }
     }
     r
 }
@@ -841,7 +857,212 @@ async fn pull(state: &AppState, link: &Link) -> ApiResult<()> {
         read_moved_issues(state, link, &token, since).await?;
     }
     sqlx::query("UPDATE github_boards SET synced_until = $2 WHERE board_id = $1 AND repo_id = $3").bind(link.board_id).bind(until).bind(link.repo_id).execute(&state.pool).await?;
+    if !first {
+        read_new_comments(state, link, &token, started - chrono::Duration::minutes(1)).await?;
+    }
     Ok(())
+}
+
+/// Commentaires écrits ou modifiés dans tout le dépôt depuis le dernier passage.
+async fn read_new_comments(state: &AppState, link: &Link, token: &str, mut until: DateTime<Utc>) -> ApiResult<()> {
+    if let Some(since) = link.comments_until {
+        for page in 1..=MAX_PAGES {
+            let v = github::get_json(&format!("/repos/{}/issues/comments?sort=updated&direction=asc&since={}&per_page={PER_PAGE}&page={page}", link.repo, since.format("%Y-%m-%dT%H:%M:%SZ")), token).await?;
+            let list = v.as_array().cloned().unwrap_or_default();
+            for c in &list {
+                let number = c["issue_url"].as_str().and_then(|u| u.rsplit('/').next()).and_then(|n| n.parse().ok());
+                let Some(task) = followed(&state.pool, link, number).await? else { continue };
+                receive_comment(state, link, task, c, time_of(c, "created_at").is_some_and(|t| t >= since)).await?;
+            }
+            if list.len() < PER_PAGE {
+                break;
+            }
+            if page == MAX_PAGES {
+                until = list.last().and_then(|c| time_of(c, "updated_at")).unwrap_or(until);
+            }
+        }
+    }
+    sqlx::query("UPDATE github_boards SET comments_until = $3 WHERE board_id = $1 AND repo_id = $2").bind(link.board_id).bind(link.repo_id).bind(until).execute(&state.pool).await?;
+    Ok(())
+}
+
+fn time_of(v: &Value, field: &str) -> Option<DateTime<Utc>> {
+    v[field].as_str()?.parse().ok()
+}
+
+async fn followed(pool: &PgPool, link: &Link, number: Option<i64>) -> ApiResult<Option<Uuid>> {
+    Ok(sqlx::query_scalar("SELECT task_id FROM github_issues WHERE board_id = $1 AND repo_id = $2 AND number = $3 AND task_id IS NOT NULL").bind(link.board_id).bind(link.repo_id).bind(number).fetch_optional(pool).await?)
+}
+
+/// Issues dont les commentaires n'ont jamais été lus, ou dont l'un a été supprimé sur GitHub.
+async fn read_waiting_comments(state: &AppState, link: &Link) -> ApiResult<()> {
+    let waiting: Vec<i64> = sqlx::query_scalar(
+        "SELECT number FROM github_issues i WHERE board_id = $1 AND repo_id = $2 AND task_id IS NOT NULL
+           AND (NOT comments_read OR comments < (SELECT count(*) FROM task_comments c WHERE c.task_id = i.task_id AND c.github_id IS NOT NULL))
+         ORDER BY state = 'open' DESC, number DESC LIMIT $3",
+    )
+    .bind(link.board_id)
+    .bind(link.repo_id)
+    .bind(MAX_COMMENTED_ISSUES)
+    .fetch_all(&state.pool)
+    .await?;
+    let mut failed = 0;
+    for number in waiting {
+        let lock = lock_of(link.board_id, link.repo_id);
+        let _one = lock.lock().await;
+        let token = github::repo_token(&state.pool, link.repo_id, &link.repo).await?;
+        // Une issue en erreur ne retient pas les suivantes ; un refus général, si.
+        match read_comments(state, link, &token, number).await {
+            Ok(()) => {}
+            Err(ApiError::BadRequest(m)) if matches!(m.as_str(), "github_unreachable" | "github_unauthorized" | "github_rate_limited") => return Err(ApiError::BadRequest(m)),
+            Err(e) => {
+                tracing::warn!("github: comments of {}#{number}: {e:?}", link.repo);
+                failed += 1;
+                if failed == MAX_FAILED_ISSUES {
+                    return Err(e);
+                }
+            }
+        }
+    }
+    Ok(())
+}
+
+/// Tous les commentaires d'une issue, sans prévenir personne : ils peuvent dater de plusieurs années.
+async fn read_comments(state: &AppState, link: &Link, token: &str, number: i64) -> ApiResult<()> {
+    let pool = &state.pool;
+    let Some(task) = followed(pool, link, Some(number)).await? else { return Ok(()) };
+    let mut seen = Vec::new();
+    let mut complete = false;
+    for page in 1..=MAX_PAGES {
+        let v = match github::get_json(&format!("/repos/{}/issues/{number}/comments?per_page={PER_PAGE}&page={page}", link.repo), token).await {
+            // Issue supprimée : la tâche garde ses commentaires.
+            Err(GhError::NotFound) => {
+                sqlx::query("UPDATE github_issues SET comments_read = TRUE, comments = (SELECT count(*) FROM task_comments WHERE task_id = $1 AND github_id IS NOT NULL) WHERE task_id = $1").bind(task).execute(pool).await?;
+                return Ok(());
+            }
+            r => r?,
+        };
+        let list = v.as_array().cloned().unwrap_or_default();
+        for c in &list {
+            receive_comment(state, link, task, c, false).await?;
+        }
+        seen.extend(list.iter().filter_map(|c| c["id"].as_i64()));
+        if list.len() < PER_PAGE {
+            complete = true;
+            break;
+        }
+    }
+    if complete {
+        let gone: Vec<i64> = sqlx::query_scalar("SELECT github_id FROM task_comments WHERE task_id = $1 AND github_id <> ALL($2)").bind(task).bind(&seen).fetch_all(pool).await?;
+        for id in gone {
+            remove_comment(state, link, task, id).await?;
+        }
+    }
+    sqlx::query("UPDATE github_issues SET comments_read = TRUE, comments = $2 WHERE task_id = $1").bind(task).bind(seen.len() as i64).execute(pool).await?;
+    Ok(())
+}
+
+async fn receive_comment(state: &AppState, link: &Link, task: Uuid, c: &Value, tell: bool) -> ApiResult<()> {
+    let Some(id) = c["id"].as_i64() else { return Ok(()) };
+    // Masqué sur GitHub (spam, hors sujet…).
+    if !c["minimized"].is_null() {
+        return remove_comment(state, link, task, id).await;
+    }
+    let author = match c["user"]["id"].as_i64() {
+        Some(id) => member_of(&state.pool, link.workspace_id, id).await?,
+        None => None,
+    };
+    let Some((comment, fresh)) = save_comment(&state.pool, task, c, author, None, None).await? else { return Ok(()) };
+    let kind = if fresh { "COMMENT_CREATED" } else { "COMMENT_UPDATED" };
+    // Avant le premier relevé, un message par commentaire ancien inonderait les webhooks sortants.
+    if link.comments_until.is_some() || tell {
+        state.emit(link.workspace_id, json!({ "type": kind, "comment": &comment })).await;
+    }
+    if fresh && tell && c["user"]["type"] != "Bot" {
+        let logins = crate::ai_pages::mentioned_logins(c["body_html"].as_str().unwrap_or_default());
+        let mentioned: Vec<Uuid> = sqlx::query_scalar("SELECT user_id FROM github_accounts WHERE lower(login) = ANY($1)").bind(logins).fetch_all(&state.pool).await?;
+        crate::board::tell_comment(state, link.workspace_id, link.board_id, &comment, author, &mentioned).await?;
+    }
+    Ok(())
+}
+
+/// Le commentaire et s'il est nouveau, ou `None` s'il était déjà là, sans changement.
+async fn save_comment(pool: &PgPool, task: Uuid, c: &Value, author: Option<Uuid>, id: Option<Uuid>, fallback: Option<&str>) -> ApiResult<Option<(crate::board::TaskComment, bool)>> {
+    let html = c["body_html"].as_str().or(fallback).unwrap_or_default();
+    let (Some(github_id), Some(url), Some(created)) = (c["id"].as_i64(), c["html_url"].as_str(), time_of(c, "created_at")) else { return Err(GhError::Other(200).into()) };
+    let saved: Option<(Uuid, bool)> = sqlx::query_as(
+        "INSERT INTO task_comments (id, task_id, user_id, content, created_at, updated_at, github_id, github_login, github_url)
+         VALUES (COALESCE($1, gen_random_uuid()), $2, $3, $4, $5, $6, $7, $8, $9)
+         ON CONFLICT (task_id, github_id) WHERE github_id IS NOT NULL DO UPDATE SET content = EXCLUDED.content, updated_at = EXCLUDED.updated_at
+         WHERE task_comments.updated_at < EXCLUDED.updated_at RETURNING id, xmax = 0",
+    )
+    .bind(id)
+    .bind(task)
+    .bind(author.unwrap_or_default().to_string())
+    .bind(crate::board::sanitize_rich_text(&stable_html(html)).trim())
+    .bind(created)
+    .bind(time_of(c, "updated_at").unwrap_or(created))
+    .bind(github_id)
+    .bind(c["user"]["login"].as_str().unwrap_or("ghost"))
+    .bind(url)
+    .fetch_optional(pool)
+    .await?;
+    let Some((id, fresh)) = saved else { return Ok(None) };
+    Ok(Some((crate::board::load_comment(pool, id).await?.ok_or(ApiError::NotFound)?, fresh)))
+}
+
+async fn remove_comment(state: &AppState, link: &Link, task: Uuid, github_id: i64) -> ApiResult<()> {
+    let id: Option<Uuid> = sqlx::query_scalar("DELETE FROM task_comments WHERE task_id = $1 AND github_id = $2 RETURNING id").bind(task).bind(github_id).fetch_optional(&state.pool).await?;
+    if let Some(id) = id {
+        state.emit(link.workspace_id, json!({ "type": "COMMENT_DELETED", "comment_id": id, "task_id": task })).await;
+    }
+    Ok(())
+}
+
+/// Publie un commentaire sur l'issue de la tâche, au nom de `user`, et le garde dans l'activité.
+pub(crate) async fn reply(state: &AppState, user: Uuid, task: Uuid, content: &str, id: Option<Uuid>) -> ApiResult<crate::board::TaskComment> {
+    // À part : un onglet fermé entre-temps laisserait croire que rien n'est parti.
+    let (state, content) = (state.clone(), content.to_string());
+    tokio::spawn(async move { send_reply(&state, user, task, &content, id).await }).await.unwrap_or_else(|e| {
+        tracing::error!("github: reply: {e}");
+        Err(ApiError::bad_request("github_error"))
+    })
+}
+
+async fn send_reply(state: &AppState, user: Uuid, task: Uuid, content: &str, id: Option<Uuid>) -> ApiResult<crate::board::TaskComment> {
+    let pool = &state.pool;
+    if content.contains("/uploads/") {
+        return Err(ApiError::bad_request("github_comment_files"));
+    }
+    let logins: HashMap<Uuid, String> = sqlx::query_as::<_, (Uuid, String)>(
+        "SELECT g.user_id, g.login FROM github_accounts g JOIN workspace_members m ON m.user_id = g.user_id::text
+         WHERE g.user_id = ANY($1) AND m.workspace_id = (SELECT b.workspace_id FROM github_issues i JOIN boards b ON b.id = i.board_id WHERE i.task_id = $2)",
+    )
+    .bind(crate::board::extract_mentions(content))
+    .bind(task)
+    .fetch_all(pool)
+    .await?
+    .into_iter()
+    .collect();
+    let body = crate::ai_pages::markdown_for_github(content, &logins);
+    if body.trim().is_empty() {
+        return Err(ApiError::bad_request("empty_comment"));
+    }
+    if body.chars().count() > MAX_BODY {
+        return Err(ApiError::bad_request("github_too_long"));
+    }
+    let (board, repo): (Uuid, i64) = sqlx::query_as("SELECT board_id, repo_id FROM github_issues WHERE task_id = $1").bind(task).fetch_optional(pool).await?.ok_or_else(|| ApiError::bad_request("github_no_issue"))?;
+    // Sinon, le message de GitHub enregistrerait la réponse avant nous, et préviendrait deux fois.
+    let lock = lock_of(board, repo);
+    let _one = tokio::time::timeout(LOCK_WAIT, lock.lock()).await.map_err(|_| ApiError::bad_request("github_importing"))?;
+    let issue = issue_of(pool, task).await?.ok_or_else(|| ApiError::bad_request("github_no_issue"))?;
+    let token = github::user_token(pool, user).await?;
+    let req = github::http().post(format!("{}/repos/{}/issues/{}/comments", github::api_base(), issue.repo, issue.number)).bearer_auth(&token).json(&json!({ "body": body }));
+    let c = match github::send(req).await {
+        Err(GhError::NotFound) => return Err(if detach_if_gone(state, task).await? { ApiError::bad_request("github_no_issue") } else { GhError::Forbidden.into() }),
+        r => as_user(state, user, &token, r).await?.0,
+    };
+    save_comment(pool, task, &c, Some(user), id, Some(content)).await?.map(|s| s.0).ok_or(ApiError::NotFound)
 }
 
 /// Changer la parente d'une issue ne change pas sa date de modification : seul le fil du dépôt le dit.
@@ -858,11 +1079,7 @@ async fn read_moved_issues(state: &AppState, link: &Link, token: &str, since: Da
         }
     }
     for number in moved {
-        match github::get_json(&format!("/repos/{}/issues/{number}", link.repo), token).await {
-            Ok(issue) => apply_issue(state, link, token, &issue, None, false).await?,
-            Err(GhError::NotFound) => {}
-            Err(e) => return Err(e.into()),
-        }
+        read_issue(state, link, token, number).await?;
     }
     Ok(())
 }
@@ -872,11 +1089,13 @@ async fn read_moved_issues(state: &AppState, link: &Link, token: &str, since: Da
 async fn read_repo_labels(state: &AppState, link: &Link, token: &str, first: bool) -> ApiResult<()> {
     let known: Option<Vec<String>> = sqlx::query_scalar("SELECT labels FROM github_boards WHERE board_id = $1 AND repo_id = $2").bind(link.board_id).bind(link.repo_id).fetch_one(&state.pool).await?;
     let mut now = Vec::new();
+    let mut complete = false;
     for page in 1..=MAX_LABEL_PAGES {
         let v = github::get_json(&format!("/repos/{}/labels?per_page={PER_PAGE}&page={page}", link.repo), token).await?;
         let list = v.as_array().cloned().unwrap_or_default();
         now.extend(list.iter().filter_map(label_of));
         if list.len() < PER_PAGE {
+            complete = true;
             break;
         }
     }
@@ -889,12 +1108,41 @@ async fn read_repo_labels(state: &AppState, link: &Link, token: &str, first: boo
     for (name, color) in now.iter().filter(|l| !known.iter().any(|k| k.eq_ignore_ascii_case(&l.0))) {
         board_label(state, link, name, color, quiet).await?;
     }
+    if complete && !first {
+        let gone: Vec<String> = known.iter().filter(|k| !now.iter().any(|l| l.0.eq_ignore_ascii_case(k))).map(|k| k.to_lowercase()).collect();
+        read_relabelled_issues(state, link, token, &gone).await?;
+    }
     let names: Vec<&String> = now.iter().map(|l| &l.0).collect();
     sqlx::query("UPDATE github_boards SET labels = $2 WHERE board_id = $1 AND repo_id = $3").bind(link.board_id).bind(names).bind(link.repo_id).execute(&state.pool).await?;
     if upgraded {
         announce(state, link.workspace_id, link.board_id).await;
     }
     Ok(())
+}
+
+/// Renommer ou supprimer une étiquette du dépôt ne change pas la date de ses issues.
+async fn read_relabelled_issues(state: &AppState, link: &Link, token: &str, gone: &[String]) -> ApiResult<()> {
+    if gone.is_empty() {
+        return Ok(());
+    }
+    let issues: Vec<i64> = sqlx::query_scalar("SELECT number FROM github_issues WHERE board_id = $1 AND repo_id = $2 AND task_id IS NOT NULL AND EXISTS (SELECT 1 FROM unnest(labels) x WHERE lower(x) = ANY($3)) ORDER BY number")
+        .bind(link.board_id)
+        .bind(link.repo_id)
+        .bind(gone)
+        .fetch_all(&state.pool)
+        .await?;
+    for number in issues {
+        read_issue(state, link, token, number).await?;
+    }
+    Ok(())
+}
+
+async fn read_issue(state: &AppState, link: &Link, token: &str, number: i64) -> ApiResult<()> {
+    match github::get_json(&format!("/repos/{}/issues/{number}", link.repo), token).await {
+        Ok(issue) => apply_issue(state, link, token, &issue, None, false).await,
+        Err(GhError::NotFound) => Ok(()),
+        Err(e) => Err(e.into()),
+    }
 }
 
 /// Tableau relié avant que les personnes soient suivies : note l'état de GitHub sans toucher aux tâches.
@@ -958,6 +1206,8 @@ async fn apply_issue(state: &AppState, link: &Link, token: &str, issue: &Value, 
     let html = crate::board::sanitize_rich_text(&stable_html(issue["body_html"].as_str().unwrap_or_default()));
     let description = Some(html.trim()).filter(|h| !h.is_empty());
 
+    let comments = issue["comments"].as_i64().unwrap_or(0);
+    sqlx::query("UPDATE github_issues SET comments = $4, comments_read = comments_read OR $4 = 0 WHERE board_id = $1 AND number = $2 AND repo_id = $3").bind(link.board_id).bind(number).bind(link.repo_id).bind(comments).execute(pool).await?;
     let known: Option<(Option<Uuid>, String, Vec<String>, Option<Vec<i64>>, Option<String>)> =
         sqlx::query_as("SELECT task_id, content_hash, labels, assignees, parent FROM github_issues WHERE board_id = $1 AND number = $2 AND repo_id = $3").bind(link.board_id).bind(number).bind(link.repo_id).fetch_optional(pool).await?;
     let (task_id, old_hash, old_labels, old_people, old_parent) = match known {
@@ -966,6 +1216,9 @@ async fn apply_issue(state: &AppState, link: &Link, token: &str, issue: &Value, 
         None if closed || !has_label(issue, link.label.as_deref()) => return Ok(()),
         None => {
             let task = create_task(state, link, number, url, &title, description, &hash).await?;
+            if !first && comments > 0 {
+                read_comments(state, link, token, number).await?;
+            }
             sync_labels(state, link, task, issue, &[], first).await?;
             sync_assignees(state, link, task, issue, Some(Vec::new()), event, first).await?;
             sync_parent(state, link, task, issue, None, event).await?;
@@ -1009,13 +1262,13 @@ async fn apply_issue(state: &AppState, link: &Link, token: &str, issue: &Value, 
         sqlx::query("UPDATE github_issues SET state = $2, state_by = $3 WHERE task_id = $1")
             .bind(task_id)
             .bind(if closed { "closed" } else { "open" })
-            .bind(actor.map(|a| a.login))
+            .bind(actor.as_ref().map(|a| &a.login))
             .execute(pool)
             .await?;
         if trashed {
             sqlx::query("UPDATE tasks_all SET is_completed = $2 WHERE id = $1").bind(task_id).bind(closed).execute(pool).await?;
         } else {
-            crate::board::set_completed_externally(state, link.board_id, task_id, closed, member, link.open_column_id).await?;
+            crate::board::set_completed_externally(state, link.board_id, task_id, closed, member, actor.as_ref().map(|a| a.login.as_str()), link.open_column_id).await?;
         }
         changed = true;
     }
@@ -1045,7 +1298,8 @@ async fn sync_assignees(state: &AppState, link: &Link, task: Uuid, issue: &Value
         before.extend(who.filter(|w| !now.contains(w)));
         before
     });
-    let actor = match about.and_then(|e| actor_from(&e["sender"])) {
+    let sender = about.and_then(|e| actor_from(&e["sender"]));
+    let actor = match &sender {
         Some(a) => member_of(pool, link.workspace_id, a.id).await?,
         None => None,
     };
@@ -1055,7 +1309,7 @@ async fn sync_assignees(state: &AppState, link: &Link, task: Uuid, issue: &Value
         let n = sqlx::query("INSERT INTO task_assignees (task_id, user_id) VALUES ($1, $2) ON CONFLICT DO NOTHING").bind(task).bind(who.to_string()).execute(pool).await?.rows_affected();
         changed |= n > 0;
         if n > 0 && !quiet {
-            crate::board::assigned(state, link.workspace_id, link.board_id, task, who, actor).await?;
+            crate::board::assigned(state, link.workspace_id, link.board_id, task, who, actor, sender.as_ref().map(|a| a.login.as_str())).await?;
         }
     }
     for id in old.iter().filter(|i| !now.contains(i)) {
@@ -1221,6 +1475,15 @@ pub(crate) async fn issue_event(state: &AppState, event: &Value) -> ApiResult<()
     let (Some(repo_id), Some(repo), Some(number)) = (from["id"].as_i64(), from["full_name"].as_str(), about["number"].as_i64()) else {
         return Ok(());
     };
+    // Dépôt renommé : ses issues parentes sont retenues sous son ancien nom.
+    sqlx::query(
+        "UPDATE github_issues i SET parent = $2 || '#' || split_part(i.parent, '#', 2) FROM github_boards b
+         WHERE b.repo_id = $1 AND b.repo <> $2 AND i.board_id = b.board_id AND lower(split_part(i.parent, '#', 1)) = lower(b.repo)",
+    )
+    .bind(repo_id)
+    .bind(repo)
+    .execute(&state.pool)
+    .await?;
     sqlx::query("UPDATE github_boards SET repo = $2, private = COALESCE($3, private) WHERE repo_id = $1 AND (repo <> $2 OR private <> COALESCE($3, private))")
         .bind(repo_id)
         .bind(repo)
@@ -1228,25 +1491,42 @@ pub(crate) async fn issue_event(state: &AppState, event: &Value) -> ApiResult<()
         .execute(&state.pool)
         .await?;
     let links: Vec<Link> = sqlx::query_as(sqlx::AssertSqlSafe(format!("{LINK} WHERE g.repo_id = $1 AND g.synced_until IS NOT NULL"))).bind(repo_id).fetch_all(&state.pool).await?;
+    // Un tableau en erreur n'empêche pas les autres de suivre.
+    let mut result = Ok(());
     for link in links {
-        let lock = lock_of(link.board_id, link.repo_id);
-        let _one = lock.lock().await;
-        if matches!(event["action"].as_str(), Some("deleted" | "transferred")) {
-            detach(state, &link, number).await?;
-            continue;
-        }
-        let token = github::repo_token(&state.pool, link.repo_id, &link.repo).await?;
-        let issue = match github::get_json(&format!("/repos/{}/issues/{number}", link.repo), &token).await {
-            Ok(i) => i,
-            Err(GhError::NotFound) => {
-                detach(state, &link, number).await?;
-                continue;
-            }
-            Err(e) => return Err(e.into()),
-        };
-        apply_issue(state, &link, &token, &issue, Some(event), false).await?;
+        result = result.and(event_on_board(state, &link, number, event).await);
     }
-    Ok(())
+    result
+}
+
+async fn event_on_board(state: &AppState, link: &Link, number: i64, event: &Value) -> ApiResult<()> {
+    let lock = lock_of(link.board_id, link.repo_id);
+    let _one = lock.lock().await;
+    if let Some(id) = event["comment"]["id"].as_i64() {
+        return comment_event(state, link, number, id, event).await;
+    }
+    if matches!(event["action"].as_str(), Some("deleted" | "transferred")) {
+        return detach(state, link, number).await;
+    }
+    let token = github::repo_token(&state.pool, link.repo_id, &link.repo).await?;
+    match github::get_json(&format!("/repos/{}/issues/{number}", link.repo), &token).await {
+        Ok(issue) => apply_issue(state, link, &token, &issue, Some(event), false).await,
+        Err(GhError::NotFound) => detach(state, link, number).await,
+        Err(e) => Err(e.into()),
+    }
+}
+
+async fn comment_event(state: &AppState, link: &Link, number: i64, id: i64, event: &Value) -> ApiResult<()> {
+    let Some(task) = followed(&state.pool, link, Some(number)).await? else { return Ok(()) };
+    if event["action"] == "deleted" {
+        return remove_comment(state, link, task, id).await;
+    }
+    let token = github::repo_token(&state.pool, link.repo_id, &link.repo).await?;
+    match github::get_json(&format!("/repos/{}/issues/comments/{id}", link.repo), &token).await {
+        Ok(c) => receive_comment(state, link, task, &c, event["action"] == "created").await,
+        Err(GhError::NotFound) => remove_comment(state, link, task, id).await,
+        Err(e) => Err(e.into()),
+    }
 }
 
 async fn detach(state: &AppState, link: &Link, number: i64) -> ApiResult<()> {

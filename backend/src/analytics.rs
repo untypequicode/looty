@@ -83,7 +83,7 @@ WITH ev AS (
     UNION ALL
     SELECT CASE WHEN cm.user_id ~ '^[0-9a-f-]{36}$' THEN cm.user_id::uuid END, b.workspace_id, cm.created_at, 'comment', cm.task_id FROM task_comments cm
         JOIN tasks_all t ON t.id = cm.task_id JOIN board_columns c ON c.id = t.column_id JOIN boards b ON b.id = c.board_id
-        WHERE cm.created_at > $1
+        WHERE cm.created_at > $1 AND cm.github_id IS NULL
     UNION ALL
     SELECT ic.user_id, ic.workspace_id, ic.created_at, 'comment', ic.target_id FROM item_comments ic WHERE ic.created_at > $1
 ), e AS (SELECT * FROM ev WHERE ($2::uuid IS NULL OR workspace_id = $2) AND user_id IS NOT NULL)";

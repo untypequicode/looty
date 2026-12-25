@@ -111,7 +111,7 @@ async fn feed(State(state): State<AppState>, user: AuthUser, Path(ws): Path<Uuid
     .await?;
 
     let comments: Vec<CommentRow> = sqlx::query_as(
-        "SELECT cm.id, cm.created_at, cm.user_id::uuid, u.name, t.id, t.title, b.id, b.name, cm.content
+        "SELECT cm.id, cm.created_at, cm.user_id::uuid, COALESCE(CASE WHEN u.id = '00000000-0000-0000-0000-000000000000' THEN cm.github_login END, u.name, cm.github_login), t.id, t.title, b.id, b.name, cm.content
          FROM task_comments cm
          JOIN tasks t ON t.id = cm.task_id
          JOIN board_columns c ON c.id = t.column_id JOIN boards b ON b.id = c.board_id
