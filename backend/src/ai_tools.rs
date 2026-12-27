@@ -259,8 +259,13 @@ async fn list_pages(pool: &PgPool, user: &AuthUser, conv_id: Uuid, args: &Value)
 }
 
 /// Markdown courant d'une page : l'état Yjs, ou à défaut l'ancien HTML (converti si possible, sinon
-/// son texte approximatif : lisible, mais la page ne sera pas modifiable, voir `legacy_state`).
+/// lu tel quel : la page ne sera alors pas modifiable, voir `legacy_state`).
 pub async fn page_markdown(pool: &PgPool, page_id: Uuid) -> ApiResult<(String, String)> {
+    page_reading(pool, page_id).await.map(|(title, md, _)| (title, md))
+}
+
+/// Le même, avec ce que la page contient et que ce Markdown ne montre pas (images…).
+pub async fn page_reading(pool: &PgPool, page_id: Uuid) -> ApiResult<(String, String, Vec<String>)> {
     let row: (String, Option<Vec<u8>>, Option<String>) = sqlx::query_as("SELECT title, yjs_state, content FROM pages WHERE id = $1").bind(page_id).fetch_one(pool).await?;
     let md = match row.1.as_deref().filter(|s| !s.is_empty()) {
         Some(state) => ai_pages::state_to_markdown(state).map_err(|e| ApiError::Internal(format!("yjs decode: {e}")))?,
@@ -268,11 +273,18 @@ pub async fn page_markdown(pool: &PgPool, page_id: Uuid) -> ApiResult<(String, S
             let html = row.2.as_deref().unwrap_or("");
             match legacy_state(html) {
                 Ok(state) => ai_pages::state_to_markdown(&state).map_err(|e| ApiError::Internal(format!("yjs decode: {e}")))?,
-                Err(_) => ai_pages::html_to_text(html).trim().to_string(),
+                Err(_) => {
+                    let (md, lost) = ai_pages::readable(html);
+                    return Ok((row.0, md, lost));
+                }
             }
         }
     };
-    Ok((row.0, md))
+    // Blocs que `state_to_markdown` nomme sans pouvoir les écrire.
+    let mut lost: Vec<String> = md.match_indices("[bloc non textuel : ").filter_map(|(i, m)| md[i + m.len()..].split_once(']').map(|(k, _)| k.to_string())).collect();
+    lost.sort();
+    lost.dedup();
+    Ok((row.0, md, lost))
 }
 
 /// État Yjs équivalent de l'ancien HTML d'une page jamais ouverte dans l'éditeur. `Err(balise)` si le
@@ -467,7 +479,8 @@ pub async fn check_change(pool: &PgPool, page_id: Uuid, change: Change<'_>) -> A
     let (state, content): (Option<Vec<u8>>, Option<String>) = sqlx::query_as("SELECT yjs_state, content FROM pages WHERE id = $1").bind(page_id).fetch_one(pool).await?;
     let old = match state.filter(|s| !s.is_empty()) {
         Some(s) => s,
-        None => legacy_state(content.as_deref().unwrap_or("")).unwrap_or_default(),
+        // Page jamais ouverte dans l'éditeur, avec plus que du texte : la réécrire perdrait le reste.
+        None => legacy_state(content.as_deref().unwrap_or("")).map_err(|_| ApiError::Conflict("page_not_convertible".into()))?,
     };
     changed_state(&old, change).map(|_| ())
 }

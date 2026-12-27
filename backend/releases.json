@@ -14,12 +14,14 @@
         "en": [
           "**A connected AI tool can correct a page**, rewrite it, rename it or move it to the trash. The earlier version stays in the history, and nothing is ever deleted for good.",
           "**It can create notebooks, LaTeX projects and websites**, and write their files. Before it replaces or removes a file, the earlier version is kept for 30 days in the project’s menu.",
-          "It still needs your agreement to write. On a page with a public link, you see each correction before it goes online."
+          "It still needs your agreement to write. On a page with a public link, you see each correction before it goes online.",
+          "Old pages with a table or an image are now read whole, formulas included. The tool is told what it cannot see."
         ],
         "fr": [
           "**Un outil d’IA relié peut corriger une page**, la récrire, la renommer ou la mettre à la corbeille. La version d’avant reste dans l’historique, et rien n’est jamais supprimé définitivement.",
           "**Il peut créer des notebooks, des projets LaTeX et des sites**, et écrire leurs fichiers. Avant de remplacer ou de supprimer un fichier, il en garde la version d’avant 30 jours, dans le menu du projet.",
-          "Il lui faut toujours votre accord pour écrire. Sur une page qui a un lien public, vous voyez chaque correction avant qu’elle soit en ligne."
+          "Il lui faut toujours votre accord pour écrire. Sur une page qui a un lien public, vous voyez chaque correction avant qu’elle soit en ligne.",
+          "Les anciennes pages avec un tableau ou une image sont maintenant lues en entier, formules comprises. L’outil sait ce qu’il ne voit pas."
         ]
       }
     },

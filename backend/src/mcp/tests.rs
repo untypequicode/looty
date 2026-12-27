@@ -1150,3 +1150,22 @@ async fn a_project_read_outside_looty_is_left_alone(pool: PgPool) {
         assert_eq!(w.tool(&t, name, args).await.unwrap_err(), NOT_FOUND);
     }
 }
+
+/// Page d'avant l'éditeur actuel, avec une formule et un tableau (#621) : lue sans trou, jamais réécrite à moitié.
+#[sqlx::test]
+async fn an_old_page_is_read_whole_and_not_rewritten_from_a_partial_reading(pool: PgPool) {
+    let w = world(&pool).await;
+    let t = token(&pool, w.ana, "Claude", "mcp", &[w.ws], false).await;
+    w.agree(w.ana, &t, w.ws, 60).await;
+    let p = page(&pool, w.ws, w.ana, "Ancienne", "", None).await;
+    let html = r#"<p>Soit <span data-type="math-inline" latex="f"></span> un morphisme</p><table><tr><td>a</td></tr></table><img src="/uploads/x.png">"#;
+    sqlx::query("UPDATE pages_all SET yjs_state = NULL, content = $2 WHERE id = $1").bind(p).bind(html).execute(&pool).await.unwrap();
+    let read = w.json(&t, "read_page", json!({ "page_id": p })).await;
+    assert_eq!(read["markdown"], "Soit $f$ un morphisme\n\n| a |\n| --- |\n\n[bloc non textuel : image]");
+    assert_eq!(read["not_shown"], json!(["image"]));
+    for (name, args) in [("edit_page", json!({ "page_id": p, "old_text": "un morphisme", "new_text": "x" })), ("rewrite_page", json!({ "page_id": p, "markdown": "x" })), ("append_to_page", json!({ "page_id": p, "markdown": "x" }))] {
+        assert!(w.tool(&t, name, args).await.unwrap_err().contains("open it once"), "{name}");
+    }
+    let kept: String = sqlx::query_scalar("SELECT content FROM pages WHERE id = $1").bind(p).fetch_one(&pool).await.unwrap();
+    assert_eq!(kept, html);
+}

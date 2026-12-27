@@ -173,7 +173,7 @@ pub static TOOLS: &[Tool] = &[
     Tool {
         name: "read_page",
         title: "Read a page",
-        description: "Read a page as Markdown. A long page comes in parts: call again with `start` set to the returned `next_start`.",
+        description: "Read a page as Markdown. `not_shown` lists what the page holds and Markdown cannot carry (images, embeds…). A long page comes in parts: call again with `start` set to the returned `next_start`.",
         level: Level::Read,
         writes_page: false,
         schema: || object(json!({ "page_id": id("Page"), "start": { "type": "integer", "minimum": 0, "description": "Character to start from (default 0)" } }), &["page_id"]),
@@ -795,6 +795,7 @@ fn explain(e: ApiError) -> String {
             "page_is_a_presentation" => "Refused: this page is a presentation. Its slides can be read here, not changed.".into(),
             "page_is_a_portal" => "Refused: this page is a portal, it has no text of its own. Create a page under it instead (create_page with parent_page_id), or see read_portal.".into(),
             "passage_not_found" => "Not changed: old_text is not in it. Read it again and copy the passage exactly, Markdown included.".into(),
+            m if m.starts_with("page_not_convertible") => "Refused: this old page was never opened in the current editor and holds more than text, so writing to it would lose something. Ask the person to open it once in Looty (that converts it), then try again.".into(),
             m if m.starts_with("passage_found_") => "Not changed: old_text appears several times. Add a few words before or after it so that it appears only once.".into(),
             "passage_not_text" => "Refused: this passage holds something Markdown cannot carry (an image, an embed, a board, a colour or a comment), which would be lost. Correct another passage, or let the person do it in Looty.".into(),
             "page_has_more_than_text" => "Refused: this page holds more than text (images, embeds, boards, colours or comments), which would be lost. Use edit_page on the passages to change.".into(),
@@ -913,7 +914,7 @@ async fn read_page(c: &Call<'_>) -> ApiResult<Value> {
     let page = c.need_id("page_id")?;
     let (ws, _, access) = require_page_read(c.pool(), &c.client.user, page).await?;
     let (view, slides): (String, Option<String>) = sqlx::query_as("SELECT default_view, slides_markdown FROM pages WHERE id = $1").bind(page).fetch_one(c.pool()).await?;
-    let (title, text) = ai_tools::page_markdown(c.pool(), page).await?;
+    let (title, text, lost) = ai_tools::page_reading(c.pool(), page).await?;
     let md = if view == "slides" { slides.unwrap_or_default() } else { text };
     let start = match c.args.get("start") {
         None | Some(Value::Null) => 0,
@@ -926,6 +927,9 @@ async fn read_page(c: &Call<'_>) -> ApiResult<Value> {
         "page_id": page, "workspace_id": ws, "title": title, "url": c.url(format!("/w/{ws}/doc/{page}")),
         "person_can_edit": access == PageAccess::Write, "markdown": part,
     });
+    if !lost.is_empty() && view != "slides" {
+        v["not_shown"] = json!(lost);
+    }
     if view == "slides" {
         v["presentation"] = json!(true);
     }
