@@ -4,6 +4,23 @@
   "releases": [
     {
       "platform": "web",
+      "version": "0.111.1",
+      "date": "2026-12-27",
+      "title": {
+        "en": "Readable shortcut keys",
+        "fr": "Raccourcis plus lisibles"
+      },
+      "notes": {
+        "en": [
+          "Keyboard shortcuts shown in the interface are easier to read, above all in the light Riso theme."
+        ],
+        "fr": [
+          "Les raccourcis clavier affichés dans l’interface se lisent mieux, surtout avec le thème Riso clair."
+        ]
+      }
+    },
+    {
+      "platform": "web",
       "version": "0.111.0",
       "date": "2026-12-27",
       "title": {

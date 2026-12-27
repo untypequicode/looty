@@ -26,7 +26,7 @@ const list = computed(() => (Array.isArray(props.keys) ? props.keys : [props.key
   display: inline-grid;
   place-items: center;
   border-radius: var(--r-xs);
-  color: var(--text-2);
+  color: var(--text);
   background: var(--bg-hover);
   border: 1px solid var(--border);
   line-height: 1;
