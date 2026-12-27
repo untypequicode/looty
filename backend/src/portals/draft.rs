@@ -76,6 +76,11 @@ pub async fn item(State(state): State<AppState>, user: AuthUser, Path((ws, id, k
             (body, names)
         }
     };
+    // Site en préparation : l'aperçu habituel du projet, que cette personne peut modifier.
+    if let (true, Some(_)) = (body["project"]["kind"] == "site", &i.content) {
+        let project: Option<Uuid> = sqlx::query_scalar("SELECT project_id FROM pages WHERE id = $1").bind(i.source).fetch_optional(&state.pool).await?.flatten();
+        body["site"] = json!(project.map(|p| format!("{}{}", crate::projects::preview_base(p), visitor::site_entry(&body))));
+    }
     visitor::render(&mut body, &key, &format!("/api/workspaces/{ws}/portals/{id}/draft/items/{key}/files/"), &names, &paths(&p, ws, id));
     Ok(Json(body))
 }

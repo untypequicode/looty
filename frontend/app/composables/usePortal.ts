@@ -16,6 +16,8 @@ export interface PortalNode {
   hidden: boolean
   with_subpages: boolean
   offer_sources: boolean
+  /** Notebook que les visiteurs peuvent exécuter. */
+  runnable: boolean
   /** Page écrite pour ce portail, rangée sous lui. */
   own: boolean
   /** Faux : la personne ne peut pas lire ce document ; rien d'autre n'en est dit. */
@@ -67,7 +69,7 @@ export interface PortalVersion { id: string; number: number; published_at: strin
 export interface AccessChange { mode: 'link' | 'password' | 'accounts'; password?: string; scope?: 'instance' | 'chosen'; users?: string[]; groups?: string[] }
 
 export type EntryStatus = 'new' | 'changed' | 'unchanged' | 'kept' | 'left_out' | 'section'
-export interface PreviewNotes { boards: number; agendas: number; mentions: number; links: number; external: number; missing: number; embeds: number; no_pdf?: boolean; site_project?: boolean }
+export interface PreviewNotes { boards: number; agendas: number; mentions: number; links: number; external: number; missing: number; embeds: number; site_files: number; run_files: number; no_pdf?: boolean }
 export interface PreviewEntry { key: string; kind: string; type: PortalType; node_id: string | null; title: string; icon: string | null; status: EntryStatus; reason: string | null; notes: PreviewNotes; children: PreviewEntry[] }
 export interface PortalPreview {
   entries: PreviewEntry[]
@@ -110,7 +112,7 @@ export function usePortal(ws: Ref<string>, id: Ref<string>) {
   return {
     query, portal, pending, refresh, preview, base,
     addNode: (body: { kind: PortalNode['kind']; target_id?: string; title?: string; parent_id?: string | null; with_subpages?: boolean }) => call<{ id: string }>('/nodes', 'POST', body),
-    updateNode: (node: string, body: Partial<Pick<PortalNode, 'parent_id' | 'position' | 'with_subpages' | 'offer_sources' | 'hidden'>> & { title?: string }) => {
+    updateNode: (node: string, body: Partial<Pick<PortalNode, 'parent_id' | 'position' | 'with_subpages' | 'offer_sources' | 'runnable' | 'hidden'>> & { title?: string }) => {
       // Tout de suite à l'écran : un rangement ne doit pas revenir en arrière le temps d'une requête.
       qc.setQueryData<Portal>(portalKeys.one(ws.value, id.value), (p) => p && { ...p, nodes: p.nodes.map((n) => (n.id === node ? { ...n, ...body, title: body.title !== undefined ? body.title || null : n.title } : n)) })
       return call(`/nodes/${node}`, 'PATCH', body)

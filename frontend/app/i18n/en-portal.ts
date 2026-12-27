@@ -23,6 +23,7 @@ export default {
     },
     visits: { hint: 'Only numbers are kept, for twelve months at most: no address, account or device. So there is no way to know how many different people came. Your own visits do not count.', ranges: { 7: '7 days', 30: '30 days', 90: '3 months', 365: '1 year' }, count: { one: '1 visit', other: '{count} visits' }, readCount: { one: '1 document opened', other: '{count} documents opened' }, perDay: 'Visits per day', perWeek: 'Visits per week', top: 'Most opened documents', gone: 'Document no longer online', none: 'Nobody came during this period.', failed: 'The visits could not be loaded.' },
     keep: { open: 'Keep a copy', zip: 'Download the portal', zipHint: 'An archive with every document. It opens in a browser, without a connection: unzip it, then open “index.html”.', size: 'About {size} of files.', zipDo: 'Download', offline: 'Read offline', offlineHint: 'The portal stays in this browser and opens at the same address, without a connection. It updates when you are back online.', offlineDo: 'Keep offline', keptSince: 'Kept in this browser, up to date as of {date}.', refresh: 'Update', forget: 'Erase from this browser', kept: 'You can now read this portal without a connection', failed: 'The copy could not be made. Try again.', reading: 'You are offline: you are reading the copy kept in this browser.', answer: 'Answer', slides: 'slides', slidesOpen: 'Open the slides' },
+    run: { all: 'Run all', stop: 'Stop', restart: 'Restart Python', reset: 'Back to the published notebook', cell: 'Run this cell', code: 'Code of the cell', add: 'Add a cell', starting: 'Python is starting…', hint: 'Change the code and run it: everything happens in your browser, and nothing is saved. The first run downloads Python.', onlyPython: 'Only Python notebooks can be run here. This one can only be read.' },
     preview: 'Preview', publish: 'Publish', open: 'Open the portal', copy: 'Copy the address',
     add: { page: 'New page', link: 'Link a document', section: 'Section', pageHere: 'New page here', linkHere: 'Link a document here', fileHere: 'Upload a file here', file: 'File', upload: 'Upload from this device', fromDrive: 'Copy from the Drive' },
     drive: { title: 'Copy from the Drive', hint: 'The copy stays in the portal, even when the Drive file expires.', empty: 'This folder is empty', submit: { one: 'Copy 1 file', other: 'Copy {count} files' }, submitNone: 'Copy' },
@@ -30,7 +31,7 @@ export default {
     empty: 'Compose your portal', emptyHint: 'Write a home page, link documents from the workspace, group them in sections. Visitors only see what you publish.', readerHint: 'This portal is empty for now.',
     row: {
       open: 'Open the document', rename: 'Title in the portal', renameSection: 'Rename the section', subpages: 'With its sub-pages', hide: 'Do not publish', show: 'Publish again', up: 'Move up', down: 'Move down', indent: 'Put inside the item above', outdent: 'Move out one level',
-      remove: 'Remove from the portal', removeSection: 'Delete the section', deletePage: 'Delete the page', deleteFile: 'Delete the file', sources: 'Offer the sources for download', withSources: 'with its sources', hidden: 'Not published', own: 'Portal page', linked: 'Workspace document', withSubpages: { one: 'and its sub-page', other: 'and its {count} sub-pages' },
+      remove: 'Remove from the portal', removeSection: 'Delete the section', deletePage: 'Delete the page', deleteFile: 'Delete the file', sources: 'Offer the sources for download', runnable: 'Let visitors run it', canRun: 'can be run', withSources: 'with its sources', hidden: 'Not published', own: 'Portal page', linked: 'Workspace document', withSubpages: { one: 'and its sub-page', other: 'and its {count} sub-pages' },
       unreadable: 'A document you cannot access', originally: 'In the workspace: {title}', more: 'Actions for “{title}”', drag: 'Drag to arrange', titlePlaceholder: 'Empty: the document’s title',
       sectionPrompt: 'Section name', sectionPlaceholder: 'E.g. Semester 1',
     },
@@ -53,7 +54,8 @@ export default {
         boards: { one: '1 task board removed', other: '{count} task boards removed' }, agendas: { one: '1 agenda removed', other: '{count} agendas removed' }, mentions: { one: '1 person mentioned by name', other: '{count} people mentioned by name' },
         links: { one: '1 link to a missing document becomes text', other: '{count} links to missing documents become text' }, external: { one: '1 external item, loaded after a click', other: '{count} external items, loaded after a click' },
         missing: { one: '1 image or file not found', other: '{count} images or files not found' }, embeds: { one: '1 workspace item removed from the slides', other: '{count} workspace items removed from the slides' },
-        no_pdf: 'No PDF yet: compile the project', site_project: 'The website of this page is not published, only its text is',
+        site_files: { one: '1 file of the website becomes readable', other: '{count} files of the website become readable' }, run_files: { one: 'Can be run: 1 other file of the project becomes readable', other: 'Can be run: {count} other files of the project become readable' },
+        no_pdf: 'No PDF yet: compile the project',
       },
       blockers: {
         ended: 'The end date has passed: change it in the Access tab.',
@@ -89,6 +91,7 @@ export default {
       signIn: 'Sign in to open this portal', signInHint: 'It is reserved for people with an account here.', noAccess: 'You do not have access to this portal', noAccessHint: 'Ask the person who sent you the address to add you.',
     },
     site: {
+      fullPage: 'Open full page', siteOffline: 'This website only opens with a connection. It is also in the archive you can download.',
       sources: 'Download the sources', sourcesHint: 'All the project files, in one archive', download: 'Download, {size}',
       searchIn: 'Search this portal', noHit: 'No document contains “{q}”', allDocs: { one: 'See the document', other: 'See all {count} documents' }, sections: 'Sections',
       portal: 'Portal', menu: 'Menu', contents: 'Documents', onThisPage: 'On this page', around: 'Previous and next document', skip: 'Skip to content', light: 'Light mode', dark: 'Dark mode', fold: 'Collapse “{title}”', unfold: 'Expand “{title}”',

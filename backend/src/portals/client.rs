@@ -130,7 +130,7 @@ pub(crate) async fn arrange(state: &AppState, user: &AuthUser, ws: Uuid, id: Uui
         };
         (parent_id, position) = (Some(parent), Some(at));
     }
-    let b = UpdateNode { title: c.title, parent_id, position, with_subpages: c.with_subpages, offer_sources: None, hidden: c.hidden };
+    let b = UpdateNode { title: c.title, parent_id, position, with_subpages: c.with_subpages, offer_sources: None, runnable: None, hidden: c.hidden };
     update_node(State(state.clone()), *user, Path((ws, id, item)), Json(b)).await.map(|_| ())
 }
 

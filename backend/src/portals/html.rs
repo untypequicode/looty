@@ -23,11 +23,12 @@ pub struct Notes {
     pub missing: u32,
     /// Éléments de l'espace insérés dans une présentation, retirés.
     pub embeds: u32,
-    /// Le projet n'a pas encore de PDF, ou est un site (non publié).
+    /// Fichiers rendus lisibles avec le document : ceux d'un site, ou d'un notebook que le visiteur peut exécuter.
+    pub site_files: u32,
+    pub run_files: u32,
+    /// Le projet n'a pas encore de PDF.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub no_pdf: bool,
-    #[serde(skip_serializing_if = "std::ops::Not::not")]
-    pub site_project: bool,
 }
 
 /// Documents publiés, par identifiant de l'espace : page, entraînement, projet porté par une page.

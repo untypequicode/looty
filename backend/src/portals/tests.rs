@@ -1005,3 +1005,82 @@ async fn copies_are_offered_only_when_allowed_and_list_the_online_files(pool: Pg
     assert_eq!(w.call(Some(w.ana), "POST", &w.url("/withdraw"), Some(json!({ "kind": "file", "key": key }))).await.status, 204);
     assert_ne!(w.visit(None, "").await.body["stamp"], stamp);
 }
+
+// ---------------------------------------------------------------------------
+// Sites HTML et notebooks exécutables
+// ---------------------------------------------------------------------------
+
+#[sqlx::test]
+async fn a_website_is_frozen_isolated_and_behind_the_same_door(pool: PgPool) {
+    let w = World::new(pool).await;
+    let (page, project) = w.project("Site", "site", &[("index.html", "<script type=module src=js/a.js></script>"), ("js/a.js", "1"), ("doc/index.html", "doc")]).await;
+    assert_eq!(w.link(w.ana, json!({ "kind": "page", "target_id": page })).await.status, 201);
+    assert_eq!(entry(&w.preview(w.ana, &[]).await, "Site")["notes"]["site_files"], 3);
+    w.publish(w.ana).await;
+    let key = w.key("Site").await;
+    let item = w.visit(None, &format!("/items/{key}")).await.body;
+    let url = item["site"].as_str().unwrap().to_string();
+    let get = async |url: &str| w.call(None, "GET", url, None).await;
+    let r = get(&url).await;
+    assert_eq!(r.status, 200);
+    // Sans origine : ni la session, ni le stockage de Looty ne sont à sa portée.
+    let csp = r.headers["content-security-policy"].to_str().unwrap().to_string();
+    assert!(csp.starts_with("sandbox ") && !csp.contains("allow-same-origin") && csp.contains("frame-ancestors 'self'"), "{csp}");
+    assert_eq!((r.headers["x-frame-options"].to_str().unwrap(), r.headers["content-type"].to_str().unwrap()), ("SAMEORIGIN", "text/html; charset=utf-8"));
+    assert!(!r.headers.contains_key("content-disposition"), "affiché, pas téléchargé");
+    let base = url.trim_end_matches("index.html").to_string();
+    assert_eq!((get(&format!("{base}js/a.js")).await.raw, get(&format!("{base}doc/")).await.raw), (b"1".to_vec(), b"doc".to_vec()));
+    assert_eq!(get(&format!("{base}doc")).await.headers["location"], "doc/");
+    // Figé : l'espace peut changer.
+    sqlx::query("UPDATE project_files SET content = 'x' WHERE project_id = $1").bind(project).execute(&w.pool).await.unwrap();
+    assert_eq!(get(&format!("{base}js/a.js")).await.raw, b"1");
+    // Rien d'autre que ses fichiers, et jamais sans laissez-passer valable pour ce portail.
+    for bad in [format!("{base}../../logo"), format!("{base}%2e%2e/output.pdf"), url.replace("a.", "b."), url.replace(&key, "zzzz")] {
+        assert_eq!(get(&bad).await.status, 404, "{bad}");
+    }
+    // Mot de passe : l'ancienne adresse ne suffit plus, et tombe quand il change.
+    let set = async |p: &str| assert_eq!(w.access(w.ana, json!({ "mode": "password", "password": p })).await.status, 204);
+    set("premier").await;
+    assert_eq!(get(&url).await.status, 404);
+    let code = w.code().await;
+    let opened = w.call(None, "POST", &format!("/api/portals/{code}/unlock"), Some(json!({ "password": "premier" }))).await;
+    let cookie = opened.headers["set-cookie"].to_str().unwrap().split(';').next().unwrap().to_string();
+    let item = w.send(None, Request::builder().uri(format!("/api/portals/{code}/items/{key}")).header("cookie", cookie), Body::empty()).await.body;
+    let url = item["site"].as_str().unwrap().to_string();
+    assert_eq!(get(&url).await.status, 200);
+    set("second").await;
+    assert_eq!(get(&url).await.status, 404);
+    // Comptes choisis : le laissez-passer est celui de la personne, revérifié à chaque fichier.
+    assert_eq!(w.access(w.ana, json!({ "mode": "accounts", "scope": "chosen", "users": [w.gus] })).await.status, 204);
+    let url = w.visit(Some(w.gus), &format!("/items/{key}")).await.body["site"].as_str().unwrap().to_string();
+    assert_eq!(get(&url).await.status, 200);
+    assert_eq!(w.access(w.ana, json!({ "mode": "accounts", "scope": "chosen", "users": [] })).await.status, 204);
+    assert_eq!(get(&url).await.status, 404);
+    // Coupé : plus rien, même pour un membre.
+    let url = w.visit(Some(w.ana), &format!("/items/{key}")).await.body["site"].as_str().unwrap().to_string();
+    assert_eq!(get(&url).await.status, 200);
+    w.call(Some(w.ana), "POST", &w.url("/cut"), None).await;
+    assert_eq!(get(&url).await.status, 404);
+}
+
+#[sqlx::test]
+async fn a_notebook_shares_its_other_files_only_when_visitors_may_run_it(pool: PgPool) {
+    let w = World::new(pool).await;
+    let nb = r#"{"cells":[],"metadata":{},"nbformat":4,"nbformat_minor":5}"#;
+    let (page, _) = w.project("TP", "notebook", &[("notebook.ipynb", nb), ("data/mesures.csv", "1;2"), ("outils.py", "x = 1")]).await;
+    assert_eq!(w.link(w.ana, json!({ "kind": "page", "target_id": page })).await.status, 201);
+    w.publish(w.ana).await;
+    let key = w.key("TP").await;
+    assert!(w.visit(None, &format!("/items/{key}")).await.body["project"]["run"].is_null());
+    assert_eq!(w.visit(None, &format!("/items/{key}/files/data/outils.py")).await.status, 404);
+    let node = w.node("TP").await;
+    assert_eq!(w.call(Some(w.ana), "PATCH", &w.url(&format!("/nodes/{node}")), Some(json!({ "runnable": true }))).await.status, 204);
+    // Dit dans l'aperçu avant de sortir.
+    let e = entry(&w.preview(w.ana, &[]).await, "TP");
+    assert_eq!((&e["status"], &e["notes"]["run_files"]), (&json!("changed"), &json!(2)));
+    w.publish(w.ana).await;
+    let run = w.visit(None, &format!("/items/{key}")).await.body["project"]["run"].clone();
+    let names: Vec<&str> = run.as_array().unwrap().iter().map(|f| f["name"].as_str().unwrap()).collect();
+    assert_eq!(names, ["data/data/mesures.csv", "data/outils.py"]);
+    assert_eq!(w.visit(None, &format!("/items/{key}/files/data/outils.py")).await.raw, b"x = 1");
+}

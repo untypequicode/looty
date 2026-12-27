@@ -27,7 +27,8 @@ Pour relier un document, il faut pouvoir le **modifier**. Un [élément personne
 |---|---|
 | Page | Texte, formules, diagrammes, graphes, images et PDF. Les tableaux de tâches et les agendas sont retirés, les personnes mentionnées restent en texte simple. |
 | Projet LaTeX | Son dernier PDF compilé |
-| Notebook | Texte, code et sorties enregistrées, sans rien exécuter |
+| Notebook | Texte, code et sorties enregistrées. Les visiteurs peuvent aussi l’exécuter, si vous l’autorisez. |
+| Site HTML | Le site lui-même, dans la page ou en pleine page |
 | Présentation | Les diapositives et le diaporama, **sans les notes de l’orateur** ni les éléments de l’espace posés sur une diapositive |
 | Entraînement | Utilisable sans compte |
 | Fichier | Un aperçu quand le navigateur sait l’afficher, et un téléchargement |
@@ -35,6 +36,14 @@ Pour relier un document, il faut pouvoir le **modifier**. Un [élément personne
 Les auteurs, les commentaires et l’historique ne sont jamais montrés. Un lien vers un document absent du portail devient du texte simple. Une vidéo ou une image hébergée ailleurs ne se charge qu’après un clic.
 
 Les sources d’un projet ne sont pas proposées, sauf si vous cochez **Proposer les sources en téléchargement** dans son menu.
+
+### Laisser les visiteurs exécuter un notebook
+
+Dans le menu d’un notebook Python, **Laisser les visiteurs l’exécuter** est désactivé au départ. Une fois publié, les visiteurs peuvent modifier le code et l’exécuter **dans leur navigateur**. Rien n’est enregistré, ni exécuté sur le serveur. Le premier lancement télécharge Python.
+
+Les autres fichiers du projet (données, modules) deviennent alors lisibles par les visiteurs, car le code en a besoin. La liste de publication dit combien.
+
+Un site ou un notebook s’exécute isolé : son code ne peut pas se servir du compte Looty de la personne qui le lit. Un site qui a besoin du stockage du navigateur (`localStorage`, cookies) ne l’y trouvera pas.
 
 ## Apparence
 
@@ -67,7 +76,7 @@ Le changement est immédiat, sans nouvelle publication. Les membres de l’espac
 Dans l’onglet **Accès**, *Copies des visiteurs* est désactivé au départ. Une fois activé, un bouton **Garder une copie** apparaît dans le portail :
 
 - **Télécharger le portail** : une archive avec un sommaire, une page par document et les fichiers. Elle s’ouvre dans un navigateur, sans Looty ni connexion.
-- **Lire hors ligne** : le portail reste dans le navigateur du visiteur et s’ouvre à la même adresse sans connexion. Il se met à jour au retour du réseau. Si le portail a été coupé ou fermé entre-temps, la copie est effacée.
+- **Lire hors ligne** : le portail reste dans le navigateur du visiteur et s’ouvre à la même adresse sans connexion. Il se met à jour au retour du réseau. Les sites et l’exécution des notebooks demandent une connexion. Si le portail a été coupé ou fermé entre-temps, la copie est effacée.
 
 Une archive téléchargée ne peut pas être reprise.
 

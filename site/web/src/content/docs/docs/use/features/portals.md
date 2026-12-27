@@ -27,7 +27,8 @@ To link a document, you must be able to **edit** it. A [personal item](/docs/use
 |---|---|
 | Page | Text, formulas, diagrams, graphs, images and PDFs. Task boards and agendas are removed, people mentioned stay as plain text. |
 | LaTeX project | Its last compiled PDF |
-| Notebook | Text, code and saved outputs, without running anything |
+| Notebook | Text, code and saved outputs. Visitors can also run it, if you allow it. |
+| HTML website | The website itself, in the page or in full page |
 | Presentation | The slides and the slide show, **without the speaker notes** nor the workspace items placed on a slide |
 | Training | Playable without an account |
 | File | A preview when the browser can show it, and a download |
@@ -35,6 +36,14 @@ To link a document, you must be able to **edit** it. A [personal item](/docs/use
 Authors, comments and history are never shown. A link to a document that is not in the portal becomes plain text. A video or an image hosted elsewhere loads only after a click.
 
 A project's sources are not offered, unless you turn on **Offer the sources for download** in its menu.
+
+### Let visitors run a notebook
+
+In a Python notebook's menu, **Let visitors run it** is off at first. Once published, visitors can change the code and run it **in their browser**. Nothing is saved, nor run on the server. The first run downloads Python.
+
+The project's other files (data, modules) then become readable by visitors, because the code needs them. The publication list says how many.
+
+A website or a notebook runs isolated: its code cannot use the Looty account of the person reading it. A website that needs the browser's storage (`localStorage`, cookies) will not find it there.
 
 ## Appearance
 
@@ -67,7 +76,7 @@ A change takes effect at once, without publishing again. Workspace members who c
 In the **Access** tab, *Visitor copies* is off at first. Once turned on, a **Keep a copy** button appears in the portal:
 
 - **Download the portal**: an archive with a table of contents, one page per document and the files. It opens in a browser, without Looty or a connection.
-- **Read offline**: the portal stays in the visitor's browser and opens at the same address without a connection. It updates when the network is back. If the portal was taken offline or closed in the meantime, the copy is erased.
+- **Read offline**: the portal stays in the visitor's browser and opens at the same address without a connection. It updates when the network is back. Websites and running notebooks need a connection. If the portal was taken offline or closed in the meantime, the copy is erased.
 
 A downloaded archive cannot be taken back.
 

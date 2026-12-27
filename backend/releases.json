@@ -4,6 +4,27 @@
   "releases": [
     {
       "platform": "web",
+      "version": "0.114.0",
+      "date": "2026-12-28",
+      "title": {
+        "en": "Portals: websites, and notebooks that run",
+        "fr": "Portails : des sites, et des notebooks qui s’exécutent"
+      },
+      "notes": {
+        "en": [
+          "**An HTML website project shows as a website in a portal**, in the page or in full page. Before, only its text was published.",
+          "**Visitors can run a Python notebook** in their browser and change its code, if you allow it in its menu. Nothing is saved, nor run on the server.",
+          "Both run isolated: their code cannot use the account of the person reading them."
+        ],
+        "fr": [
+          "**Un projet de site HTML s’affiche comme un site dans un portail**, dans la page ou en pleine page. Avant, seul son texte était publié.",
+          "**Les visiteurs peuvent exécuter un notebook Python** dans leur navigateur et en modifier le code, si vous l’autorisez dans son menu. Rien n’est enregistré, ni exécuté sur le serveur.",
+          "Les deux s’exécutent isolés : leur code ne peut pas se servir du compte de la personne qui les lit."
+        ]
+      }
+    },
+    {
+      "platform": "web",
       "version": "0.113.0",
       "date": "2026-12-27",
       "title": {

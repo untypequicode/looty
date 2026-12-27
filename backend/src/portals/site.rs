@@ -16,7 +16,7 @@ use sqlx::PgPool;
 use std::collections::{HashMap, HashSet};
 use uuid::Uuid;
 
-use super::{html, store, visits};
+use super::{html, sites, store, visits};
 use crate::access::{level, AuthUser};
 use crate::error::{ApiError, ApiResult};
 use crate::state::AppState;
@@ -24,11 +24,13 @@ use crate::state::AppState;
 /// Une visite admise : la version en ligne au moment de la requête.
 #[derive(Clone, Debug)]
 pub struct Visit {
-    portal: Uuid,
-    version: Uuid,
+    pub(super) portal: Uuid,
+    pub(super) version: Uuid,
     code: String,
     title: String,
     user: Option<Uuid>,
+    /// Entré par le mot de passe : la version de celui-ci.
+    password_rev: Option<i32>,
     /// Lecture à compter ; pas celle qui remplit une copie (`?copy=1`).
     counted: bool,
 }
@@ -44,12 +46,20 @@ pub fn routes(state: AppState) -> Router<AppState> {
         .route("/{code}/items/{key}/check", post(check))
         .route("/{code}/items/{key}/files/{*name}", get(file))
         .route_layer(axum::middleware::from_fn_with_state(state, gate))
+        // Site figé : bac à sable sans cookies, qui passe par `admit` avec son laissez-passer.
+        .route("/{code}/sites/{key}/{pass}/{*path}", get(sites::serve))
         // Seule route sans contrôle d'entrée : elle le donne (`access::unlock`).
         .route("/{code}/unlock", post(super::access::unlock))
 }
 
+/// Comment savoir que le mot de passe a été donné : le cookie de cet appareil, ou un laissez-passer (`sites`).
+pub(super) enum Opened<'a> {
+    Cookies(&'a HeaderMap),
+    Rev(Option<i32>),
+}
+
 #[derive(Debug)]
-enum Refusal {
+pub(super) enum Refusal {
     /// Inconnu, coupé, à la corbeille : rien ne les distingue.
     NotFound,
     /// En ligne, mais il faut dire qui l'on est : le mot de passe, ou un compte. Rien du contenu n'est donné, pas
@@ -83,7 +93,7 @@ struct Gate {
 }
 
 /// La seule règle d'entrée d'un portail.
-async fn admit(pool: &PgPool, user: Option<&AuthUser>, code: &str, headers: &HeaderMap) -> Result<Visit, Refusal> {
+pub(super) async fn admit(pool: &PgPool, user: Option<&AuthUser>, code: &str, opened: Opened<'_>) -> Result<Visit, Refusal> {
     // La vue `pages` écarte la corbeille ; un portail personnel n'est jamais servi.
     let g: Gate = sqlx::query_as(
         "SELECT r.page_id, p.title, r.current_version, r.access_mode, r.password_rev, r.accounts_scope FROM portals r JOIN pages p ON p.id = r.page_id
@@ -94,10 +104,17 @@ async fn admit(pool: &PgPool, user: Option<&AuthUser>, code: &str, headers: &Hea
     .await?
     .ok_or(Refusal::NotFound)?;
     let version = g.current_version.ok_or(Refusal::NotFound)?;
-    let visit = Visit { portal: g.page_id, version, code: code.to_string(), title: g.title, user: user.map(|u| u.id), counted: true };
+    let mut visit = Visit { portal: g.page_id, version, code: code.to_string(), title: g.title, user: user.map(|u| u.id), password_rev: None, counted: true };
     let open = match (g.access_mode.as_str(), user) {
         ("link", _) => true,
-        ("password", _) => super::access::unlocked(headers, g.page_id, g.password_rev),
+        ("password", _) => {
+            let given = match opened {
+                Opened::Cookies(h) => super::access::unlocked(h, g.page_id, g.password_rev),
+                Opened::Rev(r) => r == Some(g.password_rev),
+            };
+            visit.password_rev = given.then_some(g.password_rev);
+            given
+        }
         ("accounts", Some(_)) if g.accounts_scope == "instance" => true,
         ("accounts", Some(u)) => super::access::chosen(pool, g.page_id, u.id).await?,
         _ => false,
@@ -122,7 +139,7 @@ async fn admit(pool: &PgPool, user: Option<&AuthUser>, code: &str, headers: &Hea
 
 async fn gate(State(state): State<AppState>, user: Option<AuthUser>, Path(params): Path<HashMap<String, String>>, mut req: Request, next: Next) -> Response {
     let code = params.get("code").map(String::as_str).unwrap_or("");
-    let mut res = match admit(&state.pool, user.as_ref(), code, req.headers()).await {
+    let mut res = match admit(&state.pool, user.as_ref(), code, Opened::Cookies(req.headers())).await {
         Ok(mut v) => {
             v.counted = !req.uri().query().is_some_and(|q| q.split('&').any(|p| p == "copy=1"));
             req.extensions_mut().insert(v);
@@ -233,6 +250,10 @@ async fn item(State(state): State<AppState>, Extension(v): Extension<Visit>, Pat
     .ok_or(ApiError::NotFound)?;
     let names: Vec<String> = sqlx::query_scalar("SELECT name FROM portal_assets WHERE portal_id = $1 AND content_hash = $2").bind(v.portal).bind(&hash).fetch_all(pool).await?;
     render(&mut body, &key, &format!("/api/portals/{}/items/{key}/files/", v.code), &names, &v.addresses(pool).await?);
+    if body["project"]["kind"] == "site" {
+        // Mot de passe déjà donné : il prime sur le compte, qui peut n'avoir aucun droit ici.
+        body["site"] = json!(format!("/api/portals/{}/sites/{key}/{}/{}", v.code, sites::pass(&v.code, v.user.filter(|_| v.password_rev.is_none()), v.password_rev), site_entry(&body)));
+    }
     v.count(pool, &key).await;
     Ok(Json(body))
 }
@@ -251,6 +272,11 @@ async fn copy(State(state): State<AppState>, Extension(v): Extension<Visit>) -> 
     .await?;
     let size: i64 = rows.iter().map(|r| r.2).sum();
     Ok(Json(json!({ "size": size, "files": rows.into_iter().map(|(key, name, size)| json!({ "key": key, "name": name, "size": size })).collect::<Vec<_>>() })))
+}
+
+/// Page d'entrée d'un projet « site », en adresse.
+pub(super) fn site_entry(body: &Value) -> String {
+    body["project"]["main"].as_str().unwrap_or("index.html").split('/').map(crate::auth::urlencode).collect::<Vec<_>>().join("/")
 }
 
 /// Contenu figé, prêt à afficher : ses fichiers et ses liens pointent vers le portail (en ligne, ou en préparation).

@@ -1025,11 +1025,16 @@ const PREVIEW_TTL: Duration = Duration::from_secs(2 * 3600);
 
 async fn preview_token(State(state): State<AppState>, user: AuthUser, Path(id): Path<Uuid>) -> ApiResult<Json<Value>> {
     project_for(&state, &user, id, Need::Read).await?;
+    Ok(Json(json!({ "base": preview_base(id) })))
+}
+
+/// Adresse d'aperçu isolée d'un site (droit de lecture vérifié par l'appelant).
+pub(crate) fn preview_base(id: Uuid) -> String {
     let token: String = (0..32).map(|_| format!("{:x}", rand::random::<u8>() % 16)).collect();
     let mut map = PREVIEW.lock().unwrap();
     map.retain(|_, (_, at)| at.elapsed() < PREVIEW_TTL);
     map.insert(token.clone(), (id, Instant::now()));
-    Ok(Json(json!({ "base": format!("/pages/_preview/{id}/{token}/") })))
+    format!("/pages/_preview/{id}/{token}/")
 }
 
 fn preview_ok(id: Uuid, token: &str) -> bool {

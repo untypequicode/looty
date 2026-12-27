@@ -16,6 +16,7 @@ mod files;
 mod html;
 mod search;
 pub mod site;
+mod sites;
 pub(crate) mod store;
 pub(crate) mod visits;
 #[cfg(test)]
@@ -306,7 +307,7 @@ async fn overview(State(state): State<AppState>, user: AuthUser, Path((ws, id)):
 fn node_json(n: &Node, space: &Space, own: &HashSet<Uuid>, files: &HashMap<Uuid, build::FileRef>, sets: &HashMap<Uuid, build::StudyRef>) -> Value {
     let mut v = json!({
         "id": n.id, "parent_id": n.parent_id, "position": n.position, "kind": n.kind, "title": n.title, "hidden": n.hidden,
-        "with_subpages": n.with_subpages, "offer_sources": n.offer_sources, "icon": build::emoji(n.icon.as_deref()),
+        "with_subpages": n.with_subpages, "offer_sources": n.offer_sources, "runnable": n.runnable, "icon": build::emoji(n.icon.as_deref()),
         "type": n.kind, "readable": true, "own": false,
     });
     if let ("page", Some(t)) = (n.kind.as_str(), n.target_id) {
@@ -469,6 +470,7 @@ struct UpdateNode {
     position: Option<f64>,
     with_subpages: Option<bool>,
     offer_sources: Option<bool>,
+    runnable: Option<bool>,
     hidden: Option<bool>,
 }
 
@@ -492,7 +494,7 @@ async fn update_node(State(state): State<AppState>, user: AuthUser, Path((ws, id
     }
     sqlx::query(
         "UPDATE portal_nodes SET title = CASE WHEN $2 THEN $3 ELSE title END, parent_id = CASE WHEN $4 THEN $5 ELSE parent_id END,
-            position = COALESCE($6, position), with_subpages = COALESCE($7, with_subpages), hidden = COALESCE($8, hidden), offer_sources = COALESCE($9, offer_sources) WHERE id = $1",
+            position = COALESCE($6, position), with_subpages = COALESCE($7, with_subpages), hidden = COALESCE($8, hidden), offer_sources = COALESCE($9, offer_sources), runnable = COALESCE($10, runnable) WHERE id = $1",
     )
     .bind(node)
     .bind(title.is_some())
@@ -503,6 +505,7 @@ async fn update_node(State(state): State<AppState>, user: AuthUser, Path((ws, id
     .bind(b.with_subpages.filter(|_| n.kind == "page"))
     .bind(b.hidden)
     .bind(b.offer_sources.filter(|_| n.kind == "page"))
+    .bind(b.runnable.filter(|_| n.kind == "page"))
     .execute(pool)
     .await?;
     touch(pool, id).await?;

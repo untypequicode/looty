@@ -1,6 +1,7 @@
 import { onBeforeUnmount, ref } from 'vue'
 import { translate } from './useI18n'
 import { toast } from './useToast'
+import { isolatedWorker, type WorkerLike } from '~/utils/isolatedWorker'
 import { fromJedi, toCodePoints, type CompletionOut } from '~/editor/notebookComplete'
 
 /**
@@ -39,10 +40,12 @@ export function useNotebookKernel(opts: {
   read?: (path: string) => Promise<ArrayBuffer | null>
   /** Paquets installés par « %pip install » : à inscrire dans requirements.txt. */
   onInstalled?: (specs: string[]) => void | Promise<void>
+  /** Code écrit par quelqu'un d'autre (portail) : aucun accès à Looty ni à la session. */
+  isolated?: boolean
 } = {}) {
   const state = ref<KernelState>('off')
   const message = ref('')
-  let worker: Worker | null = null
+  let worker: WorkerLike | null = null
   let readyP: Promise<void> | null = null
   /** Fichiers déjà envoyés au Worker : chemin → clé de version. */
   let known = new Map<string, string>()
@@ -62,7 +65,7 @@ export function useNotebookKernel(opts: {
     if (readyP) return readyP
     state.value = 'starting'
     message.value = ''
-    worker = new Worker('/notebook-worker.js', { type: 'module' })
+    worker = opts.isolated ? isolatedWorker('/notebook-worker.js') : (new Worker('/notebook-worker.js', { type: 'module' }) as WorkerLike)
     readyP = new Promise<void>((resolve, reject) => {
       worker!.onmessage = (e: MessageEvent) => {
         const d = e.data
@@ -101,7 +104,7 @@ export function useNotebookKernel(opts: {
           }
         }
       }
-      worker!.onerror = (e) => { state.value = 'off'; message.value = e.message; reject(new Error(e.message)) }
+      worker!.onerror = (e: { message: string }) => { state.value = 'off'; message.value = e.message; reject(new Error(e.message)) }
     })
     worker.postMessage({ type: 'boot' })
     return readyP

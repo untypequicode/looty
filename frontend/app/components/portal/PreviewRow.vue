@@ -7,8 +7,8 @@ import { useI18n } from '~/composables/useI18n'
 const props = withDefaults(defineProps<{ entry: PreviewEntry; excluded: Set<string>; all: boolean; depth?: number }>(), { depth: 0 })
 const emit = defineEmits<{ toggle: [key: string] }>()
 const { t } = useI18n()
-const COUNTED = ['boards', 'agendas', 'mentions', 'links', 'external', 'missing', 'embeds'] as const satisfies readonly (keyof PreviewNotes)[]
-const FLAGS = ['no_pdf', 'site_project'] as const
+const COUNTED = ['boards', 'agendas', 'mentions', 'links', 'external', 'missing', 'embeds', 'site_files', 'run_files'] as const satisfies readonly (keyof PreviewNotes)[]
+const FLAGS = ['no_pdf'] as const
 const notes = computed(() => [
   ...COUNTED.filter((k) => props.entry.notes[k] > 0).map((k) => t(`portal.publishing.notes.${k}`, { count: props.entry.notes[k] })),
   ...FLAGS.filter((k) => props.entry.notes[k]).map((k) => t(`portal.publishing.notes.${k}`)),

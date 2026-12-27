@@ -12,6 +12,8 @@ import { parsePipArgs, parseRequirements, pipMagic, isWasmImpossible } from '/no
  *                   { type: 'synced' } · { type: 'installed', specs } · { type: 'warn', pkg, error, wasm }
  *                   { type: 'install-done', id, ok, error, wasm } · { type: 'completed', id, prefix, items }
  */
+// Adresses complètes : dans un portail, ce module est importé par un Worker sans origine (utils/isolatedWorker.ts).
+const at = (path) => new URL(path, import.meta.url).href
 let pyodide = null
 let booting = null
 let exec = null
@@ -152,10 +154,10 @@ async def __run(code):
 
 async function boot(cdn) {
   post({ type: 'status', text: 'Chargement de Python…' })
-  const pkg = await (await fetch('/pyodide/package.json')).json()
+  const pkg = await (await fetch(at('/pyodide/package.json'))).json()
   // Moteur servi par l'application ; bibliothèques (numpy, pandas…) chargées depuis le CDN.
   const base = cdn || `https://cdn.jsdelivr.net/pyodide/v${pkg.version}/full/`
-  pyodide = await loadPyodide({ indexURL: '/pyodide/', lockFileURL: base + 'pyodide-lock.json' })
+  pyodide = await loadPyodide({ indexURL: at('/pyodide/'), lockFileURL: base + 'pyodide-lock.json' })
   pyodide.setStdout({ batched: (text) => post({ type: 'stream', id: current, name: 'stdout', text: text + '\n' }) })
   pyodide.setStderr({ batched: (text) => post({ type: 'stream', id: current, name: 'stderr', text: text + '\n' }) })
   await pyodide.runPythonAsync(HARNESS)

@@ -155,6 +155,7 @@ export async function portalZip(o: {
       }
       if (it.project.sources) linked.push({ href: here(named('sources.zip')), label: t('portal.site.sources') })
     }
+    if (it.type === 'site' && it.project?.main) linked.push({ href: here(`site/${it.project.main}`), label: t('portal.site.fullPage') })
     if (it.type === 'slides' && it.state) {
       const [Y, { exportHtml }] = await Promise.all([import('yjs'), import('~/slides/exportImage')])
       const doc = new Y.Doc()

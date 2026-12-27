@@ -32,11 +32,12 @@ pub struct Node {
     pub icon: Option<String>,
     pub with_subpages: bool,
     pub offer_sources: bool,
+    pub runnable: bool,
     pub hidden: bool,
 }
 
 pub async fn nodes_of(pool: &PgPool, portal: Uuid) -> ApiResult<Vec<Node>> {
-    Ok(sqlx::query_as("SELECT id, parent_id, position, kind, target_id, title, icon, with_subpages, offer_sources, hidden FROM portal_nodes WHERE portal_id = $1 ORDER BY position, created_at, id")
+    Ok(sqlx::query_as("SELECT id, parent_id, position, kind, target_id, title, icon, with_subpages, offer_sources, runnable, hidden FROM portal_nodes WHERE portal_id = $1 ORDER BY position, created_at, id")
         .bind(portal)
         .fetch_all(pool)
         .await?)
@@ -62,6 +63,7 @@ impl PageMeta {
             ("portal", _) => None,
             (_, Some("latex")) => Some("latex"),
             (_, Some("notebook")) => Some("notebook"),
+            (_, Some("site")) => Some("site"),
             ("slides", None) => Some("slides"),
             _ => Some("page"),
         }
@@ -188,6 +190,8 @@ pub struct Entry {
     pub children: Vec<Entry>,
     #[serde(skip)]
     offer_sources: bool,
+    #[serde(skip)]
+    runnable: bool,
     #[serde(skip)]
     fresh: bool,
 }
@@ -428,7 +432,7 @@ impl Outline<'_> {
                 if let (true, "page", Some(p)) = (n.with_subpages, n.kind.as_str(), n.target_id) {
                     children.extend(self.subpages(p, depth + 1));
                 }
-                entry(&n.kind, Some(n.id), n.target_id, n.title.clone(), n.icon.clone(), n.offer_sources, children)
+                entry(&n.kind, Some(n.id), n.target_id, n.title.clone(), n.icon.clone(), n.offer_sources, n.runnable, children)
             })
             .collect()
     }
@@ -447,14 +451,14 @@ impl Outline<'_> {
             }
             self.count += 1;
             let children = self.subpages(id, depth + 1);
-            out.push(entry("page", None, Some(id), None, None, false, children));
+            out.push(entry("page", None, Some(id), None, None, false, false, children));
         }
         out
     }
 }
 
-fn entry(kind: &str, node_id: Option<Uuid>, source: Option<Uuid>, title: Option<String>, icon: Option<String>, offer_sources: bool, children: Vec<Entry>) -> Entry {
-    Entry { key: String::new(), kind: kind.into(), view: kind.into(), node_id, source, title: title.unwrap_or_default(), icon, status: Status::Section, reason: None, notes: Notes::default(), children, offer_sources, fresh: false }
+fn entry(kind: &str, node_id: Option<Uuid>, source: Option<Uuid>, title: Option<String>, icon: Option<String>, offer_sources: bool, runnable: bool, children: Vec<Entry>) -> Entry {
+    Entry { key: String::new(), kind: kind.into(), view: kind.into(), node_id, source, title: title.unwrap_or_default(), icon, status: Status::Section, reason: None, notes: Notes::default(), children, offer_sources, runnable, fresh: false }
 }
 
 fn each(entries: &[Entry], f: &mut impl FnMut(&Entry)) {
@@ -703,10 +707,9 @@ async fn freeze_page(from: &Sources<'_>, e: &Entry, page: &PageMeta) -> ApiResul
         assets.push(Asset::bytes("canvas.svg", "image/svg+xml", svg.into_bytes()));
         body["canvas"] = json!(true);
     }
-    if let (Some(project), "latex" | "notebook") = (page.project_id, e.view.as_str()) {
+    if let (Some(project), "latex" | "notebook" | "site") = (page.project_id, e.view.as_str()) {
         body["project"] = freeze_project(from.pool, project, e, &mut assets, &mut text, &mut notes).await?;
     }
-    notes.site_project = page.project_kind.as_deref() == Some("site");
     Ok((Content { body, text, assets, seed: None }, notes))
 }
 
@@ -717,6 +720,12 @@ async fn freeze_project(pool: &PgPool, project: Uuid, e: &Entry, assets: &mut Ve
     let files: Vec<crate::projects::FileRow> = sqlx::query_as("SELECT id, path, is_dir, content, blob_path, mime FROM project_files WHERE project_id = $1 AND NOT is_dir ORDER BY path").bind(project).fetch_all(pool).await?;
     let on_disk = |b: &str| PathBuf::from(crate::upload::UPLOAD_DIR).join(b);
     let (mut notebooks, mut images, mut has_pdf, mut main) = (Vec::new(), Vec::new(), false, None);
+    // Autres fichiers d'un notebook que le visiteur peut exécuter : son code les lit.
+    let mut data: Vec<Value> = Vec::new();
+    let frozen = async |f: &crate::projects::FileRow, name: String, mime: &str| match &f.blob_path {
+        Some(b) => Asset::file(&name, mime, on_disk(b)).await,
+        None => Some(Asset::bytes(&name, mime, f.content.clone().unwrap_or_default().into_bytes())),
+    };
     if e.view == "latex" {
         match Asset::file("output.pdf", "application/pdf", crate::latex::output_path(project)).await {
             Some(a) => {
@@ -725,26 +734,42 @@ async fn freeze_project(pool: &PgPool, project: Uuid, e: &Entry, assets: &mut Ve
             }
             None => notes.no_pdf = true,
         }
+    } else if e.view == "site" {
+        for f in &files {
+            let mime = mime_guess::from_path(&f.path).first_or_octet_stream();
+            match frozen(f, format!("site/{}", f.path), mime.essence_str()).await {
+                Some(a) => {
+                    notes.site_files += 1;
+                    assets.push(a);
+                }
+                None => notes.missing += 1,
+            }
+        }
+        let entry: Option<String> = sqlx::query_scalar("SELECT COALESCE(settings->>'entry', 'index.html') FROM projects WHERE id = $1").bind(project).fetch_optional(pool).await?;
+        main = entry.filter(|m| files.iter().any(|f| f.path == *m)).or_else(|| files.iter().find(|f| f.path == "index.html").map(|f| f.path.clone()));
     } else {
         for f in &files {
+            let guess = mime_guess::from_path(&f.path).first_or_octet_stream();
             let (name, mime) = match image_mime(&f.path) {
                 Some(m) => (format!("img/{}", f.path), m),
                 None if is_notebook(&f.path) => (format!("nb/{}", f.path), "application/x-ipynb+json"),
+                None if e.runnable => (format!("data/{}", f.path), guess.essence_str()),
                 None => continue,
             };
-            let asset = match &f.blob_path {
-                Some(b) => Asset::file(&name, mime, on_disk(b)).await,
-                None => Some(Asset::bytes(&name, mime, f.content.clone().unwrap_or_default().into_bytes())),
-            };
+            let asset = frozen(f, name.clone(), mime).await;
             let Some(asset) = asset else {
                 notes.missing += 1;
                 continue;
             };
+            if e.runnable && !is_notebook(&f.path) {
+                data.push(json!({ "path": f.path, "name": name, "size": asset.size, "hash": asset.hash }));
+                notes.run_files += u32::from(name.starts_with("data/"));
+            }
             if is_notebook(&f.path) {
                 notebooks.push(f.path.clone());
                 text.push(' ');
                 text.push_str(&notebook_text(f.content.as_deref().unwrap_or("")));
-            } else {
+            } else if name.starts_with("img/") {
                 images.push(f.path.clone());
             }
             assets.push(asset);
@@ -755,6 +780,10 @@ async fn freeze_project(pool: &PgPool, project: Uuid, e: &Entry, assets: &mut Ve
     if e.offer_sources && !files.is_empty() {
         let list = files.iter().map(|f| (f.path.clone(), f.blob_path.as_deref().map(|b| Source::File(on_disk(b))).unwrap_or_else(|| Source::Text(f.content.clone().unwrap_or_default())))).collect();
         assets.push(Asset::zip("sources.zip", list).await);
+    }
+    if e.view == "notebook" && e.runnable {
+        // Marque absente autrement : un notebook en lecture garde son empreinte d'avant.
+        return Ok(json!({ "kind": e.view, "main": main, "notebooks": notebooks, "images": images, "has_pdf": false, "sources": e.offer_sources, "run": data }));
     }
     Ok(json!({ "kind": e.view, "main": main, "notebooks": notebooks, "images": images, "has_pdf": has_pdf, "sources": e.offer_sources && !files.is_empty() }))
 }

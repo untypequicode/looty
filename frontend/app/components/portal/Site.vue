@@ -240,7 +240,7 @@ useHead(() => ({
                 <summary>{{ t('portal.site.onThisPage') }}</summary>
                 <a v-for="h in headings" :key="h.id" :href="`#${h.id}`" :style="{ paddingLeft: `${h.level * 14}px` }" @click.prevent.stop="jump(h.id)">{{ h.text }}</a>
               </details>
-              <PortalSiteContent :item="doc" :base="base" class="psite-body" />
+              <PortalSiteContent :item="doc" :base="base" :offline="offline" class="psite-body" />
               <nav v-if="around.prev || around.next" class="psite-around" :aria-label="t('portal.site.around')">
                 <NuxtLink v-if="around.prev" :to="around.prev.path!" class="psite-step"><ArrowLeft :size="16" aria-hidden="true" /><span><small>{{ t('reader.previous') }}</small>{{ around.prev.title || t('docs.untitled') }}</span></NuxtLink>
                 <NuxtLink v-if="around.next" :to="around.next.path!" class="psite-step next"><span><small>{{ t('reader.next') }}</small>{{ around.next.title || t('docs.untitled') }}</span><ArrowRight :size="16" aria-hidden="true" /></NuxtLink>

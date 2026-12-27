@@ -23,6 +23,7 @@ export default {
     },
     visits: { hint: 'Seuls des nombres sont gardés, douze mois au plus : ni adresse, ni compte, ni appareil. On ne peut donc pas savoir combien de personnes différentes sont venues. Vos propres visites ne comptent pas.', ranges: { 7: '7 jours', 30: '30 jours', 90: '3 mois', 365: '1 an' }, count: { one: '1 visite', other: '{count} visites' }, readCount: { one: '1 document ouvert', other: '{count} documents ouverts' }, perDay: 'Visites par jour', perWeek: 'Visites par semaine', top: 'Documents les plus ouverts', gone: 'Document qui n’est plus en ligne', none: 'Personne n’est encore venu sur cette période.', failed: 'Les visites n’ont pas pu être chargées.' },
     keep: { open: 'Garder une copie', zip: 'Télécharger le portail', zipHint: 'Une archive avec tous les documents. Elle s’ouvre dans un navigateur, sans connexion : décompressez-la, puis ouvrez « index.html ».', size: 'Environ {size} de fichiers.', zipDo: 'Télécharger', offline: 'Lire hors ligne', offlineHint: 'Le portail reste dans ce navigateur et s’ouvre à la même adresse, sans connexion. Il se met à jour quand vous revenez en ligne.', offlineDo: 'Garder hors ligne', keptSince: 'Gardé dans ce navigateur, à jour au {date}.', refresh: 'Mettre à jour', forget: 'Effacer de ce navigateur', kept: 'Vous pouvez maintenant lire ce portail sans connexion', failed: 'La copie n’a pas pu être faite. Réessayez.', reading: 'Vous êtes hors ligne : vous lisez la copie gardée dans ce navigateur.', answer: 'Réponse', slides: 'diapositives', slidesOpen: 'Ouvrir les diapositives' },
+    run: { all: 'Tout exécuter', stop: 'Arrêter', restart: 'Redémarrer Python', reset: 'Revenir au notebook publié', cell: 'Exécuter cette cellule', code: 'Code de la cellule', add: 'Ajouter une cellule', starting: 'Python démarre…', hint: 'Modifiez le code et exécutez-le : tout se passe dans votre navigateur, et rien n’est enregistré. Le premier lancement télécharge Python.', onlyPython: 'Seuls les notebooks Python peuvent être exécutés ici. Celui-ci se lit seulement.' },
     preview: 'Aperçu', publish: 'Publier', open: 'Ouvrir le portail', copy: 'Copier l’adresse',
     add: { page: 'Nouvelle page', link: 'Relier un document', section: 'Section', pageHere: 'Nouvelle page ici', linkHere: 'Relier un document ici', fileHere: 'Envoyer un fichier ici', file: 'Fichier', upload: 'Envoyer depuis cet appareil', fromDrive: 'Copier depuis le Drive' },
     drive: { title: 'Copier depuis le Drive', hint: 'La copie reste dans le portail, même quand le fichier du Drive expire.', empty: 'Ce dossier est vide', submit: { one: 'Copier 1 fichier', other: 'Copier {count} fichiers' }, submitNone: 'Copier' },
@@ -30,7 +31,7 @@ export default {
     empty: 'Composez votre portail', emptyHint: 'Écrivez une page d’accueil, reliez des documents de l’espace, rangez-les par sections. Les visiteurs ne verront que ce que vous publiez.', readerHint: 'Ce portail est vide pour l’instant.',
     row: {
       open: 'Ouvrir le document', rename: 'Titre dans le portail', renameSection: 'Renommer la section', subpages: 'Avec ses sous-pages', hide: 'Ne pas publier', show: 'Publier de nouveau', up: 'Monter', down: 'Descendre', indent: 'Ranger dans l’élément au-dessus', outdent: 'Sortir d’un niveau',
-      remove: 'Retirer du portail', removeSection: 'Supprimer la section', deletePage: 'Supprimer la page', deleteFile: 'Supprimer le fichier', sources: 'Proposer les sources en téléchargement', withSources: 'avec ses sources', hidden: 'Non publié', own: 'Page du portail', linked: 'Document de l’espace', withSubpages: { one: 'et sa sous-page', other: 'et ses {count} sous-pages' },
+      remove: 'Retirer du portail', removeSection: 'Supprimer la section', deletePage: 'Supprimer la page', deleteFile: 'Supprimer le fichier', sources: 'Proposer les sources en téléchargement', withSources: 'avec ses sources', runnable: 'Laisser les visiteurs l’exécuter', canRun: 'exécutable', hidden: 'Non publié', own: 'Page du portail', linked: 'Document de l’espace', withSubpages: { one: 'et sa sous-page', other: 'et ses {count} sous-pages' },
       unreadable: 'Document auquel vous n’avez pas accès', originally: 'Dans l’espace : {title}', more: 'Actions pour « {title} »', drag: 'Glissez pour ranger', titlePlaceholder: 'Vide : le titre du document',
       sectionPrompt: 'Nom de la section', sectionPlaceholder: 'Ex. Semestre 1',
     },
@@ -53,7 +54,8 @@ export default {
         boards: { one: '1 tableau de tâches retiré', other: '{count} tableaux de tâches retirés' }, agendas: { one: '1 agenda retiré', other: '{count} agendas retirés' }, mentions: { one: '1 personne citée par son nom', other: '{count} personnes citées par leur nom' },
         links: { one: '1 lien vers un document absent devient du texte', other: '{count} liens vers des documents absents deviennent du texte' }, external: { one: '1 contenu externe, chargé après un clic', other: '{count} contenus externes, chargés après un clic' },
         missing: { one: '1 image ou fichier introuvable', other: '{count} images ou fichiers introuvables' }, embeds: { one: '1 élément de l’espace retiré des diapositives', other: '{count} éléments de l’espace retirés des diapositives' },
-        no_pdf: 'Pas encore de PDF : compilez le projet', site_project: 'Le site de cette page n’est pas publié, seul son texte l’est',
+        site_files: { one: '1 fichier du site devient lisible', other: '{count} fichiers du site deviennent lisibles' }, run_files: { one: 'Exécutable : 1 autre fichier du projet devient lisible', other: 'Exécutable : {count} autres fichiers du projet deviennent lisibles' },
+        no_pdf: 'Pas encore de PDF : compilez le projet',
       },
       blockers: {
         ended: 'La date de fin est passée : changez-la dans l’onglet Accès.',
@@ -89,6 +91,7 @@ export default {
       signIn: 'Connectez-vous pour ouvrir ce portail', signInHint: 'Il est réservé à des personnes qui ont un compte ici.', noAccess: 'Vous n’avez pas accès à ce portail', noAccessHint: 'Demandez à la personne qui vous a envoyé l’adresse de vous ajouter.',
     },
     site: {
+      fullPage: 'Ouvrir en pleine page', siteOffline: 'Ce site s’ouvre seulement avec une connexion. Il est aussi dans l’archive à télécharger.',
       sources: 'Télécharger les sources', sourcesHint: 'Tous les fichiers du projet, dans une archive', download: 'Télécharger, {size}',
       searchIn: 'Rechercher dans ce portail', noHit: 'Aucun document ne contient « {q} »', allDocs: { one: 'Voir le document', other: 'Voir les {count} documents' }, sections: 'Sections',
       portal: 'Portail', menu: 'Menu', contents: 'Documents', onThisPage: 'Sur cette page', around: 'Document précédent et suivant', skip: 'Aller au contenu', light: 'Mode clair', dark: 'Mode sombre', fold: 'Replier « {title} »', unfold: 'Déplier « {title} »',
