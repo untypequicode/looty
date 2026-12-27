@@ -524,6 +524,7 @@ async fn the_draft_is_for_people_who_compose_and_shows_what_would_be_published(p
 
 #[sqlx::test]
 async fn the_logo_is_published_with_its_version(pool: PgPool) {
+    const SVG: &str = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'><path d='M0 0h10v10z'/></svg>";
     let w = World::new(pool).await;
     w.page("Accueil", "<p>x</p>", Some(w.portal)).await;
     let put = |who, name: &'static str, data: &'static str| {
@@ -538,12 +539,15 @@ async fn the_logo_is_published_with_its_version(pool: PgPool) {
     assert!(w.visit(None, "").await.body["logo"].as_str().unwrap().contains("/logo?v="));
     assert_eq!(w.visit(None, "/logo").await.raw, b"FIRST");
     // Changé en préparation : l'ancien reste en ligne jusqu'à la publication.
-    assert_eq!(put(w.ana, "l.svg", "<svg/>").await.status, 204);
+    assert_eq!(put(w.ana, "l.svg", SVG).await.status, 204);
     assert_eq!(w.visit(None, "/logo").await.raw, b"FIRST");
-    assert_eq!(w.call(Some(w.ana), "GET", &w.url("/draft/logo"), None).await.raw, b"<svg/>");
+    assert_eq!(w.call(Some(w.ana), "GET", &w.url("/draft/logo"), None).await.raw, SVG.as_bytes());
     w.publish(w.ana).await;
     let r = w.visit(None, "/logo").await;
-    assert!(r.raw == b"<svg/>" && r.headers["content-security-policy"].to_str().unwrap().starts_with("sandbox"));
+    assert!(r.raw == SVG.as_bytes() && r.headers["content-security-policy"].to_str().unwrap().starts_with("sandbox"));
+    // Compressé par le serveur (SVG) : la réponse arrive entière.
+    let req = Request::builder().uri(format!("/api/portals/{}/logo", w.code().await)).header("accept-encoding", "gzip");
+    assert_eq!(w.send(None, req, Body::empty()).await.status, 200);
     assert_eq!(w.call(Some(w.ana), "DELETE", &w.url("/logo"), None).await.status, 204);
     w.publish(w.ana).await;
     assert_eq!(w.visit(None, "/logo").await.status, 404);

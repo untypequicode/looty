@@ -329,5 +329,7 @@ fn tokio_util_stream<R: tokio::io::AsyncRead + Unpin + Send + 'static>(file: R) 
             Err(e) => Some((Err(e), f)),
         }
     })
+    // La couche de compression redemande un morceau après la fin.
+    .fuse()
     .boxed()
 }
