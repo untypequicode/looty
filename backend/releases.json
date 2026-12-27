@@ -4,6 +4,27 @@
   "releases": [
     {
       "platform": "web",
+      "version": "0.112.0",
+      "date": "2026-12-27",
+      "title": {
+        "en": "Portals: end date, visits and copies",
+        "fr": "Portails : date de fin, visites et copies"
+      },
+      "notes": {
+        "en": [
+          "**End date**: a portal can stop answering by itself at the time you choose.",
+          "**Visits**: a new tab shows visits per day and the most opened documents. Only numbers are kept, nothing about the visitors.",
+          "**Copies**: if you allow it, visitors can download the whole portal, or keep it in their browser to read without a connection."
+        ],
+        "fr": [
+          "**Date de fin** : un portail peut cesser de répondre tout seul au moment choisi.",
+          "**Visites** : un nouvel onglet montre les visites par jour et les documents les plus ouverts. Seuls des nombres sont gardés, rien sur les visiteurs.",
+          "**Copies** : si vous l’autorisez, les visiteurs peuvent télécharger tout le portail, ou le garder dans leur navigateur pour le lire sans connexion."
+        ]
+      }
+    },
+    {
+      "platform": "web",
       "version": "0.111.1",
       "date": "2026-12-27",
       "title": {

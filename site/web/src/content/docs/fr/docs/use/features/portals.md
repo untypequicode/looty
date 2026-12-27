@@ -62,7 +62,22 @@ Dans l’onglet **Accès**, choisissez :
 
 Le changement est immédiat, sans nouvelle publication. Les membres de l’espace qui voient le portail peuvent toujours l’ouvrir. Les moteurs de recherche sont priés de ne pas indexer les portails.
 
+## Laisser les visiteurs garder une copie
+
+Dans l’onglet **Accès**, *Copies des visiteurs* est désactivé au départ. Une fois activé, un bouton **Garder une copie** apparaît dans le portail :
+
+- **Télécharger le portail** : une archive avec un sommaire, une page par document et les fichiers. Elle s’ouvre dans un navigateur, sans Looty ni connexion.
+- **Lire hors ligne** : le portail reste dans le navigateur du visiteur et s’ouvre à la même adresse sans connexion. Il se met à jour au retour du réseau. Si le portail a été coupé ou fermé entre-temps, la copie est effacée.
+
+Une archive téléchargée ne peut pas être reprise.
+
+## Visites
+
+L’onglet **Visites** montre les visites par jour et les documents les plus ouverts. Looty ne garde que des nombres, douze mois au plus : ni adresse, ni compte, ni appareil. On ne peut donc pas savoir combien de personnes différentes sont venues. Les visites des personnes qui peuvent modifier le portail ne comptent pas.
+
 ## Reprendre la main
+
+- **Donner une date de fin**, dans l’onglet *Accès* : passé ce moment, le portail ne répond plus. Repousser ou retirer la date le rouvre.
 
 - **Retirer un document** : ouvrez-le. *Dans 1 portail*, en haut de la page, montre où il est en ligne et permet de l’en retirer. Toute personne qui peut modifier le document peut le faire, même sans accès au portail. Il disparaît aussitôt, de toutes les versions gardées : revenir à une version antérieure ne le ramène pas.
 - **Changer l’adresse** : l’ancienne ne fonctionne plus.

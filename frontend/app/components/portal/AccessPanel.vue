@@ -8,8 +8,8 @@ import { toast } from '~/composables/useToast'
 import { useI18n } from '~/composables/useI18n'
 
 /** Qui peut ouvrir le portail : un mode, son adresse, et la coupure immédiate. */
-const props = defineProps<{ portal: Portal; renew: () => Promise<unknown>; cut: () => Promise<unknown>; resume: () => Promise<unknown>; setAccess: (a: AccessChange) => Promise<unknown> }>()
-const { t } = useI18n()
+const props = defineProps<{ portal: Portal; renew: () => Promise<unknown>; cut: () => Promise<unknown>; resume: () => Promise<unknown>; setAccess: (a: AccessChange) => Promise<unknown>; setOptions: (o: { closes_at?: string | null; copies?: boolean }) => Promise<unknown> }>()
+const { t, formatDateTime } = useI18n()
 const busy = ref<string | null>(null)
 async function run(name: string, f: () => Promise<unknown>, done: string) {
   busy.value = name
@@ -22,7 +22,14 @@ async function onRenew() {
 async function onCut() {
   if (await confirmDialog({ title: t('portal.access.cutTitle'), message: t('portal.access.cutMessage'), confirmLabel: t('portal.access.cut'), danger: true })) await run('cut', props.cut, 'portal.access.cutDone')
 }
-const canResume = computed(() => !props.portal.online && props.portal.version !== null && !props.portal.must_publish && !props.portal.personal)
+const canResume = computed(() => !props.portal.online && !props.portal.ended && props.portal.version !== null && !props.portal.must_publish && !props.portal.personal)
+
+// --- Date de fin : à l'heure de cet appareil, comme elle est affichée ---
+const local = (iso: string | null) => { if (!iso) return ''; const d = new Date(iso); return new Date(d.getTime() - d.getTimezoneOffset() * 60_000).toISOString().slice(0, 16) }
+const end = ref(local(props.portal.closes_at))
+watch(() => props.portal.closes_at, (v) => { end.value = local(v) })
+const endChanged = computed(() => end.value !== local(props.portal.closes_at))
+const saveEnd = (v: string) => run('end', () => props.setOptions({ closes_at: v ? new Date(v).toISOString() : null }), v ? 'portal.access.endSaved' : 'portal.access.endRemoved')
 
 // --- Mode ---
 type Mode = Portal['access']['mode']
@@ -116,6 +123,20 @@ const drop = (id: string) => save(people.value.map((p) => p.id).filter((x) => x 
       <div class="ac-url"><code>{{ portal.url }}</code><UiButton size="sm" variant="ghost" :icon="Copy" :aria-label="t('portal.copy')" @click="copy" /><UiButton v-if="portal.online" size="sm" variant="ghost" :icon="ExternalLink" :to="portal.url" target="_blank" external :aria-label="t('portal.open')" /></div>
       <UiButton v-if="portal.can_publish" :icon="RefreshCw" :loading="busy === 'renew'" @click="onRenew">{{ t('portal.access.renew') }}</UiButton>
     </section>
+    <section>
+      <h2><label for="ac-end">{{ t('portal.access.end') }}</label></h2>
+      <p>{{ portal.ended ? t('portal.access.endPassed', { date: formatDateTime(portal.closes_at!) }) : t('portal.access.endHint') }}</p>
+      <form class="ac-end" @submit.prevent="saveEnd(end)">
+        <input id="ac-end" v-model="end" type="datetime-local" :disabled="!portal.can_publish" data-testid="portal-end" />
+        <UiButton v-if="portal.can_publish" type="submit" :disabled="!end || !endChanged" :loading="busy === 'end'">{{ t('common.save') }}</UiButton>
+        <UiButton v-if="portal.can_publish && portal.closes_at" variant="ghost" :icon="X" :disabled="busy === 'end'" @click="saveEnd('')">{{ t('portal.access.endRemove') }}</UiButton>
+      </form>
+    </section>
+    <section>
+      <h2>{{ t('portal.access.copies') }}</h2>
+      <p>{{ t('portal.access.copiesHint') }}</p>
+      <label class="ac-line"><UiSwitch :model-value="portal.copies" :disabled="!portal.can_publish || busy === 'copies'" :label="t('portal.access.copiesLabel')" data-testid="portal-copies" @update:model-value="(v: boolean) => run('copies', () => setOptions({ copies: v }), 'portal.access.saved')" />{{ t('portal.access.copiesLabel') }}</label>
+    </section>
     <section v-if="portal.online && portal.can_cut">
       <h2>{{ t('portal.access.cut') }}</h2>
       <p>{{ t('portal.access.cutHint') }}</p>
@@ -152,7 +173,11 @@ const drop = (id: string) => save(people.value.map((p) => p.id).filter((x) => x 
 .ac-pw > div { display: flex; gap: 8px; margin-bottom: 6px; }
 .ac-pw input { flex: 1; min-width: 0; height: 34px; padding: 0 10px; border: 1px solid var(--border-strong); border-radius: var(--r-sm); background: var(--bg-input); color: var(--text); font-size: var(--fs-lg); }
 .ac-pw input:focus-visible { outline: none; border-color: var(--border-focus); box-shadow: 0 0 0 3px var(--accent-soft); }
-.ac-pw :deep(.btn) { height: 34px; }
+.ac-pw :deep(.btn), .ac-end :deep(.btn) { height: 34px; }
+.ac-end { display: flex; flex-wrap: wrap; gap: 8px; }
+.ac-end input { height: 34px; padding: 0 10px; border: 1px solid var(--border-strong); border-radius: var(--r-sm); background: var(--bg-input); color: var(--text); font: inherit; font-size: var(--fs-lg); }
+.ac-end input:focus-visible { outline: none; border-color: var(--border-focus); box-shadow: 0 0 0 3px var(--accent-soft); }
+.ac-line { display: flex; align-items: center; gap: 10px; width: fit-content; }
 .ac-acc { display: flex; flex-direction: column; gap: 10px; margin-top: 16px; }
 .ac-radio { display: flex; align-items: center; gap: 9px; width: fit-content; cursor: pointer; }
 .ac-radio input { accent-color: var(--accent); width: 16px; height: 16px; margin: 0; }
@@ -169,5 +194,5 @@ const drop = (id: string) => save(people.value.map((p) => p.id).filter((x) => x 
 .ac .ac-none { margin: 0; }
 .ac-url { display: flex; align-items: center; gap: 4px; margin-bottom: 12px; padding: 4px 4px 4px 12px; border: 1px solid var(--border-strong); border-radius: var(--r-sm); background: var(--bg-input); }
 .ac-url code { flex: 1; min-width: 0; padding: 4px 0; overflow-wrap: anywhere; font-family: var(--font-mono); font-size: var(--fs-sm); }
-@media (pointer: coarse) { .ac-pw input, .ac-pw :deep(.btn), .ac-search { height: 44px; } .ac-pw input, .ac-search input { font-size: 16px; } .ac-radio { min-height: 36px; } }
+@media (pointer: coarse) { .ac-end input, .ac-end :deep(.btn) { height: 44px; font-size: 16px; } .ac-pw input, .ac-pw :deep(.btn), .ac-search { height: 44px; } .ac-pw input, .ac-search input { font-size: 16px; } .ac-radio { min-height: 36px; } }
 </style>

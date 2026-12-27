@@ -157,7 +157,8 @@ export function useI18n() {
 
   function formatDateTime(input: string | number | Date | null | undefined): string {
     if (!input) return ''
-    return new Date(input).toLocaleString(dateLocale.value, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+    const d = new Date(input)
+    return d.toLocaleString(dateLocale.value, { day: 'numeric', month: 'short', ...(d.getFullYear() === new Date().getFullYear() ? {} : { year: 'numeric' }), hour: '2-digit', minute: '2-digit' })
   }
 
   return { t: translate, locale, setLocale, dateLocale, relativeTime, formatDate, formatDateTime }

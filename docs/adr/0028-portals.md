@@ -102,9 +102,15 @@ This extends ADR 0027 without changing its protocol or its tokens.
 
 - **MCP** (`portals/client.rs`, tools in `mcp/tools.rs`): the tools call the interface's own functions, so its rights apply. The request to publish stores no content. The agreement page asks for the publication preview of the moment, and the answer carries its fingerprint, so an edit slipped in after the person looked is refused. The secret address is never returned to a client. Items can be hidden but not removed, and files and trainings are not offered: ADR 0027 keeps deletion, the Drive and study sets out of the tools.
 
+## Added after the first version
+
+- **End date** (#610): `portal_open` (SQL) is the only definition of "open to visitors", read on every request. No job closes a portal.
+- **Visits** (#611): one counter per day and per document, nothing about the visitor, so no number of people. People who can edit the portal are not counted. Kept 365 days.
+- **Copies** (#612): one option, off by default, in effect without publishing. The archive is made in the visitor's browser from what they can already read. The offline copy lives in browser caches read by `portal-sw.js`, whose scope is `/p/`: the rest of Looty never goes through it. The server is always asked first, and a refusal erases the copy.
+
 ## Second version
 
 Wanted by the owner, but not in the first version. Nothing above should make these impossible.
 
-- **Extensions of the same model**: visit statistics, automatic end date, downloading the whole portal, offline reading, a domain per portal, HTML "site" projects, documents from several workspaces, running notebooks in the visitor's browser, composing from the Android app (members can already edit own pages there).
+- **Extensions of the same model**: a domain per portal, HTML "site" projects, documents from several workspaces, running notebooks in the visitor's browser, composing from the Android app (members can already edit own pages there).
 - **Need their own decision first**, because they change a rule set here: public indexing (portals are `noindex`), free CSS (it can hide or imitate parts of the interface), visitor comments and contributions without an account (visitors only read, so moderation and abuse must be settled).

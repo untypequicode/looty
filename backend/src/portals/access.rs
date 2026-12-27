@@ -155,7 +155,7 @@ pub struct UnlockReq {
 pub async fn unlock(State(state): State<AppState>, Path(code): Path<String>, headers: HeaderMap, Json(b): Json<UnlockReq>) -> ApiResult<Response> {
     let pool = &state.pool;
     let (id, hash, rev): (Uuid, Option<String>, i32) = sqlx::query_as(
-        "SELECT r.page_id, r.password_hash, r.password_rev FROM portals r JOIN pages p ON p.id = r.page_id WHERE r.code = $1 AND r.online AND r.access_mode = 'password' AND p.private_to IS NULL",
+        "SELECT r.page_id, r.password_hash, r.password_rev FROM portals r JOIN pages p ON p.id = r.page_id WHERE r.code = $1 AND portal_open(r) AND r.access_mode = 'password' AND p.private_to IS NULL",
     )
     .bind(&code)
     .fetch_optional(pool)

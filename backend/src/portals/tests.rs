@@ -931,3 +931,77 @@ async fn a_duplicate_is_a_separate_unpublished_portal(pool: PgPool) {
     let shared: i64 = sqlx::query_scalar("SELECT count(*) FROM portal_nodes WHERE target_id = $1").bind(doc).fetch_one(&copy.pool).await.unwrap();
     assert_eq!(shared, 2);
 }
+
+// ---------------------------------------------------------------------------
+// Date de fin, visites, copies
+// ---------------------------------------------------------------------------
+
+#[sqlx::test]
+async fn past_its_end_date_a_portal_answers_nothing(pool: PgPool) {
+    let w = World::new(pool).await;
+    w.page("Cours", "<p>x</p>", Some(w.portal)).await;
+    w.publish(w.ana).await;
+    let key = w.key("Cours").await;
+    let set = async |who: Uuid, at: Value| w.call(Some(who), "PUT", &w.url("/options"), Some(json!({ "closes_at": at }))).await.status;
+    assert_eq!(set(w.vic, Value::Null).await, 403);
+    assert_eq!(set(w.ana, json!("2020-01-01T00:00:00Z")).await, 400);
+    assert_eq!(set(w.ana, json!("2099-01-01T00:00:00Z")).await, 204);
+    assert_eq!(w.visit(None, "").await.body["closes_at"], "2099-01-01T00:00:00Z");
+    sqlx::query("UPDATE portals SET closes_at = NOW() - INTERVAL '1 second'").execute(&w.pool).await.unwrap();
+    // Personne n'entre, pas même un membre ; ni page, ni recherche, ni fichier.
+    for who in [None, Some(w.ana)] {
+        for tail in ["".to_string(), format!("/items/{key}"), "/search?q=cours".into(), "/copy".into(), "/logo".into()] {
+            assert_eq!(w.visit(who, &tail).await.status, 404, "{tail}");
+        }
+    }
+    let o = w.call(Some(w.ana), "GET", &w.url(""), None).await.body;
+    assert_eq!((&o["online"], &o["ended"]), (&json!(false), &json!(true)));
+    assert_eq!(w.preview(w.ana, &[]).await["blockers"], json!(["ended"]));
+    assert_eq!(w.publish_without(w.ana, &[]).await.status, 400);
+    assert_eq!(w.call(Some(w.ana), "POST", &w.url("/resume"), None).await.status, 400);
+    // Sans date, il répond de nouveau. L'autre option n'a pas bougé.
+    assert_eq!(set(w.ana, Value::Null).await, 204);
+    assert_eq!(w.visit(None, "").await.status, 200);
+}
+
+#[sqlx::test]
+async fn visits_are_counted_without_anything_about_the_visitor(pool: PgPool) {
+    let w = World::new(pool).await;
+    w.page("Cours", "<p>x</p>", Some(w.portal)).await;
+    w.publish(w.ana).await;
+    let key = w.key("Cours").await; // une arrivée
+    for _ in 0..3 {
+        w.visit(None, &format!("/items/{key}")).await;
+    }
+    w.visit(Some(w.gus), "").await;
+    // Ni qui compose, ni une copie en cours, ni un document inconnu.
+    w.visit(Some(w.ana), "").await;
+    w.visit(None, &format!("/items/{key}?copy=1")).await;
+    w.visit(None, "/items/nothere").await;
+    let r = w.call(Some(w.ana), "GET", &w.url("/visits?days=7"), None).await.body;
+    assert_eq!((&r["visits"], &r["reads"]), (&json!(2), &json!(3)), "{r}");
+    assert_eq!(r["days"].as_array().unwrap().len(), 7);
+    assert_eq!(r["days"][6]["visits"], 2);
+    assert_eq!(r["top"], json!([{ "key": key, "count": 3, "title": "Cours" }]));
+    assert_eq!(w.call(Some(w.vic), "GET", &w.url("/visits"), None).await.status, 403);
+    sqlx::query("UPDATE portal_visits SET day = day - 365").execute(&w.pool).await.unwrap();
+    super::visits::prune(&w.pool).await;
+    assert_eq!(sqlx::query_scalar::<_, i64>("SELECT count(*) FROM portal_visits").fetch_one(&w.pool).await.unwrap(), 0);
+}
+
+#[sqlx::test]
+async fn copies_are_offered_only_when_allowed_and_list_the_online_files(pool: PgPool) {
+    let w = World::new(pool).await;
+    assert_eq!(w.send_file(w.ana, "notes.txt", "abc").await.status, 201);
+    w.publish(w.ana).await;
+    assert_eq!(w.visit(None, "").await.body["copies"], false);
+    assert_eq!(w.visit(None, "/copy").await.status, 404);
+    assert_eq!(w.call(Some(w.ana), "PUT", &w.url("/options"), Some(json!({ "copies": true }))).await.status, 204);
+    let r = w.visit(None, "/copy").await.body;
+    assert_eq!(r["size"], 3);
+    assert_eq!(r["files"][0]["name"], "file");
+    // Un retrait change l'empreinte : une copie gardée sait qu'elle n'est plus à jour.
+    let (stamp, key) = (w.visit(None, "").await.body["stamp"].clone(), w.key("notes.txt").await);
+    assert_eq!(w.call(Some(w.ana), "POST", &w.url("/withdraw"), Some(json!({ "kind": "file", "key": key }))).await.status, 204);
+    assert_ne!(w.visit(None, "").await.body["stamp"], stamp);
+}

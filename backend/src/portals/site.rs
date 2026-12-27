@@ -16,7 +16,7 @@ use sqlx::PgPool;
 use std::collections::{HashMap, HashSet};
 use uuid::Uuid;
 
-use super::{html, store};
+use super::{html, store, visits};
 use crate::access::{level, AuthUser};
 use crate::error::{ApiError, ApiResult};
 use crate::state::AppState;
@@ -28,6 +28,9 @@ pub struct Visit {
     version: Uuid,
     code: String,
     title: String,
+    user: Option<Uuid>,
+    /// Lecture à compter ; pas celle qui remplit une copie (`?copy=1`).
+    counted: bool,
 }
 
 /// `/api/portals/{code}/…`. Toute route ajoutée ici est derrière la porte (`route_layer` les couvre toutes).
@@ -36,6 +39,7 @@ pub fn routes(state: AppState) -> Router<AppState> {
         .route("/{code}", get(site))
         .route("/{code}/logo", get(logo))
         .route("/{code}/search", get(find))
+        .route("/{code}/copy", get(copy))
         .route("/{code}/items/{key}", get(item))
         .route("/{code}/items/{key}/check", post(check))
         .route("/{code}/items/{key}/files/{*name}", get(file))
@@ -83,14 +87,14 @@ async fn admit(pool: &PgPool, user: Option<&AuthUser>, code: &str, headers: &Hea
     // La vue `pages` écarte la corbeille ; un portail personnel n'est jamais servi.
     let g: Gate = sqlx::query_as(
         "SELECT r.page_id, p.title, r.current_version, r.access_mode, r.password_rev, r.accounts_scope FROM portals r JOIN pages p ON p.id = r.page_id
-         WHERE r.code = $1 AND r.online AND p.private_to IS NULL",
+         WHERE r.code = $1 AND portal_open(r) AND p.private_to IS NULL",
     )
     .bind(code)
     .fetch_optional(pool)
     .await?
     .ok_or(Refusal::NotFound)?;
     let version = g.current_version.ok_or(Refusal::NotFound)?;
-    let visit = Visit { portal: g.page_id, version, code: code.to_string(), title: g.title };
+    let visit = Visit { portal: g.page_id, version, code: code.to_string(), title: g.title, user: user.map(|u| u.id), counted: true };
     let open = match (g.access_mode.as_str(), user) {
         ("link", _) => true,
         ("password", _) => super::access::unlocked(headers, g.page_id, g.password_rev),
@@ -119,7 +123,8 @@ async fn admit(pool: &PgPool, user: Option<&AuthUser>, code: &str, headers: &Hea
 async fn gate(State(state): State<AppState>, user: Option<AuthUser>, Path(params): Path<HashMap<String, String>>, mut req: Request, next: Next) -> Response {
     let code = params.get("code").map(String::as_str).unwrap_or("");
     let mut res = match admit(&state.pool, user.as_ref(), code, req.headers()).await {
-        Ok(v) => {
+        Ok(mut v) => {
+            v.counted = !req.uri().query().is_some_and(|q| q.split('&').any(|p| p == "copy=1"));
             req.extensions_mut().insert(v);
             next.run(req).await
         }
@@ -138,6 +143,12 @@ async fn gate(State(state): State<AppState>, user: Option<AuthUser>, Path(params
 }
 
 impl Visit {
+    async fn count(&self, pool: &PgPool, key: &str) {
+        if self.counted {
+            visits::count(pool, self.portal, key, self.user).await;
+        }
+    }
+
     /// Chemin de l'adresse, avec le nom actuel du portail.
     fn path(&self) -> String {
         super::address(&self.title, &self.code)
@@ -178,7 +189,11 @@ pub(super) fn live_nav(nav: &Value, paths: &HashMap<String, String>) -> Vec<Valu
 
 /// Titre, menu et apparence de la version en ligne.
 async fn site(State(state): State<AppState>, Extension(v): Extension<Visit>) -> ApiResult<Json<Value>> {
-    let (mut site, at): (Value, chrono::DateTime<chrono::Utc>) = sqlx::query_as("SELECT site, created_at FROM portal_versions WHERE id = $1").bind(v.version).fetch_one(&state.pool).await?;
+    type Row = (Value, chrono::DateTime<chrono::Utc>, bool, Option<chrono::DateTime<chrono::Utc>>, i64);
+    let (mut site, at, copies, closes, rev): Row = sqlx::query_as("SELECT v.site, v.created_at, r.copies, r.closes_at, r.withdraw_rev FROM portal_versions v JOIN portals r ON r.page_id = v.portal_id WHERE v.id = $1")
+        .bind(v.version)
+        .fetch_one(&state.pool)
+        .await?;
     let paths = v.addresses(&state.pool).await?;
     site["nav"] = json!(live_nav(&site["nav"], &paths));
     if site["home"]["key"].as_str().is_some_and(|k| !paths.contains_key(k)) {
@@ -190,6 +205,11 @@ async fn site(State(state): State<AppState>, Extension(v): Extension<Visit>) -> 
     };
     site["path"] = json!(v.path());
     site["published_at"] = json!(at);
+    site["closes_at"] = json!(closes);
+    site["copies"] = json!(copies);
+    // Change avec tout ce que lit un visiteur : une copie gardée sait si elle est à jour.
+    site["stamp"] = json!(format!("{}-{rev}", v.version.simple()));
+    v.count(&state.pool, "").await;
     Ok(Json(site))
 }
 
@@ -213,7 +233,24 @@ async fn item(State(state): State<AppState>, Extension(v): Extension<Visit>, Pat
     .ok_or(ApiError::NotFound)?;
     let names: Vec<String> = sqlx::query_scalar("SELECT name FROM portal_assets WHERE portal_id = $1 AND content_hash = $2").bind(v.portal).bind(&hash).fetch_all(pool).await?;
     render(&mut body, &key, &format!("/api/portals/{}/items/{key}/files/", v.code), &names, &v.addresses(pool).await?);
+    v.count(pool, &key).await;
     Ok(Json(body))
+}
+
+/// Tous les fichiers de la version en ligne, pour en garder une copie (si le portail le permet).
+async fn copy(State(state): State<AppState>, Extension(v): Extension<Visit>) -> ApiResult<Json<Value>> {
+    if !sqlx::query_scalar::<_, bool>("SELECT copies FROM portals WHERE page_id = $1").bind(v.portal).fetch_one(&state.pool).await? {
+        return Err(ApiError::NotFound);
+    }
+    let rows: Vec<(String, String, i64)> = sqlx::query_as(
+        "SELECT i.key, a.name, b.size FROM portal_items i JOIN portal_assets a ON a.portal_id = i.portal_id AND a.content_hash = i.content_hash
+         JOIN portal_blobs b ON b.portal_id = a.portal_id AND b.hash = a.blob_hash WHERE i.version_id = $1 ORDER BY i.key, a.name",
+    )
+    .bind(v.version)
+    .fetch_all(&state.pool)
+    .await?;
+    let size: i64 = rows.iter().map(|r| r.2).sum();
+    Ok(Json(json!({ "size": size, "files": rows.into_iter().map(|(key, name, size)| json!({ "key": key, "name": name, "size": size })).collect::<Vec<_>>() })))
 }
 
 /// Contenu figé, prêt à afficher : ses fichiers et ses liens pointent vers le portail (en ligne, ou en préparation).

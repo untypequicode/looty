@@ -17,6 +17,7 @@ mod html;
 mod search;
 pub mod site;
 pub(crate) mod store;
+pub(crate) mod visits;
 #[cfg(test)]
 mod tests;
 
@@ -55,6 +56,8 @@ pub fn workspace_routes() -> Router<AppState> {
         .route("/{id}/files", post(files::upload).layer(DefaultBodyLimit::max(files::MAX_REQUEST)))
         .route("/{id}/files/drive", post(files::from_drive))
         .route("/{id}/access", put(access::set))
+        .route("/{id}/options", put(put_options))
+        .route("/{id}/visits", get(visits::show))
         .route("/{id}/duplicate", post(duplicate::duplicate))
         .route("/{id}/versions", get(versions))
         .route("/{id}/versions/{version}/restore", post(restore_version))
@@ -171,7 +174,12 @@ struct PortalRow {
     title: String,
     private_to: Option<Uuid>,
     code: String,
+    /// Ouvert aux visiteurs (`portal_open`).
     online: bool,
+    /// Plus en ligne parce que sa date de fin est passée.
+    ended: bool,
+    closes_at: Option<DateTime<Utc>>,
+    copies: bool,
     must_publish: bool,
     current_version: Option<Uuid>,
     access_mode: String,
@@ -183,7 +191,7 @@ struct PortalRow {
 
 async fn row(pool: &PgPool, id: Uuid) -> ApiResult<PortalRow> {
     sqlx::query_as(
-        "SELECT p.title, p.private_to, r.code, r.online, r.must_publish, r.current_version, r.access_mode, r.appearance, r.published_at, r.cut_at,
+        "SELECT p.title, p.private_to, r.code, portal_open(r) AS online, r.online AND NOT portal_open(r) AS ended, r.closes_at, r.copies, r.must_publish, r.current_version, r.access_mode, r.appearance, r.published_at, r.cut_at,
                 (SELECT name FROM users u WHERE u.id = r.published_by) AS published_by
          FROM portals r JOIN pages p ON p.id = r.page_id WHERE r.page_id = $1",
     )
@@ -277,6 +285,9 @@ async fn overview(State(state): State<AppState>, user: AuthUser, Path((ws, id)):
         "can_publish": r.publish,
         "can_cut": r.cut,
         "online": p.online,
+        "ended": p.ended,
+        "closes_at": p.closes_at,
+        "copies": p.copies,
         "must_publish": p.must_publish,
         "version": number,
         "published_at": p.published_at,
@@ -526,6 +537,31 @@ async fn remove_node(State(state): State<AppState>, user: AuthUser, Path((ws, id
 }
 
 #[derive(Deserialize)]
+struct OptionsReq {
+    /// Moment où le portail cesse de répondre ; `null` : pas de fin.
+    #[serde(default, deserialize_with = "double_option")]
+    closes_at: Option<Option<DateTime<Utc>>>,
+    copies: Option<bool>,
+}
+
+/// Date de fin et copies des visiteurs : effet immédiat, sans nouvelle publication.
+async fn put_options(State(state): State<AppState>, user: AuthUser, Path((ws, id)): Path<(Uuid, Uuid)>, Json(b): Json<OptionsReq>) -> ApiResult<StatusCode> {
+    require_publish(&state.pool, &user, ws, id).await?;
+    if b.closes_at.flatten().is_some_and(|c| c <= Utc::now()) {
+        return Err(ApiError::bad_request("portal_end_past"));
+    }
+    sqlx::query("UPDATE portals SET closes_at = CASE WHEN $2 THEN $3 ELSE closes_at END, copies = COALESCE($4, copies), updated_at = NOW() WHERE page_id = $1")
+        .bind(id)
+        .bind(b.closes_at.is_some())
+        .bind(b.closes_at.flatten())
+        .bind(b.copies)
+        .execute(&state.pool)
+        .await?;
+    changed(&state, ws, id).await;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+#[derive(Deserialize)]
 struct SettingsReq {
     quota_mb: i32,
 }
@@ -567,6 +603,9 @@ async fn blockers(state: &AppState, ws: Uuid, id: Uuid, plan: &build::Plan) -> A
     }
     if p.access_mode != "accounts" && !crate::admin::portals_without_account(&state.pool).await? {
         out.push("accounts_required");
+    }
+    if p.closes_at.is_some_and(|c| c <= Utc::now()) {
+        out.push("ended");
     }
     if plan.items.is_empty() {
         out.push("empty");
@@ -760,6 +799,9 @@ async fn resume(State(state): State<AppState>, user: AuthUser, Path((ws, id)): P
     if p.access_mode != "accounts" && !crate::admin::portals_without_account(&state.pool).await? {
         return Err(ApiError::bad_request("portal_accounts_required"));
     }
+    if p.closes_at.is_some_and(|c| c <= Utc::now()) {
+        return Err(ApiError::bad_request("portal_ended"));
+    }
     let done = sqlx::query("UPDATE portals SET online = TRUE, cut_at = NULL, updated_at = NOW() WHERE page_id = $1 AND NOT must_publish AND current_version IS NOT NULL").bind(id).execute(&state.pool).await?;
     if done.rows_affected() == 0 {
         return Err(ApiError::Conflict("portal_must_publish".into()));
@@ -856,7 +898,7 @@ async fn showing(State(state): State<AppState>, user: AuthUser, Path((ws, kind, 
         return Err(ApiError::NotFound);
     }
     let rows: Vec<(Uuid, String, bool, bool, String)> = sqlx::query_as(
-        "SELECT p.id, p.title, r.online, EXISTS(SELECT 1 FROM portal_items i WHERE i.version_id = r.current_version AND i.kind = $1 AND i.source_id = $2), r.code
+        "SELECT p.id, p.title, portal_open(r), EXISTS(SELECT 1 FROM portal_items i WHERE i.version_id = r.current_version AND i.kind = $1 AND i.source_id = $2), r.code
          FROM portals r JOIN pages p ON p.id = r.page_id
          WHERE p.workspace_id = $3 AND EXISTS(SELECT 1 FROM portal_items i WHERE i.portal_id = r.page_id AND i.kind = $1 AND i.source_id = $2)
          ORDER BY p.title",
@@ -880,7 +922,7 @@ pub async fn online_list(state: &AppState, ws: Option<Uuid>) -> ApiResult<Vec<Va
     let rows: Vec<(Uuid, String, Option<String>, String, String, Uuid, String, Option<DateTime<Utc>>, Option<String>)> = sqlx::query_as(
         "SELECT p.id, p.title, p.icon, r.code, r.access_mode, w.id, w.name, r.published_at, u.name
          FROM portals r JOIN pages p ON p.id = r.page_id JOIN workspaces w ON w.id = p.workspace_id LEFT JOIN users u ON u.id = r.published_by
-         WHERE r.online AND ($1::uuid IS NULL OR w.id = $1) ORDER BY r.published_at DESC LIMIT 500",
+         WHERE portal_open(r) AND ($1::uuid IS NULL OR w.id = $1) ORDER BY r.published_at DESC LIMIT 500",
     )
     .bind(ws)
     .fetch_all(&state.pool)

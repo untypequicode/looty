@@ -62,7 +62,22 @@ In the **Access** tab, choose:
 
 A change takes effect at once, without publishing again. Workspace members who can see the portal can always open it. Search engines are asked not to index portals.
 
+## Let visitors keep a copy
+
+In the **Access** tab, *Visitor copies* is off at first. Once turned on, a **Keep a copy** button appears in the portal:
+
+- **Download the portal**: an archive with a table of contents, one page per document and the files. It opens in a browser, without Looty or a connection.
+- **Read offline**: the portal stays in the visitor's browser and opens at the same address without a connection. It updates when the network is back. If the portal was taken offline or closed in the meantime, the copy is erased.
+
+A downloaded archive cannot be taken back.
+
+## Visits
+
+The **Visits** tab shows visits per day and the most opened documents. Looty only keeps numbers, for twelve months at most: no address, account or device. So there is no way to know how many different people came. Visits by people who can edit the portal do not count.
+
 ## Take something back
+
+- **Set an end date**, in the *Access* tab: after that time, the portal stops answering. Moving or removing the date opens it again.
 
 - **Withdraw a document**: open it. *In 1 portal* at the top of the page shows where it is online, and withdraws it. Everyone who can edit the document can do so, even without access to the portal. It disappears at once, from every version kept: going back to an earlier version does not bring it back.
 - **Change the address**: the old one stops working.

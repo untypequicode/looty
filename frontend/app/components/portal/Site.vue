@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ArrowLeft, ArrowRight, FileQuestion, Menu, Moon, Search, RefreshCw, Sun, X } from 'lucide-vue-next'
+import { ArrowLeft, ArrowRight, CloudOff, Download, FileQuestion, Menu, Moon, Search, RefreshCw, Sun, X } from 'lucide-vue-next'
 import { usePortalSite, type PortalItem } from '~/composables/usePortalSite'
 import { forceAppearance, usePortalMode } from '~/composables/useTheme'
 import { externalOnClick } from '~/editor/visitorMode'
@@ -18,7 +18,7 @@ const props = defineProps<{ base: string; itemKey: string | null }>()
 const { t, formatDate } = useI18n()
 const router = useRouter()
 const route = useRoute()
-const { site, refusal, gateLook, load, item, search, unlock, closedNow } = usePortalSite(toRef(props, 'base'))
+const { site, refusal, gateLook, load, item, search, offline, unlock, closedNow } = usePortalSite(toRef(props, 'base'))
 
 // --- Apparence : thème et couleur du portail ; clair ou sombre, au choix du visiteur ---
 const { dark, toggle: toggleMode } = usePortalMode()
@@ -159,6 +159,8 @@ function onKey(e: KeyboardEvent) {
 }
 useEventListener('keydown', onKey)
 const drawer = ref(false)
+/** Copie : proposée par le portail, sauf dans l'aperçu de qui compose. */
+const copying = ref(false)
 /** Petit écran : le tiroir montre toujours tout le menu. */
 const narrow = useMediaQuery('(max-width: 899px)')
 const drawerEl = ref<HTMLElement | null>(null)
@@ -195,6 +197,7 @@ useHead(() => ({
         <NuxtLink :to="site.path" class="psite-name"><img v-if="site.logo" :src="site.logo" alt="" class="psite-logo" /><span v-else-if="site.icon" aria-hidden="true">{{ site.icon }}</span><span>{{ site.title }}</span></NuxtLink>
         <nav class="psite-tabs" :aria-label="t('portal.site.sections')"><NuxtLink v-for="e in nav" :key="e.key" :to="tabPath(e)" :class="{ on: branch?.key === e.key }" :aria-current="branch?.key === e.key ? 'true' : undefined">{{ e.title || t('docs.untitled') }}</NuxtLink></nav>
         <button type="button" class="psite-find" @click="searching = true"><Search :size="15" aria-hidden="true" /> {{ t('common.search') }} <UiKbd :keys="['mod', 'K']" /></button>
+        <button v-if="site.copies" type="button" class="psite-icbtn" :aria-label="t('portal.keep.open')" @click="copying = true"><Download :size="17" /></button>
         <button type="button" class="psite-icbtn" :aria-label="t(dark ? 'portal.site.light' : 'portal.site.dark')" @click="toggleMode"><component :is="dark ? Sun : Moon" :size="17" /></button>
       </header>
       <Transition name="psite-fade"><div v-if="drawer" class="psite-shade" @click="drawer = false" /></Transition>
@@ -209,13 +212,15 @@ useHead(() => ({
           <PortalSiteTree v-if="site" :entries="narrow ? nav : sideEntries" :current="entry?.key ?? null" :open="open" @toggle="fold" @go="drawer = false" />
           <template v-else><div v-for="n in 6" :key="n" class="skeleton" :style="{ height: '16px', width: `${50 + (n * 17) % 40}%`, margin: '14px 10px' }" /></template>
         </nav>
-        <div class="psite-side-foot">
-          <button type="button" class="psite-mode" @click="toggleMode"><component :is="dark ? Sun : Moon" :size="15" /> {{ t(dark ? 'portal.site.light' : 'portal.site.dark') }}</button>
+        <div class="psite-side-foot" :class="{ copies: site?.copies }">
+          <button v-if="site?.copies" type="button" class="psite-mode" data-testid="portal-copy" @click="drawer = false; copying = true"><Download :size="15" /> {{ t('portal.keep.open') }}</button>
+          <button type="button" class="psite-mode psite-light" @click="toggleMode"><component :is="dark ? Sun : Moon" :size="15" /> {{ t(dark ? 'portal.site.light' : 'portal.site.dark') }}</button>
         </div>
       </aside>
 
       <main id="psite-main" ref="scroller" class="psite-main" tabindex="-1" @scroll.passive="onScroll">
         <slot name="banner" />
+        <p v-if="offline" class="psite-offline" role="status"><CloudOff :size="15" aria-hidden="true" /> {{ t('portal.keep.reading') }}</p>
         <div class="psite-cols">
           <article ref="article" class="psite-article" :class="{ wide }" @click="onLink">
             <template v-if="failed">
@@ -256,6 +261,7 @@ useHead(() => ({
           </footer>
         </div>
       </main>
+      <PortalSiteCopy v-if="site && !site.draft && !offline" v-model:open="copying" :site="site" :base="base" />
       <PortalSiteSearch v-model:open="searching" :search="search" />
     </template>
   </div>
@@ -276,6 +282,8 @@ useHead(() => ({
 .psite-side-foot { padding: 8px 10px calc(10px + var(--safe-bottom, 0px)); border-top: 1px solid var(--border); }
 .psite-mode { display: flex; align-items: center; gap: 9px; width: 100%; min-height: 34px; padding: 0 10px; border-radius: var(--r-sm); color: var(--text-2); font-size: var(--fs-md); }
 .psite-mode:hover { background: var(--bg-hover); color: var(--text); }
+.psite-offline { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 0; padding: 8px 18px; background: var(--orange-soft); font-size: var(--fs-md); }
+.psite-offline svg { flex: none; }
 .psite-icbtn { flex: none; width: 44px; height: 44px; display: grid; place-items: center; border-radius: var(--r-sm); color: var(--text-2); }
 .psite-icbtn:hover { background: var(--bg-hover); color: var(--text); }
 .psite-bar, .psite-close, .psite-shade { display: none; }
@@ -350,7 +358,8 @@ useHead(() => ({
   .psite-side { position: fixed; z-index: 31; inset: 0 auto 0 0; width: min(336px, 88vw); padding-top: var(--safe-top, 0px); border-right: 0; box-shadow: var(--shadow-lg); transform: translateX(-102%); visibility: hidden; transition: transform var(--dur) var(--ease-out), visibility 0s linear var(--dur); }
   .psite-side.open { transform: none; visibility: visible; transition: transform var(--dur) var(--ease-out); }
   .psite-side-head { padding: 12px 8px 10px 20px; }
-  .psite-side-foot { display: none; }
+  .psite-side-foot:not(.copies), .psite-light { display: none; }
+  .psite-mode { min-height: 44px; }
   .psite-close { display: grid; }
   .psite-nav { padding-bottom: calc(24px + var(--safe-bottom, 0px)); }
   .psite-cols { padding: 0 18px; }

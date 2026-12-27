@@ -3,6 +3,7 @@ import { HardDrive } from 'lucide-vue-next'
 import type { PortalItem } from '~/composables/usePortalSite'
 import { isCardKind, type StudyCorrection, type StudySet } from '~/composables/useStudy'
 import { STUDY_BACKEND, addResult, nextReview, progressKey, readProgress, type LocalProgress, type StudyBackend } from '~/utils/studyLocal'
+import { correctOffline } from '~/utils/portalOffline'
 import { useI18n } from '~/composables/useI18n'
 
 /** Entraînement d'un portail : mêmes écrans que dans l'espace, progression gardée dans ce navigateur seulement. */
@@ -20,9 +21,16 @@ provide<StudyBackend>(STUDY_BACKEND, {
   cards: () => Object.entries(progress.value.cards).map(([item_id, c]) => ({ item_id, ...c })),
   review: (id, rating) => save({ ...progress.value, cards: { ...progress.value.cards, [id]: nextReview(progress.value.cards[id], rating) } }),
   submit: async (answers) => {
-    const r = await fetch(`${props.base}/items/${encodeURIComponent(props.item.key)}/check`, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ answers }) })
-    if (!r.ok) throw new Error(String(r.status))
-    const c = (await r.json()) as { score: number; max_score: number; correction: StudyCorrection[] }
+    const at = `${props.base}/items/${encodeURIComponent(props.item.key)}`
+    const r = await fetch(`${at}/check`, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ answers }) }).catch(() => null)
+    let c: { score: number; max_score: number; correction: StudyCorrection[] }
+    if (r?.ok) c = await r.json()
+    else {
+      // Hors ligne : les réponses attendues sont dans la copie du portail, s'il y en a une.
+      const kept = await fetch(`${at}/answers`, { credentials: 'same-origin' }).catch(() => null)
+      if (!kept?.ok) throw new Error(String(r?.status ?? 'offline'))
+      c = correctOffline(((await kept.json()) as typeof c).correction, Object.fromEntries((props.item.items ?? []).map((i) => [i.id ?? '', i.type])), answers)
+    }
     if (c.max_score) save(addResult(progress.value, { at: new Date().toISOString(), score: c.score, max: c.max_score }))
     return c
   },

@@ -36,6 +36,11 @@ export interface Portal {
   can_publish: boolean
   can_cut: boolean
   online: boolean
+  /** Hors ligne parce que sa date de fin est passée. */
+  ended: boolean
+  closes_at: string | null
+  /** Les visiteurs peuvent en garder une copie. */
+  copies: boolean
   must_publish: boolean
   version: number | null
   published_at: string | null
@@ -57,6 +62,7 @@ export interface Portal {
   quota: { used: number; limit: number; can_change: boolean }
 }
 
+export interface PortalVisits { days: { day: string; visits: number; reads: number }[]; visits: number; reads: number; top: { key: string; count: number; title: string | null }[] }
 export interface PortalVersion { id: string; number: number; published_at: string; published_by: string | null; items: number; current: boolean }
 export interface AccessChange { mode: 'link' | 'password' | 'accounts'; password?: string; scope?: 'instance' | 'chosen'; users?: string[]; groups?: string[] }
 
@@ -129,6 +135,7 @@ export function usePortal(ws: Ref<string>, id: Ref<string>) {
     },
     copyFromDrive: (file: string, parent: string | null) => call('/files/drive', 'POST', { file_id: file, parent_id: parent }),
     setAccess: (a: AccessChange) => call('/access', 'PUT', a),
+    setOptions: (o: { closes_at?: string | null; copies?: boolean }) => call('/options', 'PUT', o),
     setQuota: async (mb: number) => { await api(`/api/workspaces/${ws.value}/portals/settings`, { method: 'PUT', body: { quota_mb: mb } }); await refresh() },
     restore: (version: string) => call(`/versions/${version}/restore`, 'POST'),
     duplicate: (title: string) => api<{ id: string }>(`${base.value}/duplicate`, { method: 'POST', body: { title } }),

@@ -1,5 +1,6 @@
 export default {
   errors: {
+    portal_end_past: 'Choose a time in the future', portal_ended: 'The end date has passed: change it in the Access tab',
     portal_already_linked: 'This document is already in the portal', portal_personal_item: 'A personal document cannot be linked', portal_unsupported: 'This document cannot be shown in a portal',
     portal_own_page: 'This page belongs to the portal: hide it, or delete it like any page', portal_changed: 'The portal changed since the preview: check again before publishing', portal_too_many_items: 'This portal holds too many documents',
     portal_personal: 'Share this portal with the workspace first', portal_empty: 'Add at least one document before publishing', portal_quota: 'The space set aside for this workspace’s portals is full',
@@ -10,15 +11,18 @@ export default {
   portal: {
     new: 'Portal', newTitle: 'New portal', untitled: 'Untitled portal', loadError: 'This portal could not be loaded.',
     draftBanner: 'Preview: visitors only see these changes once you publish.', backToCompose: 'Back to editing',
-    tabs: { content: 'Content', look: 'Appearance', access: 'Access', versions: 'Versions' },
+    tabs: { content: 'Content', look: 'Appearance', access: 'Access', versions: 'Versions', visits: 'Visits' },
     versions: { hint: 'The last five published versions are kept. Going back to one changes what visitors read, not your documents. A withdrawn document never comes back.', name: 'Version {n}', docs: { one: '1 document', other: '{count} documents' }, online: 'Online', last: 'Last online', restore: 'Go back to this version', confirmTitle: 'Go back to version {n}?', confirmMessage: 'Visitors will read it at once. Your documents and the portal being prepared do not change.', restored: 'The portal shows version {n} again', none: 'Nothing has been published yet.' },
     study: { private: 'Your progress stays in this browser. Nobody else sees it.', last: 'Last result: {score} out of {max}, {time}.', failed: 'The correction could not be loaded. Your answers are still here, try again.' },
     state: {
+      ended: 'Ended', endedHint: 'It stopped answering on {date}.', until: 'Until {date}',
       online: 'Online', offline: 'Offline', never: 'Never published', cut: 'Taken offline',
       published: 'Version {n}, published {time} by {name}', publishedNoName: 'Version {n}, published {time}', neverHint: 'Nobody sees it outside the workspace.',
       cutHint: 'Its address no longer answers.', mustPublish: 'Restored or moved: it has to be published again.', personalHint: 'This portal is personal. Share it with the workspace before publishing.',
       changes: { one: '1 change to publish', other: '{count} changes to publish' }, siteChanges: 'Settings to publish', upToDate: 'Everything is published',
     },
+    visits: { hint: 'Only numbers are kept, for twelve months at most: no address, account or device. So there is no way to know how many different people came. Your own visits do not count.', ranges: { 7: '7 days', 30: '30 days', 90: '3 months', 365: '1 year' }, count: { one: '1 visit', other: '{count} visits' }, readCount: { one: '1 document opened', other: '{count} documents opened' }, perDay: 'Visits per day', perWeek: 'Visits per week', top: 'Most opened documents', gone: 'Document no longer online', none: 'Nobody came during this period.', failed: 'The visits could not be loaded.' },
+    keep: { open: 'Keep a copy', zip: 'Download the portal', zipHint: 'An archive with every document. It opens in a browser, without a connection: unzip it, then open “index.html”.', size: 'About {size} of files.', zipDo: 'Download', offline: 'Read offline', offlineHint: 'The portal stays in this browser and opens at the same address, without a connection. It updates when you are back online.', offlineDo: 'Keep offline', keptSince: 'Kept in this browser, up to date as of {date}.', refresh: 'Update', forget: 'Erase from this browser', kept: 'You can now read this portal without a connection', failed: 'The copy could not be made. Try again.', reading: 'You are offline: you are reading the copy kept in this browser.', answer: 'Answer', slides: 'slides', slidesOpen: 'Open the slides' },
     preview: 'Preview', publish: 'Publish', open: 'Open the portal', copy: 'Copy the address',
     add: { page: 'New page', link: 'Link a document', section: 'Section', pageHere: 'New page here', linkHere: 'Link a document here', fileHere: 'Upload a file here', file: 'File', upload: 'Upload from this device', fromDrive: 'Copy from the Drive' },
     drive: { title: 'Copy from the Drive', hint: 'The copy stays in the portal, even when the Drive file expires.', empty: 'This folder is empty', submit: { one: 'Copy 1 file', other: 'Copy {count} files' }, submitNone: 'Copy' },
@@ -52,6 +56,7 @@ export default {
         no_pdf: 'No PDF yet: compile the project', site_project: 'The website of this page is not published, only its text is',
       },
       blockers: {
+        ended: 'The end date has passed: change it in the Access tab.',
         no_password: 'Choose a password in the Access tab, or another mode.',
         demo: 'Publishing is not available in the demo.', personal: 'This portal is personal. Share it with the workspace to publish it.', accounts_required: 'This instance only allows portals for people with an account. Change the access.',
         empty: 'There is no document to put online.', quota: 'The space set aside for this workspace’s portals is full. A workspace administrator can raise it.',
@@ -62,6 +67,8 @@ export default {
       home: 'Home page', homeHint: 'What visitors see first.', homeFirst: 'The first document of the menu', homeTiles: 'Tiles, one per section', menu: 'Menu', menuHint: 'On a phone, the menu always opens as a drawer.', menus: { left: 'Tree on the left', top: 'Sections at the top' }, footer: 'Footer', footerHint: 'A contact, a notice, a year. 500 characters at most.', footerPlaceholder: 'E.g. Courses of the class of 2026', credit: 'Show “Made with Looty”',
     },
     access: {
+      end: 'End date', endHint: 'Optional. After that time the portal stops answering, with nothing for you to do.', endPassed: 'This portal stopped answering on {date}. Choose another date, or remove it, to open it again.', endSaved: 'End date saved', endRemoved: 'End date removed', endRemove: 'Remove the date',
+      copies: 'Visitor copies', copiesHint: 'Visitors can download the whole portal, or keep it in their browser to read without a connection. Taking the portal offline erases copies kept in a browser as soon as it reconnects; a downloaded archive cannot be taken back.', copiesLabel: 'Let visitors keep a copy',
       who: 'Who can open this portal', whoHint: 'A change takes effect at once. Workspace members who can see the portal can always open it.', saved: 'Access updated',
       modes: { link: 'Anyone with the address', password: 'The address and a password', accounts: 'People with an account' }, modeHints: { link: 'No account, no password. The address contains a secret code.', password: 'A single password, shared by all visitors.', accounts: 'The whole instance, or chosen people and groups.' },
       forbidden: 'Turned off by the administrator of this instance.', choosePassword: 'Password', newPassword: 'New password', passwordMin: 'At least 6 characters', choosePasswordHint: 'The portal is protected as soon as you save it. Write it down: it will not be shown again.', newPasswordHint: 'Changing it asks everyone for the password again.', passwordSaved: 'Password saved',

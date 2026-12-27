@@ -1,6 +1,7 @@
 import { computed, ref, shallowRef, type Ref } from 'vue'
 import type { DiagramStyleSettings } from '~/editor/diagramStyles'
-import type { PortalEntry, PortalHome } from '~/utils/portalNav'
+import { readingOrder, type PortalEntry, type PortalHome } from '~/utils/portalNav'
+import { fold } from '~/utils/fold'
 import type { StudyItem, StudyKind } from './useStudy'
 import type { AccentId, ThemeId } from '~/utils/appearance'
 
@@ -20,6 +21,12 @@ export interface PortalSite {
   diagram_styles?: DiagramStyleSettings
   path: string
   published_at?: string
+  /** Moment où il cessera de répondre. */
+  closes_at?: string | null
+  /** Le visiteur peut le télécharger et le garder hors ligne. */
+  copies?: boolean
+  /** Change avec le contenu en ligne. */
+  stamp?: string
   draft?: boolean
 }
 
@@ -52,14 +59,19 @@ export interface PortalHit { key: string; title: string; path: string | null; be
 export type PortalRefusal = 'missing' | 'error' | 'password' | 'signin' | 'noaccess'
 const CLOSED: Record<string, PortalRefusal> = { portal_password: 'password', portal_sign_in: 'signin', portal_no_access: 'noaccess' }
 
+const plainText = (html?: string) => (html ? new DOMParser().parseFromString(html, 'text/html').body.textContent ?? '' : '').replace(/\s+/g, ' ')
+
 /** Lecture d'un portail : le menu une fois, chaque document à sa première ouverture. `base` : début des routes. */
 export function usePortalSite(base: Ref<string>) {
   const site = shallowRef<PortalSite | null>(null)
   const refusal = ref<PortalRefusal | null>(null)
   const items = new Map<string, PortalItem>()
+  /** Le serveur ne répond pas : c'est la copie gardée sur cet appareil qui est lue (service worker). */
+  const offline = ref(false)
 
-  async function get<T>(url: string): Promise<T> {
+  async function get<T>(url: string, seen?: (r: Response) => void): Promise<T> {
     const r = await fetch(url, { credentials: 'same-origin' })
+    seen?.(r)
     if (!r.ok) throw Object.assign(new Error(String(r.status)), { status: r.status, body: await r.json().catch(() => null) })
     return r.json() as Promise<T>
   }
@@ -91,7 +103,7 @@ export function usePortalSite(base: Ref<string>) {
   async function load() {
     try {
       items.clear()
-      site.value = await get<PortalSite>(base.value)
+      site.value = await get<PortalSite>(base.value, (res) => { offline.value = res.headers.has('x-looty-copy') })
       refusal.value = null
     } catch (e) { refusal.value = refused(e); site.value = null }
   }
@@ -102,6 +114,20 @@ export function usePortalSite(base: Ref<string>) {
     items.set(key, it)
     return it
   }
-  const search = (q: string) => get<PortalHit[]>(`${base.value}/search?q=${encodeURIComponent(q)}`)
-  return { search, site: computed(() => site.value), refusal, gateLook, load, item, unlock, closedNow }
+  const search = (q: string) => (offline.value ? searchKept(q) : get<PortalHit[]>(`${base.value}/search?q=${encodeURIComponent(q)}`))
+  /** Sans serveur : titres et textes des documents gardés, même règle que lui (tous les mots, sans accents). */
+  async function searchKept(q: string): Promise<PortalHit[]> {
+    const words = fold(q).split(/\s+/).filter(Boolean)
+    const hits: PortalHit[] = []
+    for (const e of readingOrder(site.value?.nav ?? [])) {
+      const text = plainText((await item(e.key).catch(() => null))?.html)
+      const all = fold(`${e.title} ${text}`)
+      if (!words.every((w) => all.includes(w))) continue
+      const at = Math.min(...words.map((w) => fold(text).indexOf(w)).filter((i) => i >= 0))
+      const len = words.find((w) => fold(text).startsWith(w, at))?.length ?? 0
+      hits.push({ key: e.key, title: e.title, path: e.path, ...(Number.isFinite(at) ? { before: text.slice(Math.max(0, at - 60), at), match: text.slice(at, at + len), after: text.slice(at + len, at + len + 140) } : {}) })
+    }
+    return hits.slice(0, 30)
+  }
+  return { search, offline: computed(() => offline.value), site: computed(() => site.value), refusal, gateLook, load, item, unlock, closedNow }
 }

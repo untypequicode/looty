@@ -1,5 +1,6 @@
 export default {
   errors: {
+    portal_end_past: 'Choisissez un moment à venir', portal_ended: 'La date de fin est passée : changez-la dans l’onglet Accès',
     portal_already_linked: 'Ce document est déjà dans le portail', portal_personal_item: 'Un document personnel ne peut pas être relié', portal_unsupported: 'Ce document ne peut pas être montré dans un portail',
     portal_own_page: 'Cette page appartient au portail : masquez-la, ou supprimez-la comme une page', portal_changed: 'Le portail a changé depuis l’aperçu : vérifiez de nouveau avant de publier', portal_too_many_items: 'Ce portail contient trop de documents',
     portal_personal: 'Partagez d’abord ce portail avec l’espace', portal_empty: 'Ajoutez au moins un document avant de publier', portal_quota: 'La place réservée aux portails de l’espace est pleine',
@@ -10,15 +11,18 @@ export default {
   portal: {
     new: 'Portail', newTitle: 'Nouveau portail', untitled: 'Portail sans titre', loadError: 'Impossible de charger ce portail.',
     draftBanner: 'Aperçu : les visiteurs ne voient ces changements qu’après la publication.', backToCompose: 'Retour à la composition',
-    tabs: { content: 'Contenu', look: 'Apparence', access: 'Accès', versions: 'Versions' },
+    tabs: { content: 'Contenu', look: 'Apparence', access: 'Accès', versions: 'Versions', visits: 'Visites' },
     versions: { hint: 'Les cinq dernières versions publiées sont gardées. Revenir à l’une d’elles change ce que lisent les visiteurs, pas vos documents. Un document retiré ne revient jamais.', name: 'Version {n}', docs: { one: '1 document', other: '{count} documents' }, online: 'En ligne', last: 'Dernière en ligne', restore: 'Revenir à cette version', confirmTitle: 'Revenir à la version {n} ?', confirmMessage: 'Les visiteurs la liront aussitôt. Vos documents et le portail en préparation ne changent pas.', restored: 'La version {n} est de nouveau celle du portail', none: 'Rien n’a encore été publié.' },
     study: { private: 'Votre progression reste dans ce navigateur. Personne d’autre ne la voit.', last: 'Dernier résultat : {score} sur {max}, {time}.', failed: 'La correction n’a pas pu être chargée. Vos réponses sont toujours là, réessayez.' },
     state: {
+      ended: 'Terminé', endedHint: 'Il ne répond plus depuis le {date}.', until: 'Jusqu’au {date}',
       online: 'En ligne', offline: 'Hors ligne', never: 'Jamais publié', cut: 'Coupé',
       published: 'Version {n}, publiée {time} par {name}', publishedNoName: 'Version {n}, publiée {time}', neverHint: 'Personne ne le voit en dehors de l’espace.',
       cutHint: 'Son adresse ne répond plus.', mustPublish: 'Restauré ou déplacé : il faut le publier de nouveau.', personalHint: 'Ce portail est personnel. Partagez-le avec l’espace avant de le publier.',
       changes: { one: '1 changement à publier', other: '{count} changements à publier' }, siteChanges: 'Des réglages à publier', upToDate: 'Tout est publié',
     },
+    visits: { hint: 'Seuls des nombres sont gardés, douze mois au plus : ni adresse, ni compte, ni appareil. On ne peut donc pas savoir combien de personnes différentes sont venues. Vos propres visites ne comptent pas.', ranges: { 7: '7 jours', 30: '30 jours', 90: '3 mois', 365: '1 an' }, count: { one: '1 visite', other: '{count} visites' }, readCount: { one: '1 document ouvert', other: '{count} documents ouverts' }, perDay: 'Visites par jour', perWeek: 'Visites par semaine', top: 'Documents les plus ouverts', gone: 'Document qui n’est plus en ligne', none: 'Personne n’est encore venu sur cette période.', failed: 'Les visites n’ont pas pu être chargées.' },
+    keep: { open: 'Garder une copie', zip: 'Télécharger le portail', zipHint: 'Une archive avec tous les documents. Elle s’ouvre dans un navigateur, sans connexion : décompressez-la, puis ouvrez « index.html ».', size: 'Environ {size} de fichiers.', zipDo: 'Télécharger', offline: 'Lire hors ligne', offlineHint: 'Le portail reste dans ce navigateur et s’ouvre à la même adresse, sans connexion. Il se met à jour quand vous revenez en ligne.', offlineDo: 'Garder hors ligne', keptSince: 'Gardé dans ce navigateur, à jour au {date}.', refresh: 'Mettre à jour', forget: 'Effacer de ce navigateur', kept: 'Vous pouvez maintenant lire ce portail sans connexion', failed: 'La copie n’a pas pu être faite. Réessayez.', reading: 'Vous êtes hors ligne : vous lisez la copie gardée dans ce navigateur.', answer: 'Réponse', slides: 'diapositives', slidesOpen: 'Ouvrir les diapositives' },
     preview: 'Aperçu', publish: 'Publier', open: 'Ouvrir le portail', copy: 'Copier l’adresse',
     add: { page: 'Nouvelle page', link: 'Relier un document', section: 'Section', pageHere: 'Nouvelle page ici', linkHere: 'Relier un document ici', fileHere: 'Envoyer un fichier ici', file: 'Fichier', upload: 'Envoyer depuis cet appareil', fromDrive: 'Copier depuis le Drive' },
     drive: { title: 'Copier depuis le Drive', hint: 'La copie reste dans le portail, même quand le fichier du Drive expire.', empty: 'Ce dossier est vide', submit: { one: 'Copier 1 fichier', other: 'Copier {count} fichiers' }, submitNone: 'Copier' },
@@ -52,6 +56,7 @@ export default {
         no_pdf: 'Pas encore de PDF : compilez le projet', site_project: 'Le site de cette page n’est pas publié, seul son texte l’est',
       },
       blockers: {
+        ended: 'La date de fin est passée : changez-la dans l’onglet Accès.',
         no_password: 'Choisissez un mot de passe dans l’onglet Accès, ou un autre mode.',
         demo: 'Publier est indisponible dans la démo.', personal: 'Ce portail est personnel. Partagez-le avec l’espace pour pouvoir le publier.', accounts_required: 'Cette instance n’autorise que les portails réservés aux personnes qui ont un compte. Changez l’accès.',
         empty: 'Il n’y a aucun document à mettre en ligne.', quota: 'La place réservée aux portails de l’espace est pleine. Un administrateur de l’espace peut l’augmenter.',
@@ -62,6 +67,8 @@ export default {
       home: 'Page d’accueil', homeHint: 'Ce que le visiteur voit en arrivant.', homeFirst: 'Le premier document du menu', homeTiles: 'Des tuiles, une par section', menu: 'Menu', menuHint: 'Sur téléphone, le menu s’ouvre toujours en tiroir.', menus: { left: 'Arborescence à gauche', top: 'Sections en haut' }, footer: 'Pied de page', footerHint: 'Un contact, une mention, une année. 500 caractères au plus.', footerPlaceholder: 'Ex. Cours de la promo 2026', credit: 'Afficher « Fait avec Looty »',
     },
     access: {
+      end: 'Date de fin', endHint: 'Facultative. Passé ce moment, le portail ne répond plus, sans que vous ayez rien à faire.', endPassed: 'Ce portail ne répond plus depuis le {date}. Choisissez une autre date, ou retirez-la, pour le rouvrir.', endSaved: 'Date de fin enregistrée', endRemoved: 'Date de fin retirée', endRemove: 'Retirer la date',
+      copies: 'Copies des visiteurs', copiesHint: 'Les visiteurs peuvent télécharger tout le portail, ou le garder dans leur navigateur pour le lire sans connexion. Couper le portail efface les copies gardées dans un navigateur dès qu’il se reconnecte ; une archive téléchargée ne peut pas être reprise.', copiesLabel: 'Laisser les visiteurs garder une copie',
       who: 'Qui peut ouvrir ce portail', whoHint: 'Le changement prend effet tout de suite. Les membres de l’espace qui voient le portail peuvent toujours l’ouvrir.', saved: 'Accès mis à jour',
       modes: { link: 'Toute personne qui a l’adresse', password: 'L’adresse et un mot de passe', accounts: 'Des personnes qui ont un compte' }, modeHints: { link: 'Sans compte ni mot de passe. L’adresse contient un code secret.', password: 'Un seul mot de passe, commun à tous les visiteurs.', accounts: 'Toute l’instance, ou des personnes et des groupes choisis.' },
       forbidden: 'Désactivé par l’administrateur de cette instance.', choosePassword: 'Mot de passe', newPassword: 'Nouveau mot de passe', passwordMin: '6 caractères au moins', choosePasswordHint: 'Le portail sera protégé dès que vous l’enregistrez. Notez-le : il ne sera plus affiché.', newPasswordHint: 'Le changer redemande le mot de passe à tout le monde.', passwordSaved: 'Mot de passe enregistré',
