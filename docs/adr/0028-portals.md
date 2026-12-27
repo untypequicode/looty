@@ -109,10 +109,11 @@ This extends ADR 0027 without changing its protocol or its tokens.
 - **Copies** (#612): one option, off by default, in effect without publishing. The archive is made in the visitor's browser from what they can already read. The offline copy lives in browser caches read by `portal-sw.js`, whose scope is `/p/`: the rest of Looty never goes through it. The server is always asked first, and a refusal erases the copy.
 - **HTML websites** (#613, `portals/sites.rs`): files are frozen and served with a CSP `sandbox` that gives them no origin, so their code reaches neither the session nor Looty's answers. Such a frame sends no cookies, so its address carries a signed pass (6 hours) that only says who asks: the account, or the revision of the password already given. The ordinary gate (`admit`) runs again on every file, so a cut, a new password or a removed person takes effect at once.
 - **Running notebooks** (#614): one option per notebook, off by default, frozen at publication like the rest because it makes the project's other files readable. Python runs in a Worker inside a frame without an origin (`utils/isolatedWorker.ts`): in an ordinary Worker, someone else's code could act with the account of a signed-in visitor. Only the Python files of the interface allow other origins (CORS).
+- **Android** (#617): the app lists and creates portals, and opens the web composition, as it does for presentations.
 
 ## Second version
 
 Wanted by the owner, but not in the first version. Nothing above should make these impossible.
 
-- **Extensions of the same model**: a domain per portal, documents from several workspaces, composing from the Android app (members can already edit own pages there).
+- **Extensions of the same model**: a domain per portal, documents from several workspaces.
 - **Need their own decision first**, because they change a rule set here: public indexing (portals are `noindex`), free CSS (it can hide or imitate parts of the interface), visitor comments and contributions without an account (visitors only read, so moderation and abuse must be settled).

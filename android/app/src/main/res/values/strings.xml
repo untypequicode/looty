@@ -64,6 +64,9 @@
     <string name="new_doc">New document</string>
     <string name="new_slides">New presentation</string>
     <string name="kind_slides">Presentation</string>
+    <string name="new_portal">New portal</string>
+    <string name="kind_portal">Portal</string>
+    <string name="new_doc_menu">New</string>
     <string name="inbox_empty">You’re all caught up</string>
     <string name="mark_all_read">Mark all as read</string>
     <string name="n_mention">%1$s mentioned you</string>

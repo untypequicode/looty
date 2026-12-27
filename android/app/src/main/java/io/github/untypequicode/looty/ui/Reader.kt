@@ -189,7 +189,7 @@ fun ReaderScreen(state: AppState, pageId: String, onBack: () -> Unit, onRoute: (
         failed = false
         page = state.pageDoc(pageId)
         if (page == null) failed = true
-        else if (page?.isSlides == true) { openWeb(ctx, Paths.doc(ws, pageId)); onBack() }
+        else if (page?.opensInWeb == true) { openWeb(ctx, Paths.doc(ws, pageId)); onBack() }
         else state.recordView(pageId)
     }
     // La liste fait foi pour ce qui change ici (titre, icône, favori, emplacement).

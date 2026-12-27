@@ -13,6 +13,12 @@ class PageKindTest {
         assertTrue(p.isSlides)
     }
 
+    @Test fun portalOpensInTheWebInterface() {
+        val p = json.decodeFromString<Page>("""{"id":"a","title":"L2","default_view":"portal"}""")
+        assertTrue(p.isPortal && p.opensInWeb && !p.isSlides)
+        assertFalse(json.decodeFromString<Page>("""{"id":"a","default_view":"canvas"}""").opensInWeb)
+    }
+
     @Test fun textAndCanvasPagesAreNotSlides() {
         assertFalse(json.decodeFromString<Page>("""{"id":"a","default_view":"doc"}""").isSlides)
         assertFalse(json.decodeFromString<Page>("""{"id":"a","default_view":"canvas"}""").isSlides)

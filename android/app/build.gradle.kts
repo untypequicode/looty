@@ -34,8 +34,8 @@ android {
         applicationId = "io.github.untypequicode.looty"
         minSdk = 26
         targetSdk = 37
-        versionCode = 50
-        versionName = "0.38.3"
+        versionCode = 51
+        versionName = "0.39.0"
     }
 
     // L'application n'est traduite qu'en français et en anglais : pas de chaînes des autres langues des bibliothèques.

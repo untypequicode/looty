@@ -64,7 +64,7 @@ fun DocsScreen(state: AppState, padding: PaddingValues, snackbar: SnackbarHostSt
     }
     val favorites = all.filter { it.is_favorite == true }
     val recent = all.filter { it.last_viewed_at != null }.sortedByDescending { it.last_viewed_at }.take(5)
-    fun open(p: Page) { if (p.isSlides) state.ws?.let { openWeb(ctx, Paths.doc(it, p.id)) } else opener.route("doc/${p.id}") }
+    fun open(p: Page) { if (p.opensInWeb) state.ws?.let { openWeb(ctx, Paths.doc(it, p.id)) } else opener.route("doc/${p.id}") }
     Column(Modifier.padding(padding)) {
         OutlinedTextField(
             value = query, onValueChange = { query = it }, singleLine = true,
@@ -118,7 +118,7 @@ private fun DocRow(state: AppState, p: Page, depth: Int, hasChildren: Boolean?, 
         DocIcon(p)
         Spacer(Modifier.width(8.dp))
         Text(p.title.ifBlank { stringResource(R.string.untitled) }, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-        if (p.isSlides) Text(stringResource(R.string.kind_slides), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(end = 4.dp))
+        if (p.opensInWeb) Text(stringResource(if (p.isPortal) R.string.kind_portal else R.string.kind_slides), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(end = 4.dp))
         if (p.private_to != null) Icon(Icons.Outlined.Lock, stringResource(R.string.personal_badge), Modifier.padding(end = 4.dp).size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
         if (comments > 0) {
             Icon(Icons.Outlined.ChatBubbleOutline, null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)

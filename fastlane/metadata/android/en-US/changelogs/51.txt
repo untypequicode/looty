@@ -1,0 +1,2 @@
+• A portal opens on its composition instead of an empty page, with its own icon in the documents.
+• One “+” button in the documents creates a document, a presentation, a portal or a personal document.

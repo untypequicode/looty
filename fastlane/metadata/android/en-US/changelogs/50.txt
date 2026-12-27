@@ -1,1 +1,0 @@
-• On a task linked to a GitHub issue, the comments of the issue show in the activity, with their author (server 0.105 or later). They are edited on GitHub; replying there is done from the web app for now.

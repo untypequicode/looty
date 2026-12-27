@@ -3,6 +3,25 @@
   "site": "https://looty.untypequicode.fr",
   "releases": [
     {
+      "platform": "android",
+      "version": "0.39.0",
+      "date": "2026-12-28",
+      "title": {
+        "en": "Portals on your phone",
+        "fr": "Les portails sur votre téléphone"
+      },
+      "notes": {
+        "en": [
+          "**A portal opens on its composition** instead of an empty page, and has its own icon in the documents (server 0.108 or later).",
+          "**One “+” button** in the documents creates a document, a presentation, a portal or a personal document."
+        ],
+        "fr": [
+          "**Un portail s’ouvre sur sa composition** au lieu d’une page vide, et a sa propre icône dans les documents (serveur 0.108 ou plus récent).",
+          "**Un seul bouton « + »** dans les documents crée un document, une présentation, un portail ou un document personnel."
+        ]
+      }
+    },
+    {
       "platform": "web",
       "version": "0.114.0",
       "date": "2026-12-28",

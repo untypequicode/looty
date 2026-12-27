@@ -63,6 +63,9 @@
     <string name="new_doc">Nouveau document</string>
     <string name="new_slides">Nouvelle présentation</string>
     <string name="kind_slides">Présentation</string>
+    <string name="new_portal">Nouveau portail</string>
+    <string name="kind_portal">Portail</string>
+    <string name="new_doc_menu">Nouveau</string>
     <string name="inbox_empty">Vous êtes à jour</string>
     <string name="mark_all_read">Tout marquer comme lu</string>
     <string name="n_mention">%1$s vous a mentionné</string>

@@ -103,17 +103,8 @@ fun LootyApp(state: AppState, onSignedOut: () -> Unit) {
                         // Appel de l'espace (sans objet dans l'espace perso, où l'on est seul).
                         "home" -> if (!state.isPersonalSpace) state.ws?.let { CallButton(state, "workspace", it, workspace) }
                         "inbox" -> if (state.unread > 0) TextButton(onClick = { state.markAllRead() }) { Text(stringResource(R.string.mark_all_read)) }
-                        "docs" -> if (state.canEditDocs) IconButton(onClick = {
-                            scope.launch { state.createPage().onSuccess { id -> state.ws?.let { openWeb(ctx, Paths.doc(it, id)) } } }
-                        }) { Icon(Icons.Outlined.NoteAdd, stringResource(R.string.new_doc)) }
+                        "docs" -> NewDocMenu(state) { id -> state.ws?.let { openWeb(ctx, Paths.doc(it, id)) } }
                     }
-                    if (route == "docs" && state.canEditDocs) IconButton(onClick = {
-                        scope.launch { state.createPage(slides = true).onSuccess { id -> state.ws?.let { openWeb(ctx, Paths.doc(it, id)) } } }
-                    }) { Icon(Icons.Outlined.Slideshow, stringResource(R.string.new_slides)) }
-                    // Document personnel : visible de soi seul, possible même en lecture seule.
-                    if (route == "docs" && !state.isPersonalSpace) IconButton(onClick = {
-                        scope.launch { state.createPage(personal = true).onSuccess { id -> state.ws?.let { openWeb(ctx, Paths.doc(it, id)) } } }
-                    }) { Icon(Icons.Outlined.Lock, stringResource(R.string.personal_doc)) }
                 },
             )
         },

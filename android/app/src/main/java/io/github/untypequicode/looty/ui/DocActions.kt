@@ -119,6 +119,7 @@ fun DocActionsSheet(
 fun DocIcon(p: Page, size: androidx.compose.ui.unit.Dp = 22.dp) {
     if (!p.icon.isNullOrBlank()) Text(p.icon, fontSize = (size.value * 0.8f).sp, modifier = Modifier.widthIn(min = size))
     else if (p.isSlides) Icon(Icons.Outlined.Slideshow, stringResource(R.string.kind_slides), Modifier.size(size), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+    else if (p.isPortal) Icon(Icons.Outlined.Web, stringResource(R.string.kind_portal), Modifier.size(size), tint = MaterialTheme.colorScheme.onSurfaceVariant)
     else Icon(Icons.AutoMirrored.Outlined.Article, null, Modifier.size(size), tint = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
@@ -298,6 +299,32 @@ private fun AddPersonSheet(state: AppState, exclude: Set<String>, onDismiss: () 
                 ListItem(colors = sheetItemColors(), headlineContent = { Text(m.name) }, supportingContent = { Text(m.email) }, leadingContent = { Avatar(m.name, 32.dp) },
                     modifier = Modifier.clickable { onAdd(m.user_id, role) })
             }
+        }
+    }
+}
+
+/** « Nouveau » de l'onglet Documents : document, présentation, portail, ou document personnel (possible même en lecture seule). */
+@Composable
+fun NewDocMenu(state: AppState, onCreated: (String) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    val personal = !state.isPersonalSpace
+    if (!state.canEditDocs && !personal) return
+    fun create(view: String? = null, personal: Boolean = false) {
+        open = false
+        state.launch { state.createPage(view = view, personal = personal).onSuccess(onCreated).onFailure { state.lastError = (it as? io.github.untypequicode.looty.api.ApiException)?.code ?: "offline" } }
+    }
+    @Composable
+    fun item(icon: androidx.compose.ui.graphics.vector.ImageVector, label: Int, onClick: () -> Unit) =
+        DropdownMenuItem(text = { Text(stringResource(label)) }, leadingIcon = { Icon(icon, null) }, onClick = onClick)
+    Box {
+        IconButton(onClick = { open = true }) { Icon(Icons.Outlined.Add, stringResource(R.string.new_doc_menu)) }
+        DropdownMenu(open, onDismissRequest = { open = false }) {
+            if (state.canEditDocs) {
+                item(Icons.Outlined.NoteAdd, R.string.new_doc) { create() }
+                item(Icons.Outlined.Slideshow, R.string.new_slides) { create("slides") }
+                item(Icons.Outlined.Web, R.string.new_portal) { create("portal") }
+            }
+            if (personal) item(Icons.Outlined.Lock, R.string.personal_doc) { create(personal = true) }
         }
     }
 }

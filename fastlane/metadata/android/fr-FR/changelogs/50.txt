@@ -1,1 +1,0 @@
-• Sur une tâche liée à une issue GitHub, les commentaires de l’issue s’affichent dans l’activité, avec leur auteur (serveur 0.105 ou plus récent). Ils se modifient sur GitHub ; pour y répondre, passez pour l’instant par l’application web.
