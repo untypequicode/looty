@@ -33,6 +33,8 @@ const view = ref<'preview' | 'source'>('preview')
 
 const item = computed(() => (publish ? text.value : write.value))
 const status = computed(() => item.value?.status ?? null)
+/** Texte ajouté à la fin, passage corrigé, ou page récrite. */
+const change = computed(() => (text.value?.kind === 'page_edit' ? 'edit' : text.value?.kind === 'page_replace' ? 'replace' : 'append'))
 const names = computed(() => ({ client: item.value?.client ?? '', workspace: item.value?.workspace ?? '', page: text.value?.title || t('docs.untitled') }))
 
 const portalBase = (p: Publication) => `/api/workspaces/${p.workspace_id}/portals/${p.target_id}`
@@ -91,7 +93,7 @@ const done = computed(() => {
   const n = names.value
   switch (status.value) {
     case 'active': return { icon: CheckCircle2, ok: true, title: t('mcp.ask.activeTitle', n), sub: t('mcp.ask.activeSub', { ...n, time: formatDateTime(write.value?.expires_at) }) }
-    case 'accepted': return portal.value ? { icon: CheckCircle2, ok: true, title: t('mcp.ask.portalDone'), sub: t('mcp.ask.portalDoneSub') } : { icon: CheckCircle2, ok: true, title: t('mcp.ask.publishedTitle'), sub: t('mcp.ask.publishedSub') }
+    case 'accepted': return portal.value ? { icon: CheckCircle2, ok: true, title: t('mcp.ask.portalDone'), sub: t('mcp.ask.portalDoneSub') } : { icon: CheckCircle2, ok: true, title: t(`mcp.ask.${change.value}.done`), sub: t('mcp.ask.publishedSub') }
     case 'refused': return { icon: CircleSlash, title: t('mcp.ask.refusedTitle'), sub: text.value?.kind === 'portal' ? t('mcp.ask.portalRefusedSub') : publish ? t('mcp.ask.publishRefusedSub') : t('mcp.ask.refusedSub', n) }
     case 'stopped': return { icon: CircleSlash, title: t('mcp.ask.stoppedTitle'), sub: t('mcp.ask.stoppedSub', n) }
     // Une demande restée sans réponse, ou un accord arrivé à sa fin.
@@ -101,7 +103,7 @@ const done = computed(() => {
     default: return null
   }
 })
-useHead({ title: () => (missing.value ? t('mcp.ask.missingTitle') : done.value?.title ?? (!item.value ? 'Looty' : publish ? t(portal.value ? 'mcp.ask.portalTitle' : 'mcp.ask.publishTitle', names.value) : t('mcp.ask.writeTitle', names.value))) })
+useHead({ title: () => (missing.value ? t('mcp.ask.missingTitle') : done.value?.title ?? (!item.value ? 'Looty' : publish ? t(portal.value ? 'mcp.ask.portalTitle' : `mcp.ask.${change.value}.title`, names.value) : t('mcp.ask.writeTitle', names.value))) })
 </script>
 
 <template>
@@ -135,7 +137,7 @@ useHead({ title: () => (missing.value ? t('mcp.ask.missingTitle') : done.value?.
       </fieldset>
       <p class="ag-lead">{{ t('mcp.ask.can') }}</p>
       <ul class="ag-list">
-        <li v-for="k in ['canPages', 'canTasks', 'canEvents', 'canPortals']" :key="k"><Check :size="16" class="yes" aria-hidden="true" /> {{ t(`mcp.ask.${k}`) }}</li>
+        <li v-for="k in ['canPages', 'canProjects', 'canTasks', 'canEvents', 'canPortals']" :key="k"><Check :size="16" class="yes" aria-hidden="true" /> {{ t(`mcp.ask.${k}`) }}</li>
       </ul>
       <p class="ag-never"><X :size="16" aria-hidden="true" /> {{ t('mcp.ask.cannot') }}</p>
       <div class="ag-actions">
@@ -158,20 +160,27 @@ useHead({ title: () => (missing.value ? t('mcp.ask.missingTitle') : done.value?.
     </template>
 
     <template v-else-if="text">
-      <h1 class="entry-title">{{ t('mcp.ask.publishTitle', names) }}</h1>
-      <p class="entry-sub">{{ t('mcp.ask.publishSub', names) }}</p>
+      <h1 class="entry-title">{{ t(`mcp.ask.${change}.title`, names) }}</h1>
+      <p class="entry-sub">{{ t(`mcp.ask.${change}.sub`, names) }}</p>
       <p class="ag-public" :class="{ warn: text.share_token }">
         <component :is="text.share_token ? Globe : Users" :size="18" aria-hidden="true" />
         <span>{{ text.share_token ? t('mcp.ask.publicWarning') : t('mcp.ask.notPublic') }}
           <a v-if="text.share_token" :href="`/public/${text.share_token}`" target="_blank" rel="noopener">{{ t('mcp.ask.publicSee') }}</a></span>
       </p>
+      <template v-if="change === 'edit'">
+        <p class="ag-lead">{{ t('mcp.ask.edit.before') }}</p>
+        <div class="ag-text ag-before" tabindex="0"><pre>{{ text.removed }}</pre></div>
+        <p class="ag-lead">{{ t(text.text?.trim() ? 'mcp.ask.edit.after' : 'mcp.ask.edit.nothing') }}</p>
+      </template>
+      <template v-if="text.text?.trim()">
       <UiSegmented v-model="view" size="md" class="ag-view" :aria-label="t('mcp.ask.view')" :options="[{ value: 'preview', label: t('mcp.ask.preview') }, { value: 'source', label: t('mcp.ask.source') }]" />
       <div class="ag-text" tabindex="0" data-testid="proposed-text">
         <DocViewer v-if="view === 'preview'" :html="text.html ?? null" />
         <pre v-else>{{ text.text }}</pre>
       </div>
+      </template>
       <div class="ag-actions row">
-        <UiButton variant="primary" size="lg" block :loading="busy === 'accept'" :disabled="!!busy" data-testid="publish" @click="answer('accept')">{{ text.share_token ? t('mcp.ask.publish') : t('mcp.ask.add') }}</UiButton>
+        <UiButton variant="primary" size="lg" block :loading="busy === 'accept'" :disabled="!!busy" data-testid="publish" @click="answer('accept')">{{ t(`mcp.ask.${change}.do`) }}</UiButton>
         <UiButton size="lg" block :loading="busy === 'refuse'" :disabled="!!busy" @click="answer('refuse')">{{ t('mcp.ask.refuse') }}</UiButton>
       </div>
       <p class="ag-note">{{ t('mcp.ask.publishBy', { time: relativeTime(text.expires_at) }) }}</p>
@@ -211,6 +220,8 @@ useHead({ title: () => (missing.value ? t('mcp.ask.missingTitle') : done.value?.
 .ag-see { white-space: nowrap; color: var(--accent-text); text-decoration: underline; text-underline-offset: 2px; }
 .ag-view { align-self: flex-start; margin-bottom: 8px; }
 .ag-text { max-height: min(52dvh, 560px); overflow: auto; padding: 14px 16px; border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--bg); }
+.ag-before { max-height: 30dvh; margin-bottom: 16px; }
+.ag-before pre { text-decoration: line-through; text-decoration-color: var(--red); }
 .ag-text:focus-visible { outline: none; border-color: var(--border-focus); }
 .ag-text pre { margin: 0; font-family: var(--font-mono); font-size: var(--fs-sm); line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
 /* L'aperçu ne cache pas où mène un lien. */

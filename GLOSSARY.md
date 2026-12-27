@@ -354,11 +354,11 @@ Clé personnelle donnée à un seul *client MCP*, qui porte son nom. Il lit seul
 _Avoid_: clé MCP, clé d'API, jeton d'accès
 
 **Accord d'écriture**:
-Permission temporaire et révocable qu'une personne donne à un *client MCP*, à sa demande, d'écrire dans un espace. Il ne dépasse jamais les droits de la personne, ne permet aucune suppression et ne rend rien visible hors de Looty. À ne pas confondre avec l'*Autorisation d'écriture*, donnée à une conversation de l'Assistant pour une page. Voir ADR 0027.
+Permission temporaire et révocable qu'une personne donne à un *client MCP*, à sa demande, d'écrire dans un espace. Il ne dépasse jamais les droits de la personne, ne permet aucune suppression définitive et ne rend rien visible hors de Looty. À ne pas confondre avec l'*Autorisation d'écriture*, donnée à une conversation de l'Assistant pour une page. Voir ADR 0027.
 _Avoid_: autorisation d'écriture, permission, consentement
 
 **Accord de publication**:
-Accord distinct de l'*accord d'écriture*, exigé pour qu'un *client MCP* rende un contenu visible hors de Looty, par exemple en ajoutant du texte à une page qui a un *lien public* ou en publiant un *portail*. Il montre exactement ce qui va être publié et ne vaut qu'une fois.
+Accord distinct de l'*accord d'écriture*, exigé pour qu'un *client MCP* rende un contenu visible hors de Looty, par exemple en changeant le texte d'une page qui a un *lien public* ou en publiant un *portail*. Il montre exactement ce qui va être publié et ne vaut qu'une fois.
 _Avoid_: validation, accord d'écriture
 
 **Webhook**:

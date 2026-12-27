@@ -31,6 +31,7 @@ export default {
   nav: { projects: 'Projects', drive: 'Drive' },
   presence: { screens: { projects: 'Projects', drive: 'Drive', canvas: 'Canvases' } },
   projects: {
+    versions: { title: 'Versions before an AI tool', hint: 'Before a connected tool replaces or removes a file, its earlier version is kept here for 30 days.', none: 'No connected tool has changed this project recently.', restore: 'Restore', done: '“{path}” is back as it was', failed: 'The versions could not be loaded.' },
     pageKinds: { doc: 'Document', projects: 'Project in documents', latex: 'LaTeX project', site: 'Website', notebook: 'Python notebook' },
     makeProject: 'Turn into a project', pageConverted: 'The page now holds a project', openInProjects: 'Open in Projects', viewProject: 'Project', viewNotes: 'Notes',
     search: 'Search projects', startFrom: 'Start from a template', recent: 'Recent', results: 'Results', noResults: 'No project found.', openFull: 'Open full screen', openInDocs: 'Open in documents', addToDocs: 'Add to documents', inDocs: 'In documents',

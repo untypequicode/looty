@@ -482,7 +482,7 @@ pub(crate) async fn create_page(
     Ok((StatusCode::CREATED, Json(page)))
 }
 
-async fn update_page(
+pub(crate) async fn update_page(
     State(state): State<AppState>,
     user: AuthUser,
     Path((workspace_id, page_id)): Path<(Uuid, Uuid)>,

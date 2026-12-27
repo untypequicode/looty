@@ -4,8 +4,8 @@ import { translate } from './useI18n'
 export interface McpToken { id: string; name: string; scope: string; created_at: string; last_used_at?: string | null; expires_at?: string | null; workspace_ids?: string[] | null; include_personal?: boolean }
 export interface WriteAgreement { id: string; client: string; workspace_id: string; workspace: string; status: 'pending' | 'active' | 'refused' | 'stopped' | 'expired'; requested_at: string; expires_at?: string | null }
 export interface PublicationSummary { id: string; client: string; workspace_id: string; workspace: string; kind: string; target_id: string; title: string; status: 'pending' | 'accepted' | 'refused' | 'expired'; created_at: string; expires_at: string }
-/** `text`, `html` et `share_token` : ajout de texte à une page (`page_append`). Un portail (`portal`) montre son aperçu de publication. */
-export interface Publication extends PublicationSummary { text?: string; html?: string | null; share_token?: string | null }
+/** `text`, `html` et `share_token` : texte ajouté à une page (`page_append`), qui remplace tout (`page_replace`) ou le passage `removed` (`page_edit`). Un portail (`portal`) montre son aperçu de publication. */
+export interface Publication extends PublicationSummary { text?: string; removed?: string | null; html?: string | null; share_token?: string | null }
 export interface McpOverview { requests: WriteAgreement[]; active: WriteAgreement[]; publications: PublicationSummary[] }
 
 /** « Ethan, via Claude » quand un client MCP a agi pour la personne. */

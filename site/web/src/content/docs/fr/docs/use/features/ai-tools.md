@@ -77,16 +77,26 @@ L’accord ne vaut que pour cet outil et cet espace. Quand il se termine, l’ou
 
 | Avec votre accord | Jamais |
 | --- | --- |
-| Créer une page, ajouter du texte à la fin d’une page | Supprimer, ou remplacer le texte d’une page |
+| Créer, compléter, corriger, récrire ou renommer une page | Supprimer définitivement |
+| Mettre une page à la corbeille, d’où vous pouvez la restaurer | Vider la corbeille |
+| Créer un notebook, un projet LaTeX ou un site, écrire ses fichiers, compiler un projet LaTeX | Publier un site, retirer un dossier ou un fichier envoyé |
 | Créer, modifier et déplacer une tâche | Partager, changer les permissions, administrer |
 | Créer un événement | Mail, Moodle, fichiers du Drive, entraînements |
 | Préparer un [portail](/fr/docs/use/features/portals/) : le créer, ajouter des sections, relier des pages, les ranger | Mettre un portail en ligne, choisir qui l’ouvre, changer son adresse, retirer, couper |
 
 Il ne dépasse jamais vos droits : une page que vous pouvez seulement lire reste en lecture seule pour l’outil. Une tâche liée à une issue GitHub est refusée, car la modifier renommerait ou fermerait l’issue à votre nom.
 
-### Pages avec un lien public
+### Corriger sans rien perdre
 
-Même pendant un accord, rien n’est écrit directement sur une page qui a un [lien public](/fr/docs/use/features/sharing/). Looty met le texte de côté et donne un lien à l’outil : vous lisez le texte exact, puis vous le publiez ou le refusez. Sans réponse, il disparaît au bout de 24 heures.
+Une correction remplace un passage précis : le reste de la page ne bouge pas. Un passage qui contient une image, une couleur ou un commentaire est refusé, car il serait perdu. La version d’avant est dans l’historique de la page.
+
+Dans un projet, le fichier d’avant est gardé 30 jours. Retrouvez-le dans le menu du projet, **Versions avant un outil d’IA**. L’outil écrit les cellules d’un notebook mais ne les exécute pas : c’est vous qui les lancez.
+
+### Pages et projets visibles hors de Looty
+
+Même pendant un accord, rien n’est écrit directement sur une page qui a un [lien public](/fr/docs/use/features/sharing/). Looty met le changement de côté et donne un lien à l’outil : vous voyez le texte exact, et le passage qu’il remplace, puis vous acceptez ou refusez. Sans réponse, il disparaît au bout de 24 heures.
+
+Un site publié, ou le projet d’une page qui a un lien public, ne peut pas être modifié par un outil : chaque enregistrement serait aussitôt en ligne.
 
 ### Portails
 
@@ -96,7 +106,7 @@ L’outil peut masquer un élément, pas le retirer du portail. Il ne peut pas n
 
 ## Ce qu’il laisse derrière lui
 
-L’activité, l’historique des tâches et les versions d’une page indiquent « Ana, via Claude ». Une version est gardée avant chaque ajout : vous pouvez [la restaurer](/fr/docs/use/features/documents/).
+L’activité, l’historique des tâches et les versions d’une page indiquent « Ana, via Claude ». Une version est gardée avant chaque modification d’une page : vous pouvez [la restaurer](/fr/docs/use/features/documents/).
 
 ## Rester prudent
 

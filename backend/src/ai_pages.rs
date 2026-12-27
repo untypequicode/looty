@@ -519,35 +519,41 @@ fn write_inlines<P: XmlFragment>(txn: &mut yrs::TransactionMut, parent: &P, inli
     }
 }
 
-fn source_node<P: XmlFragment>(txn: &mut yrs::TransactionMut, parent: &P, tag: &str, src: &str) {
-    let el = parent.push_back(txn, XmlElementPrelim::empty(tag));
+fn source_node<P: XmlFragment>(txn: &mut yrs::TransactionMut, parent: &P, at: u32, tag: &str, src: &str) {
+    let el = parent.insert(txn, at, XmlElementPrelim::empty(tag));
     if !src.is_empty() {
         el.push_back(txn, XmlTextPrelim::new(src));
     }
 }
 
 fn write_blocks<P: XmlFragment>(txn: &mut yrs::TransactionMut, parent: &P, blocks: &[Block]) {
-    for b in blocks {
+    let end = parent.len(txn);
+    write_blocks_at(txn, parent, end, blocks);
+}
+
+/// Écrit des blocs à partir du rang `at` ; chaque bloc donne exactement un nœud.
+fn write_blocks_at<P: XmlFragment>(txn: &mut yrs::TransactionMut, parent: &P, at: u32, blocks: &[Block]) {
+    for (at, b) in (at..).zip(blocks) {
         match b {
             Block::Heading(level, inl) => {
-                let el = parent.push_back(txn, XmlElementPrelim::empty("heading"));
+                let el = parent.insert(txn, at, XmlElementPrelim::empty("heading"));
                 el.insert_attribute(txn, "level", Any::from(*level as f64));
                 write_inlines(txn, &el, inl);
             }
             Block::Para(inl) => {
-                let el = parent.push_back(txn, XmlElementPrelim::empty("paragraph"));
+                let el = parent.insert(txn, at, XmlElementPrelim::empty("paragraph"));
                 write_inlines(txn, &el, inl);
             }
             Block::Bullet(items) | Block::Ordered(items) => {
                 let tag = if matches!(b, Block::Bullet(_)) { "bulletList" } else { "orderedList" };
-                let list = parent.push_back(txn, XmlElementPrelim::empty(tag));
+                let list = parent.insert(txn, at, XmlElementPrelim::empty(tag));
                 for it in items {
                     let li = list.push_back(txn, XmlElementPrelim::empty("listItem"));
                     write_item(txn, &li, it);
                 }
             }
             Block::Tasks(items) => {
-                let list = parent.push_back(txn, XmlElementPrelim::empty("taskList"));
+                let list = parent.insert(txn, at, XmlElementPrelim::empty("taskList"));
                 for (done, it) in items {
                     let li = list.push_back(txn, XmlElementPrelim::empty("taskItem"));
                     li.insert_attribute(txn, "checked", Any::Bool(*done));
@@ -555,7 +561,7 @@ fn write_blocks<P: XmlFragment>(txn: &mut yrs::TransactionMut, parent: &P, block
                 }
             }
             Block::Code(lang, text) => {
-                let el = parent.push_back(txn, XmlElementPrelim::empty("codeBlock"));
+                let el = parent.insert(txn, at, XmlElementPrelim::empty("codeBlock"));
                 if let Some(l) = lang {
                     el.insert_attribute(txn, "language", l.as_str());
                 }
@@ -564,24 +570,24 @@ fn write_blocks<P: XmlFragment>(txn: &mut yrs::TransactionMut, parent: &P, block
                 }
             }
             Block::Quote(inner) => {
-                let el = parent.push_back(txn, XmlElementPrelim::empty("blockquote"));
+                let el = parent.insert(txn, at, XmlElementPrelim::empty("blockquote"));
                 write_blocks(txn, &el, inner);
                 ensure_content(txn, &el);
             }
             Block::Notice(kind, inner) => {
-                let el = parent.push_back(txn, XmlElementPrelim::empty("notice"));
+                let el = parent.insert(txn, at, XmlElementPrelim::empty("notice"));
                 el.insert_attribute(txn, "type", kind.as_str());
                 write_blocks(txn, &el, inner);
                 ensure_content(txn, &el);
             }
             Block::Rule => {
-                parent.push_back(txn, XmlElementPrelim::empty("horizontalRule"));
+                parent.insert(txn, at, XmlElementPrelim::empty("horizontalRule"));
             }
-            Block::Math(s) => source_node(txn, parent, "mathBlock", s),
-            Block::Mermaid(s) => source_node(txn, parent, "mermaid", s),
-            Block::Graph(s) => source_node(txn, parent, "graph", s),
+            Block::Math(s) => source_node(txn, parent, at, "mathBlock", s),
+            Block::Mermaid(s) => source_node(txn, parent, at, "mermaid", s),
+            Block::Graph(s) => source_node(txn, parent, at, "graph", s),
             Block::Table(rows) => {
-                let table = parent.push_back(txn, XmlElementPrelim::empty("table"));
+                let table = parent.insert(txn, at, XmlElementPrelim::empty("table"));
                 for (r, row) in rows.iter().enumerate() {
                     let tr = table.push_back(txn, XmlElementPrelim::empty("tableRow"));
                     for cell in row {
@@ -860,6 +866,66 @@ pub fn apply_blocks(state: &[u8], op: Op, blocks: &[Block]) -> Result<Vec<u8>, S
         }
     }
     let txn = doc.transact();
+    Ok(txn.encode_state_as_update_v1(&StateVector::default()))
+}
+
+/// Pourquoi un passage n'a pas été corrigé.
+#[derive(Debug, PartialEq, Eq)]
+pub enum EditError {
+    NotFound,
+    /// Trouvé plusieurs fois : le passage ne dit pas lequel corriger.
+    Several(usize),
+    /// Le passage touche un bloc ou une mise en forme que le Markdown ne sait pas réécrire.
+    NotText,
+    Yjs(String),
+}
+
+/// Remplace un passage du Markdown d'une page (celui de `state_to_markdown`), une seule fois. Seuls les blocs que le passage
+/// touche sont réécrits : images, tableaux de tâches ou commentaires du reste de la page ne bougent pas.
+pub fn edit_passage(state: &[u8], old: &str, new: &str) -> Result<Vec<u8>, EditError> {
+    let doc = load(state).map_err(EditError::Yjs)?;
+    let frag = doc.get_or_insert_xml_fragment(FRAGMENT);
+    let old = old.trim_matches('\n');
+    let (first, last, segment, at) = {
+        let txn = doc.transact();
+        let mut md = String::new();
+        // Rang et étendue de chaque bloc dans le Markdown rendu (mêmes règles que `render_children`).
+        let mut spans: Vec<(u32, usize, usize)> = Vec::new();
+        for (i, child) in (0u32..).zip(frag.children(&txn)) {
+            let XmlOut::Element(e) = child else { continue };
+            let text = render_block(&txn, &e);
+            if text.trim().is_empty() {
+                continue;
+            }
+            if !md.is_empty() {
+                md.push_str("\n\n");
+            }
+            let start = md.len();
+            md.push_str(&text);
+            spans.push((i, start, md.len()));
+        }
+        let found: Vec<usize> = if old.trim().is_empty() { vec![] } else { md.match_indices(old).map(|(i, _)| i).collect() };
+        let start = match found.as_slice() {
+            [] => return Err(EditError::NotFound),
+            [one] => *one,
+            more => return Err(EditError::Several(more.len())),
+        };
+        let touched: Vec<&(u32, usize, usize)> = spans.iter().filter(|(_, a, b)| *a < start + old.len() && start < *b).collect();
+        let (Some(first), Some(last)) = (touched.first(), touched.last()) else { return Err(EditError::NotFound) };
+        let faithful = (first.0..=last.0).filter_map(|i| frag.get(&txn, i)).all(|n| matches!(n, XmlOut::Element(e) if html::writable(&txn, &e)));
+        if !faithful {
+            return Err(EditError::NotText);
+        }
+        (first.0, last.0, md[first.1..last.2].to_string(), start - first.1)
+    };
+    let text = format!("{}{new}{}", &segment[..at], &segment[at + old.len()..]);
+    let blocks = parse_markdown(&text);
+    let mut txn = doc.transact_mut();
+    frag.remove_range(&mut txn, first, last - first + 1);
+    write_blocks_at(&mut txn, &frag, first, &blocks);
+    if frag.len(&txn) == 0 {
+        frag.push_back(&mut txn, XmlElementPrelim::empty("paragraph"));
+    }
     Ok(txn.encode_state_as_update_v1(&StateVector::default()))
 }
 

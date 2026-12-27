@@ -31,6 +31,7 @@ export default {
   nav: { projects: 'Projets', drive: 'Drive' },
   presence: { screens: { projects: 'Projets', drive: 'Drive', canvas: 'Canevas' } },
   projects: {
+    versions: { title: 'Versions avant un outil d’IA', hint: 'Avant de remplacer ou de supprimer un fichier, un outil relié en garde la version d’avant ici, pendant 30 jours.', none: 'Aucun outil relié n’a modifié ce projet récemment.', restore: 'Restaurer', done: '« {path} » est comme avant', failed: 'Les versions n’ont pas pu être chargées.' },
     pageKinds: { doc: 'Document', projects: 'Projet dans les documents', latex: 'Projet LaTeX', site: 'Site web', notebook: 'Notebook Python' },
     makeProject: 'Transformer en projet', pageConverted: 'La page porte maintenant un projet', openInProjects: 'Ouvrir dans Projets', viewProject: 'Projet', viewNotes: 'Notes',
     search: 'Rechercher un projet', startFrom: 'Démarrer à partir d’un modèle', recent: 'Récents', results: 'Résultats', noResults: 'Aucun projet trouvé.', openFull: 'Ouvrir en plein écran', openInDocs: 'Ouvrir dans les documents', addToDocs: 'Ranger dans les documents', inDocs: 'Dans les documents',

@@ -42,6 +42,8 @@ pub fn routes() -> Router<AppState> {
         .route("/{id}/files", post(create_file))
         .route("/{id}/files/{fid}", put(update_file).delete(delete_file))
         .route("/{id}/files/{fid}/raw", get(raw_file))
+        .route("/{id}/versions", get(crate::project_versions::list))
+        .route("/{id}/versions/{version}/restore", post(crate::project_versions::restore))
         .route("/{id}/upload", post(upload).layer(DefaultBodyLimit::max(MAX_UPLOAD)))
         .route("/{id}/download", get(download_zip))
         .route("/{id}/bundle", get(bundle))
@@ -743,7 +745,17 @@ async fn update_file(State(state): State<AppState>, user: AuthUser, Path((id, fi
     Ok(Json(json!({ "id": fid, "path": path })))
 }
 
-async fn delete_file(State(state): State<AppState>, user: AuthUser, Path((id, fid)): Path<(Uuid, Uuid)>) -> ApiResult<StatusCode> {
+/// Écrit un fichier texte par son chemin : le crée, ou remplace son contenu (droits revérifiés par ces fonctions).
+pub(crate) async fn save_text(state: &AppState, user: &AuthUser, project: Uuid, path: &str, content: String) -> ApiResult<()> {
+    let known: Option<Uuid> = sqlx::query_scalar("SELECT id FROM project_files WHERE project_id = $1 AND path = $2").bind(project).bind(path).fetch_optional(&state.pool).await?;
+    let _ = match known {
+        Some(f) => update_file(State(state.clone()), *user, Path((project, f)), Json(UpdateFile { path: None, content: Some(content) })).await?,
+        None => create_file(State(state.clone()), *user, Path(project), Json(CreateFile { path: path.into(), is_dir: false, content: Some(content) })).await?,
+    };
+    Ok(())
+}
+
+pub(crate) async fn delete_file(State(state): State<AppState>, user: AuthUser, Path((id, fid)): Path<(Uuid, Uuid)>) -> ApiResult<StatusCode> {
     let (p, _) = project_for(&state, &user, id, Need::Write).await?;
     let (path, is_dir): (String, bool) = sqlx::query_as("SELECT path, is_dir FROM project_files WHERE id = $1 AND project_id = $2")
         .bind(fid)

@@ -134,6 +134,11 @@ fn html_block<T: ReadTxn>(txn: &T, e: &yrs::XmlElementRef) -> String {
     }
 }
 
+/// Tout ce que porte ce bloc se réécrit sans perte (ni bloc inconnu, ni marque comme un commentaire ou une couleur).
+pub(super) fn writable<T: ReadTxn>(txn: &T, e: &yrs::XmlElementRef) -> bool {
+    !html_block(txn, e).contains(UNSUPPORTED)
+}
+
 /// HTML d'un état Yjs de page : la copie lisible `pages.content` (page publique, export, recherche),
 /// dans le même format que celui produit par l'éditeur pour les blocs que ce module connaît.
 pub fn state_to_html(state: &[u8]) -> Result<String, String> {

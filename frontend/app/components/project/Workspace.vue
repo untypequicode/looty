@@ -2,7 +2,7 @@
 import {
   FolderCode, FilePlus, FolderPlus, Upload, Download, Globe, RefreshCw, ExternalLink, Play, Settings2, Monitor, Tablet, Smartphone,
   PanelLeftClose, PanelLeftOpen, PanelRightClose, PanelRightOpen, AlertCircle, AlertTriangle, CheckCircle2, Pencil, Trash2, Star,
-  FileText, Laptop, Server, ScrollText, Copy, Lock, Users, Sigma, NotebookText, BookOpen, Package,
+  FileText, History, Laptop, Server, ScrollText, Copy, Lock, Users, Sigma, NotebookText, BookOpen, Package,
 } from 'lucide-vue-next'
 import { useLocalStorage } from '@vueuse/core'
 import AppPageHeader from '~/components/app/PageHeader.vue'
@@ -328,11 +328,13 @@ const mobilePane = ref<'files' | 'code' | 'preview'>('code')
 /** Colonnes des seuls panneaux affichés (un panneau masqué ne laisse pas de colonne vide). */
 const columns = computed(() => [showTree.value ? '220px' : '', 'minmax(0, 1fr)', showPreview.value && !isNotebook.value ? 'minmax(0, 1fr)' : ''].filter(Boolean).join(' '))
 const moreOpen = ref(false)
+const versionsOpen = ref(false)
 const moreItems = computed<MenuItem[]>(() => [
   ...(props.embedded ? [] : openInAppItems(`/w/${wsId.value}/projects/${id.value}`)),
   ...(isIpynb.value && current.value ? [{ label: t('notebook.download'), icon: Download, onSelect: () => window.open(`/api/projects/${id.value}/files/${current.value!.id}/raw`, '_blank') }] : []),
   ...(canWrite.value && current.value && isRmd(current.value.path) ? [{ label: t('projects.convertToNotebook'), icon: BookOpen, onSelect: () => convertToNotebook(current.value!) }] : []),
   { label: t('projects.downloadZip'), icon: Download, onSelect: downloadZip },
+  ...(canWrite.value ? [{ label: t('projects.versions.title'), icon: History, onSelect: () => { versionsOpen.value = true } }] : []),
   ...(canWrite.value ? [{ label: t('projects.renameProject'), icon: Pencil, onSelect: renameProject }] : []),
   ...(data.value?.can_manage && !props.embedded ? [{ divider: true }, { label: t('projects.deleteProject'), icon: Trash2, danger: true, onSelect: deleteProject }] : []),
 ])
@@ -382,6 +384,7 @@ if (!props.embedded) useHead({ title: () => project.value?.name ?? t('projects.t
       </template>
     </component>
 
+    <ProjectVersionsDialog v-model:open="versionsOpen" :project-id="id" @restored="actions.refresh()" />
     <div v-if="isLoading" class="pj-center"><UiSpinner /></div>
     <UiEmpty v-else-if="error || !data" class="pj-center" :icon="FolderCode" :title="t('projects.notFound')" />
     <template v-else>

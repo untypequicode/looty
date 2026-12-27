@@ -22,6 +22,7 @@ pub fn start_archive_cron(pool: PgPool) {
             crate::revisions::prune(&pool).await;
             crate::analytics::prune(&pool).await;
             crate::portals::visits::prune(&pool).await;
+            crate::project_versions::prune(&pool).await;
         }
     });
 }

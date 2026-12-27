@@ -23,11 +23,30 @@ use uuid::Uuid;
 
 use super::Client;
 use crate::access::{member_perms, require_page_write, AuthUser};
+use crate::ai_pages::Op;
+use crate::ai_tools::Change;
 use crate::error::{ApiError, ApiResult};
 use crate::state::AppState;
 
 /// Ajout de texte à une page qui a un lien public.
 pub const PAGE_APPEND: &str = "page_append";
+/// Correction d'un passage d'une page qui a un lien public ; contenu : JSON `[ancien, nouveau]`.
+pub const PAGE_EDIT: &str = "page_edit";
+/// Remplacement de tout le texte d'une page qui a un lien public.
+pub const PAGE_REPLACE: &str = "page_replace";
+
+/// Le changement que porte une proposition.
+fn change_of<'a>(kind: &str, payload: &'a str, passage: &'a mut (String, String)) -> ApiResult<Change<'a>> {
+    match kind {
+        PAGE_APPEND => Ok(Change::Text(Op::Append, payload)),
+        PAGE_REPLACE => Ok(Change::Text(Op::Replace, payload)),
+        PAGE_EDIT => {
+            *passage = serde_json::from_str(payload).map_err(|e| ApiError::Internal(e.to_string()))?;
+            Ok(Change::Passage { old: &passage.0, new: &passage.1 })
+        }
+        other => Err(ApiError::Internal(format!("unknown publication {other}"))),
+    }
+}
 
 /// Publication d'un portail (ADR 0028) : rien n'est gardé avec la demande. La page d'accord montre l'aperçu de
 /// publication du moment, et la réponse porte son empreinte : si le portail a changé depuis, rien n'est publié.
@@ -279,8 +298,14 @@ async fn get_publication(State(state): State<AppState>, user: AuthUser, Path(id)
     }
     let payload: String = sqlx::query_scalar("SELECT payload FROM mcp_publications WHERE id = $1").bind(id).fetch_one(&state.pool).await?;
     let share_token: Option<Uuid> = sqlx::query_scalar("SELECT share_token FROM pages WHERE id = $1 AND is_public").bind(x.target_id).fetch_optional(&state.pool).await?.flatten();
+    let mut passage = Default::default();
+    let (removed, payload) = match change_of(&x.kind, &payload, &mut passage)? {
+        Change::Text(_, md) => (None, md.to_string()),
+        Change::Passage { old, new } => (Some(old.to_string()), new.to_string()),
+    };
     let (_, html) = crate::ai_tools::markdown_to_state(payload.clone()).await?;
     let mut v = serde_json::to_value(&x).map_err(|e| ApiError::Internal(e.to_string()))?;
+    v["removed"] = json!(removed);
     v["text"] = json!(payload);
     v["html"] = json!(html);
     v["share_token"] = json!(share_token);
@@ -308,7 +333,7 @@ async fn accept_publication(State(state): State<AppState>, user: AuthUser, Path(
         // Droit de publier et espace : revérifiés par la publication elle-même.
         PORTAL if shown.digest.is_none() => return Err(ApiError::bad_request("invalid_value")),
         PORTAL => {}
-        PAGE_APPEND => {
+        PAGE_APPEND | PAGE_EDIT | PAGE_REPLACE => {
             // La page a pu changer d'espace, devenir personnelle ou partir à la corbeille.
             let (ws, _) = require_page_write(pool, &user, x.target_id).await?;
             let personal: bool = sqlx::query_scalar("SELECT private_to IS NOT NULL FROM pages WHERE id = $1").bind(x.target_id).fetch_one(pool).await?;
@@ -330,7 +355,8 @@ async fn accept_publication(State(state): State<AppState>, user: AuthUser, Path(
             if x.kind == PORTAL {
                 return crate::portals::client::publish_shown(&state, &user, x.workspace_id, x.target_id, shown.exclude, shown.digest.unwrap_or_default()).await;
             }
-            crate::ai_tools::append_for_client(pool, &user, x.target_id, &payload, true).await?;
+            let mut passage = Default::default();
+            crate::ai_tools::change_for_client(pool, &user, x.target_id, change_of(&x.kind, &payload, &mut passage)?, true).await?;
             crate::page::announce_edit(&state, x.target_id, user.id).await;
             Ok(())
         })
@@ -339,7 +365,8 @@ async fn accept_publication(State(state): State<AppState>, user: AuthUser, Path(
         sqlx::query("UPDATE mcp_publications SET status = 'pending', decided_at = NULL WHERE id = $1").bind(id).execute(pool).await?;
         return Err(match e {
             ApiError::Conflict(m) if m.starts_with("page_not_convertible") => ApiError::Conflict("mcp_page_not_convertible".into()),
-            ApiError::Conflict(m) if m.starts_with("page_changed_meanwhile") => ApiError::Conflict("mcp_page_changed".into()),
+            // Le passage a changé, ou la page contient maintenant autre chose que du texte.
+            ApiError::Conflict(m) if m.starts_with("page_changed_meanwhile") || m.starts_with("passage_") || m == "page_has_more_than_text" => ApiError::Conflict("mcp_page_changed".into()),
             e => e,
         });
     }

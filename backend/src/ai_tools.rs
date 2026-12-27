@@ -441,20 +441,58 @@ pub async fn page_from_message(pool: &PgPool, user: &AuthUser, message_id: Uuid,
 /// l'échange échoue. `expect_before` : Markdown que la page doit encore avoir (suggestion périmée).
 /// Le serveur de collaboration fusionne ensuite le nouvel état dans son exemplaire en mémoire.
 pub async fn apply_change(pool: &PgPool, user: &AuthUser, page_id: Uuid, op: Op, markdown: &str, expect_before: Option<&str>) -> ApiResult<Option<Uuid>> {
-    write_locked(pool, user, page_id, op, markdown, expect_before, true).await
+    write_locked(pool, user, page_id, Change::Text(op, markdown), expect_before, true).await
 }
 
-/// Refus de `append_for_client` : la page est lisible hors de Looty.
+/// Ce qu'une écriture fait du texte de la page.
+#[derive(Clone, Copy)]
+pub enum Change<'a> {
+    Text(Op, &'a str),
+    /// Remplace un passage, qui doit s'y trouver une seule fois.
+    Passage { old: &'a str, new: &'a str },
+}
+
+/// Refus de `change_for_client` : la page est lisible hors de Looty.
 pub const PAGE_IS_PUBLIC: &str = "page_is_public";
 
-/// Ajoute du texte à la fin d'une page pour un client MCP (ADR 0027). `public_ok` : la personne a donné
+/// Ajoute, corrige ou remplace le texte d'une page pour un client MCP (ADR 0027). `public_ok` : la personne a donné
 /// son accord de publication pour ce texte ; sinon une page qui a un lien public est refusée
 /// (`PAGE_IS_PUBLIC`), ce qui est vérifié dans la transaction qui écrit.
-pub async fn append_for_client(pool: &PgPool, user: &AuthUser, page_id: Uuid, markdown: &str, public_ok: bool) -> ApiResult<Option<Uuid>> {
-    write_locked(pool, user, page_id, Op::Append, markdown, None, public_ok).await
+pub async fn change_for_client(pool: &PgPool, user: &AuthUser, page_id: Uuid, change: Change<'_>, public_ok: bool) -> ApiResult<Option<Uuid>> {
+    write_locked(pool, user, page_id, change, None, public_ok).await
 }
 
-async fn write_locked(pool: &PgPool, user: &AuthUser, page_id: Uuid, op: Op, markdown: &str, expect_before: Option<&str>, public_ok: bool) -> ApiResult<Option<Uuid>> {
+/// Le changement tel qu'il s'appliquerait, sans rien écrire : un refus se dit avant de demander un accord.
+pub async fn check_change(pool: &PgPool, page_id: Uuid, change: Change<'_>) -> ApiResult<()> {
+    let (state, content): (Option<Vec<u8>>, Option<String>) = sqlx::query_as("SELECT yjs_state, content FROM pages WHERE id = $1").bind(page_id).fetch_one(pool).await?;
+    let old = match state.filter(|s| !s.is_empty()) {
+        Some(s) => s,
+        None => legacy_state(content.as_deref().unwrap_or("")).unwrap_or_default(),
+    };
+    changed_state(&old, change).map(|_| ())
+}
+
+fn changed_state(old: &[u8], change: Change<'_>) -> ApiResult<Vec<u8>> {
+    use ai_pages::EditError;
+    let yjs = |e: String| ApiError::Internal(format!("yjs write: {e}"));
+    match change {
+        Change::Text(op, md) => {
+            // Un client MCP ne voit pas les images, commentaires… : tout remplacer les ferait disparaître sans le dire.
+            if op == Op::Replace && crate::activity::via().is_some() && !old.is_empty() && ai_pages::state_to_html(old).is_err() {
+                return Err(ApiError::Conflict("page_has_more_than_text".into()));
+            }
+            ai_pages::apply_markdown(old, op, md).map_err(yjs)
+        }
+        Change::Passage { old: was, new } => ai_pages::edit_passage(old, was, new).map_err(|e| match e {
+            EditError::NotFound => ApiError::Conflict("passage_not_found".into()),
+            EditError::Several(n) => ApiError::Conflict(format!("passage_found_{n}_times")),
+            EditError::NotText => ApiError::Conflict("passage_not_text".into()),
+            EditError::Yjs(e) => yjs(e),
+        }),
+    }
+}
+
+async fn write_locked(pool: &PgPool, user: &AuthUser, page_id: Uuid, change: Change<'_>, expect_before: Option<&str>, public_ok: bool) -> ApiResult<Option<Uuid>> {
     require_page_write(pool, user, page_id).await?;
     let mut tx = pool.begin().await?;
     // Ligne verrouillée : un lien public créé pendant l'écriture attend qu'elle soit finie.
@@ -490,7 +528,7 @@ async fn write_locked(pool: &PgPool, user: &AuthUser, page_id: Uuid, op: Op, mar
             return Err(ApiError::Conflict("suggestion_stale: the page changed since this suggestion was made".into()));
         }
     }
-    let new_state = ai_pages::apply_markdown(old.as_deref().unwrap_or(&[]), op, markdown).map_err(|e| ApiError::Internal(format!("yjs write: {e}")))?;
+    let new_state = changed_state(old.as_deref().unwrap_or(&[]), change)?;
     // `pages.content` (page publique, export, recherche) doit suivre le nouveau texte : le serveur de
     // collaboration ne l'écrit pas (c'est le navigateur qui l'envoie) ; ici personne ne le fera.
     // Si le nouvel état contient un bloc ou une marque que le HTML ne sait pas écrire (intégrations, tableaux de

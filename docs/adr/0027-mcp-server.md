@@ -32,10 +32,17 @@ A new token only reads. When a write tool is called without an agreement, the se
 ## Tools
 
 - Read: workspaces, search, pages (as Markdown), tasks, boards, events, projects.
-- Write: create a page or append to one; create, change and move a task; create an event; create a portal and arrange it (ADR 0028).
-- Never in this version: deletion, replacing a page, permissions, administration, mail, Moodle, Drive files, study sets.
+- Write: create a page, append to it, correct or rewrite it, rename it, move it to the trash; create a project, write its files, compile a LaTeX project; create, change and move a task; create an event; create a portal and arrange it (ADR 0028).
+- Never: deleting for good, permissions, administration, mail, Moodle, Drive files, study sets.
 
-Appending goes through the Yjs state with a revision taken first, like the assistant (`apply_change`). The revision is subject to the usual pruning: all are kept for 7 days, then one per day, then one per week. The history, the activity and the revision show "Ethan, via Claude", using the token's name, which stays readable after the token is deleted.
+**Correcting and trashing were added at the owner's request (#620).** The first version could only append, which made a client unable to fix its own mistakes. What protects the person is that everything can be undone:
+
+- A correction names an exact passage that must appear once. Only the blocks it touches are rewritten. A block or mark Markdown cannot carry (image, embed, board, colour, comment) is refused rather than lost, and rewriting a whole page is refused if it holds one.
+- A page goes to the trash only: refused when the workspace has no trash, or when a page under it is out of the token's reach.
+- Project files have no history of their own. Before a client replaces or removes one, its content goes to `project_file_versions` (30 days, 20 per file), restored from the project's menu. Folders and uploaded files, which have no such copy, cannot be removed.
+- A project read live outside Looty (published website, page with a public link) is refused: each save would be a publication.
+
+Writing to a page goes through the Yjs state with a revision taken first, like the assistant (`apply_change`). The revision is subject to the usual pruning: all are kept for 7 days, then one per day, then one per week. The history, the activity and the revision show "Ethan, via Claude", using the token's name, which stays readable after the token is deleted.
 
 **Every tool declares its level: read, write or publish.** A tool without a level cannot be registered, and the level decides which check runs. Later features add tools without touching the token or the agreement.
 
@@ -43,7 +50,7 @@ Appending goes through the Yjs state with a revision taken first, like the assis
 
 An agreement to write never makes content visible outside Looty: once strangers have read something, it cannot be taken back. Publishing needs its own agreement, which shows exactly what will go out and is worth one time only.
 
-The first case is **appending to a page that has an active public link**. Nothing is written: Looty keeps the proposed text and returns a link. The person sees the page, a warning that it is public and the exact text, then accepts or refuses. **Looty writes the text it showed**, instead of letting the client try again, which could send something else. Accepting takes a revision first and checks the rights again, under the same rule as an agreement to write (the owner, from a browser session). A proposal not answered within 24 hours expires. No agreement to write is needed as well: this one is narrower. Whether the page is public is checked in the transaction that writes, so a link created meanwhile is not missed.
+The first case is **changing the text of a page that has an active public link** (adding, correcting, rewriting). A title is seen at once by visitors, so renaming such a page is refused. Nothing is written: Looty keeps the proposed text and returns a link. The person sees the page, a warning that it is public and the exact text, then accepts or refuses. **Looty writes the text it showed**, instead of letting the client try again, which could send something else. Accepting takes a revision first and checks the rights again, under the same rule as an agreement to write (the owner, from a browser session). A proposal not answered within 24 hours expires. No agreement to write is needed as well: this one is narrower. Whether the page is public is checked in the transaction that writes, so a link created meanwhile is not missed.
 
 The public mini-site in preparation (portal, [ADR 0028](0028-portals.md)) extends this agreement to its own content: a client may prepare it with an agreement to write, but not put it online. Its agreement shows the ordinary publication preview, and Looty publishes that one.
 
@@ -72,6 +79,6 @@ A fixed token sent as a header is enough for Claude (claude.ai, Desktop, mobile)
 
 ## Consequences
 
-- This is a deliberate exception to ADR 0010, which stays unchanged for the assistant. During an agreement, a trapped page can still push the client to copy content it can read into a page others can see, in the agreed workspace. The duration, the chosen workspace and the absence of deletion and publishing limit the damage; they do not remove it.
+- This is a deliberate exception to ADR 0010, which stays unchanged for the assistant. During an agreement, a trapped page can still push the client to copy content it can read into a page others can see, in the agreed workspace, or to spoil pages there. The duration, the chosen workspace, the versions kept, the trash and the absence of publishing limit the damage; they do not remove it.
 - Reading is not protected by an agreement: a trapped page can push the client to send what it reads elsewhere with its other tools. Choosing the workspaces is the only guard.
 - An agent that runs alone at night cannot write without an agreement less than 24 hours old.

@@ -14,10 +14,10 @@ use serde_json::{json, Map, Value};
 use sqlx::PgPool;
 use uuid::Uuid;
 
-use super::{agreements, Client};
+use super::{agreements, files, Client};
 use crate::access::{level, member_perms, require_member_or_guest, require_page_read, require_page_write, require_perm, visible_pages, PageAccess};
-use crate::ai_pages::{self, Block, Inline};
-use crate::ai_tools;
+use crate::ai_pages::{self, Block, Inline, Op};
+use crate::ai_tools::{self, Change};
 use crate::error::{ApiError, ApiResult};
 use crate::portals::client as portals;
 use crate::state::AppState;
@@ -75,9 +75,9 @@ struct Place {
 }
 
 pub struct Call<'a> {
-    state: &'a AppState,
-    client: &'a Client,
-    args: &'a Map<String, Value>,
+    pub(super) state: &'a AppState,
+    pub(super) client: &'a Client,
+    pub(super) args: &'a Map<String, Value>,
     places: Vec<Place>,
 }
 
@@ -269,7 +269,7 @@ pub static TOOLS: &[Tool] = &[
     Tool {
         name: "read_project",
         title: "Read a project",
-        description: "Read a project's kind, main settings and the page that carries it, if any. Its files are not available here.",
+        description: "Read a project's kind, main settings, the page that carries it, and the list of its files (see read_project_file).",
         level: Level::Read,
         writes_page: false,
         schema: || object(json!({ "project_id": id("Project") }), &["project_id"]),
@@ -277,6 +277,18 @@ pub static TOOLS: &[Tool] = &[
         allowed: None,
         publishes: None,
         run: f!(read_project),
+    },
+    Tool {
+        name: "read_project_file",
+        title: "Read a project file",
+        description: "Read a text file of a project, by its path (see read_project). A notebook (.ipynb) comes as a list of cells without their outputs. A long file comes in parts: call again with `start` set to the returned `next_start`.",
+        level: Level::Read,
+        writes_page: false,
+        schema: || object(json!({ "project_id": id("Project"), "path": text("Path of the file, like main.tex or data/results.csv"), "start": { "type": "integer", "minimum": 0, "description": "Character to start from (default 0)" } }), &["project_id", "path"]),
+        refs: &[need("project_id", Kind::Project)],
+        allowed: None,
+        publishes: None,
+        run: f!(files::read),
     },
     Tool {
         name: "create_page",
@@ -301,6 +313,134 @@ pub static TOOLS: &[Tool] = &[
         allowed: Some(f!(can_append)),
         publishes: Some(Publishes { when: f!(is_public), propose: f!(propose_append), answer: TEXT_PROPOSED }),
         run: f!(append_to_page),
+    },
+    Tool {
+        name: "edit_page",
+        title: "Correct a passage of a page",
+        description: "Replace one passage of a page, given exactly as read_page returns it; an empty new_text removes it. The passage must appear only once: add a few words around it if needed. The rest of the page is untouched, and the previous version is kept in its history. If the page has a public link, the change is only proposed: the person sees it in Looty and accepts or refuses.",
+        level: Level::Write,
+        writes_page: true,
+        schema: || object(json!({ "page_id": id("Page"), "old_text": text("Passage to replace, exactly as in read_page"), "new_text": text("What replaces it; empty to remove the passage") }), &["page_id", "old_text", "new_text"]),
+        refs: &[need("page_id", Kind::Page)],
+        allowed: Some(f!(can_edit_passage)),
+        publishes: Some(Publishes { when: f!(is_public), propose: f!(propose_edit), answer: TEXT_PROPOSED }),
+        run: f!(edit_page),
+    },
+    Tool {
+        name: "rewrite_page",
+        title: "Rewrite a page",
+        description: "Replace the whole text of a page. Prefer edit_page for a correction. Refused when the page holds images, embeds, boards or comments, which would be lost. The previous version is kept in its history. If the page has a public link, the new text is only proposed: the person reads it in Looty and accepts or refuses.",
+        level: Level::Write,
+        writes_page: true,
+        schema: || object(json!({ "page_id": id("Page"), "markdown": text("The whole new text") }), &["page_id", "markdown"]),
+        refs: &[need("page_id", Kind::Page)],
+        allowed: Some(f!(can_rewrite)),
+        publishes: Some(Publishes { when: f!(is_public), propose: f!(propose_rewrite), answer: TEXT_PROPOSED }),
+        run: f!(rewrite_page),
+    },
+    Tool {
+        name: "rename_page",
+        title: "Rename a page",
+        description: "Change the title of a page. Refused when the page has a public link: visitors see the title at once.",
+        level: Level::Write,
+        writes_page: false,
+        schema: || object(json!({ "page_id": id("Page"), "title": text("New title, without Markdown") }), &["page_id", "title"]),
+        refs: &[need("page_id", Kind::Page)],
+        allowed: Some(f!(can_rename)),
+        publishes: None,
+        run: f!(rename_page),
+    },
+    Tool {
+        name: "trash_page",
+        title: "Move a page to the trash",
+        description: "Move a page to the trash, with the pages under it. The person can restore it in Looty; nothing is deleted for good from here. Only do this when they asked for this page to be deleted.",
+        level: Level::Write,
+        writes_page: false,
+        schema: || object(json!({ "page_id": id("Page") }), &["page_id"]),
+        refs: &[need("page_id", Kind::Page)],
+        allowed: Some(f!(can_trash)),
+        publishes: None,
+        run: f!(trash_page),
+    },
+    Tool {
+        name: "create_project",
+        title: "Create a project",
+        description: "Create a page that carries a project: a Python notebook, a LaTeX document or a small website. It starts almost empty; then use write_notebook for a notebook, or write_project_file for the others (main.tex, index.html). Under a portal, it becomes one of the portal's own pages.",
+        level: Level::Write,
+        writes_page: false,
+        schema: || object(json!({ "workspace_id": id("Workspace"), "kind": { "type": "string", "enum": ["notebook", "latex", "website"] }, "title": text("Title"), "parent_page_id": id("Create it under this page") }), &["workspace_id", "kind", "title"]),
+        refs: &[need("workspace_id", Kind::Workspace), maybe("parent_page_id", Kind::Page)],
+        allowed: Some(f!(can_create_page)),
+        publishes: None,
+        run: f!(files::create),
+    },
+    Tool {
+        name: "write_project_file",
+        title: "Write a project file",
+        description: "Create a text file in a project, or replace it entirely (LaTeX, HTML, CSS, JavaScript, Python, CSV…). Missing folders are created. The file it replaces is kept for 30 days. For a notebook use write_notebook. Refused when the project is visible outside Looty (published website, page with a public link).",
+        level: Level::Write,
+        writes_page: false,
+        schema: || object(json!({ "project_id": id("Project"), "path": text("Path in the project, like chapters/intro.tex"), "content": text("Whole content of the file") }), &["project_id", "path", "content"]),
+        refs: &[need("project_id", Kind::Project)],
+        allowed: Some(f!(can_write_project)),
+        publishes: None,
+        run: f!(files::write),
+    },
+    Tool {
+        name: "write_notebook",
+        title: "Write a notebook",
+        description: "Write all the cells of a notebook, creating it if needed. Code runs later, when a person opens the notebook and runs it; it is Python in the browser (numpy, pandas, matplotlib… load by themselves). A code cell left as it was keeps its outputs. The previous version is kept for 30 days.",
+        level: Level::Write,
+        writes_page: false,
+        schema: || {
+            object(
+                json!({
+                    "project_id": id("Project"), "path": text("Path of the notebook (default: notebook.ipynb)"),
+                    "cells": { "type": "array", "description": "Every cell, in order", "items": object(json!({ "type": { "type": "string", "enum": ["code", "text"], "description": "text: Markdown with LaTeX formulas" }, "source": text("Content of the cell") }), &["type", "source"]) }
+                }),
+                &["project_id", "cells"],
+            )
+        },
+        refs: &[need("project_id", Kind::Project)],
+        allowed: Some(f!(can_write_project)),
+        publishes: None,
+        run: f!(files::write_notebook),
+    },
+    Tool {
+        name: "edit_project_file",
+        title: "Correct a project file",
+        description: "Replace one passage of a text file of a project, or of one cell of a notebook, given exactly as read_project_file returns it. The passage must appear only once in the file. The previous version is kept for 30 days.",
+        level: Level::Write,
+        writes_page: false,
+        schema: || object(json!({ "project_id": id("Project"), "path": text("Path of the file"), "old_text": text("Passage to replace"), "new_text": text("What replaces it; empty to remove the passage") }), &["project_id", "path", "old_text", "new_text"]),
+        refs: &[need("project_id", Kind::Project)],
+        allowed: Some(f!(can_write_project)),
+        publishes: None,
+        run: f!(files::edit),
+    },
+    Tool {
+        name: "remove_project_file",
+        title: "Remove a project file",
+        description: "Remove a text file from a project. It is kept for 30 days and the person can restore it. Folders and uploaded files (images, PDF…) can only be removed in Looty.",
+        level: Level::Write,
+        writes_page: false,
+        schema: || object(json!({ "project_id": id("Project"), "path": text("Path of the file") }), &["project_id", "path"]),
+        refs: &[need("project_id", Kind::Project)],
+        allowed: Some(f!(can_write_project)),
+        publishes: None,
+        run: f!(files::remove),
+    },
+    Tool {
+        name: "compile_latex",
+        title: "Compile a LaTeX project",
+        description: "Compile a LaTeX project and refresh its PDF, the one a portal shows. Returns the errors if it fails.",
+        level: Level::Write,
+        writes_page: false,
+        schema: || object(json!({ "project_id": id("LaTeX project") }), &["project_id"]),
+        refs: &[need("project_id", Kind::Project)],
+        allowed: Some(f!(can_write_project)),
+        publishes: None,
+        run: f!(files::compile),
     },
     Tool {
         name: "create_task",
@@ -497,27 +637,27 @@ impl Tool {
         if self.level == Level::Write {
             description.push_str(" Needs the person's agreement: without it, nothing is written and a link to give them is returned.");
         }
-        let hints = ToolAnnotations::with_title(self.title).read_only(self.level == Level::Read).destructive(matches!(self.name, "update_task" | "arrange_portal_item")).open_world(false);
+        let hints = ToolAnnotations::with_title(self.title).read_only(self.level == Level::Read).destructive(!self.name.starts_with("create_") && !matches!(self.name, "append_to_page" | "move_task" | "add_portal_section" | "link_page_to_portal" | "compile_latex") && self.level == Level::Write).open_world(false);
         Definition::new(self.name, description, schema).with_annotations(hints)
     }
 }
 
 impl Call<'_> {
-    fn pool(&self) -> &PgPool {
+    pub(super) fn pool(&self) -> &PgPool {
         &self.state.pool
     }
     /// Identifiant résolu d'un argument déclaré dans `refs`.
-    fn id(&self, arg: &str) -> Option<Uuid> {
+    pub(super) fn id(&self, arg: &str) -> Option<Uuid> {
         self.places.iter().find(|p| p.arg == arg).map(|p| p.id)
     }
-    fn need_id(&self, arg: &str) -> ApiResult<Uuid> {
+    pub(super) fn need_id(&self, arg: &str) -> ApiResult<Uuid> {
         self.id(arg).ok_or_else(|| ApiError::Internal(format!("{arg} is not a declared reference")))
     }
     /// Espace de l'appel : celui de sa première référence.
-    fn workspace(&self) -> ApiResult<Uuid> {
+    pub(super) fn workspace(&self) -> ApiResult<Uuid> {
         self.places.first().map(|p| p.workspace).ok_or_else(|| ApiError::Internal("no reference".into()))
     }
-    fn str(&self, arg: &str) -> ApiResult<Option<&str>> {
+    pub(super) fn str(&self, arg: &str) -> ApiResult<Option<&str>> {
         match self.args.get(arg) {
             None | Some(Value::Null) => Ok(None),
             Some(Value::String(s)) => Ok(Some(s)),
@@ -530,7 +670,7 @@ impl Call<'_> {
             Some(v) => v.as_bool().map(Some).ok_or_else(|| ApiError::bad_request(format!("{arg} must be true or false"))),
         }
     }
-    fn need_str(&self, arg: &str) -> ApiResult<&str> {
+    pub(super) fn need_str(&self, arg: &str) -> ApiResult<&str> {
         self.str(arg)?.map(str::trim).filter(|s| !s.is_empty()).ok_or_else(|| ApiError::bad_request(format!("{arg} is required")))
     }
     fn markdown(&self) -> ApiResult<&str> {
@@ -540,7 +680,7 @@ impl Call<'_> {
         }
         Ok(md)
     }
-    fn url(&self, path: String) -> String {
+    pub(super) fn url(&self, path: String) -> String {
         format!("{}{path}", self.state.base_url.trim_end_matches('/'))
     }
 }
@@ -654,6 +794,20 @@ fn explain(e: ApiError) -> String {
             "use_toggle_validation" => "Refused: each person completes their own part of this task, in Looty.".into(),
             "page_is_a_presentation" => "Refused: this page is a presentation. Its slides can be read here, not changed.".into(),
             "page_is_a_portal" => "Refused: this page is a portal, it has no text of its own. Create a page under it instead (create_page with parent_page_id), or see read_portal.".into(),
+            "passage_not_found" => "Not changed: old_text is not in it. Read it again and copy the passage exactly, Markdown included.".into(),
+            m if m.starts_with("passage_found_") => "Not changed: old_text appears several times. Add a few words before or after it so that it appears only once.".into(),
+            "passage_not_text" => "Refused: this passage holds something Markdown cannot carry (an image, an embed, a board, a colour or a comment), which would be lost. Correct another passage, or let the person do it in Looty.".into(),
+            "page_has_more_than_text" => "Refused: this page holds more than text (images, embeds, boards, colours or comments), which would be lost. Use edit_page on the passages to change.".into(),
+            "page_is_public" => "Refused: this page has a public link, so visitors would see the change at once. The person can do it in Looty.".into(),
+            "project_is_public" => "Refused: this project is visible outside Looty (published website, or page with a public link), so each change would go public at once. The person can change it in Looty, or stop sharing it first.".into(),
+            "trash_is_off" => "Refused: this workspace has no trash, so the page would be deleted for good. The person can do it in Looty.".into(),
+            "pages_out_of_reach" => "Refused: some pages under this one are out of this token's reach. The person can do it in Looty.".into(),
+            "no_such_file" => "Not found: this project has no such file (see read_project).".into(),
+            "file_not_text" => "Refused: this is not a text file. Images, PDF and other uploads are managed in Looty.".into(),
+            "file_only_in_looty" => "Refused: folders and uploaded files can only be removed in Looty.".into(),
+            "use_write_notebook" => "Refused: use write_notebook for a notebook.".into(),
+            "notebook_unreadable" => "Refused: this notebook cannot be read. The person can check it in Looty.".into(),
+            "latex_unavailable" => "Refused: this Looty has no LaTeX compiler.".into(),
             "portal_personal_item" => "Refused: this page is personal, so it cannot be shown in a portal.".into(),
             "portal_unsupported" => "Refused: a portal cannot be shown inside a portal.".into(),
             "portal_already_linked" => "Refused: this page is already in the portal (see read_portal).".into(),
@@ -944,7 +1098,10 @@ async fn read_event(c: &Call<'_>) -> ApiResult<Value> {
 }
 
 async fn read_project(c: &Call<'_>) -> ApiResult<Value> {
-    read_item(c, "project", c.need_id("project_id")?).await
+    let project = c.need_id("project_id")?;
+    let mut v = read_item(c, "project", project).await?;
+    v["files"] = json!(files::list(c.pool(), project).await?);
+    Ok(v)
 }
 
 async fn list_projects(c: &Call<'_>) -> ApiResult<Value> {
@@ -988,17 +1145,75 @@ async fn can_create_page(c: &Call<'_>) -> ApiResult<()> {
     Err(ApiError::Forbidden)
 }
 
-async fn can_append(c: &Call<'_>) -> ApiResult<()> {
+/// Page dont la personne peut changer le texte.
+async fn can_write_text(c: &Call<'_>) -> ApiResult<()> {
     let page = c.need_id("page_id")?;
     require_page_write(c.pool(), &c.client.user, page).await?;
     // Une présentation n'affiche pas le texte de sa page : l'ajout serait invisible.
     let view: String = sqlx::query_scalar("SELECT default_view FROM pages WHERE id = $1").bind(page).fetch_one(c.pool()).await?;
     match view.as_str() {
-        "slides" => return Err(ApiError::bad_request("page_is_a_presentation")),
-        "portal" => return Err(ApiError::bad_request("page_is_a_portal")),
-        _ => {}
+        "slides" => Err(ApiError::bad_request("page_is_a_presentation")),
+        "portal" => Err(ApiError::bad_request("page_is_a_portal")),
+        _ => Ok(()),
     }
+}
+
+async fn can_append(c: &Call<'_>) -> ApiResult<()> {
+    can_write_text(c).await?;
     c.markdown().map(|_| ())
+}
+
+/// Le passage à corriger et son remplacement.
+fn passage<'a>(c: &'a Call<'_>) -> ApiResult<(&'a str, &'a str)> {
+    let old = c.str("old_text")?.filter(|s| !s.trim().is_empty()).ok_or_else(|| ApiError::bad_request("old_text is required"))?;
+    let new = c.str("new_text")?.ok_or_else(|| ApiError::bad_request("new_text is required"))?;
+    if new.len() > MAX_MARKDOWN {
+        return Err(ApiError::bad_request(format!("new_text is too long: at most {MAX_MARKDOWN} bytes")));
+    }
+    Ok((old, new))
+}
+
+async fn can_edit_passage(c: &Call<'_>) -> ApiResult<()> {
+    can_write_text(c).await?;
+    let (old, new) = passage(c)?;
+    ai_tools::check_change(c.pool(), c.need_id("page_id")?, Change::Passage { old, new }).await
+}
+
+async fn can_rewrite(c: &Call<'_>) -> ApiResult<()> {
+    can_write_text(c).await?;
+    ai_tools::check_change(c.pool(), c.need_id("page_id")?, Change::Text(Op::Replace, c.markdown()?)).await
+}
+
+async fn can_rename(c: &Call<'_>) -> ApiResult<()> {
+    require_page_write(c.pool(), &c.client.user, c.need_id("page_id")?).await?;
+    c.need_str("title")?;
+    if is_public(c).await? { Err(ApiError::Conflict(ai_tools::PAGE_IS_PUBLIC.into())) } else { Ok(()) }
+}
+
+/// Mettre à la corbeille : jamais une suppression définitive, et jamais une page que le jeton ne voit pas.
+async fn can_trash(c: &Call<'_>) -> ApiResult<()> {
+    let page = c.need_id("page_id")?;
+    let (ws, _) = crate::access::require_page_delete(c.pool(), &c.client.user, page).await?;
+    if crate::trash::retention_days(c.pool(), ws).await? == 0 {
+        return Err(ApiError::Conflict("trash_is_off".into()));
+    }
+    let below: Vec<(Uuid, Option<Uuid>)> = sqlx::query_as(
+        "WITH RECURSIVE sub AS (SELECT id, private_to FROM pages WHERE id = $1 UNION ALL SELECT p.id, p.private_to FROM pages p JOIN sub ON p.parent_id = sub.id) SELECT id, private_to FROM sub",
+    )
+    .bind(page)
+    .fetch_all(c.pool())
+    .await?;
+    let role = require_member_or_guest(c.pool(), &c.client.user, ws).await?;
+    let visible = visible_pages(c.pool(), &c.client.user, ws, role).await?;
+    let own = c.client.sees_personal(ws);
+    if below.iter().any(|(id, private)| (private.is_some() && !own) || visible.get(id).is_none_or(|a| *a == PageAccess::None)) {
+        return Err(ApiError::Conflict("pages_out_of_reach".into()));
+    }
+    Ok(())
+}
+
+async fn can_write_project(c: &Call<'_>) -> ApiResult<()> {
+    files::writable(c.state, &c.client.user, c.need_id("project_id")?).await
 }
 
 async fn can_edit_tasks(c: &Call<'_>) -> ApiResult<()> {
@@ -1044,9 +1259,43 @@ async fn propose_append(c: &Call<'_>) -> ApiResult<Uuid> {
 
 async fn append_to_page(c: &Call<'_>) -> ApiResult<Value> {
     let page = c.need_id("page_id")?;
-    ai_tools::append_for_client(c.pool(), &c.client.user, page, c.markdown()?, false).await?;
+    change_page(c, page, Change::Text(Op::Append, c.markdown()?)).await
+}
+
+async fn change_page(c: &Call<'_>, page: Uuid, change: Change<'_>) -> ApiResult<Value> {
+    ai_tools::change_for_client(c.pool(), &c.client.user, page, change, false).await?;
     crate::page::announce_edit(c.state, page, c.client.user.id).await;
-    Ok(json!({ "page_id": page, "added": true, "url": c.url(format!("/w/{}/doc/{page}", c.workspace()?)), "note": "The previous version is kept in the page's history." }))
+    Ok(json!({ "page_id": page, "changed": true, "url": c.url(format!("/w/{}/doc/{page}", c.workspace()?)), "note": "The previous version is kept in the page's history." }))
+}
+
+async fn edit_page(c: &Call<'_>) -> ApiResult<Value> {
+    let (old, new) = passage(c)?;
+    change_page(c, c.need_id("page_id")?, Change::Passage { old, new }).await
+}
+
+async fn propose_edit(c: &Call<'_>) -> ApiResult<Uuid> {
+    agreements::propose(c.state, c.client, c.workspace()?, agreements::PAGE_EDIT, c.need_id("page_id")?, &json!(passage(c)?).to_string()).await
+}
+
+async fn rewrite_page(c: &Call<'_>) -> ApiResult<Value> {
+    change_page(c, c.need_id("page_id")?, Change::Text(Op::Replace, c.markdown()?)).await
+}
+
+async fn propose_rewrite(c: &Call<'_>) -> ApiResult<Uuid> {
+    agreements::propose(c.state, c.client, c.workspace()?, agreements::PAGE_REPLACE, c.need_id("page_id")?, c.markdown()?).await
+}
+
+async fn rename_page(c: &Call<'_>) -> ApiResult<Value> {
+    let (ws, page) = (c.workspace()?, c.need_id("page_id")?);
+    let change: crate::page::UpdatePage = serde_json::from_value(json!({ "title": c.need_str("title")? })).map_err(|e| ApiError::Internal(e.to_string()))?;
+    let Json(p) = crate::page::update_page(State(c.state.clone()), c.client.user, Path((ws, page)), Json(change)).await?;
+    Ok(json!({ "page_id": page, "title": p.title }))
+}
+
+async fn trash_page(c: &Call<'_>) -> ApiResult<Value> {
+    let (ws, page) = (c.workspace()?, c.need_id("page_id")?);
+    crate::trash::trash_page(c.state, ws, page, Some(c.client.user.id)).await?;
+    Ok(json!({ "page_id": page, "in_trash": true, "note": format!("Kept {} days in the trash; the person can restore it in Looty.", crate::trash::retention_days(c.pool(), ws).await?) }))
 }
 
 fn priority(c: &Call<'_>) -> ApiResult<Option<i32>> {
@@ -1297,9 +1546,9 @@ mod registry_tests {
     }
 
     #[test]
-    fn nothing_deletes_shares_or_administers() {
+    fn nothing_deletes_for_good_shares_or_administers() {
         for t in TOOLS {
-            for word in ["delete", "remove", "trash", "share", "permission", "admin", "mail", "moodle", "drive", "replace", "study", "password", "address", "withdraw", "restore", "cut"] {
+            for word in ["delete", "purge", "share", "permission", "admin", "mail", "moodle", "drive", "study", "password", "address", "withdraw", "restore", "cut"] {
                 assert!(!t.name.contains(word), "{}", t.name);
             }
         }

@@ -452,14 +452,34 @@ async fn portal(w: &World, author: Uuid, title: &str, private_to: Option<Uuid>) 
     (p, item)
 }
 
+/// Page qui porte un projet, avec un fichier : (page, projet).
+async fn project(w: &World, kind: &str, private_to: Option<Uuid>) -> (Uuid, Uuid) {
+    let p = page(&w.pool, w.ws, w.ana, "Projet", "", private_to).await;
+    let id: Uuid = sqlx::query_scalar("INSERT INTO projects (workspace_id, kind, name, created_by) VALUES ($1, $2, 'Projet', $3) RETURNING id").bind(w.ws).bind(kind).bind(w.ana).fetch_one(&w.pool).await.unwrap();
+    sqlx::query("UPDATE pages_all SET project_id = $2 WHERE id = $1").bind(p).bind(id).execute(&w.pool).await.unwrap();
+    sqlx::query("INSERT INTO project_files (project_id, path, content) VALUES ($1, 'notes.txt', 'avant')").bind(id).execute(&w.pool).await.unwrap();
+    (p, id)
+}
+
 /// Un appel valable de chaque outil d'écriture.
 async fn writes(w: &World) -> Vec<(&'static str, Value)> {
     let t = task(&w.pool, w.todo, "Tâche", None).await;
     let p = page(&w.pool, w.ws, w.ana, "Page", "Départ", None).await;
     let (portal, item) = portal(w, w.ana, "Portail", None).await;
+    let project = project(w, "latex", None).await.1;
     vec![
         ("create_page", json!({ "workspace_id": w.ws, "title": "Nouvelle", "markdown": "# Bonjour" })),
         ("append_to_page", json!({ "page_id": p, "markdown": "Ajout" })),
+        ("edit_page", json!({ "page_id": p, "old_text": "Départ", "new_text": "Arrivée" })),
+        ("rename_page", json!({ "page_id": p, "title": "Autre nom" })),
+        ("rewrite_page", json!({ "page_id": p, "markdown": "Tout neuf" })),
+        ("trash_page", json!({ "page_id": page(&w.pool, w.ws, w.ana, "À jeter", "x", None).await })),
+        ("create_project", json!({ "workspace_id": w.ws, "kind": "notebook", "title": "TP" })),
+        ("write_project_file", json!({ "project_id": project, "path": "main.tex", "content": "Un deux" })),
+        ("edit_project_file", json!({ "project_id": project, "path": "main.tex", "old_text": "deux", "new_text": "trois" })),
+        ("write_notebook", json!({ "project_id": project, "cells": [{ "type": "code", "source": "1" }] })),
+        ("remove_project_file", json!({ "project_id": project, "path": "main.tex" })),
+        ("compile_latex", json!({ "project_id": project })),
         ("create_task", json!({ "column_id": w.todo, "title": "Créée" })),
         ("update_task", json!({ "task_id": t, "title": "Changée" })),
         ("move_task", json!({ "task_id": t, "column_id": w.done })),
@@ -523,7 +543,9 @@ async fn every_write_waits_for_an_agreement_given_to_this_client_in_this_workspa
     let elsewhere = w.tool(&claude, "create_event", json!({ "workspace_id": w.other, "title": "x", "start": "2027-01-01", "end": "2027-01-01" })).await.unwrap_err();
     assert_ne!(link(&elsewhere, "write"), id);
     for (name, args) in &writes {
-        w.tool(&claude, name, args.clone()).await.unwrap_or_else(|e| panic!("{name}: {e}"));
+        let done = w.tool(&claude, name, args.clone()).await;
+        // La machine de test n'a pas LaTeX, et main.tex vient d'être retiré.
+        assert!(done.is_ok() || (*name == "compile_latex" && !done.as_ref().unwrap_err().contains("Nothing was written")), "{name}: {done:?}");
     }
     assert_ne!(snapshot().await, before);
 }
@@ -691,7 +713,7 @@ async fn a_public_link_made_meanwhile_is_seen_by_the_transaction_that_writes(poo
     sqlx::query("UPDATE pages SET is_public = true, share_token = gen_random_uuid() WHERE id = $1").bind(p).execute(&mut *tx).await.unwrap();
     let write = tokio::spawn({
         let pool = pool.clone();
-        async move { crate::ai_tools::append_for_client(&pool, &ana, p, "Ajout", false).await }
+        async move { crate::ai_tools::change_for_client(&pool, &ana, p, crate::ai_tools::Change::Text(crate::ai_pages::Op::Append, "Ajout"), false).await }
     });
     tokio::time::sleep(std::time::Duration::from_millis(300)).await;
     assert!(!write.is_finished(), "the write waits for the link");
@@ -972,4 +994,159 @@ async fn a_portal_goes_online_only_by_the_persons_click_and_as_shown(pool: PgPoo
     sqlx::query("UPDATE workspace_members SET role = 'viewer' WHERE workspace_id = $1 AND user_id = $2").bind(w.ws).bind(w.ana.to_string()).execute(&pool).await.unwrap();
     assert_eq!(w.browser(w.ana, "POST", &format!("/api/mcp/publications/{request}/accept"), json!({ "digest": digest })).await.0, 403);
     assert_eq!(online(&pool, id).await, (true, 1));
+}
+
+// ---------------------------------------------------------------------------
+// Corriger, supprimer, projets (#620)
+// ---------------------------------------------------------------------------
+
+#[sqlx::test]
+async fn a_passage_is_corrected_and_the_rest_of_the_page_does_not_move(pool: PgPool) {
+    let w = world(&pool).await;
+    let t = token(&pool, w.ana, "Claude", "mcp", &[w.ws], false).await;
+    let p = page(&pool, w.ws, w.ana, "Cours", "# Ondes\n\nLa célérité vaut $c$.\n\n- un\n- deux\n\nFin.", None).await;
+    w.agree(w.ana, &t, w.ws, 60).await;
+    let edit = |old: &'static str, new: &'static str| w.tool(&t, "edit_page", json!({ "page_id": p, "old_text": old, "new_text": new }));
+    edit("vaut $c$", "vaut **$c = \\lambda f$**").await.unwrap();
+    edit("- deux", "- deux\n- trois").await.unwrap();
+    assert_eq!(w.markdown(p).await, "# Ondes\n\nLa célérité vaut $c = \\lambda f$.\n\n- un\n- deux\n- trois\n\nFin.");
+    // Un passage à cheval sur deux blocs, puis un bloc retiré.
+    edit("trois\n\nFin.", "quatre\n\n## Suite").await.unwrap();
+    edit("# Ondes\n\n", "").await.unwrap();
+    assert_eq!(w.markdown(p).await, "La célérité vaut $c = \\lambda f$.\n\n- un\n- deux\n- quatre\n\n## Suite");
+    assert!(edit("absent", "x").await.unwrap_err().contains("not in it"));
+    assert!(edit("u", "x").await.unwrap_err().contains("several times"));
+    // La copie HTML suit, et chaque correction a sa version d'avant.
+    let html: String = sqlx::query_scalar("SELECT content FROM pages WHERE id = $1").bind(p).fetch_one(&pool).await.unwrap();
+    assert!(html.contains("quatre") && !html.contains("Ondes"), "{html}");
+    assert_eq!(w.count("page_revisions").await, 8);
+}
+
+#[sqlx::test]
+async fn what_markdown_cannot_carry_is_never_lost(pool: PgPool) {
+    let w = world(&pool).await;
+    let t = token(&pool, w.ana, "Claude", "mcp", &[w.ws], false).await;
+    let p = page(&pool, w.ws, w.ana, "Avec image", "", None).await;
+    let state = crate::ai_pages::apply_markdown(&crate::ai_pages::tests::state_with_unknown_block(), crate::ai_pages::Op::Append, "Texte libre").unwrap();
+    sqlx::query("UPDATE pages_all SET yjs_state = $2 WHERE id = $1").bind(p).bind(&state).execute(&pool).await.unwrap();
+    let unknown = w.markdown(p).await.lines().find(|l| l.starts_with("[bloc non textuel")).unwrap().to_string();
+    w.agree(w.ana, &t, w.ws, 60).await;
+    assert!(w.tool(&t, "rewrite_page", json!({ "page_id": p, "markdown": "Tout" })).await.unwrap_err().contains("more than text"));
+    assert!(w.tool(&t, "edit_page", json!({ "page_id": p, "old_text": unknown, "new_text": "" })).await.unwrap_err().contains("cannot carry"));
+    w.tool(&t, "edit_page", json!({ "page_id": p, "old_text": "libre", "new_text": "corrigé" })).await.unwrap();
+    let md = w.markdown(p).await;
+    assert!(md.contains(&unknown) && md.contains("Texte corrigé"), "{md}");
+}
+
+#[sqlx::test]
+async fn corrections_of_a_public_page_wait_and_are_applied_as_shown(pool: PgPool) {
+    let w = world(&pool).await;
+    let t = token(&pool, w.ana, "Claude", "mcp", &[w.ws], false).await;
+    let p = page(&pool, w.ws, w.ana, "Publique", "Un deux trois", None).await;
+    sqlx::query("UPDATE pages SET is_public = true, share_token = gen_random_uuid() WHERE id = $1").bind(p).execute(&pool).await.unwrap();
+    w.agree(w.ana, &t, w.ws, 60).await;
+    let edit = link(&w.tool(&t, "edit_page", json!({ "page_id": p, "old_text": "deux", "new_text": "**2**" })).await.unwrap(), "publish");
+    let rewrite = link(&w.tool(&t, "rewrite_page", json!({ "page_id": p, "markdown": "Neuf" })).await.unwrap(), "publish");
+    assert!(w.tool(&t, "rename_page", json!({ "page_id": p, "title": "x" })).await.unwrap_err().contains("public link"));
+    assert_eq!(w.markdown(p).await, "Un deux trois");
+    let (_, shown) = w.browser(w.ana, "GET", &format!("/api/mcp/publications/{edit}"), Value::Null).await;
+    assert_eq!((shown["kind"].as_str(), shown["removed"].as_str(), shown["text"].as_str()), (Some("page_edit"), Some("deux"), Some("**2**")));
+    assert_eq!(w.browser(w.ana, "POST", &format!("/api/mcp/publications/{edit}/accept"), json!({})).await.0, 200);
+    assert_eq!(w.markdown(p).await, "Un **2** trois");
+    // Un passage qui n'y est plus : refusé, la proposition attend toujours.
+    let late = link(&w.tool(&t, "edit_page", json!({ "page_id": p, "old_text": "trois", "new_text": "3" })).await.unwrap(), "publish");
+    assert_eq!(w.browser(w.ana, "POST", &format!("/api/mcp/publications/{rewrite}/accept"), json!({})).await.0, 200);
+    assert_eq!(w.markdown(p).await, "Neuf");
+    let (status, body) = w.browser(w.ana, "POST", &format!("/api/mcp/publications/{late}/accept"), json!({})).await;
+    assert_eq!((status, body["error"].as_str()), (409, Some("mcp_page_changed")));
+}
+
+#[sqlx::test]
+async fn a_page_goes_to_the_trash_never_further(pool: PgPool) {
+    let w = world(&pool).await;
+    let t = token(&pool, w.ana, "Claude", "mcp", &[w.ws], false).await;
+    w.agree(w.ana, &t, w.ws, 60).await;
+    let p = page(&pool, w.ws, w.ana, "Parent", "x", None).await;
+    let child = page(&pool, w.ws, w.ana, "Enfant", "y", Some(w.ana)).await;
+    sqlx::query("UPDATE pages_all SET parent_id = $2 WHERE id = $1").bind(child).bind(p).execute(&pool).await.unwrap();
+    let trash = || w.tool(&t, "trash_page", json!({ "page_id": p }));
+    assert!(trash().await.unwrap_err().contains("out of this token's reach"), "a personal page under it");
+    sqlx::query("UPDATE pages_all SET private_to = NULL WHERE id = $1").bind(child).execute(&pool).await.unwrap();
+    sqlx::query("UPDATE workspaces SET trash_retention_days = 0").execute(&pool).await.unwrap();
+    assert!(trash().await.unwrap_err().contains("no trash"));
+    sqlx::query("UPDATE workspaces SET trash_retention_days = 30").execute(&pool).await.unwrap();
+    trash().await.unwrap();
+    let kept: Vec<bool> = sqlx::query_scalar("SELECT deleted_at IS NOT NULL FROM pages_all WHERE id = ANY($1)").bind(vec![p, child]).fetch_all(&pool).await.unwrap();
+    assert_eq!(kept, [true, true]);
+    assert_eq!(trash().await.unwrap_err(), NOT_FOUND);
+}
+
+#[sqlx::test]
+async fn a_client_writes_a_notebook_and_every_replaced_file_can_come_back(pool: PgPool) {
+    let w = world(&pool).await;
+    let t = token(&pool, w.ana, "Claude", "mcp", &[w.ws], false).await;
+    w.agree(w.ana, &t, w.ws, 60).await;
+    let made = w.json(&t, "create_project", json!({ "workspace_id": w.ws, "kind": "notebook", "title": "TP 1" })).await;
+    let id = made["project_id"].clone();
+    assert_eq!(made["files"][0]["path"], "notebook.ipynb");
+    let write = |cells: Value| w.tool(&t, "write_notebook", json!({ "project_id": id, "cells": cells }));
+    write(json!([{ "type": "text", "source": "# TP" }, { "type": "code", "source": "a = 1" }, { "type": "code", "source": "print(a)" }])).await.unwrap();
+    // Sorties d'une personne : gardées pour la cellule inchangée, vidées pour la cellule corrigée.
+    let raw: String = sqlx::query_scalar("SELECT content FROM project_files WHERE path = 'notebook.ipynb'").fetch_one(&pool).await.unwrap();
+    let mut nb: Value = serde_json::from_str(&raw).unwrap();
+    for i in [1, 2] {
+        nb["cells"][i]["outputs"] = json!([{ "output_type": "stream", "name": "stdout", "text": "1" }]);
+    }
+    sqlx::query("UPDATE project_files SET content = $1 WHERE path = 'notebook.ipynb'").bind(nb.to_string()).execute(&pool).await.unwrap();
+    w.tool(&t, "edit_project_file", json!({ "project_id": id, "path": "notebook.ipynb", "old_text": "a = 1", "new_text": "a = 2" })).await.unwrap();
+    let read = w.json(&t, "read_project_file", json!({ "project_id": id, "path": "notebook.ipynb" })).await;
+    let cells: Value = serde_json::from_str(read["content"].as_str().unwrap()).unwrap();
+    assert_eq!(cells[1], json!({ "type": "code", "source": "a = 2", "has_outputs": false }));
+    assert_eq!(cells[2]["has_outputs"], true);
+    write(json!([{ "type": "code", "source": "print(a)" }])).await.unwrap();
+    let read = w.json(&t, "read_project_file", json!({ "project_id": id, "path": "notebook.ipynb" })).await;
+    assert!(read["content"].as_str().unwrap().contains("\"has_outputs\":true"), "{read}");
+    // Fichier texte : écrit, retiré, puis restauré par la personne.
+    let file = |name: &'static str, extra: Value| { let mut a = json!({ "project_id": id, "path": "data/a.csv" }); a.as_object_mut().unwrap().extend(extra.as_object().unwrap().clone()); w.tool(&t, name, a) };
+    file("write_project_file", json!({ "content": "x;1" })).await.unwrap();
+    file("remove_project_file", json!({})).await.unwrap();
+    assert!(file("read_project_file", json!({})).await.unwrap_err().contains("no such file"));
+    let versions = format!("/api/projects/{}/versions", id.as_str().unwrap());
+    let (_, list) = w.browser(w.ana, "GET", &versions, Value::Null).await;
+    assert_eq!((list[0]["path"].as_str(), list[0]["via"].as_str(), list.as_array().unwrap().len()), (Some("data/a.csv"), Some("Claude"), 4), "{list}");
+    assert_eq!(w.browser(w.ana, "POST", &format!("{versions}/{}/restore", list[0]["id"].as_str().unwrap()), json!({})).await.0, 204);
+    assert!(file("read_project_file", json!({})).await.unwrap().contains("x;1"));
+    // Refus : chemins hors du projet, fichiers envoyés, notebook écrit comme du texte.
+    for (path, says) in [("../x.txt", "invalid"), ("photo.png", "not a text file"), ("autre.ipynb", "write_notebook")] {
+        let e = w.tool(&t, "write_project_file", json!({ "project_id": id, "path": path, "content": "x" })).await.unwrap_err();
+        assert!(e.contains(says), "{path}: {e}");
+    }
+}
+
+#[sqlx::test]
+async fn a_project_read_outside_looty_is_left_alone(pool: PgPool) {
+    let w = world(&pool).await;
+    let t = token(&pool, w.ana, "Claude", "mcp", &[w.ws], false).await;
+    w.agree(w.ana, &t, w.ws, 60).await;
+    let (p, id) = project(&w, "site", None).await;
+    let calls = [("write_project_file", json!({ "project_id": id, "path": "notes.txt", "content": "x" })), ("edit_project_file", json!({ "project_id": id, "path": "notes.txt", "old_text": "avant", "new_text": "x" })), ("remove_project_file", json!({ "project_id": id, "path": "notes.txt" })), ("write_notebook", json!({ "project_id": id, "cells": [] })), ("compile_latex", json!({ "project_id": id }))];
+    for sql in ["UPDATE projects SET published = TRUE", "UPDATE pages_all SET is_public = TRUE, share_token = gen_random_uuid()"] {
+        sqlx::query(sql).execute(&pool).await.unwrap();
+        for (name, args) in &calls {
+            assert!(w.tool(&t, name, args.clone()).await.unwrap_err().contains("visible outside"), "{name}");
+        }
+        sqlx::query("UPDATE projects SET published = FALSE").execute(&pool).await.unwrap();
+    }
+    let content: String = sqlx::query_scalar("SELECT content FROM project_files WHERE project_id = $1").bind(id).fetch_one(&pool).await.unwrap();
+    assert_eq!(content, "avant");
+    // Un lecteur n'écrit pas, et un projet personnel est introuvable sans la case cochée.
+    sqlx::query("UPDATE pages_all SET is_public = FALSE, share_token = NULL").execute(&pool).await.unwrap();
+    sqlx::query("INSERT INTO page_permissions (page_id, user_id, role, inherit) VALUES ($1, $2, 'read', true)").bind(p).bind(w.ben).execute(&pool).await.unwrap();
+    let ben = token(&pool, w.ben, "Claude", "mcp", &[w.ws], false).await;
+    assert!(w.tool(&ben, "read_project_file", json!({ "project_id": id, "path": "notes.txt" })).await.is_ok());
+    assert!(w.tool(&ben, calls[0].0, calls[0].1.clone()).await.unwrap_err().contains("does not have the right"));
+    let (_, own) = project(&w, "latex", Some(w.ana)).await;
+    for (name, args) in [("read_project_file", json!({ "project_id": own, "path": "notes.txt" })), ("write_project_file", json!({ "project_id": own, "path": "notes.txt", "content": "x" }))] {
+        assert_eq!(w.tool(&t, name, args).await.unwrap_err(), NOT_FOUND);
+    }
 }
