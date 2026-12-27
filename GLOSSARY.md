@@ -315,6 +315,22 @@ Liste, affichée à la fin d'un import depuis Notion, Obsidian, Trello ou Outlin
 Clé personnelle (`looty_…`) qui permet à un script, n8n ou un bot d'agir au nom d'une personne par l'API, sans jamais avoir plus de droits qu'elle. Elle peut être en lecture seule, limitée à certains espaces, et expirer. Distinct du mot de passe d'application (CalDAV) et du lien d'abonnement à un calendrier.
 _Avoid_: clé d'API, token (seul)
 
+**Client MCP**:
+Outil d'IA extérieur à Looty (Claude, un éditeur de code…) qu'une personne relie à une instance pour qu'il lise ses espaces et y agisse en son nom. À ne pas confondre avec l'*Assistant*, qui vit dans Looty, ni avec une *Connexion IA*, par laquelle Looty appelle un modèle.
+_Avoid_: agent (réservé au tunnel PC), connecteur, intégration IA
+
+**Jeton MCP**:
+Clé personnelle donnée à un seul *client MCP*, qui porte son nom. Il lit seulement les espaces choisis à sa création, sans les *éléments personnels* sauf choix contraire, et n'écrit que pendant un *accord d'écriture*. Il n'ouvre pas l'API, et un *jeton d'accès* ne permet pas de relier un client MCP.
+_Avoid_: clé MCP, clé d'API, jeton d'accès
+
+**Accord d'écriture**:
+Permission temporaire et révocable qu'une personne donne à un *client MCP*, à sa demande, d'écrire dans un espace. Il ne dépasse jamais les droits de la personne, ne permet aucune suppression et ne rend rien visible hors de Looty. À ne pas confondre avec l'*Autorisation d'écriture*, donnée à une conversation de l'Assistant pour une page. Voir ADR 0027.
+_Avoid_: autorisation d'écriture, permission, consentement
+
+**Accord de publication**:
+Accord distinct de l'*accord d'écriture*, exigé pour qu'un *client MCP* rende un contenu visible hors de Looty, par exemple en ajoutant du texte à une page qui a un *lien public*. Il montre exactement ce qui va être publié et ne vaut qu'une fois.
+_Avoid_: validation, accord d'écriture
+
 **Webhook**:
 Adresse qui reçoit, pour un espace, un message signé (HMAC) à chaque événement choisi (tâche créée, modifiée ou terminée ; document modifié ; événement créé ; annonce publiée). Géré par les administrateurs de l'espace ; les éléments personnels n'y sont jamais envoyés. Chaque livraison est journalisée et réessayée en cas d'échec.
 _Avoid_: callback, notification (réservé aux notifications de la boîte de réception)

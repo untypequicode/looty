@@ -12,6 +12,7 @@ Decisions:
 - Read-only means only GET, HEAD and OPTIONS pass.
 - A token limited to workspaces is **deny by default**: only routes whose workspace is known pass (`/api/workspaces/{id}/...`, and boards, columns, tasks, labels and pages, looked up in the database). Routes with no workspace (mail, settings, study, personal…) and routes the guard does not know are refused, so a route added later stays closed to limited tokens until someone teaches the guard about it. `GET /api/workspaces` is filtered to the token's workspaces.
 - Tokens for CalDAV (app passwords) and calendar feeds are a different scope and are untouched.
+- MCP clients use their own scope, `mcp`, never an `api` token (ADR 0027).
 - The raw token is shown once; only its SHA-256 is stored (unchanged).
 
 ## OpenAPI
