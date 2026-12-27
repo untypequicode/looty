@@ -1,2 +1,2 @@
-• Un portail s’ouvre sur sa composition au lieu d’une page vide, avec sa propre icône dans les documents.
+• Un portail s’ouvre sur sa composition au lieu d’une page vide, et a sa propre icône dans les documents (serveur 0.108 ou plus récent).
 • Un seul bouton « + » dans les documents crée un document, une présentation, un portail ou un document personnel.
