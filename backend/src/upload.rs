@@ -196,7 +196,7 @@ pub async fn serve_upload(
     }
     // Le fichier doit exister : pas de recherche d'accès (coûteuse) pour un nom inventé.
     let path = PathBuf::from(UPLOAD_DIR).join(&name);
-    let Ok(mut file) = tokio::fs::File::open(&path).await else {
+    let Ok(file) = tokio::fs::File::open(&path).await else {
         return StatusCode::NOT_FOUND.into_response();
     };
     let decision = match crate::file_access::decide(&pool, user.as_ref(), &name, q.share, q.sig.as_deref()).await {
@@ -209,7 +209,19 @@ pub async fn serve_upload(
         return r;
     }
     let public = decision == crate::file_access::Decision::Public;
-    let etag = format!("\"{name}\"");
+    let mime = mime_guess::from_path(&path).first_or_octet_stream();
+    serve_file(file, mime.essence_str(), &name, None, public, &headers).await
+}
+
+/// Fichier du disque servi avec les mêmes en-têtes défensifs qu'un envoi (contrôle d'accès fait par l'appelant).
+pub(crate) async fn serve_path(path: &std::path::Path, mime: &str, etag: &str, attachment: Option<&str>, public: bool, headers: &HeaderMap) -> ApiResult<Response> {
+    let file = tokio::fs::File::open(path).await.map_err(|_| ApiError::NotFound)?;
+    Ok(serve_file(file, mime, etag, attachment, public, headers).await)
+}
+
+/// `attachment` : téléchargement forcé sous ce nom.
+async fn serve_file(mut file: tokio::fs::File, mime: &str, etag: &str, attachment: Option<&str>, public: bool, headers: &HeaderMap) -> Response {
+    let etag = format!("\"{etag}\"");
     let matches_etag = headers
         .get(header::IF_NONE_MATCH)
         .and_then(|v| v.to_str().ok())
@@ -223,9 +235,8 @@ pub async fn serve_upload(
         return r;
     }
     let len = file.metadata().await.map(|m| m.len()).unwrap_or(0);
-    let mime = mime_guess::from_path(&path).first_or_octet_stream();
-    let mime_str = mime.essence_str().to_string();
-    let inline = INLINE_MIME_PREFIXES.iter().any(|p| mime_str.starts_with(p));
+    let mime_str = mime.to_string();
+    let inline = attachment.is_none() && INLINE_MIME_PREFIXES.iter().any(|p| mime_str.starts_with(p));
 
     let range = headers.get(header::RANGE).and_then(|v| v.to_str().ok()).map(|h| parse_range(h, len));
     if matches!(range, Some(None)) {
@@ -265,7 +276,11 @@ pub async fn serve_upload(
     };
     h.insert(header::CONTENT_SECURITY_POLICY, HeaderValue::from_static(csp));
     h.insert(header::CACHE_CONTROL, cache_header(public));
-    h.insert(header::CONTENT_DISPOSITION, HeaderValue::from_static(if inline { "inline" } else { "attachment" }));
+    let disposition = match attachment {
+        Some(n) => HeaderValue::from_str(&format!("attachment; filename*=UTF-8''{}", crate::mailclient::pct(n))).unwrap_or(HeaderValue::from_static("attachment")),
+        None => HeaderValue::from_static(if inline { "inline" } else { "attachment" }),
+    };
+    h.insert(header::CONTENT_DISPOSITION, disposition);
     resp
 }
 

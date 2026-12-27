@@ -39,6 +39,8 @@ fn api_unavailable(method: &str, seg: &[&str]) -> bool {
         ["workspaces", _, "moodle", ..] => true,
         ["workspaces", _, "invites"] => method == "POST",
         ["workspaces", _, "access", "members", "add"] => true,
+        // Portails : composer et prévisualiser, jamais mettre en ligne (ADR 0028).
+        ["workspaces", _, "portals", _, "publish" | "resume"] => true,
         _ => false,
     }
 }

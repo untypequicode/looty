@@ -80,6 +80,7 @@ mod roles;
 mod share;
 mod planning;
 mod polls;
+mod portals;
 mod study;
 mod analytics;
 mod backup;
@@ -176,6 +177,7 @@ async fn main() {
         updates::start_worker(state.clone());
         github_sync::start_worker(state.clone());
     }
+    portals::store::start_sweep_loop(state.pool.clone());
     {
         let pool = state.pool.clone();
         tokio::spawn(async move { file_access::report_unattributed(&pool).await; });
@@ -236,6 +238,9 @@ fn app(state: state::AppState) -> Router {
         .nest("/user/notifications", delivery::routes())
         .nest("/user/push", push::routes())
         .nest("/admin/share", share::admin_routes())
+        .nest("/admin/portals", portals::admin_routes())
+        .nest("/portals", portals::site::routes(state.clone()))
+        .nest("/workspaces/{workspace_id}/portals", portals::workspace_routes())
         .nest("/share", share::routes())
         .nest("/admin/mail", mail::admin_routes())
         .nest("/admin/storage", storage::routes())

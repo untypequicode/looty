@@ -113,7 +113,7 @@ pub struct CreatePage {
     pub content: Option<String>,
     /// Page qui porte un nouveau projet (LaTeX, site, notebook) créé avec elle.
     pub project: Option<NewProject>,
-    /// « canvas » : la page s'ouvre sur son canevas ; « slides » : c'est une présentation.
+    /// « canvas » : la page s'ouvre sur son canevas ; « slides » : c'est une présentation ; « portal » : un portail.
     pub default_view: Option<String>,
     /// Page personnelle (GLOSSARY) : visible de son autrice seulement. Toute personne qui lit
     /// les documents peut en créer, même sous une page partagée qu'elle ne peut que lire.
@@ -187,7 +187,7 @@ fn check_title(t: &str) -> ApiResult<String> {
 
 fn check_view(v: &str) -> ApiResult<String> {
     match v {
-        "doc" | "canvas" | "slides" => Ok(v.to_string()),
+        "doc" | "canvas" | "slides" | "portal" => Ok(v.to_string()),
         _ => Err(ApiError::bad_request("invalid_value")),
     }
 }
@@ -353,6 +353,9 @@ async fn create_page(
     }
     let title = check_title(payload.title.as_deref().unwrap_or(""))?;
     let default_view = check_view(payload.default_view.as_deref().unwrap_or("doc"))?;
+    if default_view == "portal" && payload.project.is_some() {
+        return Err(ApiError::bad_request("invalid_value"));
+    }
     // Copie d'une présentation : la source doit être lisible, de cet espace, et une présentation (avant toute création).
     if let Some(src) = payload.copy_slides_from {
         let (src_ws, _, _) = crate::access::require_page_read(pool, &user, src).await?;
@@ -450,6 +453,9 @@ async fn create_page(
             .execute(pool)
             .await?;
     }
+    if page.default_view == "portal" {
+        crate::portals::insert(pool, page.id).await?;
+    }
     // Page qui porte un projet : créé avec elle, au nom de la page.
     if let Some(np) = &payload.project {
         let name = if page.title.trim().is_empty() { "Sans titre".to_string() } else { page.title.clone() };
@@ -484,6 +490,14 @@ async fn update_page(
     let title = payload.title.as_deref().map(check_title).transpose()?;
     if let Some(Some(i)) = &payload.icon {
         check_icon(i)?;
+    }
+
+    // Un portail le reste, et une page ne le devient pas : sa fiche est créée avec lui (ADR 0028).
+    if let Some(v) = payload.default_view.as_deref() {
+        let current: String = sqlx::query_scalar("SELECT default_view FROM pages WHERE id = $1").bind(page_id).fetch_one(pool).await?;
+        if v != current && (v == "portal" || current == "portal") {
+            return Err(ApiError::bad_request("invalid_value"));
+        }
     }
 
     // Modèle de présentation : réservé aux administrateurs, pour une présentation de l'espace (jamais personnelle).
@@ -1059,6 +1073,10 @@ async fn make_project(
     let (title, current): (String, Option<Uuid>) = sqlx::query_as("SELECT title, project_id FROM pages WHERE id = $1").bind(page_id).fetch_one(pool).await?;
     if current.is_some() {
         return Err(ApiError::Conflict("page_has_project".into()));
+    }
+    let portal: bool = sqlx::query_scalar("SELECT default_view = 'portal' FROM pages WHERE id = $1").bind(page_id).fetch_one(pool).await?;
+    if portal {
+        return Err(ApiError::bad_request("invalid_value"));
     }
     let name = if title.trim().is_empty() { "Sans titre".to_string() } else { title };
     let project = crate::projects::insert_project(&state, workspace_id, user.id, &np.kind, &name, np.template.as_deref()).await?;

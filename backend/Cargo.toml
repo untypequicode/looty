@@ -53,6 +53,7 @@ zip = { version = "9", default-features = false, features = ["deflate"] }
 yrs = "0.28"
 pdf-extract = "0.12.1"
 lopdf = { version = "0.42", default-features = false }
+lol_html = "2"
 
 [target.'cfg(not(target_env = "msvc"))'.dependencies]
 mimalloc = { version = "0.1", default-features = false }
