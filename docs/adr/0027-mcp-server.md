@@ -45,7 +45,7 @@ An agreement to write never makes content visible outside Looty: once strangers 
 
 The first case is **appending to a page that has an active public link**. Nothing is written: Looty keeps the proposed text and returns a link. The person sees the page, a warning that it is public and the exact text, then accepts or refuses. **Looty writes the text it showed**, instead of letting the client try again, which could send something else. Accepting takes a revision first and checks the rights again, under the same rule as an agreement to write (the owner, from a browser session). A proposal not answered within 24 hours expires. No agreement to write is needed as well: this one is narrower. Whether the page is public is checked in the transaction that writes, so a link created meanwhile is not missed.
 
-The public mini-site in preparation will extend this agreement to its own content: a client may prepare it with an agreement to write, but not put it online. What that agreement shows will be designed with the feature.
+The public mini-site in preparation (portal, [ADR 0028](0028-portals.md)) will extend this agreement to its own content: a client may prepare it with an agreement to write, but not put it online. What that agreement shows will be designed with the feature.
 
 Changing or moving a task linked to a GitHub issue would rename or close the issue in the person's name (ADR 0026). It is refused in this version, with the reason.
 

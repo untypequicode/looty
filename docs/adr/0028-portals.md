@@ -1,0 +1,97 @@
+# 0028 - Portals: a mini-site composed in the workspace tree, served only from a published version
+
+Status: accepted (not built yet, issue #600)
+
+GLOSSARY: *Portail*, *Page propre*, *Document relié*, *Fichier du portail*, *Version publiée*, *Aperçu de publication*, *Visiteur*.
+
+Context: people want to hand a structured set of documents to others, for example last year's courses to the next class. A public link shows one page, read live, without its sub-pages. A portal has its own structure, pages written for it, documents that already exist in the workspace, and a real site interface for visitors.
+
+Decision: **a portal is an item of the workspace tree, and visitors only ever read a frozen copy of it, made when someone clicks "Publish".**
+
+## Composition
+
+- **In the tree.** A portal sits among pages, as trainings do (ADR 0011). Its own pages are ordinary pages stored under it, so live editing, history, trash and rights already work. The cost: members who can read the workspace's documents see a portal in preparation, unless it is personal.
+- **Linked documents** (pages, LaTeX and notebook projects, presentations, trainings) are neither moved nor duplicated. Their place and title in the portal are independent of the workspace. They come from the portal's own workspace only.
+- **Sub-pages**: linking a page is "this page only" or "with its sub-pages". In the second case, sub-pages added later enter at the next publication, listed as new and can be unticked.
+- **Projects** show the compiled PDF or the notebook, read-only. A per-project option, off by default, offers the sources for download.
+- **Files** are uploaded to the portal or copied from the Drive. The copy does not expire and goes away with the portal. The portals of a workspace share a storage limit separate from the Drive's: 1 GB by default, set by workspace administrators.
+- **Personal items** (ADR 0002) cannot be linked. A portal may be personal while it is prepared, but must be shared with the workspace before publishing, so its administrators can see what goes out. In a personal space, publishing works normally.
+- **Duplicating** a portal, in the same workspace only, copies its own pages, appearance and files, and keeps links to the same documents. The copy is unpublished, with a new address and no access settings.
+
+## Rights
+
+- **Compose**: edit right on the portal, like a document.
+- **Publish, set the access, renew the address, cut**: the workspace's `share` right as well. Workspace administrators can always cut.
+- **Link a document**: edit right on that document, the rule of the public link. **The person who publishes needs it too**: a document they cannot edit is reported and left out, or keeps its online version. Otherwise someone could publish, without knowing it, a document that was never theirs to expose.
+
+## Publishing
+
+The whole portal is published at once, so its menu and internal links always agree. A preview lists what changed and what will be exposed, and a document can be excluded, in which case it keeps its online version.
+
+The published version holds everything a page needs: text, LaTeX preamble, diagram styles, images, PDF, notebook, presentation, training, files. Nothing is read from the workspace when a visitor opens it. The last 5 versions are kept and can be put back online.
+
+What happens to an online document when its source changes:
+
+| Event | Online |
+|---|---|
+| Source edited | unchanged until the next publication |
+| The person who published it loses access or leaves | stays; another authorised person can update it |
+| Source moved to the trash | stays, with a warning in the portal |
+| Source made personal | withdrawn at once |
+| Withdrawn by anyone who can edit the source, even without access to the portal | withdrawn at once |
+
+Everyone who can edit a document sees which portals show it. **A withdrawal applies to every kept version**: going back to an earlier one never brings the document back.
+
+Cutting a portal, or moving it to the trash, closes all its addresses at once. Restored from the trash, it stays offline until published again. Put back online after a cut, it keeps its address unless that was renewed.
+
+## Access
+
+- One mode per portal: secret link, link with a common password, or accounts (the whole instance, or chosen people and instance groups, ADR 0022).
+- Workspace members who can see the portal can always open its published version.
+- The address is a readable name followed by a secret code (`/p/l2-info-x7Kd9…`). Only the code counts. Renewing it kills the old address.
+- The password is stored hashed, with limited attempts. Changing it asks everyone again.
+- Portals are not indexed (`noindex`) in the first version.
+- **Every request is checked**: page, image, file and training alike go through one check of the portal's state and access mode, and are served only if they belong to the online version. Knowing an identifier or a file name gives nothing.
+- Instance administrators see online portals with the public links, can cut them, and can forbid portals without accounts on the whole instance (allowed by default). Forbidding cuts the ones concerned at once.
+- In the demo, composing and previewing work, publishing is refused by the server.
+
+## What the visitor sees
+
+- A link to a document of the portal leads to its place in the portal. A link to any other document becomes plain text.
+- Embedded boards and agendas are removed. Mentioned people stay as plain text. Both are reported in the preview.
+- Authors, comments and history are never shown. External content (videos…) loads only after a click.
+- Trainings are playable without an account. **Progress stays in the visitor's browser, for everyone**, signed in or not. Nobody else sees it, in line with ADR 0009. It does not follow the person to another device.
+- Appearance is guided: one of the ten themes, an accent colour, a logo, a home (an own page, or tiles made from the sections), a menu (tree on the left, or sections at the top; a drawer on phones), a footer text and a "Made with Looty" mention that can be turned off. The visitor only chooses light or dark.
+
+## MCP
+
+This extends ADR 0027 without changing its protocol or its tokens.
+
+- **With an agreement to write**: create a portal, write its own pages, arrange it and link documents, under the person's rights.
+- **Publishing**: a client can only ask. The *Accord de publication* shows the ordinary publication preview. Looty publishes what it showed, once, after the person's click.
+- **Never**: choosing the access or password, renewing the address, withdrawing a document, going back to an earlier version, cutting or deleting the portal.
+
+## Considered options
+
+- **Pages hidden from the tree, in a separate "Portals" section.** Cleaner sidebar, but rights, history, trash and editing would need a second path.
+- **Reading live, like the public link.** No copy to store, but each edit goes out at once, and an image deleted in the workspace breaks the portal.
+- **Publishing document by document.** Finer, but the menu and links could point to pages that are not online. Excluding a document covers the need.
+- **Read access is enough to link.** Easier, but any reader could expose someone else's work.
+- **Withdrawing a trashed document at once.** Safer, but tidying the workspace would silently break a site others rely on. Withdrawing is one explicit click.
+- **Keeping progress on the server for signed-in visitors.** Two behaviours for one screen, and answers tied to a frozen copy of the training.
+
+## Consequences
+
+- Copies cost storage. Content unchanged between two versions must be stored once.
+- A page can be out of date online without anyone noticing: the portal must show that unpublished changes exist.
+- This brings back training without an account, dropped by ADR 0011, but only through a portal.
+- The public link of a page stays as it is, and is read live.
+- `page.rs`, `public_project.rs` and `file_access.rs` read live tables from a page token. The rendering can be reused; the reading and the access check cannot.
+- Left for step 1: whether a portal is a page with its own view, like presentations (ADR 0023), or a separate table like trainings.
+
+## Second version
+
+Wanted by the owner, but not in the first version. Nothing above should make these impossible.
+
+- **Extensions of the same model**: visit statistics, automatic end date, downloading the whole portal, offline reading, a domain per portal, HTML "site" projects, documents from several workspaces, running notebooks in the visitor's browser, composing from the Android app (members can already edit own pages there).
+- **Need their own decision first**, because they change a rule set here: public indexing (portals are `noindex`), free CSS (it can hide or imitate parts of the interface), visitor comments and contributions without an account (visitors only read, so moderation and abuse must be settled).

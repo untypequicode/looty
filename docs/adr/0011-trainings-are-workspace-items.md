@@ -12,4 +12,4 @@ Decision: **an entraînement is a workspace item like a page**; only its content
 
 Why: one mental model, no special section, and every existing gesture (move, personal, trash, role check) works without a second implementation.
 
-Cost: sharing by public link no longer exists for trainings; it can come back later on the model of the page link.
+Cost: sharing by public link no longer exists for trainings; it can come back later on the model of the page link. ([ADR 0028](0028-portals.md) brings it back, but only through a portal.)
