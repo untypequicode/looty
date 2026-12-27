@@ -7,7 +7,7 @@ import { wsKeys } from '~/composables/useWorkspace'
 import { api } from '~/composables/api'
 import type { Workspace, Page } from '~/types'
 
-const PUBLIC_PREFIXES = ['/login', '/public/']
+const PUBLIC_PREFIXES = ['/login', '/public/', '/p/']
 let prefsApplied = false
 
 export default defineNuxtRouteMiddleware(async (to) => {

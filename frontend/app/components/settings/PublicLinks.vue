@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Globe, Link2, Copy, Ban, ExternalLink } from 'lucide-vue-next'
+import { Globe, PanelsTopLeft, PowerOff, Link2, Copy, Ban, ExternalLink } from 'lucide-vue-next'
 import { useQuery, useQueryClient } from '@tanstack/vue-query'
 import { api } from '~/composables/api'
 import { useI18n } from '~/composables/useI18n'
@@ -11,6 +11,7 @@ const props = defineProps<{ wsId?: string }>()
 const { t, relativeTime, formatDate } = useI18n()
 const qc = useQueryClient()
 interface Links {
+  portals: { id: string; title: string; icon: string | null; url: string; access: 'link' | 'password' | 'accounts'; workspace_id: string; workspace_name: string; published_at: string; published_by: string | null }[]
   pages: { id: string; title: string; icon: string | null; url: string; workspace_id: string; workspace_name: string; updated_at: string; updated_by: string | null }[]
   invites: { id: string; workspace_id: string; workspace_name: string; role: string; role_name: string | null; expires_at: string | null; max_uses: number | null; uses: number; created_at: string; created_by: string | null }[]
 }
@@ -25,6 +26,11 @@ async function unpublish(p: Links['pages'][number]) {
   else await api(`/api/admin/insights/public-links/${p.id}`, { method: 'DELETE' })
   refresh()
 }
+async function cut(p: Links['portals'][number]) {
+  if (!(await confirmDialog({ title: t('portal.access.cutTitle'), message: t('portal.access.cutMessage'), danger: true, confirmLabel: t('portal.links.cut') }))) return
+  await api(props.wsId ? `/api/workspaces/${props.wsId}/portals/${p.id}/cut` : `/api/admin/portals/${p.id}/cut`, { method: 'POST' })
+  refresh()
+}
 async function revoke(i: Links['invites'][number]) {
   if (props.wsId) await api(`/api/workspaces/${props.wsId}/invites/${i.id}`, { method: 'DELETE' })
   else await api(`/api/admin/insights/invites/${i.id}`, { method: 'DELETE' })
@@ -33,6 +39,19 @@ async function revoke(i: Links['invites'][number]) {
 </script>
 
 <template>
+  <SettingsSection :title="t('portal.links.title')" :description="t('portal.links.hint')">
+    <div v-for="p in data?.portals ?? []" :key="p.id" class="lk">
+      <span class="lk-ic"><PanelsTopLeft :size="15" /></span>
+      <div class="lk-body">
+        <NuxtLink :to="`/w/${p.workspace_id}/doc/${p.id}`" class="lk-title truncate">{{ p.icon ? p.icon + ' ' : '' }}{{ p.title || t('portal.untitled') }}</NuxtLink>
+        <div class="lk-meta truncate">{{ wsId ? '' : p.workspace_name + ' · ' }}{{ t(`portal.links.mode.${p.access}`) }} · {{ t('portal.links.published', { time: relativeTime(p.published_at), name: p.published_by ?? '?' }) }}</div>
+      </div>
+      <UiButton size="sm" variant="ghost" :icon="ExternalLink" :aria-label="t('common.open')" @click="openUrl(p.url)" />
+      <UiButton size="sm" variant="ghost" :icon="Copy" :aria-label="t('common.copy')" @click="copy(p.url)" />
+      <UiButton size="sm" variant="ghost" :icon="PowerOff" @click="cut(p)">{{ t('portal.links.cut') }}</UiButton>
+    </div>
+    <p v-if="data && !data.portals.length" class="lk-empty"><PanelsTopLeft :size="16" /> {{ t('portal.links.none') }}</p>
+  </SettingsSection>
   <SettingsSection :title="t('links.pages')" :description="t('links.pagesHint')">
     <div v-for="p in data?.pages ?? []" :key="p.id" class="lk">
       <span class="lk-ic"><Globe :size="15" /></span>

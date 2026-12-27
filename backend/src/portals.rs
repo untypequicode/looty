@@ -7,6 +7,7 @@
 //! demande de pouvoir le modifier, et la personne qui publie doit l'avoir aussi (`build::prepare`).
 
 mod build;
+mod draft;
 mod html;
 pub mod site;
 pub(crate) mod store;
@@ -48,6 +49,10 @@ pub fn workspace_routes() -> Router<AppState> {
         .route("/{id}/resume", post(resume))
         .route("/{id}/address", post(renew_address))
         .route("/{id}/withdraw", post(withdraw))
+        .route("/{id}/draft", get(draft::site))
+        .route("/{id}/draft/logo", get(draft::logo))
+        .route("/{id}/draft/items/{key}", get(draft::item))
+        .route("/{id}/draft/items/{key}/files/{*name}", get(draft::file))
         .route("/{id}/logo", put(put_logo).delete(delete_logo).layer(DefaultBodyLimit::max(MAX_LOGO + 64 * 1024)))
         .route("/{id}/logo/{file}", get(get_logo))
 }

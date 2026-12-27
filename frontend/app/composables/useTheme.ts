@@ -1,4 +1,4 @@
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { BUILT_IN, isAccent, isTheme, type AccentId, type ThemeId } from '~/utils/appearance'
 import { loadThemeFonts } from '~/utils/themeFonts'
 
@@ -15,17 +15,26 @@ const mode = ref<ThemeMode>('system')
 const look = ref<ThemeId>(BUILT_IN.theme)
 const accent = ref<AccentId>(BUILT_IN.accent)
 let mql: MediaQueryList | null = null
+/** Portail affiché : son thème et sa couleur remplacent ceux de l'application, sans rien garder sur l'appareil. */
+const forced = ref<{ look: ThemeId; accent: AccentId } | null>(null)
+const PORTAL_MODE = 'looty.portal.mode'
+const portalMode = ref<ThemeMode>('system')
+const shownDark = ref(true)
 
 function apply() {
   if (typeof document === 'undefined') return
   const root = document.documentElement
-  const dark = mode.value === 'dark' || (mode.value === 'system' && !!mql?.matches)
+  const m = forced.value ? portalMode.value : mode.value
+  const dark = m === 'dark' || (m === 'system' && !!mql?.matches)
+  shownDark.value = dark
+  const l = forced.value?.look ?? look.value
+  const a = forced.value?.accent ?? accent.value
   root.classList.toggle('light', !dark)
   root.classList.toggle('dark', dark)
-  root.dataset.look = look.value
-  loadThemeFonts(look.value)
-  if (accent.value === 'theme') delete root.dataset.accent
-  else root.dataset.accent = accent.value
+  root.dataset.look = l
+  loadThemeFonts(l)
+  if (a === 'theme') delete root.dataset.accent
+  else root.dataset.accent = a
 }
 
 export function initTheme() {
@@ -70,6 +79,28 @@ export function setAppearance(t: ThemeId, a: AccentId) {
     localStorage.setItem('looty.accent', a)
   } catch { /* stockage indisponible : seul l'éclair au chargement revient */ }
   apply()
+}
+
+/** Apparence imposée par un portail (`null` : retour à celle de l'application). */
+export function forceAppearance(v: { look: string; accent: string } | null) {
+  forced.value = v ? { look: isTheme(v.look) ? v.look : BUILT_IN.theme, accent: isAccent(v.accent) ? v.accent : 'theme' } : null
+  if (v) {
+    try {
+      const saved = localStorage.getItem(PORTAL_MODE)
+      portalMode.value = saved === 'light' || saved === 'dark' ? saved : 'system'
+    } catch { portalMode.value = 'system' }
+  }
+  apply()
+}
+
+/** Clair ou sombre dans un portail : le seul choix d'apparence du visiteur, à part de celui de l'application. */
+export function usePortalMode() {
+  function toggle() {
+    portalMode.value = shownDark.value ? 'light' : 'dark'
+    try { localStorage.setItem(PORTAL_MODE, portalMode.value) } catch { /* choix gardé le temps de la visite */ }
+    apply()
+  }
+  return { dark: computed(() => shownDark.value), toggle }
 }
 
 export function useTheme() {

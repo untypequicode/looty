@@ -1,6 +1,6 @@
 # 0028 - Portals: a mini-site composed in the workspace tree, served only from a published version
 
-Status: accepted (not built yet, issue #600)
+Status: accepted (issue #600)
 
 GLOSSARY: *Portail*, *Page propre*, *Document relié*, *Fichier du portail*, *Version publiée*, *Aperçu de publication*, *Visiteur*.
 
@@ -87,7 +87,18 @@ This extends ADR 0027 without changing its protocol or its tokens.
 - This brings back training without an account, dropped by ADR 0011, but only through a portal.
 - The public link of a page stays as it is, and is read live.
 - `page.rs`, `public_project.rs` and `file_access.rs` read live tables from a page token. The rendering can be reused; the reading and the access check cannot.
-- Left for step 1: whether a portal is a page with its own view, like presentations (ADR 0023), or a separate table like trainings.
+
+## Implementation
+
+- **A portal is a page with its own view** (`default_view = 'portal'`), like presentations (ADR 0023), with a companion row in `portals`. A separate table, like trainings, could not hold pages under it: rights inherited from the parent, the trash of a whole branch, moves and personal pages all follow `pages.parent_id`. A page never turns into a portal, nor the reverse.
+- **Structure**: `portal_nodes` (sections, pages, trainings, files), with its own order and titles. Pages created under the portal from the tree enter it on their own; one that should not go out is hidden, not removed. `target_id` has no foreign key, so a deleted source keeps its place with a warning.
+- **One builder** (`portals/build.rs`, `prepare`) serves the publication preview, the publication and the visual preview of the draft. Publishing sends back the fingerprint of what the preview showed: anything different is refused (`portal_changed`).
+- **Frozen content is stored by fingerprint** (`portal_contents`, `portal_assets`, `portal_blobs`; bytes in `uploads/portals/<portal>/<hash>`), so an unchanged document costs nothing in the next version.
+- **Public identifiers**: each document has a random key per portal (`portal_keys`), stable across versions. Workspace identifiers never leave.
+- **One gate**: every visitor route is under `/api/portals/{code}`, behind one middleware (`portals/site.rs`, `gate`) that hands the route the online version. Routes can only look inside that version.
+- **Immediate effects are database triggers**: a page or training that becomes personal, a portal moved to the trash or to another workspace. They hold whatever part of the application makes the change. A publication locks its source pages before the portal, the same order as the triggers.
+- A portal moved to another workspace loses its versions: their documents came from the former one.
+- A withdrawn linked document also leaves the structure; an own page stays there, hidden.
 
 ## Second version
 

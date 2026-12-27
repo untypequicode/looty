@@ -1,0 +1,46 @@
+/**
+ * Menu d'un portail vu par le visiteur (GLOSSARY : *Portail*) : calculs purs sur l'arbre renvoyé par le serveur.
+ */
+export type PortalType = 'section' | 'page' | 'slides' | 'latex' | 'notebook' | 'study' | 'file'
+
+export interface PortalEntry {
+  key: string
+  type: PortalType
+  title: string
+  icon: string | null
+  /** Adresse dans le portail ; absente pour une section. */
+  path: string | null
+  children: PortalEntry[]
+}
+
+/** Dernier morceau d'une adresse (`l2-info-x7Kd9…` → le code, `analyse-ab3d` → la clé) : lui seul compte. */
+export const codeOf = (segment: string): string => segment.slice(segment.lastIndexOf('-') + 1)
+
+/** Documents dans l'ordre de lecture (les sections n'en sont pas). */
+export function readingOrder(nav: readonly PortalEntry[]): PortalEntry[] {
+  return nav.flatMap((e) => [...(e.path ? [e] : []), ...readingOrder(e.children)])
+}
+
+/** De la racine à l'élément (lui compris) ; vide s'il n'est pas dans le menu. */
+export function trail(nav: readonly PortalEntry[], key: string): PortalEntry[] {
+  for (const e of nav) {
+    if (e.key === key) return [e]
+    const below = trail(e.children, key)
+    if (below.length) return [e, ...below]
+  }
+  return []
+}
+
+export function neighbours(nav: readonly PortalEntry[], key: string): { prev: PortalEntry | null; next: PortalEntry | null } {
+  const list = readingOrder(nav)
+  const i = list.findIndex((e) => e.key === key)
+  return { prev: i > 0 ? list[i - 1]! : null, next: i >= 0 && i < list.length - 1 ? list[i + 1]! : null }
+}
+
+export interface PortalHome { type: 'first' | 'page' | 'tiles'; key: string | null }
+
+/** Document ouvert à l'adresse du portail : la page d'accueil choisie si elle est en ligne, sinon le premier. */
+export function homeEntry(nav: readonly PortalEntry[], home: PortalHome): PortalEntry | null {
+  const list = readingOrder(nav)
+  return (home.type === 'page' && list.find((e) => e.key === home.key)) || list[0] || null
+}

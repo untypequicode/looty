@@ -229,6 +229,8 @@ const showProject = computed(() => !!live.value?.project_id && docView.value ===
 const showCanvas = computed(() => docView.value === 'canvas' && live.value?.default_view !== 'slides')
 /** Présentation (ADR 0023) : la page s'ouvre sur ses diapositives, `?view=doc` montre son texte. */
 const showSlides = computed(() => live.value?.default_view === 'slides' && route.query.view !== 'doc' && !live.value?.project_id)
+/** Portail (ADR 0028) : la page s'ouvre sur sa composition. */
+const showPortal = computed(() => live.value?.default_view === 'portal')
 /** Vue à l'ouverture de la page (pour tout le monde). */
 async function setDefaultView(v: 'doc' | 'canvas') {
   await updatePage(pageId.value, { default_view: v })
@@ -264,6 +266,15 @@ const toolbarOn = computed(() => toolbarVisible(userPrefs.value.editorToolbar))
 const menu = computed<MenuItem[]>(() => {
   const p = live.value
   if (!p) return []
+  // Portail : ni lecture, ni historique, ni export d'un texte qu'il n'a pas.
+  if (p.default_view === 'portal') {
+    return [
+      { label: t('common.copyLink'), icon: Link2, onSelect: () => { navigator.clipboard.writeText(location.origin + links.doc(wsId.value, p.id)); toast.success(t('common.linkCopied')) } },
+      ...(canManage.value ? [{ label: t('move.action'), icon: FolderInput, onSelect: () => openMovePage(wsId.value, p) }] : []),
+      ...personalToggle.value,
+      ...(canManage.value ? [{ divider: true }, { label: t('common.delete'), icon: Trash2, danger: true, onSelect: async () => { if (await deletePage(p)) navigateTo(p.parent_id ? links.doc(wsId.value, p.parent_id) : links.docs(wsId.value)) } }] : []),
+    ]
+  }
   return [
     { label: t('common.copyLink'), icon: Link2, onSelect: () => { navigator.clipboard.writeText(location.origin + links.doc(wsId.value, p.id)); toast.success(t('common.linkCopied')) } },
     ...openInAppItems(links.doc(wsId.value, p.id)),
@@ -311,8 +322,8 @@ useHead({ title: () => live.value ? `${live.value.icon ? `${live.value.icon} ` :
 <template>
   <div class="page">
     <AppPageHeader :crumbs="crumbs">
-      <UiSegmented v-if="live && live.default_view !== 'slides'" class="doc-views" :model-value="docView" :options="viewOptions" @update:model-value="setDocView" />
-      <span v-if="live && !showProject" class="status">
+      <UiSegmented v-if="live && live.default_view !== 'slides' && !showPortal" class="doc-views" :model-value="docView" :options="viewOptions" @update:model-value="setDocView" />
+      <span v-if="live && !showProject && !showPortal" class="status">
         <button v-if="sessionExpired" type="button" class="status-expired" @click="signInAgain"><Lock :size="13" /> {{ t('editor.sessionExpired') }}</button>
         <template v-else-if="status === 'denied' || !canEdit"><Lock :size="13" /> {{ t('editor.readOnly') }}</template>
         <template v-else-if="status === 'offline'"><CloudOff :size="13" /> {{ t('editor.offline') }}</template>
@@ -329,11 +340,12 @@ useHead({ title: () => live.value ? `${live.value.icon ? `${live.value.icon} ` :
           <UiButton size="sm" variant="ghost" :icon="Star" :class="{ fav: live.is_favorite }" @click="toggleFavorite(live)" />
         </UiTooltip>
         <AppEditToggle v-if="live.can_edit !== false" area="docs" />
-        <UiTooltip :text="t('reader.open')" :shortcut="['mod', 'alt', 'R']">
+        <PortalShowing v-if="!showPortal && live.can_edit !== false && !isGuest" :key="live.id" :ws-id="wsId" kind="page" :id="live.id" />
+        <UiTooltip v-if="!showPortal" :text="t('reader.open')" :shortcut="['mod', 'alt', 'R']">
           <UiButton size="sm" variant="ghost" :icon="BookOpenText" :to="links.read(wsId, live.id)" :aria-label="t('reader.open')" />
         </UiTooltip>
-        <AppCallButton kind="page" :id="live.id" :label="live.title || t('docs.untitled')" />
-        <UiTooltip :text="t('itemComments.title')">
+        <AppCallButton v-if="!showPortal" kind="page" :id="live.id" :label="live.title || t('docs.untitled')" />
+        <UiTooltip v-if="!showPortal" :text="t('itemComments.title')">
           <UiButton size="sm" variant="ghost" :icon="MessageSquare" :class="{ 'cm-on': commentsOpen }" :aria-pressed="commentsOpen" @click="commentsOpen = !commentsOpen">{{ openComments || '' }}</UiButton>
         </UiTooltip>
         <UiButton v-if="!isGuest || live.can_manage" size="sm" :icon="Share2" @click="shareOpen = true">{{ t('share.share') }}</UiButton>
@@ -346,7 +358,8 @@ useHead({ title: () => live.value ? `${live.value.icon ? `${live.value.icon} ` :
       <UiButton variant="primary" :to="`/request-access/${route.params.page}`">{{ t('requestAccess.send') }}</UiButton>
     </UiEmpty>
     <div v-else class="doc-body">
-    <div v-if="showProject && live?.project_id" class="doc-project">
+    <PortalComposer v-if="showPortal && live" :key="`portal-${live.id}`" :page="live" :can-edit="canEdit" />
+    <div v-else-if="showProject && live?.project_id" class="doc-project">
       <div class="doc-project-head">
         <span v-if="live.icon" class="doc-project-icon">{{ live.icon }}</span>
         <input v-model="title" class="doc-project-title" :readonly="!canEdit" :placeholder="t('docs.untitled')" @input="saveTitle()" />
@@ -440,7 +453,7 @@ useHead({ title: () => live.value ? `${live.value.icon ? `${live.value.icon} ` :
     </div>
     </template>
     <Transition name="side">
-      <aside v-if="commentsOpen && live" class="side-panel" :aria-label="t('itemComments.title')">
+      <aside v-if="commentsOpen && live && !showPortal" class="side-panel" :aria-label="t('itemComments.title')">
         <header class="side-head">
           <MessageSquare :size="14" />
           <span>{{ t('itemComments.title') }}</span>

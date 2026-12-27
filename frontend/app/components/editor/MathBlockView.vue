@@ -94,7 +94,7 @@ function autosize() {
 .math-block { position: relative; margin: 0.8em 0; border-radius: var(--r-md); transition: background var(--dur-fast), box-shadow var(--dur-fast); }
 .math-block.selected, .math-block.editing { box-shadow: 0 0 0 1.5px var(--border-focus); }
 .math-block.has-who:not(.editing) { box-shadow: 0 0 0 1.5px var(--who); }
-.math-render { padding: 6px 12px; cursor: pointer; overflow-x: auto; min-height: 40px; display: flex; align-items: center; justify-content: center; border-radius: var(--r-md); }
+.math-render { padding: 6px 12px; cursor: pointer; overflow-x: auto; min-height: 40px; display: flex; align-items: center; justify-content: safe center; border-radius: var(--r-md); }
 .math-render:hover { background: var(--bg-hover); }
 .math-placeholder { color: var(--text-3); font-size: var(--fs-md); }
 .math-error { color: var(--red); font-size: var(--fs-sm); font-family: var(--font-mono); }

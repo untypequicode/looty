@@ -4,6 +4,33 @@
   "releases": [
     {
       "platform": "web",
+      "version": "0.107.0",
+      "date": "2026-12-27",
+      "title": {
+        "en": "Portals: share a small website from your workspace",
+        "fr": "Les portails : un mini-site à partager depuis votre espace"
+      },
+      "notes": {
+        "en": [
+          "**New › Portal** turns pages of a workspace into a small website: a home page written for it, documents that already exist, sections, in the order you choose. The documents stay where they are.",
+          "**Visitors only see what you publish.** The preview lists what changes, what will be shown and what is left out. Editing, moving or deleting a document in the workspace changes nothing online until the next publication.",
+          "**Open to anyone with the secret address, without an account**, on a phone or a computer, in light or dark: menu, outline, previous and next page, formulas, graphs and diagrams.",
+          "Choose one of the ten themes, a colour, a logo, the home page and a footer.",
+          "**Take it back at any time**: take the portal offline, change its address, or withdraw one document from the document itself. It takes effect at once.",
+          "Workspace and instance administrators see the portals online next to the public links, and can take them offline."
+        ],
+        "fr": [
+          "**Nouveau › Portail** transforme des pages d’un espace en mini-site : une page d’accueil écrite pour lui, des documents qui existent déjà, des sections, dans l’ordre de votre choix. Les documents restent à leur place.",
+          "**Les visiteurs ne voient que ce que vous publiez.** L’aperçu liste ce qui change, ce qui sera montré et ce qui est laissé de côté. Modifier, déplacer ou supprimer un document dans l’espace ne change rien en ligne avant la publication suivante.",
+          "**Ouvert à toute personne qui a l’adresse secrète, sans compte**, sur téléphone ou ordinateur, en clair ou en sombre : menu, sommaire, page précédente et suivante, formules, graphes et diagrammes.",
+          "Choisissez un des dix thèmes, une couleur, un logo, la page d’accueil et un pied de page.",
+          "**Vous reprenez la main à tout moment** : couper le portail, changer son adresse, ou retirer un document depuis le document lui-même. L’effet est immédiat.",
+          "Les administrateurs de l’espace et de l’instance voient les portails en ligne à côté des liens publics, et peuvent les couper."
+        ]
+      }
+    },
+    {
+      "platform": "web",
       "version": "0.106.0",
       "date": "2026-12-27",
       "title": {

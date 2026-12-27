@@ -128,13 +128,13 @@ impl Visit {
     }
 }
 
-fn item_path(base: &str, title: &str, key: &str) -> String {
+pub(super) fn item_path(base: &str, title: &str, key: &str) -> String {
     let s = super::slug(title);
     if s.is_empty() { format!("{base}/{key}") } else { format!("{base}/{s}-{key}") }
 }
 
 /// Menu sans les éléments retirés depuis la publication ; ce qu'ils portaient remonte d'un cran.
-fn live_nav(nav: &Value, paths: &HashMap<String, String>) -> Vec<Value> {
+pub(super) fn live_nav(nav: &Value, paths: &HashMap<String, String>) -> Vec<Value> {
     let mut out = Vec::new();
     for e in nav.as_array().into_iter().flatten() {
         let children = live_nav(&e["children"], paths);
@@ -189,14 +189,18 @@ async fn item(State(state): State<AppState>, Extension(v): Extension<Visit>, Pat
     .await?
     .ok_or(ApiError::NotFound)?;
     let names: Vec<String> = sqlx::query_scalar("SELECT name FROM portal_assets WHERE portal_id = $1 AND content_hash = $2").bind(v.portal).bind(&hash).fetch_all(pool).await?;
-    let files = format!("/api/portals/{}/items/{key}/files/", v.code);
+    render(&mut body, &key, &format!("/api/portals/{}/items/{key}/files/", v.code), &names, &v.addresses(pool).await?);
+    Ok(Json(body))
+}
+
+/// Contenu figé, prêt à afficher : ses fichiers et ses liens pointent vers le portail (en ligne, ou en préparation).
+pub(super) fn render(body: &mut Value, key: &str, files: &str, names: &[String], paths: &HashMap<String, String>) {
     let uploads: HashSet<String> = names.iter().filter_map(|n| n.strip_prefix("u/")).map(str::to_string).collect();
     if let Some(h) = body["html"].as_str() {
-        body["html"] = json!(html::serve(h, &uploads, &format!("{files}u/"), &v.addresses(pool).await?));
+        body["html"] = json!(html::serve(h, &uploads, &format!("{files}u/"), paths));
     }
     body["key"] = json!(key);
     body["files"] = json!(files);
-    Ok(Json(body))
 }
 
 /// Fichier d'un élément de la version en ligne, par le nom sous lequel il a été figé avec lui.

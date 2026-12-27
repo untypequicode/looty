@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { FileText, Sigma, Globe, NotebookText, PenTool, LockKeyhole, BookCheck, LayoutTemplate, Presentation } from 'lucide-vue-next'
+import { FileText, Sigma, Globe, NotebookText, PenTool, LockKeyhole, BookCheck, LayoutTemplate, PanelsTopLeft, Presentation } from 'lucide-vue-next'
 import { useTemplates } from '~/composables/useTemplates'
 import type { Placement } from '@floating-ui/vue'
 import type { MenuItem } from '~/components/ui/Menu.vue'
@@ -45,6 +45,11 @@ async function createCanvas() {
   await navigateTo(links.doc(wsId.value, p.id))
   emit('created', p.id)
 }
+async function createPortal() {
+  const p = await createPage({ parentId: props.parentId, title: t('portal.newTitle'), defaultView: 'portal' })
+  await navigateTo(links.doc(wsId.value, p.id))
+  emit('created', p.id)
+}
 // Présentation : vide, d'un modèle fourni ou d'un modèle de l'espace (#532, #533).
 const deckOpen = ref(false)
 function createSlides() { deckOpen.value = true }
@@ -62,6 +67,8 @@ const items = computed<MenuItem[]>(() => props.personalOnly
   ...(personalSpace.value || props.parentId ? [] : [{ label: t('personalItem.newPersonalDoc'), icon: LockKeyhole, onSelect: () => create(undefined, true) }]),
   // Entraînement (QCM, questionnaire, fiches, synthèse) : un élément de l'arbre comme une page.
   { label: t('study.new'), icon: BookCheck, onSelect: () => openStudyCreate(wsId.value, { parentId: props.parentId }) },
+  // Portail : un mini-site à partager, composé de pages et de documents de l'espace (ADR 0028).
+  { label: t('portal.new'), icon: PanelsTopLeft, onSelect: createPortal },
   { divider: true },
   { heading: t('projects.pageKinds.projects') },
   { label: t('projects.pageKinds.latex'), icon: Sigma, onSelect: () => create({ kind: 'latex', template: 'article' }) },

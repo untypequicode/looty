@@ -496,3 +496,67 @@ async fn a_page_does_not_turn_into_a_portal_nor_the_reverse(pool: PgPool) {
     assert_eq!(w.call(Some(w.ana), "PATCH", &w.url(&format!("/nodes/{s}")), Some(json!({ "parent_id": Uuid::new_v4() }))).await.status, 400);
     assert_eq!(w.call(Some(w.ana), "PATCH", &w.url(&format!("/nodes/{t}")), Some(json!({ "parent_id": null, "position": 1.0 }))).await.status, 204);
 }
+
+#[sqlx::test]
+async fn the_draft_is_for_people_who_compose_and_shows_what_would_be_published(pool: PgPool) {
+    let w = World::new(pool).await;
+    let img = upload("png", b"DRAFT").await;
+    let doc = w.page("Cours", &format!(r#"<img src="/uploads/{img}">"#), None).await;
+    let reserved = w.page("Réservé", "<p>1</p>", None).await;
+    sqlx::query("INSERT INTO page_permissions (page_id, user_id, role, inherit, created_by) VALUES ($1, $2, 'read', TRUE, $3)").bind(reserved).bind(w.ben).bind(w.ana).execute(&w.pool).await.unwrap();
+    for t in [doc, reserved] {
+        w.link(w.ana, json!({ "kind": "page", "target_id": t })).await;
+    }
+    let site = w.call(Some(w.ben), "GET", &w.url("/draft"), None).await;
+    assert_eq!(site.status, 200, "{}", site.body);
+    let nav = site.body["nav"].as_array().unwrap().clone();
+    assert!(find(&nav, "Réservé").is_none());
+    let key = find(&nav, "Cours").unwrap();
+    let item = w.call(Some(w.ben), "GET", &w.url(&format!("/draft/items/{key}")), None).await.body;
+    let src = item["files"].as_str().unwrap().to_string() + "u/" + &img;
+    assert!(item["html"].as_str().unwrap().contains(&src));
+    assert_eq!(w.call(Some(w.ben), "GET", &src, None).await.raw, b"DRAFT");
+    for (who, status) in [(Some(w.vic), 403), (Some(w.gus), 404), (None, 401)] {
+        assert_eq!(w.call(who, "GET", &src, None).await.status, status);
+        assert_eq!(w.call(who, "GET", &w.url("/draft"), None).await.status, status);
+    }
+}
+
+#[sqlx::test]
+async fn the_logo_is_published_with_its_version(pool: PgPool) {
+    let w = World::new(pool).await;
+    w.page("Accueil", "<p>x</p>", Some(w.portal)).await;
+    let put = |who, name: &'static str, data: &'static str| {
+        let body = format!("--B\r\nContent-Disposition: form-data; name=\"file\"; filename=\"{name}\"\r\n\r\n{data}\r\n--B--\r\n");
+        let req = Request::builder().method("PUT").uri(w.url("/logo")).header("content-type", "multipart/form-data; boundary=B");
+        w.send(Some(who), req, Body::from(body))
+    };
+    assert_eq!(put(w.vic, "l.png", "A").await.status, 403);
+    assert_eq!(put(w.ana, "l.html", "A").await.body["error"], "portal_logo_type");
+    assert_eq!(put(w.ana, "l.png", "FIRST").await.status, 204);
+    w.publish(w.ana).await;
+    assert!(w.visit(None, "").await.body["logo"].as_str().unwrap().contains("/logo?v="));
+    assert_eq!(w.visit(None, "/logo").await.raw, b"FIRST");
+    // Changé en préparation : l'ancien reste en ligne jusqu'à la publication.
+    assert_eq!(put(w.ana, "l.svg", "<svg/>").await.status, 204);
+    assert_eq!(w.visit(None, "/logo").await.raw, b"FIRST");
+    assert_eq!(w.call(Some(w.ana), "GET", &w.url("/draft/logo"), None).await.raw, b"<svg/>");
+    w.publish(w.ana).await;
+    let r = w.visit(None, "/logo").await;
+    assert!(r.raw == b"<svg/>" && r.headers["content-security-policy"].to_str().unwrap().starts_with("sandbox"));
+    assert_eq!(w.call(Some(w.ana), "DELETE", &w.url("/logo"), None).await.status, 204);
+    w.publish(w.ana).await;
+    assert_eq!(w.visit(None, "/logo").await.status, 404);
+}
+
+#[sqlx::test]
+async fn a_deleted_portal_leaves_nothing_behind(pool: PgPool) {
+    let w = World::new(pool).await;
+    w.page("Accueil", "<p>x</p>", Some(w.portal)).await;
+    w.publish(w.ana).await;
+    let code = w.code().await;
+    sqlx::query("DELETE FROM pages_all WHERE id = $1").bind(w.portal).execute(&w.pool).await.unwrap();
+    assert_eq!(w.call(None, "GET", &format!("/api/portals/{code}"), None).await.status, 404);
+    let left: i64 = sqlx::query_scalar("SELECT (SELECT count(*) FROM portals) + (SELECT count(*) FROM portal_items) + (SELECT count(*) FROM portal_contents) + (SELECT count(*) FROM portal_blobs)").fetch_one(&w.pool).await.unwrap();
+    assert_eq!(left, 0);
+}
