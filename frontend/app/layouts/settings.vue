@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ChevronLeft, AtSign, UserRound, SlidersHorizontal, KeyRound, CalendarSync, Bell, Mail, Building2, Users, LayoutDashboard, UserCog, Building, ShieldCheck, Server, Menu, HardDrive, ChartLine, Globe, Archive, Bot, DatabaseBackup, Activity, LayoutTemplate, Webhook, Stethoscope, BookOpen, ExternalLink, Laptop, Github } from 'lucide-vue-next'
+import { ChevronLeft, AtSign, UserRound, SlidersHorizontal, KeyRound, CalendarSync, Bell, Mail, Building2, Users, LayoutDashboard, UserCog, Building, ShieldCheck, Server, Menu, HardDrive, ChartLine, Globe, Archive, Bot, DatabaseBackup, Activity, LayoutTemplate, Webhook, Stethoscope, BookOpen, ExternalLink, Laptop, Github, Plug } from 'lucide-vue-next'
 import { useQuery } from '@tanstack/vue-query'
 import { api } from '~/composables/api'
 import { useWorkspace, links } from '~/composables/useWorkspace'
@@ -29,6 +29,7 @@ const groups = computed(() => [
       { key: 'notifications', label: t('settings.nav.notifications'), icon: Bell },
       { key: 'calendars', label: t('settings.nav.calendars'), icon: CalendarSync },
       { key: 'ai', label: t('ai.settings.title'), icon: Bot },
+      { key: 'mcp', label: t('mcp.title'), icon: Plug },
       ...(tunnelsOn.value ? [{ key: 'tunnels', label: t('tunnel.nav'), icon: Laptop }] : []),
       { key: 'data', label: t('data.nav'), icon: DatabaseBackup },
     ],

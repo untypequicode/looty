@@ -5,11 +5,6 @@
     "text": { "en": "Connect a storage you already use, such as Nextcloud, WebDAV or Google Drive.", "fr": "Relier un stockage que vous utilisez déjà : Nextcloud, WebDAV ou Google Drive." }
   },
   {
-    "issues": [598],
-    "title": { "en": "Connect your AI tools to Looty", "fr": "Vos outils IA reliés à Looty" },
-    "text": { "en": "An MCP server on each instance, so that Claude Code or your editor can read your pages and create tasks, within your own rights.", "fr": "Un serveur MCP sur chaque instance, pour que Claude Code ou votre éditeur lise vos pages et crée des tâches, dans la limite de vos droits." }
-  },
-  {
     "issues": [600],
     "title": { "en": "Portals: a mini-site to share", "fr": "Les portails : un mini-site à partager" },
     "text": { "en": "Gather pages, projects, slides and files from a workspace into a tidy site, and share it by link, with a password or with chosen accounts.", "fr": "Réunir des pages, projets, présentations et fichiers d’un espace dans un site soigné, puis le partager par lien, avec un mot de passe ou avec des comptes choisis." }

@@ -128,6 +128,9 @@ pub struct CreatePage {
     pub slides_state: Option<String>,
     pub slides_count: Option<i32>,
     pub slides_text: Option<String>,
+    /// État Yjs du texte, quand le serveur l'a écrit lui-même (client MCP) : jamais lu dans une requête.
+    #[serde(skip)]
+    pub yjs_state: Option<Vec<u8>>,
 }
 
 #[derive(Deserialize)]
@@ -287,7 +290,7 @@ async fn get_page(
     Ok(Json(page))
 }
 
-async fn create_page(
+pub(crate) async fn create_page(
     State(state): State<AppState>,
     user: AuthUser,
     Path(workspace_id): Path<Uuid>,
@@ -391,8 +394,8 @@ async fn create_page(
     .await?;
 
     let mut page: Page = sqlx::query_as(
-        "INSERT INTO pages (id, workspace_id, parent_id, icon, title, content, created_by, updated_by, position, default_view)
-         VALUES (COALESCE($8, gen_random_uuid()), $1, $2, $3, $4, $5, $6, $6, $7, $9) RETURNING *",
+        "INSERT INTO pages (id, workspace_id, parent_id, icon, title, content, created_by, updated_by, position, default_view, yjs_state)
+         VALUES (COALESCE($8, gen_random_uuid()), $1, $2, $3, $4, $5, $6, $6, $7, $9, $10) RETURNING *",
     )
     .bind(workspace_id)
     .bind(payload.parent_id)
@@ -403,6 +406,7 @@ async fn create_page(
     .bind(position)
     .bind(payload.id)
     .bind(default_view)
+    .bind(&payload.yjs_state)
     .fetch_one(pool)
     .await?;
     // Personnelle si demandé, ou sous une page personnelle.
@@ -464,6 +468,9 @@ async fn create_page(
         sqlx::query("UPDATE projects SET private_to = $2 WHERE id = $1").bind(project.id).bind(page.private_to).execute(pool).await?;
         page.project_id = Some(project.id);
         page.project_kind = Some(project.kind);
+    }
+    if let Some(s) = &payload.yjs_state {
+        crate::revisions::record_via(&mut *pool.acquire().await?, page.id, user.id, s).await?;
     }
     crate::activity::log_page(pool, page.id, workspace_id, user.id, "create").await;
     let mut lite = page.clone();
@@ -623,6 +630,19 @@ async fn update_page(
     lite.access_changes = None;
     state.emit(workspace_id, serde_json::json!({ "type": "PAGE_UPDATED", "page": lite })).await;
     Ok(Json(page))
+}
+
+/// Texte modifié par le serveur (client MCP) : activité, listes ouvertes et webhooks suivent, comme après
+/// une modification dans l'éditeur.
+pub(crate) async fn announce_edit(state: &AppState, page_id: Uuid, user_id: Uuid) {
+    // Le texte est déjà écrit : une erreur ici ne doit pas faire croire le contraire.
+    let mut page: Page = match sqlx::query_as("SELECT * FROM pages WHERE id = $1").bind(page_id).fetch_one(&state.pool).await {
+        Ok(p) => p,
+        Err(e) => return tracing::warn!("announce_edit: {e}"),
+    };
+    page.content = None;
+    crate::activity::log_page(&state.pool, page_id, page.workspace_id, user_id, "edit").await;
+    state.emit(page.workspace_id, serde_json::json!({ "type": "PAGE_UPDATED", "page": page })).await;
 }
 
 #[derive(Deserialize)]

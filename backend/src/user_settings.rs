@@ -118,11 +118,12 @@ struct ApiTokenDto {
     access: String,
     expires_at: Option<chrono::DateTime<chrono::Utc>>,
     workspace_ids: Option<Vec<Uuid>>,
+    include_personal: bool,
 }
 
 async fn list_tokens(State(pool): State<PgPool>, user: AuthUser) -> ApiResult<Json<Vec<ApiTokenDto>>> {
     Ok(Json(
-        sqlx::query_as("SELECT id, name, scope, created_at, last_used_at, calendar_id, access, expires_at, workspace_ids FROM api_tokens WHERE user_id = $1 ORDER BY created_at DESC")
+        sqlx::query_as("SELECT id, name, scope, created_at, last_used_at, calendar_id, access, expires_at, workspace_ids, include_personal FROM api_tokens WHERE user_id = $1 ORDER BY created_at DESC")
             .bind(user.id)
             .fetch_all(&pool)
             .await?,
@@ -132,16 +133,21 @@ async fn list_tokens(State(pool): State<PgPool>, user: AuthUser) -> ApiResult<Js
 #[derive(Deserialize)]
 struct CreateTokenRequest {
     name: String,
-    /// 'api' (par défaut), 'caldav' (mot de passe d'application CalDAV) ou 'ics' (flux d'abonnement).
+    /// 'api' (par défaut), 'caldav' (mot de passe d'application CalDAV), 'ics' (flux d'abonnement)
+    /// ou 'mcp' (client MCP, ADR 0027).
     scope: Option<String>,
     /// Flux 'ics' : calendrier Looty limité (absent : tous les calendriers du membre).
     calendar_id: Option<Uuid>,
     /// Jeton 'api' : `read` (lecture seule) ou `write` (par défaut, comme avant).
     access: Option<String>,
-    /// Jeton 'api' : validité en jours (1 à 3650) ; absent : sans expiration.
+    /// Jeton 'api' ou 'mcp' : validité en jours (1 à 3650) ; absent : sans expiration.
     expires_in_days: Option<i64>,
     /// Jeton 'api' : espaces autorisés ; absent ou vide : tous les espaces de la personne.
+    /// Jeton 'mcp' : espaces lisibles, au moins un.
     workspace_ids: Option<Vec<Uuid>>,
+    /// Jeton 'mcp' : lire aussi les éléments personnels gardés dans des espaces partagés.
+    #[serde(default)]
+    include_personal: bool,
 }
 
 async fn create_token(
@@ -155,10 +161,10 @@ async fn create_token(
         return Err(ApiError::bad_request("invalid_name"));
     }
     let scope = p.scope.as_deref().unwrap_or("api");
-    if !matches!(scope, "api" | "caldav" | "ics") {
+    if !matches!(scope, "api" | "caldav" | "ics" | "mcp") {
         return Err(ApiError::bad_request("invalid_scope"));
     }
-    // Mots de passe d'application et flux d'abonnement : indisponibles dans la démo (jetons d'API seulement).
+    // Mots de passe d'application, flux d'abonnement et jetons MCP : indisponibles dans la démo (jetons d'API seulement).
     if state.demo && scope != "api" {
         return Err(ApiError::DemoUnavailable);
     }
@@ -179,7 +185,7 @@ async fn create_token(
         }
     }
     let access = p.access.as_deref().unwrap_or("write");
-    if !matches!(access, "read" | "write") || (scope != "api" && (p.access.is_some() || p.expires_in_days.is_some() || p.workspace_ids.is_some())) {
+    if !matches!(access, "read" | "write") || (scope != "api" && p.access.is_some()) || (!matches!(scope, "api" | "mcp") && (p.expires_in_days.is_some() || p.workspace_ids.is_some())) || (scope != "mcp" && p.include_personal) {
         return Err(ApiError::bad_request("invalid_scope"));
     }
     let expires_at = match p.expires_in_days {
@@ -191,7 +197,8 @@ async fn create_token(
     let mut spaces: Vec<Uuid> = p.workspace_ids.unwrap_or_default();
     spaces.sort();
     spaces.dedup();
-    if spaces.len() > 100 {
+    // Un client MCP ne lit que des espaces choisis : jamais « tous » (ADR 0027).
+    if spaces.len() > 100 || (scope == "mcp" && spaces.is_empty()) {
         return Err(ApiError::bad_request("invalid_workspaces"));
     }
     if !spaces.is_empty() {
@@ -205,15 +212,17 @@ async fn create_token(
         }
     }
     let raw = format!("looty_{}{}", Uuid::new_v4().simple(), Uuid::new_v4().simple());
-    let id: Uuid = sqlx::query_scalar("INSERT INTO api_tokens (user_id, name, token_hash, scope, calendar_id, access, expires_at, workspace_ids) VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id")
+    let id: Uuid = sqlx::query_scalar("INSERT INTO api_tokens (user_id, name, token_hash, scope, calendar_id, access, expires_at, workspace_ids, include_personal) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING id")
         .bind(user.id)
         .bind(name)
         .bind(hash_token(&raw))
         .bind(scope)
         .bind(p.calendar_id)
-        .bind(access)
+        // Un jeton MCP lit seulement ; écrire demande un accord.
+        .bind(if scope == "mcp" { "read" } else { access })
         .bind(expires_at)
         .bind(if spaces.is_empty() { None } else { Some(spaces) })
+        .bind(p.include_personal)
         .fetch_one(&pool)
         .await?;
     // Le jeton brut n'est renvoyé qu'une seule fois : seul son hash est stocké.

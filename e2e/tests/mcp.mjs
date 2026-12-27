@@ -1,0 +1,131 @@
+// Client MCP (ADR 0027) : relier un outil dans les réglages, demande d'accord ouverte sur un téléphone, écriture
+// signée, page rendue dans l'éditeur (formule, diagramme, graphe, tableau, encadré), texte proposé pour une page publique.
+import { B, OUT, WS, api, failed, launch, login, ok } from '../lib/index.mjs'
+
+const { browser, page, errors } = await launch(1280, 900)
+await login(page)
+const me = await api(page, '/api/auth/me')
+const name = me.user.name
+
+// --- Relier un outil ---------------------------------------------------------
+await page.goto(`${B}/w/${WS}/settings/mcp`)
+await page.click('[data-testid="mcp-new"]')
+await page.fill('#mcp-name', 'Claude')
+ok('no workspace is ticked in advance', await page.locator('[role=dialog] fieldset input:checked').count() === 0)
+ok('a workspace is required', await page.locator('[data-testid="mcp-create"]').isDisabled())
+await page.locator(`[role=dialog] fieldset input[value="${WS}"]`).check()
+await page.screenshot({ path: `${OUT}/mcp-form.png` })
+await page.click('[data-testid="mcp-create"]')
+await page.waitForSelector('[role=dialog] [data-testid="mcp-config"]')
+const token = /looty_\w+/.exec(await page.locator('[role=dialog] [data-testid="mcp-config"]').innerText())?.[0]
+ok('the key is shown once, inside the configuration', !!token)
+await page.screenshot({ path: `${OUT}/mcp-key.png` })
+await page.locator('[role=dialog] .dialog-close').click()
+ok('the tool is listed', await page.locator('[data-testid="mcp-token"]').first().isVisible())
+await page.goto(`${B}/w/${WS}/settings/security`)
+await page.waitForSelector('.ss')
+ok('and is not among the access tokens', !(await page.locator('.settings-page').innerText()).includes('Claude'))
+
+let rpc = 0
+const call = async (tool, args) => {
+  const r = await fetch(`${B}/api/mcp`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json, text/event-stream', Authorization: `Bearer ${token}` },
+    body: JSON.stringify({ jsonrpc: '2.0', id: ++rpc, method: 'tools/call', params: { name: tool, arguments: args } }),
+  })
+  const { result } = await r.json()
+  return { error: !!result?.isError, text: result?.content?.[0]?.text ?? '' }
+}
+const linkIn = (text) => /https?:\/\/\S+\/agreement\/\S+/.exec(text)?.[0].replace(/^https?:\/\/[^/]+/, '')
+
+// --- Accord d'écriture, sur un téléphone ---------------------------------------
+const MD = `# Cours
+
+Soit $x^2$ ici.
+
+$$
+\\int_0^1 x\\,dx
+$$
+
+\`\`\`mermaid
+graph TD
+A-->B
+\`\`\`
+
+\`\`\`looty-graph
+s -> t : 3/5
+\`\`\`
+
+| a | b |
+| --- | --- |
+| 1 | 2 |
+
+:::warning
+attention
+:::`
+const refused = await call('create_page', { workspace_id: WS, title: 'Page MCP', markdown: MD })
+ok('writing is refused with a link', refused.error && !!linkIn(refused.text), refused.text.slice(0, 80))
+const phone = await browser.newContext({ viewport: { width: 375, height: 760 }, storageState: await page.context().storageState(), hasTouch: true, isMobile: true })
+const p = await phone.newPage()
+await p.goto(B + linkIn(refused.text))
+await p.waitForSelector('[data-testid="agree"]')
+ok('the request names the tool', (await p.locator('h1').innerText()).includes('Claude'))
+ok('one hour is chosen', await p.locator('.ag-duration input:checked').inputValue() === '60')
+ok('no sideways scroll on a phone', await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+await p.screenshot({ path: `${OUT}/mcp-agreement.png`, fullPage: true })
+await p.click('[data-testid="agree"]')
+await p.waitForSelector('.ag-icon.ok')
+await p.screenshot({ path: `${OUT}/mcp-agreed.png`, fullPage: true })
+
+const made = await call('create_page', { workspace_id: WS, title: 'Page MCP', markdown: MD })
+ok('the same call now writes', !made.error, made.text.slice(0, 120))
+const pageId = JSON.parse(made.text).page_id
+
+// --- La page dans l'éditeur ---------------------------------------------------
+await page.goto(`${B}/w/${WS}/doc/${pageId}`)
+await page.waitForSelector('.doc-prose .katex')
+await page.waitForFunction(() => document.querySelectorAll('.doc-prose svg').length >= 2, null, { timeout: 20000 }).catch(() => {})
+const seen = await page.evaluate(() => {
+  const d = document.querySelector('.doc-prose')
+  return { formulas: d.querySelectorAll('.katex').length, table: d.querySelectorAll('table td, table th').length, callout: !!d.querySelector('.callout'), text: d.innerText, svg: d.querySelectorAll('svg').length }
+})
+ok('formulas, table and callout are drawn', seen.formulas >= 2 && seen.table === 4 && seen.callout, JSON.stringify({ ...seen, text: undefined }))
+ok('no raw syntax left', !/looty-graph|:::|\$\$|graph TD/.test(seen.text), seen.text.slice(0, 200))
+await page.screenshot({ path: `${OUT}/mcp-page.png`, fullPage: true })
+
+// Ajout pendant que la page est ouverte : il arrive en direct, et l'historique est signé.
+const added = await call('append_to_page', { page_id: pageId, markdown: 'Ajout du client' })
+ok('text is added', !added.error, added.text.slice(0, 120))
+await page.waitForFunction(() => document.querySelector('.doc-prose')?.innerText.includes('Ajout du client'), null, { timeout: 10000 }).then(() => ok('it shows in the open editor', true), () => ok('it shows in the open editor', false))
+const revs = await api(page, `/api/pages/${pageId}/revisions`)
+ok('the version before is kept, and signed', revs.some((r) => r.kind === 'restore' && r.via === 'Claude'), JSON.stringify(revs.map((r) => [r.kind, r.via])))
+await page.goto(`${B}/w/${WS}/activity`)
+await page.waitForSelector('.af-row')
+ok('the activity says who and through what', (await page.locator('.af').innerText()).includes(`${name}, via Claude`))
+
+// --- Page publique --------------------------------------------------------------
+await api(page, `/api/workspaces/${WS}/pages/${pageId}/share`, 'POST')
+const proposed = await call('append_to_page', { page_id: pageId, markdown: 'Voir [le site](https://example.org/x) et $y^2$.' })
+ok('text for a public page is only proposed', !proposed.error && linkIn(proposed.text)?.includes('/publish/'), proposed.text.slice(0, 100))
+await p.goto(B + linkIn(proposed.text))
+await p.waitForSelector('[data-testid="publish"]')
+await p.waitForSelector('[data-testid="proposed-text"] .katex')
+ok('the page is said to be public', await p.locator('.ag-public.warn').isVisible())
+await p.screenshot({ path: `${OUT}/mcp-publish.png`, fullPage: true })
+await p.locator('.ag-view button').nth(1).click()
+ok('the exact text can be read', (await p.locator('[data-testid="proposed-text"] pre').innerText()) === 'Voir [le site](https://example.org/x) et $y^2$.')
+ok('nothing is written before the answer', !(await call('read_page', { page_id: pageId })).text.includes('Voir [le site]'))
+await p.click('[data-testid="publish"]')
+await p.waitForSelector('.ag-icon.ok')
+ok('it is written once accepted', (await call('read_page', { page_id: pageId })).text.includes('Voir [le site](https://example.org/x) et $y^2$.'))
+
+// --- Arrêter --------------------------------------------------------------------
+await page.goto(`${B}/w/${WS}/settings/mcp`)
+await page.waitForSelector('[data-testid="mcp-active"]')
+await page.screenshot({ path: `${OUT}/mcp-settings.png`, fullPage: true })
+await page.locator('[data-testid="mcp-active"] button').click()
+await page.waitForSelector('[data-testid="mcp-active"]', { state: 'detached' })
+ok('a stopped agreement blocks the next write', (await call('create_page', { workspace_id: WS, title: 'x', markdown: 'x' })).error)
+ok('no page error', errors.length === 0, errors.join(' | '))
+await browser.close()
+process.exit(failed() ? 1 : 0)

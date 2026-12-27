@@ -218,7 +218,7 @@ pub(crate) async fn prune_blob_dirs(pool: &sqlx::PgPool) {
 // ---------------------------------------------------------------------------
 
 #[derive(Serialize, sqlx::FromRow)]
-struct ProjectSummary {
+pub(crate) struct ProjectSummary {
     id: Uuid,
     kind: String,
     name: String,
@@ -249,7 +249,7 @@ fn notebook_snippet(json: &str) -> Option<String> {
     (!out.is_empty()).then(|| out.join("\n\n").chars().take(400).collect())
 }
 
-async fn list_projects(State(state): State<AppState>, user: AuthUser, Path(ws): Path<Uuid>) -> ApiResult<Json<Vec<ProjectSummary>>> {
+pub(crate) async fn list_projects(State(state): State<AppState>, user: AuthUser, Path(ws): Path<Uuid>) -> ApiResult<Json<Vec<ProjectSummary>>> {
     let role = crate::access::require_member_or_guest(&state.pool, &user, ws).await?;
     let rows: Vec<ProjectSummary> = sqlx::query_as(
         "SELECT p.id, p.kind, p.name, p.slug, p.published, GREATEST(p.updated_at, COALESCE(MAX(f.updated_at), p.updated_at)) AS updated_at, p.last_build_ok,

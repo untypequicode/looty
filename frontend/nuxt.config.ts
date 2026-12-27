@@ -72,6 +72,8 @@ export default defineNuxtConfig({
         // version déployée (eux sont immuables). Sinon un ancien index pointe vers des
         // fichiers supprimés au redéploiement (« error loading dynamically imported module »).
         '/**': { headers: { 'cache-control': 'no-cache' } },
+        // Page d'accord d'un client MCP : jamais affichée dans une autre page (clic détourné).
+        '/agreement/**': { headers: { 'x-frame-options': 'DENY' } },
         '/_nuxt/**': { headers: { 'cache-control': 'public, max-age=31536000, immutable' } },
         '/pyodide/**': { headers: { 'cache-control': 'public, max-age=86400' } },
         '/webr/**': { headers: { 'cache-control': 'public, max-age=86400', ...webrHeaders.headers } },

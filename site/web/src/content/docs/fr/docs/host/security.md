@@ -24,6 +24,10 @@ Depuis la 0.67.0, les fichiers sous `/uploads/` (images et pièces jointes des p
 - Un client qui ne peut pas envoyer d’identifiants peut demander `GET /api/uploads/{nom}/link`, un lien signé valable 10 minutes. En dernier recours, `LOOTY_UPLOADS_PUBLIC=true` rétablit l’ancien comportement ouvert.
 - Les exports, sauvegardes et e-mails envoyés depuis Looty lisent les fichiers sur le serveur, pas par cette adresse : rien ne change, sauf qu’un e-mail ne peut pas joindre un fichier que son expéditeur ne peut pas ouvrir.
 
+## Outils d’IA (MCP)
+
+Chaque personne peut relier un outil d’IA extérieur (Claude, un éditeur) à ses espaces. Il lit ce qu’elle a choisi, jamais au-delà de ses droits, et n’écrit que pendant un accord donné depuis son navigateur, de 24 heures au plus. **Ce qu’il lit quitte votre serveur pour l’éditeur de l’outil.** Pour l’interdire, coupez Administration > Instance > Claude et autres outils : tous les appels sont bloqués aussitôt, les connexions sont gardées. Détails : [Relier Claude et d’autres outils d’IA](/fr/docs/use/features/ai-tools/).
+
 ## Tunnels PC
 
 Détails : [Tunnels PC](/fr/docs/host/operate/tunnels/).

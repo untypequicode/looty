@@ -374,7 +374,7 @@ fn stamp(t: DateTime<Utc>) -> String {
 }
 
 #[derive(Deserialize)]
-struct Repeat {
+pub(crate) struct Repeat {
     /// daily | weekly | monthly | yearly
     freq: String,
     interval: Option<u32>,
@@ -383,7 +383,7 @@ struct Repeat {
 }
 
 #[derive(Deserialize)]
-struct EventReq {
+pub(crate) struct EventReq {
     title: String,
     description: Option<String>,
     location: Option<String>,
@@ -623,6 +623,8 @@ struct EventDetail {
     /// Règle ou exceptions que le formulaire ne sait pas éditer.
     complex_recurrence: bool,
     created_by_name: Option<String>,
+    /// Client MCP qui l'a créé pour cette personne (« Ethan, via Claude »).
+    created_via: Option<String>,
     updated_at: DateTime<Utc>,
     calendar_id: Option<Uuid>,
     /// Toutes les personnes mentionnées (individuellement ou par un groupe relié).
@@ -697,6 +699,7 @@ async fn get_one(State(state): State<AppState>, user: AuthUser, Path((ws, id)): 
         complex_recurrence: (m.rrule.is_some() && repeat.is_none()) || m.has_exceptions,
         repeat,
         created_by_name,
+        created_via: sqlx::query_scalar("SELECT created_via FROM workspace_events WHERE id = $1").bind(id).fetch_one(&state.pool).await?,
         updated_at,
         calendar_id: sqlx::query_scalar("SELECT COALESCE(calendar_id, (SELECT c.id FROM looty_calendars c WHERE c.workspace_id = e.workspace_id AND c.is_default)) FROM workspace_events e WHERE e.id = $1").bind(id).fetch_one(&state.pool).await?,
         members: sqlx::query_scalar("SELECT user_id FROM event_members WHERE event_id = $1 ORDER BY created_at").bind(id).fetch_all(&state.pool).await?,
@@ -813,7 +816,7 @@ async fn set_members_route(State(state): State<AppState>, user: AuthUser, Path((
     Ok(StatusCode::NO_CONTENT)
 }
 
-async fn create(State(state): State<AppState>, user: AuthUser, Path(ws): Path<Uuid>, Json(p): Json<EventReq>) -> ApiResult<Json<serde_json::Value>> {
+pub(crate) async fn create(State(state): State<AppState>, user: AuthUser, Path(ws): Path<Uuid>, Json(p): Json<EventReq>) -> ApiResult<Json<serde_json::Value>> {
     crate::access::require_perm(&state.pool, &user, ws, |p| p.calendar >= crate::access::level::EDIT).await?;
     let count: i64 = sqlx::query_scalar("SELECT count(*) FROM workspace_events WHERE workspace_id = $1").bind(ws).fetch_one(&state.pool).await?;
     if count >= 20_000 {
@@ -824,8 +827,8 @@ async fn create(State(state): State<AppState>, user: AuthUser, Path(ws): Path<Uu
     let ics = new_ics(&uid, props, rrule);
     let (m, end) = indexed(&ics)?;
     let id: Uuid = sqlx::query_scalar(
-        "INSERT INTO workspace_events (workspace_id, uid, ics, summary, starts_at, series_end, recurring, created_by, updated_by, calendar_id)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $8, $9) RETURNING id",
+        "INSERT INTO workspace_events (workspace_id, uid, ics, summary, starts_at, series_end, recurring, created_by, updated_by, calendar_id, created_via)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $8, $9, $10) RETURNING id",
     )
     .bind(ws)
     .bind(&uid)
@@ -836,6 +839,7 @@ async fn create(State(state): State<AppState>, user: AuthUser, Path(ws): Path<Uu
     .bind(m.rrule.is_some())
     .bind(user.id)
     .bind(calendar_for(&state, ws, p.calendar_id).await?)
+    .bind(crate::activity::via())
     .fetch_one(&state.pool)
     .await?;
     if p.members.is_some() || p.groups.is_some() {

@@ -47,6 +47,7 @@ async fn archive_old_activities(pool: &PgPool) -> Result<(), Box<dyn std::error:
         old_value: Option<serde_json::Value>,
         new_value: Option<serde_json::Value>,
         created_at: chrono::DateTime<chrono::Utc>,
+        via: Option<String>,
     }
 
     let _ = tokio::fs::create_dir_all("uploads/.archives").await;
@@ -55,7 +56,7 @@ async fn archive_old_activities(pool: &PgPool) -> Result<(), Box<dyn std::error:
     // Au plus 2 500 lignes par cycle (RAM bornée) ; suppression seulement après écriture du fichier.
     let batch = sqlx::query_as::<_, ActivityRow>(
         r#"
-        SELECT id, task_id, user_id, activity_type, old_value, new_value, created_at
+        SELECT id, task_id, user_id, activity_type, old_value, new_value, created_at, via
         FROM task_activities
         WHERE created_at < $1
         ORDER BY created_at ASC
@@ -78,7 +79,8 @@ async fn archive_old_activities(pool: &PgPool) -> Result<(), Box<dyn std::error:
                 "activity_type": row.activity_type,
                 "old_value": row.old_value,
                 "new_value": row.new_value,
-                "created_at": row.created_at
+                "created_at": row.created_at,
+                "via": row.via
             })
         })
         .collect();

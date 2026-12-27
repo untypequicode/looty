@@ -138,12 +138,19 @@ fn starts_block(l: &str) -> bool {
         || is_rule(l)
 }
 
+/// Niveaux de listes, citations et encadrés imbriqués ; au-delà, le texte reste tel quel.
+const MAX_NESTING: usize = 20;
+
 pub fn parse_markdown(md: &str) -> Vec<Block> {
     let lines: Vec<&str> = md.lines().collect();
-    parse_blocks(&lines)
+    parse_blocks(&lines, 0)
 }
 
-fn parse_blocks(lines: &[&str]) -> Vec<Block> {
+fn parse_blocks(lines: &[&str], depth: usize) -> Vec<Block> {
+    // Imbrication sans limite (« - - - - … ») : la récursion épuiserait la pile et arrêterait le serveur.
+    if depth > MAX_NESTING {
+        return vec![Block::Para(vec![Inline::Text(lines.join(" ").trim().to_string(), vec![])])];
+    }
     let mut out = vec![];
     let mut i = 0;
     while i < lines.len() {
@@ -212,7 +219,7 @@ fn parse_blocks(lines: &[&str]) -> Vec<Block> {
                 }
                 i += 1;
                 let kind = if ["info", "success", "warning", "tip"].contains(&kind) { kind } else { "info" };
-                out.push(Block::Notice(kind.to_string(), parse_blocks(&body)));
+                out.push(Block::Notice(kind.to_string(), parse_blocks(&body, depth + 1)));
                 continue;
             }
         }
@@ -233,7 +240,7 @@ fn parse_blocks(lines: &[&str]) -> Vec<Block> {
                 body.push(s.strip_prefix(' ').unwrap_or(s));
                 i += 1;
             }
-            out.push(Block::Quote(parse_blocks(&body)));
+            out.push(Block::Quote(parse_blocks(&body, depth + 1)));
             continue;
         }
         if l.contains('|') && i + 1 < lines.len() && is_table_sep(lines[i + 1]) {
@@ -311,7 +318,7 @@ fn parse_blocks(lines: &[&str]) -> Vec<Block> {
                             let (done, first) = task_of(&it[0]).unwrap_or((false, it[0].clone()));
                             it[0] = first;
                             let refs: Vec<&str> = it.iter().map(String::as_str).collect();
-                            (done, parse_blocks(&refs))
+                            (done, parse_blocks(&refs, depth + 1))
                         })
                         .collect(),
                 ));
@@ -320,7 +327,7 @@ fn parse_blocks(lines: &[&str]) -> Vec<Block> {
                     .into_iter()
                     .map(|it| {
                         let refs: Vec<&str> = it.iter().map(String::as_str).collect();
-                        parse_blocks(&refs)
+                        parse_blocks(&refs, depth + 1)
                     })
                     .collect();
                 out.push(if ordered { Block::Ordered(blocks) } else { Block::Bullet(blocks) });
@@ -891,7 +898,12 @@ pub fn diff_lines(before: &str, after: &str) -> Vec<(char, String)> {
     out
 }
 
-/// Syntaxe acceptée par les pages, donnée au modèle dans son invite système.
+/// Résumé de `SYNTAX_GUIDE` pour la description des outils MCP qui écrivent une page : tous les clients ne
+/// montrent pas les instructions du serveur au modèle.
+pub const SYNTAX_SUMMARY: &str = "Markdown: headings, lists, task lists, GitHub tables, fenced code, callouts (`:::info` ... `:::`), LaTeX (`$x^2$` inline, `$$` on its own lines for blocks), ```mermaid diagrams, ```looty-graph graphs. No images, embeds or HTML.";
+
+/// Syntaxe acceptée par les pages, donnée au modèle : invite système de l'Assistant et outil MCP
+/// `page_writing_guide` (une seule source, ADR 0027).
 pub const SYNTAX_GUIDE: &str = "\
 Page content is Markdown. Supported syntax (anything else is plain text):
 - Headings `# ` to `###### `, paragraphs, **bold**, *italic*, ~~strike~~, `inline code`, [links](https://...).
@@ -922,6 +934,15 @@ pub(crate) mod tests {
     fn maths_diagrams_and_callouts_roundtrip() {
         let md = "Soit $x^2$ ici.\n\n$$\n\\int_0^1 x\\,dx\n$$\n\n```mermaid\ngraph TD\nA-->B\n```\n\n```looty-graph\ns -> t : 3/5\n```\n\n:::warning\nattention\n:::";
         assert_eq!(roundtrip(md), md);
+    }
+
+    #[test]
+    fn deep_nesting_is_flattened_instead_of_exhausting_the_stack() {
+        for md in ["- ".repeat(50_000) + "x", "> ".repeat(50_000) + "x", "1. ".repeat(50_000) + "x", "- [ ] ".repeat(20_000) + "x"] {
+            let state = apply_markdown(&[], Op::Replace, &md).unwrap();
+            state_to_markdown(&state).unwrap();
+            state_to_html(&state).unwrap();
+        }
     }
 
     #[test]

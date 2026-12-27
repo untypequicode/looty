@@ -1,6 +1,6 @@
 # 0027 - MCP server: a dedicated token that reads, and writes only during a temporary agreement
 
-Status: accepted (not built yet, issue #598)
+Status: accepted (issue #598, `backend/src/mcp/`)
 
 GLOSSARY: *Client MCP*, *Jeton MCP*, *Accord d'écriture*, *Accord de publication*.
 

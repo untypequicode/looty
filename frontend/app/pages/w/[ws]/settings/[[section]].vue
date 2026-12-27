@@ -30,6 +30,7 @@ import AdminInstance from '~/components/settings/AdminInstance.vue'
 import AccountData from '~/components/settings/AccountData.vue'
 import AdminStatus from '~/components/settings/AdminStatus.vue'
 import Webhooks from '~/components/settings/Webhooks.vue'
+import Mcp from '~/components/settings/Mcp.vue'
 import Tunnels from '~/components/settings/Tunnels.vue'
 import Templates from '~/components/settings/Templates.vue'
 import AdminLocal from '~/components/settings/AdminLocal.vue'
@@ -50,6 +51,7 @@ const SECTIONS: Record<string, { comp: Component; title: string; admin?: boolean
   data: { comp: AccountData, title: 'data.nav' },
   calendars: { comp: Calendars, title: 'settings.nav.calendars' },
   ai: { comp: AiConnections, title: 'ai.settings.title' },
+  mcp: { comp: Mcp, title: 'mcp.title' },
   tunnels: { comp: Tunnels, title: 'tunnel.nav' },
   workspace: { comp: Workspace, title: 'settings.nav.general' },
   members: { comp: Members, title: 'settings.nav.members' },
@@ -76,10 +78,10 @@ const SECTIONS: Record<string, { comp: Component; title: string; admin?: boolean
   'admin-github': { comp: AdminGithub, title: 'github.title', admin: true },
 }
 // Sections qui chargent le serveur ou sortent vers l'extérieur : indisponibles dans la démo.
-const DEMO_LOCKED = new Set(['notifications', 'calendars', 'ai', 'tunnels'])
+const DEMO_LOCKED = new Set(['notifications', 'calendars', 'ai', 'mcp', 'tunnels'])
 const key = computed(() => ((route.params.section as string) in SECTIONS ? (route.params.section as string) : 'profile'))
 const section = computed(() => SECTIONS[key.value]!)
-const ACCOUNT = new Set(['profile', 'preferences', 'security', 'notifications', 'data', 'calendars', 'ai', 'tunnels'])
+const ACCOUNT = new Set(['profile', 'preferences', 'security', 'notifications', 'data', 'calendars', 'ai', 'mcp', 'tunnels'])
 const { workspace } = useWorkspace()
 // Ligne discrète sous le titre : à quoi s'applique la page (le compte, l'espace ouvert ou toute l'instance).
 const scope = computed(() => (section.value.admin ? t('settings.groups.admin') : ACCOUNT.has(key.value) ? t('settings.groups.account') : workspace.data.value?.personal ? t('personal.title') : (workspace.data.value?.name ?? t('settings.groups.workspace'))))

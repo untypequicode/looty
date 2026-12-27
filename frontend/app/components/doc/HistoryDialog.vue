@@ -6,6 +6,7 @@ import { useQuery, useQueryClient } from '@tanstack/vue-query'
 import { api, errorMessage } from '~/composables/api'
 import { useWorkspace } from '~/composables/useWorkspace'
 import { useI18n } from '~/composables/useI18n'
+import { signedVia } from '~/composables/useMcp'
 import { confirmDialog } from '~/composables/useConfirm'
 import { toast } from '~/composables/useToast'
 import { revisionExtensions } from '~/editor/extensions'
@@ -15,7 +16,7 @@ import { upgradeSources } from '~/editor/source'
  * Historique des versions d'une page : liste des sessions d'édition et versions nommées,
  * aperçu fidèle (reconstruit depuis l'état Yjs) et restauration dans l'éditeur collaboratif.
  */
-interface Revision { id: string; kind: 'auto' | 'manual' | 'restore'; label: string | null; title: string; created_by: string | null; author_name: string | null; created_at: string; updated_at: string; size: number }
+interface Revision { id: string; kind: 'auto' | 'manual' | 'restore'; label: string | null; title: string; created_by: string | null; author_name: string | null; via: string | null; created_at: string; updated_at: string; size: number }
 
 const open = defineModel<boolean>('open', { default: false })
 const props = defineProps<{ pageId: string; editor: Editor | null; canEdit: boolean; currentTitle: string }>()
@@ -56,8 +57,9 @@ watch(selected, async (id) => {
 })
 onBeforeUnmount(() => preview.value?.destroy())
 
-const kindLabel = (r: Revision) => (r.label ? r.label : r.kind === 'restore' ? t('history.beforeRestore') : null)
-const author = (r: Revision) => member(r.created_by ?? '')?.name ?? r.author_name ?? t('common.unknown')
+const kindLabel = (r: Revision) => (r.label ? r.label : r.kind === 'restore' ? (r.via ? t('history.beforeVia', { client: r.via }) : t('history.beforeRestore')) : null)
+const person = (r: Revision) => member(r.created_by ?? '')?.name ?? r.author_name ?? t('common.unknown')
+const author = (r: Revision) => signedVia(person(r), r.via)
 
 const restoring = ref(false)
 async function restore() {
@@ -111,7 +113,7 @@ async function rename(r: Revision) {
         <button class="hd-item" :class="{ on: r.id === selected }" :aria-pressed="r.id === selected" @click="selected = r.id">
           <span class="hd-when" :title="formatDateTime(r.updated_at)">{{ i === 0 ? t('history.latest') : relativeTime(r.updated_at) }}</span>
           <span class="hd-meta">
-            <UiAvatar :name="author(r)" :size="16" />
+            <UiAvatar :name="person(r)" :size="16" />
             <span class="truncate">{{ author(r) }}</span>
           </span>
           <span v-if="kindLabel(r)" class="hd-badge" :class="r.kind"><Bookmark :size="11" /> {{ kindLabel(r) }}</span>

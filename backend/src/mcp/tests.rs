@@ -1,0 +1,808 @@
+//! Le serveur MCP vu de l'extérieur : requêtes HTTP complètes, un test par refus de l'ADR 0027.
+
+use super::*;
+use axum::body::Body;
+use axum::http::Request as HttpRequest;
+use serde_json::{json, Value};
+use sqlx::PgPool;
+use time::OffsetDateTime;
+use tower::ServiceExt;
+use tower_sessions::session::{Id, Record};
+use tower_sessions::SessionStore;
+
+struct World {
+    app: axum::Router,
+    pool: PgPool,
+    /// Ana, propriétaire des espaces.
+    ana: Uuid,
+    /// Ben, membre de `ws`.
+    ben: Uuid,
+    ws: Uuid,
+    other: Uuid,
+    board: Uuid,
+    todo: Uuid,
+    done: Uuid,
+}
+
+async fn user(pool: &PgPool, name: &str) -> Uuid {
+    sqlx::query_scalar("INSERT INTO users (email, name) VALUES ($1, $2) RETURNING id").bind(format!("{}@example.org", name.to_lowercase())).bind(name).fetch_one(pool).await.unwrap()
+}
+
+async fn join(pool: &PgPool, ws: Uuid, user: Uuid, role: &str) {
+    sqlx::query("INSERT INTO workspace_members (workspace_id, user_id, role) VALUES ($1, $2, $3)").bind(ws).bind(user.to_string()).bind(role).execute(pool).await.unwrap();
+}
+
+async fn space(pool: &PgPool, name: &str, owner: Uuid) -> Uuid {
+    let ws: Uuid = sqlx::query_scalar("INSERT INTO workspaces (name) VALUES ($1) RETURNING id").bind(name).fetch_one(pool).await.unwrap();
+    join(pool, ws, owner, "owner").await;
+    ws
+}
+
+/// Tableau avec « À faire » et « Terminé » (colonne qui termine les tâches).
+async fn board(pool: &PgPool, ws: Uuid, name: &str, private_to: Option<Uuid>) -> (Uuid, Uuid, Uuid) {
+    let b: Uuid = sqlx::query_scalar("INSERT INTO boards (workspace_id, name, private_to) VALUES ($1, $2, $3) RETURNING id").bind(ws).bind(name).bind(private_to).fetch_one(pool).await.unwrap();
+    let mut cols = Vec::new();
+    for (i, c) in ["À faire", "Terminé"].iter().enumerate() {
+        cols.push(sqlx::query_scalar::<_, Uuid>("INSERT INTO board_columns (board_id, name, position) VALUES ($1, $2, $3) RETURNING id").bind(b).bind(c).bind(i as f64 + 1.0).fetch_one(pool).await.unwrap());
+    }
+    sqlx::query("UPDATE boards SET automations = $2 WHERE id = $1").bind(b).bind(json!({ "on_complete_move_to": cols[1], "auto_validate_on_move": true })).execute(pool).await.unwrap();
+    (b, cols[0], cols[1])
+}
+
+async fn task(pool: &PgPool, column: Uuid, title: &str, private_to: Option<Uuid>) -> Uuid {
+    sqlx::query_scalar("INSERT INTO tasks_all (column_id, title, position, private_to) VALUES ($1, $2, 1, $3) RETURNING id").bind(column).bind(title).bind(private_to).fetch_one(pool).await.unwrap()
+}
+
+async fn page(pool: &PgPool, ws: Uuid, author: Uuid, title: &str, md: &str, private_to: Option<Uuid>) -> Uuid {
+    let (state, html) = crate::ai_tools::markdown_to_state(md.to_string()).await.unwrap();
+    sqlx::query_scalar("INSERT INTO pages_all (workspace_id, title, created_by, yjs_state, content, private_to) VALUES ($1, $2, $3, $4, $5, $6) RETURNING id")
+        .bind(ws)
+        .bind(title)
+        .bind(author)
+        .bind(state)
+        .bind(html)
+        .bind(private_to)
+        .fetch_one(pool)
+        .await
+        .unwrap()
+}
+
+async fn token(pool: &PgPool, user: Uuid, name: &str, scope: &str, spaces: &[Uuid], personal: bool) -> String {
+    let raw = format!("looty_{}", Uuid::new_v4().simple());
+    sqlx::query("INSERT INTO api_tokens (user_id, name, token_hash, scope, access, workspace_ids, include_personal) VALUES ($1, $2, $3, $4, $5, $6, $7)")
+        .bind(user)
+        .bind(name)
+        .bind(hash_token(&raw))
+        .bind(scope)
+        .bind(if scope == "mcp" { "read" } else { "write" })
+        .bind(if spaces.is_empty() { None } else { Some(spaces.to_vec()) })
+        .bind(personal)
+        .execute(pool)
+        .await
+        .unwrap();
+    raw
+}
+
+fn with_state(state: AppState) -> axum::Router {
+    crate::app(state)
+}
+
+async fn world(pool: &PgPool) -> World {
+    crate::session_store::PgSessionStore::new(pool.clone()).migrate().await.unwrap();
+    let (ana, ben) = (user(pool, "Ana").await, user(pool, "Ben").await);
+    let (ws, other) = (space(pool, "Équipe", ana).await, space(pool, "Autre", ana).await);
+    join(pool, ws, ben, "member").await;
+    let (board, todo, done) = board(pool, ws, "Projet", None).await;
+    World { app: with_state(AppState::new(pool.clone(), "http://localhost:3000".into())), pool: pool.clone(), ana, ben, ws, other, board, todo, done }
+}
+
+impl World {
+    async fn send(&self, req: HttpRequest<Body>) -> (u16, Value) {
+        let res = self.app.clone().oneshot(req).await.unwrap();
+        let status = res.status().as_u16();
+        let bytes = axum::body::to_bytes(res.into_body(), usize::MAX).await.unwrap();
+        (status, serde_json::from_slice(&bytes).unwrap_or(Value::Null))
+    }
+
+    /// Requête d'un client MCP d'avant 2026-07-28, sans session.
+    async fn rpc(&self, headers: &[(&str, &str)], method: &str, params: Value) -> (u16, Value) {
+        let mut req = HttpRequest::builder().method("POST").uri("/api/mcp").header("host", "localhost:3000").header("content-type", "application/json").header("accept", "application/json, text/event-stream").header("mcp-protocol-version", "2025-06-18");
+        for (k, v) in headers {
+            req = req.header(*k, *v);
+        }
+        self.send(req.body(Body::from(json!({ "jsonrpc": "2.0", "id": 1, "method": method, "params": params }).to_string())).unwrap()).await
+    }
+
+    /// Appelle un outil : `Ok` ou `Err` selon `isError`, avec le texte rendu au modèle.
+    async fn tool(&self, token: &str, name: &str, args: Value) -> Result<String, String> {
+        let (status, body) = self.rpc(&[("authorization", &format!("Bearer {token}"))], "tools/call", json!({ "name": name, "arguments": args })).await;
+        assert_eq!(status, 200, "{name}: {body}");
+        let text = body["result"]["content"][0]["text"].as_str().unwrap_or_else(|| panic!("{name}: {body}")).to_string();
+        if body["result"]["isError"] == true { Err(text) } else { Ok(text) }
+    }
+
+    async fn json(&self, token: &str, name: &str, args: Value) -> Value {
+        let text = self.tool(token, name, args).await.unwrap_or_else(|e| panic!("{name}: {e}"));
+        serde_json::from_str(&text).unwrap()
+    }
+
+    /// Requête d'un navigateur où `user` est connecté.
+    async fn browser(&self, user: Uuid, method: &str, path: &str, body: Value) -> (u16, Value) {
+        let data = std::collections::HashMap::from([(crate::access::SESSION_USER_KEY.to_string(), json!(user))]);
+        let mut record = Record { id: Id::default(), data, expiry_date: OffsetDateTime::now_utc() + time::Duration::days(1) };
+        crate::session_store::PgSessionStore::new(self.pool.clone()).create(&mut record).await.unwrap();
+        let req = HttpRequest::builder().method(method).uri(path).header("content-type", "application/json").header("cookie", format!("looty_session={}", record.id));
+        self.send(req.body(if body.is_null() { Body::empty() } else { Body::from(body.to_string()) }).unwrap()).await
+    }
+
+    async fn api(&self, token: &str, method: &str, path: &str, body: Value) -> (u16, Value) {
+        let req = HttpRequest::builder().method(method).uri(path).header("content-type", "application/json").header("authorization", format!("Bearer {token}"));
+        self.send(req.body(Body::from(body.to_string())).unwrap()).await
+    }
+
+    /// Demande un accord d'écriture puis l'accepte dans le navigateur ; renvoie son identifiant.
+    async fn agree(&self, user: Uuid, token: &str, ws: Uuid, minutes: i32) -> String {
+        let refusal = self.tool(token, "create_event", json!({ "workspace_id": ws, "title": "x", "start": "2027-01-01", "end": "2027-01-01" })).await.unwrap_err();
+        let id = link(&refusal, "write");
+        let (status, body) = self.browser(user, "POST", &format!("/api/mcp/agreements/{id}/accept"), json!({ "minutes": minutes })).await;
+        assert_eq!((status, body["status"].as_str()), (200, Some("active")), "{body}");
+        id
+    }
+
+    async fn count(&self, table: &str) -> i64 {
+        sqlx::query_scalar(sqlx::AssertSqlSafe(format!("SELECT count(*) FROM {table}"))).fetch_one(&self.pool).await.unwrap()
+    }
+
+    async fn markdown(&self, page: Uuid) -> String {
+        crate::ai_tools::page_markdown(&self.pool, page).await.unwrap().1
+    }
+}
+
+/// Identifiant du lien donné au modèle.
+fn link(text: &str, kind: &str) -> String {
+    let start = format!("http://localhost:3000/agreement/{kind}/");
+    let at = text.find(&start).unwrap_or_else(|| panic!("no {kind} link: {text}")) + start.len();
+    text[at..at + 36].to_string()
+}
+
+const NOT_FOUND: &str = "Not found: it does not exist, or this token has no access to it.";
+
+#[sqlx::test]
+async fn a_client_connects_lists_the_tools_and_calls_them(pool: PgPool) {
+    let w = world(&pool).await;
+    let t = token(&pool, w.ana, "Claude", "mcp", &[w.ws], false).await;
+    let auth = format!("Bearer {t}");
+    // Client d'une version à poignée de main.
+    let (status, init) = w.rpc(&[("authorization", &auth)], "initialize", json!({ "protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": { "name": "test", "version": "1" } })).await;
+    assert_eq!(status, 200, "{init}");
+    assert_eq!(init["result"]["protocolVersion"], "2025-06-18");
+    assert_eq!(init["result"]["serverInfo"]["name"], "looty");
+    assert!(init["result"]["instructions"].as_str().unwrap().contains("agreement"));
+    let (_, list) = w.rpc(&[("authorization", &auth)], "tools/list", json!({})).await;
+    let names: Vec<&str> = list["result"]["tools"].as_array().unwrap().iter().map(|t| t["name"].as_str().unwrap()).collect();
+    assert_eq!(names.len(), tools::TOOLS.len(), "{names:?}");
+    assert!(names.contains(&"append_to_page"));
+    // Client de la version sans session : chaque requête porte sa version.
+    let meta = json!({ "io.modelcontextprotocol/protocolVersion": "2026-07-28", "io.modelcontextprotocol/clientInfo": { "name": "test", "version": "1" }, "io.modelcontextprotocol/clientCapabilities": {} });
+    let modern = |method: &'static str, name: Option<&'static str>, params: Value| {
+        let mut req = HttpRequest::builder().method("POST").uri("/api/mcp").header("host", "localhost:3000").header("content-type", "application/json").header("accept", "application/json, text/event-stream");
+        req = req.header("mcp-protocol-version", "2026-07-28").header("mcp-method", method).header("authorization", &auth);
+        if let Some(n) = name {
+            req = req.header("mcp-name", n);
+        }
+        req.body(Body::from(json!({ "jsonrpc": "2.0", "id": 1, "method": method, "params": params }).to_string())).unwrap()
+    };
+    let (status, found) = w.send(modern("server/discover", None, json!({ "_meta": meta }))).await;
+    assert_eq!(status, 200, "{found}");
+    assert!(found["result"]["supportedVersions"].as_array().unwrap().contains(&json!("2026-07-28")), "{found}");
+    let (status, called) = w.send(modern("tools/call", Some("list_workspaces"), json!({ "name": "list_workspaces", "arguments": {}, "_meta": meta }))).await;
+    assert_eq!(status, 200, "{called}");
+    assert!(called["result"]["content"][0]["text"].as_str().unwrap().contains("Équipe"));
+    // Derrière le relais de l'interface, `Accept` n'arrive pas jusqu'ici.
+    let bare = HttpRequest::builder().method("POST").uri("/api/mcp").header("host", "looty").header("content-type", "application/json").header("authorization", &auth);
+    let (status, _) = w.send(bare.body(Body::from(json!({ "jsonrpc": "2.0", "id": 1, "method": "tools/list", "params": {} }).to_string())).unwrap()).await;
+    assert_eq!(status, 200);
+    let used: Option<chrono::DateTime<chrono::Utc>> = sqlx::query_scalar("SELECT last_used_at FROM api_tokens WHERE name = 'Claude'").fetch_one(&pool).await.unwrap();
+    assert!(used.is_some());
+}
+
+#[sqlx::test]
+async fn only_a_live_mcp_token_opens_the_server_and_it_opens_nothing_else(pool: PgPool) {
+    let w = world(&pool).await;
+    let ask = |auth: Option<String>| {
+        let w = &w;
+        async move {
+            let headers: Vec<(&str, &str)> = auth.iter().map(|a| ("authorization", a.as_str())).collect();
+            w.rpc(&headers, "tools/list", json!({})).await.0
+        }
+    };
+    let good = token(&pool, w.ana, "Claude", "mcp", &[w.ws], false).await;
+    assert_eq!(ask(Some(format!("Bearer {good}"))).await, 200);
+    assert_eq!(ask(None).await, 401, "no token");
+    assert_eq!(ask(Some("Bearer looty_unknown".into())).await, 401, "unknown token");
+    assert_eq!(ask(Some(format!("Basic {good}"))).await, 401, "not a bearer token");
+    for scope in ["api", "caldav", "ics"] {
+        let t = token(&pool, w.ana, scope, scope, &[], false).await;
+        assert_eq!(ask(Some(format!("Bearer {t}"))).await, 401, "{scope}");
+    }
+    // Lecture seule ou limité à des espaces : même réponse, pas celle du filtre des jetons d'API.
+    let narrow = token(&pool, w.ana, "narrow", "api", &[w.ws], false).await;
+    sqlx::query("UPDATE api_tokens SET access = 'read' WHERE name = 'narrow'").execute(&pool).await.unwrap();
+    assert_eq!(ask(Some(format!("Bearer {narrow}"))).await, 401);
+    // Le jeton MCP est refusé partout ailleurs.
+    for (method, path) in [
+        ("GET", "/api/workspaces".to_string()),
+        ("GET", "/api/auth/me".into()),
+        ("GET", format!("/api/workspaces/{}/boards", w.ws)),
+        ("POST", format!("/api/workspaces/{}/pages", w.ws)),
+        ("GET", "/api/user/tokens".into()),
+        ("GET", "/api/ai/conversations".into()),
+        ("GET", "/api/mcp/agreements".into()),
+    ] {
+        let (status, body) = w.api(&good, method, &path, json!({})).await;
+        assert!(status == 401 || status == 403 || body["authenticated"] == false, "{method} {path}: {status} {body}");
+    }
+    // Expiré, puis révoqué, puis compte suspendu.
+    sqlx::query("UPDATE api_tokens SET expires_at = NOW() - interval '1 minute' WHERE name = 'Claude'").execute(&pool).await.unwrap();
+    assert_eq!(ask(Some(format!("Bearer {good}"))).await, 401, "expired");
+    sqlx::query("DELETE FROM api_tokens WHERE name = 'Claude'").execute(&pool).await.unwrap();
+    assert_eq!(ask(Some(format!("Bearer {good}"))).await, 401, "revoked");
+    let bens = token(&pool, w.ben, "Ben's", "mcp", &[w.ws], false).await;
+    sqlx::query("UPDATE users SET is_suspended = true WHERE id = $1").bind(w.ben).execute(&pool).await.unwrap();
+    assert_eq!(ask(Some(format!("Bearer {bens}"))).await, 401, "suspended");
+}
+
+#[sqlx::test]
+async fn a_foreign_origin_the_switch_and_the_demo_refuse_every_call(pool: PgPool) {
+    let w = world(&pool).await;
+    let t = token(&pool, w.ana, "Claude", "mcp", &[w.ws], false).await;
+    let auth = format!("Bearer {t}");
+    let (status, body) = w.rpc(&[("authorization", &auth), ("origin", "https://evil.example")], "tools/list", json!({})).await;
+    assert_eq!((status, body["error"].as_str()), (403, Some("invalid_origin")));
+    assert_eq!(w.rpc(&[("origin", "https://evil.example")], "tools/list", json!({})).await.0, 403, "even without a token");
+    assert_eq!(w.rpc(&[("authorization", &auth), ("origin", "http://localhost:3000")], "tools/list", json!({})).await.0, 200);
+    // Interrupteur d'administration : tout est coupé, le jeton reste et remarche ensuite.
+    let agreement = w.tool(&t, "create_event", json!({ "workspace_id": w.ws, "title": "x", "start": "2027-01-01", "end": "2027-01-01" })).await.unwrap_err();
+    let switch = |on: bool| sqlx::query("INSERT INTO global_settings (id, app_name, mcp_enabled) VALUES (1, 'Looty', $1) ON CONFLICT (id) DO UPDATE SET mcp_enabled = $1").bind(on).execute(&pool);
+    switch(false).await.unwrap();
+    for method in ["initialize", "tools/list", "tools/call"] {
+        let (status, body) = w.rpc(&[("authorization", &auth)], method, json!({ "name": "list_workspaces" })).await;
+        assert_eq!((status, body["error"].as_str()), (403, Some("mcp_disabled")), "{method}");
+    }
+    let (status, body) = w.browser(w.ana, "POST", &format!("/api/mcp/agreements/{}/accept", link(&agreement, "write")), json!({})).await;
+    assert_eq!((status, body["error"].as_str()), (409, Some("mcp_disabled")));
+    switch(true).await.unwrap();
+    assert_eq!(w.rpc(&[("authorization", &auth)], "tools/list", json!({})).await.0, 200);
+    // Démo : appels, accords et création de jeton refusés par le serveur.
+    let mut state = AppState::new(pool.clone(), "http://localhost:3000".into());
+    state.demo = true;
+    let demo = World { app: with_state(state), ..world_parts(&w) };
+    let (status, body) = demo.rpc(&[("authorization", &auth)], "tools/list", json!({})).await;
+    assert_eq!((status, body["error"].as_str()), (403, Some("demo_unavailable")));
+    let (status, body) = demo.browser(w.ana, "GET", "/api/mcp/agreements", Value::Null).await;
+    assert_eq!((status, body["error"].as_str()), (403, Some("demo_unavailable")));
+    let (status, body) = demo.browser(w.ana, "POST", "/api/user/tokens", json!({ "name": "Claude", "scope": "mcp", "workspace_ids": [w.ws] })).await;
+    assert_eq!((status, body["error"].as_str()), (403, Some("demo_unavailable")));
+}
+
+fn world_parts(w: &World) -> World {
+    World { app: w.app.clone(), pool: w.pool.clone(), ..*w }
+}
+
+#[sqlx::test]
+async fn an_mcp_token_names_its_workspaces_and_only_reads(pool: PgPool) {
+    let w = world(&pool).await;
+    let create = |body: Value| w.browser(w.ana, "POST", "/api/user/tokens", body);
+    let (status, body) = create(json!({ "name": "Claude", "scope": "mcp" })).await;
+    assert_eq!((status, body["error"].as_str()), (400, Some("invalid_workspaces")), "at least one workspace");
+    assert_eq!(create(json!({ "name": "Claude", "scope": "mcp", "workspace_ids": [] })).await.0, 400);
+    let foreign = space(&pool, "Ailleurs", w.ben).await;
+    assert_eq!(create(json!({ "name": "Claude", "scope": "mcp", "workspace_ids": [foreign] })).await.0, 404, "not a member");
+    assert_eq!(create(json!({ "name": "Claude", "scope": "mcp", "workspace_ids": [w.ws], "access": "write" })).await.0, 400, "no permanent write access");
+    assert_eq!(create(json!({ "name": "x", "workspace_ids": [w.ws], "include_personal": true })).await.0, 400, "only an MCP token has this box");
+    let (status, made) = create(json!({ "name": "Claude", "scope": "mcp", "workspace_ids": [w.ws], "expires_in_days": 90 })).await;
+    assert_eq!(status, 200, "{made}");
+    let (_, list) = w.browser(w.ana, "GET", "/api/user/tokens", Value::Null).await;
+    assert_eq!((list[0]["scope"].as_str(), list[0]["access"].as_str(), list[0]["include_personal"].as_bool()), (Some("mcp"), Some("read"), Some(false)));
+    assert!(list[0]["expires_at"].is_string());
+    // Un espace rejoint plus tard n'est pas compris.
+    space(&pool, "Plus tard", w.ana).await;
+    let seen = w.json(made["token"].as_str().unwrap(), "list_workspaces", json!({})).await;
+    let names: Vec<&str> = seen["workspaces"].as_array().unwrap().iter().map(|x| x["name"].as_str().unwrap()).collect();
+    assert_eq!(names, ["Équipe"]);
+}
+
+#[sqlx::test]
+async fn nothing_outside_the_tokens_workspaces_is_read_or_changed(pool: PgPool) {
+    let w = world(&pool).await;
+    let t = token(&pool, w.ana, "Claude", "mcp", &[w.ws], false).await;
+    let (other_board, other_todo, _) = board(&pool, w.other, "Secret board", None).await;
+    let other_task = task(&pool, other_todo, "Secret task", None).await;
+    let other_page = page(&pool, w.other, w.ana, "Secret page", "secret", None).await;
+    let project: Uuid = sqlx::query_scalar("INSERT INTO projects (workspace_id, kind, name, slug, created_by) VALUES ($1, 'latex', 'Secret project', 'secret', $2) RETURNING id").bind(w.other).bind(w.ana).fetch_one(&pool).await.unwrap();
+    let full = token(&pool, w.ana, "Wide", "mcp", &[w.ws, w.other], false).await;
+    w.agree(w.ana, &full, w.other, 60).await;
+    let event = w.json(&full, "create_event", json!({ "workspace_id": w.other, "title": "Secret event", "start": "2027-01-04T09:00:00Z", "end": "2027-01-04T10:00:00Z" })).await["event_id"].clone();
+    let mine = task(&pool, w.todo, "Visible", None).await;
+    w.agree(w.ana, &t, w.ws, 60).await;
+    // Même avec un accord en cours, un identifiant deviné ne dit rien.
+    for (name, args) in [
+        ("list_pages", json!({ "workspace_id": w.other })),
+        ("list_boards", json!({ "workspace_id": w.other })),
+        ("list_events", json!({ "workspace_id": w.other })),
+        ("list_projects", json!({ "workspace_id": w.other })),
+        ("search", json!({ "query": "secret", "workspace_id": w.other })),
+        ("read_page", json!({ "page_id": other_page })),
+        ("read_board", json!({ "board_id": other_board })),
+        ("read_task", json!({ "task_id": other_task })),
+        ("read_event", json!({ "event_id": event })),
+        ("read_project", json!({ "project_id": project })),
+        ("create_page", json!({ "workspace_id": w.other, "title": "x", "markdown": "x" })),
+        ("create_page", json!({ "workspace_id": w.ws, "title": "x", "markdown": "x", "parent_page_id": other_page })),
+        ("append_to_page", json!({ "page_id": other_page, "markdown": "x" })),
+        ("create_task", json!({ "column_id": other_todo, "title": "x" })),
+        ("update_task", json!({ "task_id": other_task, "title": "x" })),
+        ("move_task", json!({ "task_id": other_task, "column_id": w.done })),
+        ("move_task", json!({ "task_id": mine, "column_id": other_todo })),
+        ("create_event", json!({ "workspace_id": w.other, "title": "x", "start": "2027-01-01", "end": "2027-01-01" })),
+        ("read_page", json!({ "page_id": Uuid::new_v4() })),
+    ] {
+        assert_eq!(w.tool(&t, name, args.clone()).await.unwrap_err(), NOT_FOUND, "{name} {args}");
+    }
+    assert_eq!(w.json(&t, "search", json!({ "query": "secret" })).await["results"], json!([]));
+    assert!(w.json(&full, "search", json!({ "query": "secret" })).await["results"].as_array().unwrap().len() >= 4);
+    // Un appel ne mélange pas deux espaces, même permis tous les deux.
+    let e = w.tool(&full, "move_task", json!({ "task_id": mine, "column_id": other_todo })).await.unwrap_err();
+    assert!(e.contains("same workspace"), "{e}");
+    // La personne quitte l'espace : le jeton ne donne plus rien.
+    sqlx::query("DELETE FROM workspace_members WHERE workspace_id = $1 AND user_id = $2").bind(w.ws).bind(w.ana.to_string()).execute(&pool).await.unwrap();
+    assert_eq!(w.json(&t, "list_workspaces", json!({})).await["workspaces"], json!([]));
+    assert_eq!(w.tool(&t, "read_task", json!({ "task_id": mine })).await.unwrap_err(), NOT_FOUND);
+    assert_eq!(w.tool(&t, "create_task", json!({ "column_id": w.todo, "title": "x" })).await.unwrap_err(), NOT_FOUND);
+}
+
+#[sqlx::test]
+async fn personal_items_stay_out_unless_the_box_was_ticked(pool: PgPool) {
+    let w = world(&pool).await;
+    let shy = token(&pool, w.ana, "Shy", "mcp", &[w.ws], false).await;
+    let open = token(&pool, w.ana, "Open", "mcp", &[w.ws], true).await;
+    let (pb, pcol, _) = board(&pool, w.ws, "Perso board", Some(w.ana)).await;
+    let in_board = task(&pool, pcol, "Perso dedans", Some(w.ana)).await;
+    let alone = task(&pool, w.todo, "Perso seule", Some(w.ana)).await;
+    let parent = task(&pool, w.todo, "Commune", None).await;
+    sqlx::query("UPDATE tasks_all SET parent_id = $2 WHERE id = $1").bind(alone).bind(parent).execute(&pool).await.unwrap();
+    let doc = page(&pool, w.ws, w.ana, "Perso page", "perso", Some(w.ana)).await;
+    let project: Uuid = sqlx::query_scalar("INSERT INTO projects (workspace_id, kind, name, slug, created_by, private_to) VALUES ($1, 'latex', 'Perso project', 'perso', $2, $2) RETURNING id").bind(w.ws).bind(w.ana).fetch_one(&pool).await.unwrap();
+    // Projet d'une page devenue personnelle en changeant de place : marquée sur la page seulement.
+    let moved: Uuid = sqlx::query_scalar("INSERT INTO projects (workspace_id, kind, name, slug, created_by) VALUES ($1, 'latex', 'Perso déplacé', 'perso-2', $2) RETURNING id").bind(w.ws).bind(w.ana).fetch_one(&pool).await.unwrap();
+    sqlx::query("UPDATE pages_all SET project_id = $2 WHERE id = $1").bind(doc).bind(moved).execute(&pool).await.unwrap();
+    let ics = "BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nUID:p@looty\r\nSUMMARY:Perso event\r\nDTSTART:20270104T090000Z\r\nDTEND:20270104T100000Z\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n";
+    let event: Uuid = sqlx::query_scalar(
+        "INSERT INTO workspace_events (workspace_id, uid, ics, summary, starts_at, series_end, created_by, calendar_id)
+         VALUES ($1, 'p@looty', $2, 'Perso event', '2027-01-04T09:00:00Z', '2027-01-04T10:00:00Z', $3, (SELECT id FROM looty_calendars WHERE board_id = $4)) RETURNING id",
+    )
+    .bind(w.ws)
+    .bind(ics)
+    .bind(w.ana)
+    .bind(pb)
+    .fetch_one(&pool)
+    .await
+    .unwrap();
+    // Éléments personnels de Ben : invisibles des deux jetons d'Ana.
+    let bens = page(&pool, w.ws, w.ben, "Perso de Ben", "perso", Some(w.ben)).await;
+    let bens_task = task(&pool, w.todo, "Perso de Ben", Some(w.ben)).await;
+
+    let reads = [
+        ("read_page", json!({ "page_id": doc })),
+        ("read_board", json!({ "board_id": pb })),
+        ("read_task", json!({ "task_id": in_board })),
+        ("read_task", json!({ "task_id": alone })),
+        ("read_event", json!({ "event_id": event })),
+        ("read_project", json!({ "project_id": project })),
+        ("read_project", json!({ "project_id": moved })),
+    ];
+    for (name, args) in &reads {
+        assert_eq!(w.tool(&shy, name, args.clone()).await.unwrap_err(), NOT_FOUND, "{name}");
+        assert!(w.tool(&open, name, args.clone()).await.is_ok(), "{name}");
+    }
+    let lists = [
+        ("list_pages", json!({ "workspace_id": w.ws })),
+        ("list_boards", json!({ "workspace_id": w.ws })),
+        ("list_projects", json!({ "workspace_id": w.ws })),
+        ("list_events", json!({ "workspace_id": w.ws, "from": "2027-01-01", "to": "2027-01-31" })),
+        ("read_board", json!({ "board_id": w.board })),
+        ("read_task", json!({ "task_id": parent })),
+        ("search", json!({ "query": "perso" })),
+    ];
+    for (name, args) in &lists {
+        let (hidden, shown) = (w.tool(&shy, name, args.clone()).await.unwrap(), w.tool(&open, name, args.clone()).await.unwrap());
+        assert!(!hidden.contains("Perso"), "{name}: {hidden}");
+        assert!(shown.contains("Perso") && !shown.contains("Ben"), "{name}: {shown}");
+    }
+    let kinds: std::collections::HashSet<String> = w.json(&open, "search", json!({ "query": "perso" })).await["results"].as_array().unwrap().iter().map(|r| r["kind"].as_str().unwrap().to_string()).collect();
+    assert_eq!(kinds.len(), 5, "{kinds:?}");
+    for t in [&shy, &open] {
+        assert_eq!(w.tool(t, "read_page", json!({ "page_id": bens })).await.unwrap_err(), NOT_FOUND);
+        assert_eq!(w.tool(t, "read_task", json!({ "task_id": bens_task })).await.unwrap_err(), NOT_FOUND);
+    }
+    // Écrire dedans non plus, même pendant un accord.
+    w.agree(w.ana, &shy, w.ws, 60).await;
+    for (name, args) in [("append_to_page", json!({ "page_id": doc, "markdown": "x" })), ("create_task", json!({ "column_id": pcol, "title": "x" })), ("update_task", json!({ "task_id": alone, "title": "x" }))] {
+        assert_eq!(w.tool(&shy, name, args).await.unwrap_err(), NOT_FOUND, "{name}");
+    }
+    // L'espace perso, choisi à la création, se lit en entier sans la case.
+    let own = crate::personal::personal_space(&pool, w.ana).await.unwrap();
+    let note = page(&pool, own, w.ana, "Journal", "cher journal", None).await;
+    let marked = page(&pool, own, w.ana, "Marquée", "x", Some(w.ana)).await;
+    assert_eq!(w.tool(&shy, "read_page", json!({ "page_id": note })).await.unwrap_err(), NOT_FOUND, "not chosen");
+    let with_own = token(&pool, w.ana, "Own", "mcp", &[own], false).await;
+    for p in [note, marked] {
+        assert!(w.tool(&with_own, "read_page", json!({ "page_id": p })).await.is_ok());
+    }
+}
+
+/// Un appel valable de chaque outil d'écriture.
+async fn writes(w: &World) -> Vec<(&'static str, Value)> {
+    let t = task(&w.pool, w.todo, "Tâche", None).await;
+    let p = page(&w.pool, w.ws, w.ana, "Page", "Départ", None).await;
+    vec![
+        ("create_page", json!({ "workspace_id": w.ws, "title": "Nouvelle", "markdown": "# Bonjour" })),
+        ("append_to_page", json!({ "page_id": p, "markdown": "Ajout" })),
+        ("create_task", json!({ "column_id": w.todo, "title": "Créée" })),
+        ("update_task", json!({ "task_id": t, "title": "Changée" })),
+        ("move_task", json!({ "task_id": t, "column_id": w.done })),
+        ("create_event", json!({ "workspace_id": w.ws, "title": "Réunion", "start": "2027-01-04T09:00:00+01:00", "end": "2027-01-04T10:00:00+01:00" })),
+    ]
+}
+
+#[sqlx::test]
+async fn every_write_waits_for_an_agreement_given_to_this_client_in_this_workspace(pool: PgPool) {
+    let w = world(&pool).await;
+    let claude = token(&pool, w.ana, "Claude", "mcp", &[w.ws, w.other], false).await;
+    let editor = token(&pool, w.ana, "Éditeur", "mcp", &[w.ws], false).await;
+    let writes = writes(&w).await;
+    assert_eq!(writes.len(), tools::TOOLS.iter().filter(|t| t.definition().annotations.unwrap().read_only_hint == Some(false)).count(), "a write tool is not covered");
+    let snapshot = || async {
+        let state: Vec<String> = sqlx::query_scalar(
+            "SELECT 't' || t::text FROM (SELECT id, title, column_id, updated_at FROM tasks_all ORDER BY id) t UNION ALL SELECT 'p' || p::text FROM (SELECT id, title, content, updated_at FROM pages_all ORDER BY id) p UNION ALL SELECT 'e' || e::text FROM (SELECT id FROM workspace_events ORDER BY id) e",
+        )
+        .fetch_all(&pool)
+        .await
+        .unwrap();
+        state
+    };
+    let before = snapshot().await;
+    let mut links = std::collections::HashSet::new();
+    for (name, args) in &writes {
+        let text = w.tool(&claude, name, args.clone()).await.unwrap_err();
+        assert!(text.contains("Nothing was written") && text.contains("Équipe"), "{name}: {text}");
+        links.insert(link(&text, "write"));
+    }
+    assert_eq!(links.len(), 1, "one pending request per token and workspace");
+    assert_eq!(snapshot().await, before, "nothing was written");
+    let id = links.into_iter().next().unwrap();
+    let (_, listed) = w.browser(w.ana, "GET", "/api/mcp/agreements", Value::Null).await;
+    assert_eq!((listed["requests"].as_array().unwrap().len(), listed["active"].as_array().unwrap().len()), (1, 0));
+    // La demande : le client, l'espace ; seule sa propriétaire la voit et y répond.
+    let (_, seen) = w.browser(w.ana, "GET", &format!("/api/mcp/agreements/{id}"), Value::Null).await;
+    assert_eq!((seen["client"].as_str(), seen["workspace"].as_str(), seen["status"].as_str()), (Some("Claude"), Some("Équipe"), Some("pending")));
+    for (m, path) in [("GET", ""), ("POST", "/accept"), ("POST", "/refuse"), ("POST", "/stop")] {
+        let status = w.browser(w.ben, m, &format!("/api/mcp/agreements/{id}{path}"), if m == "GET" { Value::Null } else { json!({}) }).await.0;
+        assert!(matches!(status, 404 | 409), "{path}: {status}");
+    }
+    for minutes in [0, 14, 1441, -5] {
+        assert_eq!(w.browser(w.ana, "POST", &format!("/api/mcp/agreements/{id}/accept"), json!({ "minutes": minutes })).await.0, 400, "{minutes}");
+    }
+    let (status, active) = w.browser(w.ana, "POST", &format!("/api/mcp/agreements/{id}/accept"), json!({})).await;
+    assert_eq!(status, 200, "{active}");
+    let minutes: f64 = sqlx::query_scalar("SELECT extract(epoch FROM expires_at - decided_at)::float8 / 60 FROM mcp_agreements WHERE status = 'active'").fetch_one(&pool).await.unwrap();
+    assert_eq!(minutes.round(), 60.0, "one hour by default");
+    assert_eq!(w.browser(w.ana, "POST", &format!("/api/mcp/agreements/{id}/accept"), json!({ "minutes": 1440 })).await.0, 409, "answered once");
+    // Il ne vaut ni pour un autre client, ni pour un autre espace.
+    for (name, args) in &writes {
+        assert!(w.tool(&editor, name, args.clone()).await.unwrap_err().contains("Nothing was written"), "{name}");
+    }
+    let elsewhere = w.tool(&claude, "create_event", json!({ "workspace_id": w.other, "title": "x", "start": "2027-01-01", "end": "2027-01-01" })).await.unwrap_err();
+    assert_ne!(link(&elsewhere, "write"), id);
+    for (name, args) in &writes {
+        w.tool(&claude, name, args.clone()).await.unwrap_or_else(|e| panic!("{name}: {e}"));
+    }
+    assert_ne!(snapshot().await, before);
+}
+
+#[sqlx::test]
+async fn an_agreement_that_ended_or_was_stopped_blocks_the_next_write(pool: PgPool) {
+    let w = world(&pool).await;
+    let t = token(&pool, w.ana, "Claude", "mcp", &[w.ws], false).await;
+    let add = json!({ "column_id": w.todo, "title": "T" });
+    let id = w.agree(w.ana, &t, w.ws, 15).await;
+    assert!(w.tool(&t, "create_task", add.clone()).await.is_ok());
+    assert!(w.json(&t, "list_workspaces", json!({})).await["workspaces"][0]["write_agreement_until"].is_string());
+    let (status, stopped) = w.browser(w.ana, "POST", &format!("/api/mcp/agreements/{id}/stop"), json!({})).await;
+    assert_eq!((status, stopped["status"].as_str()), (200, Some("stopped")));
+    assert!(w.tool(&t, "create_task", add.clone()).await.is_err(), "stopped");
+    w.agree(w.ana, &t, w.ws, 15).await;
+    assert!(w.tool(&t, "create_task", add.clone()).await.is_ok());
+    sqlx::query("UPDATE mcp_agreements SET expires_at = NOW() - interval '1 second' WHERE status = 'active'").execute(&pool).await.unwrap();
+    let refusal = w.tool(&t, "create_task", add.clone()).await.unwrap_err();
+    assert_eq!(w.count("tasks").await, 2);
+    // Refusée : le client peut redemander, avec un autre lien.
+    let id = link(&refusal, "write");
+    assert_eq!(w.browser(w.ana, "POST", &format!("/api/mcp/agreements/{id}/refuse"), json!({})).await.0, 200);
+    assert_eq!(w.browser(w.ana, "POST", &format!("/api/mcp/agreements/{id}/accept"), json!({})).await.0, 409);
+    let again = link(&w.tool(&t, "create_task", add.clone()).await.unwrap_err(), "write");
+    assert_ne!(again, id);
+    // Une demande sans réponse depuis un jour ne s'accepte plus ; jeton expiré : non plus.
+    sqlx::query("UPDATE mcp_agreements SET requested_at = NOW() - interval '25 hours' WHERE status = 'pending'").execute(&pool).await.unwrap();
+    assert_eq!(w.browser(w.ana, "POST", &format!("/api/mcp/agreements/{again}/accept"), json!({})).await.0, 409);
+    assert_eq!(link(&w.tool(&t, "create_task", add.clone()).await.unwrap_err(), "write"), again, "asked again, same link");
+    sqlx::query("UPDATE api_tokens SET expires_at = NOW()").execute(&pool).await.unwrap();
+    let (status, body) = w.browser(w.ana, "POST", &format!("/api/mcp/agreements/{again}/accept"), json!({})).await;
+    assert_eq!((status, body["error"].as_str()), (409, Some("mcp_token_expired")));
+    // Révoquer le jeton emporte ses demandes.
+    sqlx::query("DELETE FROM api_tokens").execute(&pool).await.unwrap();
+    assert_eq!(w.count("mcp_agreements").await, 0);
+}
+
+#[sqlx::test]
+async fn no_token_ever_gives_an_agreement(pool: PgPool) {
+    let w = world(&pool).await;
+    let t = token(&pool, w.ana, "Claude", "mcp", &[w.ws], false).await;
+    let api = token(&pool, w.ana, "Script", "api", &[], false).await;
+    let caldav = token(&pool, w.ana, "Phone", "caldav", &[], false).await;
+    let id = link(&w.tool(&t, "create_task", json!({ "column_id": w.todo, "title": "T" })).await.unwrap_err(), "write");
+    let public = page(&pool, w.ws, w.ana, "Publique", "Départ", None).await;
+    sqlx::query("UPDATE pages SET is_public = true, share_token = gen_random_uuid() WHERE id = $1").bind(public).execute(&pool).await.unwrap();
+    let proposal = link(&w.tool(&t, "append_to_page", json!({ "page_id": public, "markdown": "x" })).await.unwrap(), "publish");
+    for raw in [&t, &api, &caldav, &"looty_unknown".to_string(), &"other".to_string()] {
+        for path in [format!("agreements/{id}"), format!("agreements/{id}/accept"), "agreements".into(), format!("publications/{proposal}"), format!("publications/{proposal}/accept")] {
+            let method = if path.ends_with("accept") { "POST" } else { "GET" };
+            assert_eq!(w.api(raw, method, &format!("/api/mcp/{path}"), json!({})).await.0, 403, "{path}");
+        }
+    }
+    // Un jeton joint à une session valable ne passe pas non plus ; sans rien : connexion requise.
+    assert_eq!(w.send(HttpRequest::builder().method("POST").uri(format!("/api/mcp/agreements/{id}/accept")).header("content-type", "application/json").body(Body::from("{}")).unwrap()).await.0, 401);
+    let pending: i64 = sqlx::query_scalar("SELECT count(*) FROM mcp_agreements WHERE status = 'pending'").fetch_one(&pool).await.unwrap();
+    assert_eq!((pending, w.count("tasks").await), (1, 0));
+}
+
+#[sqlx::test]
+async fn a_client_never_exceeds_the_rights_of_the_person(pool: PgPool) {
+    let w = world(&pool).await;
+    let hidden = page(&pool, w.ws, w.ana, "Restreinte", "secret", None).await;
+    let readonly = page(&pool, w.ws, w.ana, "Lecture", "lisible", None).await;
+    for (p, role) in [(hidden, "deny"), (readonly, "read")] {
+        sqlx::query("INSERT INTO page_permissions (page_id, user_id, role, inherit) VALUES ($1, $2, $3, true)").bind(p).bind(w.ben).bind(role).execute(&pool).await.unwrap();
+    }
+    let t = token(&pool, w.ben, "Claude", "mcp", &[w.ws], true).await;
+    assert_eq!(w.tool(&t, "read_page", json!({ "page_id": hidden })).await.unwrap_err(), NOT_FOUND);
+    assert!(!w.tool(&t, "list_pages", json!({ "workspace_id": w.ws })).await.unwrap().contains("Restreinte"));
+    assert_eq!(w.json(&t, "search", json!({ "query": "secret" })).await["results"], json!([]));
+    assert!(w.tool(&t, "read_page", json!({ "page_id": readonly })).await.is_ok());
+    // Pas de droit d'écrire là : refus sans lien, donc sans demande.
+    let forbidden = "Refused: the person does not have the right to do this in Looty.";
+    assert_eq!(w.tool(&t, "append_to_page", json!({ "page_id": hidden, "markdown": "x" })).await.unwrap_err(), NOT_FOUND);
+    for (name, args) in [("append_to_page", json!({ "page_id": readonly, "markdown": "x" })), ("create_page", json!({ "workspace_id": w.ws, "title": "x", "markdown": "x", "parent_page_id": readonly }))] {
+        assert_eq!(w.tool(&t, name, args).await.unwrap_err(), forbidden, "{name}");
+    }
+    let calls = writes(&w).await;
+    let viewer = user(&pool, "Vera").await;
+    join(&pool, w.ws, viewer, "viewer").await;
+    let v = token(&pool, viewer, "Claude", "mcp", &[w.ws], false).await;
+    for (name, args) in &calls {
+        assert_eq!(w.tool(&v, name, args.clone()).await.unwrap_err(), forbidden, "{name}");
+    }
+    assert_eq!(w.count("mcp_agreements").await, 0, "no request for what the person cannot do");
+    // Droit retiré pendant un accord : la prochaine écriture est refusée.
+    w.agree(w.ben, &t, w.ws, 60).await;
+    assert!(w.tool(&t, "create_task", json!({ "column_id": w.todo, "title": "ok" })).await.is_ok());
+    sqlx::query("UPDATE workspace_members SET role = 'viewer' WHERE user_id = $1").bind(w.ben.to_string()).execute(&pool).await.unwrap();
+    for (name, args) in &calls {
+        assert_eq!(w.tool(&t, name, args.clone()).await.unwrap_err(), forbidden, "{name}");
+    }
+}
+
+#[sqlx::test]
+async fn text_for_a_public_page_waits_and_is_written_exactly_as_shown(pool: PgPool) {
+    let w = world(&pool).await;
+    let t = token(&pool, w.ana, "Claude", "mcp", &[w.ws], false).await;
+    let p = page(&pool, w.ws, w.ana, "Publique", "Départ", None).await;
+    let share: Uuid = sqlx::query_scalar("UPDATE pages SET is_public = true, share_token = gen_random_uuid() WHERE id = $1 RETURNING share_token").bind(p).fetch_one(&pool).await.unwrap();
+    // Même pendant un accord d'écriture, rien n'est écrit.
+    w.agree(w.ana, &t, w.ws, 60).await;
+    let text = "## Résultats\n\nUn **gras** et $x^2$.";
+    let answer = w.tool(&t, "append_to_page", json!({ "page_id": p, "markdown": text })).await.unwrap();
+    assert!(answer.contains("Not written yet"), "{answer}");
+    let id = link(&answer, "publish");
+    assert_eq!(w.markdown(p).await, "Départ");
+    let again = w.tool(&t, "append_to_page", json!({ "page_id": p, "markdown": text })).await.unwrap();
+    assert_eq!(link(&again, "publish"), id, "the same text keeps its link");
+    let other = link(&w.tool(&t, "append_to_page", json!({ "page_id": p, "markdown": "Autre" })).await.unwrap(), "publish");
+    let path = format!("/api/mcp/publications/{id}");
+    let (status, shown) = w.browser(w.ana, "GET", &path, Value::Null).await;
+    assert_eq!(status, 200, "{shown}");
+    assert_eq!((shown["text"].as_str(), shown["title"].as_str(), shown["client"].as_str(), shown["status"].as_str()), (Some(text), Some("Publique"), Some("Claude"), Some("pending")));
+    assert_eq!(shown["share_token"], json!(share));
+    assert!(shown["html"].as_str().unwrap().contains("Résultats"));
+    assert_eq!(w.browser(w.ben, "GET", &path, Value::Null).await.0, 404);
+    assert_eq!(w.browser(w.ben, "POST", &format!("{path}/accept"), json!({})).await.0, 404);
+    let (status, done) = w.browser(w.ana, "POST", &format!("{path}/accept"), json!({})).await;
+    assert_eq!((status, done["status"].as_str()), (200, Some("accepted")), "{done}");
+    assert_eq!(w.markdown(p).await, format!("Départ\n\n{text}"));
+    assert_eq!(w.browser(w.ana, "POST", &format!("{path}/accept"), json!({})).await.0, 409, "worth one time only");
+    assert_eq!(w.markdown(p).await, format!("Départ\n\n{text}"));
+    let public: String = sqlx::query_scalar("SELECT content FROM pages WHERE id = $1").bind(p).fetch_one(&pool).await.unwrap();
+    assert!(public.contains("Résultats"), "the public copy follows");
+    // Refusée, puis expirée : rien n'est écrit.
+    assert_eq!(w.browser(w.ana, "POST", &format!("/api/mcp/publications/{other}/refuse"), json!({})).await.0, 200);
+    assert_eq!(w.browser(w.ana, "POST", &format!("/api/mcp/publications/{other}/accept"), json!({})).await.0, 409);
+    let late = link(&w.tool(&t, "append_to_page", json!({ "page_id": p, "markdown": "Tard" })).await.unwrap(), "publish");
+    sqlx::query("UPDATE mcp_publications SET created_at = NOW() - interval '24 hours' WHERE status = 'pending'").execute(&pool).await.unwrap();
+    let (_, seen) = w.browser(w.ana, "GET", &format!("/api/mcp/publications/{late}"), Value::Null).await;
+    assert_eq!(seen["status"], "expired");
+    assert_eq!(w.browser(w.ana, "POST", &format!("/api/mcp/publications/{late}/accept"), json!({})).await.0, 409);
+    assert_eq!(w.markdown(p).await, format!("Départ\n\n{text}"));
+}
+
+#[sqlx::test]
+async fn a_publication_needs_no_write_agreement_and_checks_the_rights_again(pool: PgPool) {
+    let w = world(&pool).await;
+    let t = token(&pool, w.ben, "Claude", "mcp", &[w.ws], false).await;
+    let p = page(&pool, w.ws, w.ana, "Publique", "Départ", None).await;
+    sqlx::query("UPDATE pages SET is_public = true, share_token = gen_random_uuid() WHERE id = $1").bind(p).execute(&pool).await.unwrap();
+    let ask = |md: &'static str| w.tool(&t, "append_to_page", json!({ "page_id": p, "markdown": md }));
+    let id = link(&ask("un").await.unwrap(), "publish");
+    let late = link(&ask("deux").await.unwrap(), "publish");
+    assert_eq!(w.count("mcp_agreements").await, 0);
+    assert_eq!(w.browser(w.ben, "POST", &format!("/api/mcp/publications/{id}/accept"), json!({})).await.0, 200);
+    assert_eq!(w.markdown(p).await, "Départ\n\nun");
+    sqlx::query("INSERT INTO page_permissions (page_id, user_id, role, inherit) VALUES ($1, $2, 'read', true)").bind(p).bind(w.ben).execute(&pool).await.unwrap();
+    assert_eq!(w.browser(w.ben, "POST", &format!("/api/mcp/publications/{late}/accept"), json!({})).await.0, 403, "no longer allowed to edit");
+    assert_eq!(w.markdown(p).await, "Départ\n\nun");
+    let status: String = sqlx::query_scalar("SELECT status FROM mcp_publications WHERE payload = 'deux'").fetch_one(&pool).await.unwrap();
+    assert_eq!(status, "pending", "still unanswered");
+}
+
+#[sqlx::test]
+async fn a_public_link_made_meanwhile_is_seen_by_the_transaction_that_writes(pool: PgPool) {
+    let w = world(&pool).await;
+    let ana = AuthUser { id: w.ana, is_super_admin: false };
+    let p = page(&pool, w.ws, w.ana, "Page", "Départ", None).await;
+    // Le lien est créé après le contrôle de l'outil, dans une transaction que l'écriture doit attendre.
+    let mut tx = pool.begin().await.unwrap();
+    sqlx::query("UPDATE pages SET is_public = true, share_token = gen_random_uuid() WHERE id = $1").bind(p).execute(&mut *tx).await.unwrap();
+    let write = tokio::spawn({
+        let pool = pool.clone();
+        async move { crate::ai_tools::append_for_client(&pool, &ana, p, "Ajout", false).await }
+    });
+    tokio::time::sleep(std::time::Duration::from_millis(300)).await;
+    assert!(!write.is_finished(), "the write waits for the link");
+    tx.commit().await.unwrap();
+    let refused = write.await.unwrap();
+    assert!(matches!(&refused, Err(crate::error::ApiError::Conflict(m)) if m == crate::ai_tools::PAGE_IS_PUBLIC), "{refused:?}");
+    assert_eq!(w.markdown(p).await, "Départ");
+    assert_eq!(w.count("page_revisions").await, 0);
+}
+
+#[sqlx::test]
+async fn a_task_linked_to_github_is_left_alone_and_says_why(pool: PgPool) {
+    let w = world(&pool).await;
+    let t = token(&pool, w.ana, "Claude", "mcp", &[w.ws], false).await;
+    let linked = task(&pool, w.todo, "Issue", None).await;
+    link_issue(&pool, w.board, w.todo, linked).await;
+    for agreed in [false, true] {
+        if agreed {
+            w.agree(w.ana, &t, w.ws, 60).await;
+        }
+        for (name, args) in [("update_task", json!({ "task_id": linked, "title": "Renommée" })), ("update_task", json!({ "task_id": linked, "completed": true })), ("move_task", json!({ "task_id": linked, "column_id": w.done }))] {
+            let e = w.tool(&t, name, args).await.unwrap_err();
+            assert!(e.contains("GitHub issue"), "{e}");
+        }
+    }
+    let (title, column, done): (String, Uuid, bool) = sqlx::query_as("SELECT title, column_id, is_completed FROM tasks WHERE id = $1").bind(linked).fetch_one(&pool).await.unwrap();
+    assert_eq!((title.as_str(), column, done), ("Issue", w.todo, false));
+    assert!(w.json(&t, "read_task", json!({ "task_id": linked })).await["github_issue"].is_string());
+}
+
+#[sqlx::test]
+async fn a_version_is_kept_before_each_addition_and_everything_is_signed(pool: PgPool) {
+    let w = world(&pool).await;
+    let t = token(&pool, w.ana, "Claude", "mcp", &[w.ws], false).await;
+    let ana = AuthUser { id: w.ana, is_super_admin: false };
+    let p = page(&pool, w.ws, w.ana, "Page", "Départ", None).await;
+    w.agree(w.ana, &t, w.ws, 60).await;
+    // Ana vient de modifier la page à la main : le client n'est pas confondu avec elle.
+    crate::activity::log_page(&pool, p, w.ws, w.ana, "edit").await;
+    w.tool(&t, "append_to_page", json!({ "page_id": p, "markdown": "Un" })).await.unwrap();
+    w.tool(&t, "append_to_page", json!({ "page_id": p, "markdown": "Deux" })).await.unwrap();
+    crate::activity::log_page(&pool, p, w.ws, w.ana, "edit").await;
+    let edits: Vec<Option<String>> = sqlx::query_scalar("SELECT via FROM page_activities WHERE page_id = $1 AND kind = 'edit' ORDER BY via NULLS FIRST").bind(p).fetch_all(&pool).await.unwrap();
+    assert_eq!(edits, [None, Some("Claude".into())], "grouped by quarter of an hour, but never together");
+    let (_, revs) = w.browser(w.ana, "GET", &format!("/api/pages/{p}/revisions"), Value::Null).await;
+    let revs = revs.as_array().unwrap();
+    assert_eq!(revs.len(), 4, "before and after each addition");
+    assert!(revs.iter().all(|r| r["via"] == "Claude" && r["author_name"] == "Ana"));
+    assert_eq!((revs[0]["kind"].as_str(), revs[1]["kind"].as_str()), (Some("auto"), Some("restore")));
+    // Restaurer l'instantané d'avant le premier ajout rend le texte d'origine.
+    let first: Uuid = revs[3]["id"].as_str().unwrap().parse().unwrap();
+    crate::ai_tools::restore_page_revision(&pool, &ana, first).await.unwrap();
+    assert_eq!(w.markdown(p).await, "Départ");
+    // Tâches, événements et pages créés portent la même signature, lisible après la fin du jeton.
+    let made = w.json(&t, "create_task", json!({ "column_id": w.todo, "title": "Préparer", "description": "## Plan\n\n- un\n- deux", "priority": "high", "due_date": "2027-02-01", "assign_to_me": true })).await;
+    assert_eq!((made["priority"].as_str(), made["assignees"][0].as_str(), made["due_date"].as_str()), (Some("high"), Some("Ana"), Some("2027-02-01T12:00:00Z")));
+    let task: Uuid = made["task_id"].as_str().unwrap().parse().unwrap();
+    let moved = w.json(&t, "move_task", json!({ "task_id": task, "column_id": w.done })).await;
+    assert_eq!(moved["completed"], true, "the done column completes it");
+    let cleared = w.json(&t, "update_task", json!({ "task_id": task, "due_date": null, "description": null, "completed": false })).await;
+    assert!(cleared["due_date"].is_null() && cleared["description"].is_null() && cleared["completed"] == false, "{cleared}");
+    let new_page = w.json(&t, "create_page", json!({ "workspace_id": w.ws, "title": "Compte rendu", "markdown": "Bonjour", "parent_page_id": p })).await;
+    let event = w.json(&t, "create_event", json!({ "workspace_id": w.ws, "title": "Séminaire", "start": "2027-03-01", "end": "2027-03-02", "repeat": { "freq": "weekly", "until": "2027-04-30" } })).await;
+    sqlx::query("DELETE FROM api_tokens").execute(&pool).await.unwrap();
+    let (_, acts) = w.browser(w.ana, "GET", &format!("/api/boards/tasks/{task}/activities"), Value::Null).await;
+    assert!(acts.as_array().unwrap().len() >= 4 && acts.as_array().unwrap().iter().all(|a| a["via"] == "Claude"), "{acts}");
+    let (_, feed) = w.browser(w.ana, "GET", &format!("/api/workspaces/{}/activity", w.ws), Value::Null).await;
+    let created = feed["items"].as_array().unwrap().iter().find(|i| i["target_id"] == new_page["page_id"]).unwrap();
+    assert_eq!((created["type"].as_str(), created["via"].as_str(), created["user_name"].as_str()), (Some("create"), Some("Claude"), Some("Ana")));
+    let (_, detail) = w.browser(w.ana, "GET", &format!("/api/workspaces/{}/events/{}", w.ws, event["event_id"].as_str().unwrap()), Value::Null).await;
+    assert_eq!((detail["created_via"].as_str(), detail["all_day"].as_bool()), (Some("Claude"), Some(true)), "{detail}");
+}
+
+#[sqlx::test]
+async fn a_page_with_a_formula_a_diagram_a_graph_a_table_and_a_callout_is_kept_whole(pool: PgPool) {
+    let w = world(&pool).await;
+    let t = token(&pool, w.ana, "Claude", "mcp", &[w.ws], false).await;
+    assert_eq!(w.tool(&t, "page_writing_guide", json!({})).await.unwrap(), crate::ai_pages::SYNTAX_GUIDE);
+    w.agree(w.ana, &t, w.ws, 60).await;
+    let md = "# Cours\n\nSoit $x^2$.\n\n$$\n\\int_0^1 x\\,dx\n$$\n\n```mermaid\ngraph TD\nA-->B\n```\n\n```looty-graph\ns -> t : 3/5\n```\n\n| a | b |\n| --- | --- |\n| 1 | 2 |\n\n:::warning\nattention\n:::";
+    let made = w.json(&t, "create_page", json!({ "workspace_id": w.ws, "title": "Cours", "markdown": md })).await;
+    let read = w.json(&t, "read_page", json!({ "page_id": made["page_id"] })).await;
+    assert_eq!(read["markdown"], md);
+    // Longue page : lue en plusieurs parties, sans rien perdre.
+    let long = "é".repeat(30_000);
+    let id: Uuid = made["page_id"].as_str().unwrap().parse().unwrap();
+    for _ in 0..3 {
+        w.tool(&t, "append_to_page", json!({ "page_id": id, "markdown": long })).await.unwrap();
+    }
+    let (mut whole, mut start) = (String::new(), json!(0));
+    while !start.is_null() {
+        let part = w.json(&t, "read_page", json!({ "page_id": id, "start": start })).await;
+        whole.push_str(part["markdown"].as_str().unwrap());
+        start = part["next_start"].clone();
+    }
+    assert_eq!(whole, w.markdown(id).await);
+}
+
+#[sqlx::test]
+async fn bad_arguments_are_explained_and_write_nothing(pool: PgPool) {
+    let w = world(&pool).await;
+    let t = token(&pool, w.ana, "Claude", "mcp", &[w.ws], false).await;
+    w.agree(w.ana, &t, w.ws, 60).await;
+    let deck = page(&pool, w.ws, w.ana, "Diapos", "", None).await;
+    sqlx::query("UPDATE pages SET default_view = 'slides', slides_markdown = '# Une' WHERE id = $1").bind(deck).execute(&pool).await.unwrap();
+    assert_eq!(w.json(&t, "read_page", json!({ "page_id": deck })).await["markdown"], "# Une");
+    let events = w.count("workspace_events").await;
+    for (name, args, says) in [
+        ("delete_page", json!({}), "Unknown tool"),
+        ("read_page", json!({}), "page_id is required"),
+        ("read_page", json!({ "page_id": "x" }), "must be a UUID"),
+        ("read_page", json!({ "page_id": 3 }), "must be a string"),
+        ("search", json!({ "query": " " }), "query is required"),
+        ("append_to_page", json!({ "page_id": deck, "markdown": "x" }), "presentation"),
+        ("create_page", json!({ "workspace_id": w.ws, "title": "x", "markdown": "x", "public": true }), "unknown argument public"),
+        ("create_page", json!({ "workspace_id": w.ws, "title": "x", "markdown": "x".repeat(100_001) }), "too long"),
+        ("create_task", json!({ "column_id": w.todo, "title": "x", "priority": "asap" }), "priority must be one of"),
+        ("create_task", json!({ "column_id": w.todo, "title": "x", "due_date": "demain" }), "due_date must be"),
+        ("create_event", json!({ "workspace_id": w.ws, "title": "x", "start": "2027-01-02", "end": "2027-01-01" }), "ends after it starts"),
+        ("create_event", json!({ "workspace_id": w.ws, "title": "x", "start": "2027-01-02", "end": "2027-01-02T10:00:00Z" }), "both be days"),
+        ("list_events", json!({ "workspace_id": w.ws, "from": "2027-01-01", "to": "2029-01-01" }), "366 days"),
+    ] {
+        let e = w.tool(&t, name, args).await.unwrap_err();
+        assert!(e.contains(says), "{name}: {e}");
+    }
+    assert_eq!((w.count("tasks").await, w.count("pages").await, w.count("workspace_events").await), (0, 1, events));
+}
+
+async fn link_issue(pool: &PgPool, board: Uuid, column: Uuid, task: Uuid) {
+    sqlx::query("INSERT INTO github_boards (board_id, repo_id, repo, private, open_column_id) VALUES ($1, 1, 'acme/app', false, $2)").bind(board).bind(column).execute(pool).await.unwrap();
+    sqlx::query("INSERT INTO github_issues (board_id, repo_id, number, task_id, url, state, content_hash) VALUES ($1, 1, 7, $2, 'https://github.com/acme/app/issues/7', 'open', '')").bind(board).bind(task).execute(pool).await.unwrap();
+}

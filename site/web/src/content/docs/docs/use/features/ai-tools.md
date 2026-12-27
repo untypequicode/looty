@@ -1,0 +1,103 @@
+---
+title: "Connect Claude and other AI tools"
+seoTitle: "Connect Claude, VS Code or another MCP client to Looty"
+description: "Let Claude, Claude Code, VS Code, Codex or Gemini CLI read the Looty workspaces you choose, and write there only when you agree, for a limited time (MCP server)."
+---
+
+An AI tool outside Looty can read your pages, boards, tasks and events, and act there **in your name**: "read Monday's minutes and create the tasks". Each Looty instance has an MCP server for that. MCP is the standard these tools use to talk to other software.
+
+The tool reads **only the workspaces you choose**, and writes **only while you agree to it**.
+
+## Connect a tool
+
+1. In Looty, open **Settings > Claude and other tools**, then **Connect a tool**.
+2. Give it a name (it appears in the history), tick the workspaces it can read, and choose when the connection expires (90 days by default).
+3. Copy the address and the key into the tool, as shown below. The key is displayed once.
+
+The address is always `https://your-instance/api/mcp`. Create one connection per tool: you can then revoke one without touching the others.
+
+### Claude (claude.ai and the desktop app)
+
+1. Open [claude.ai/customize/connectors](https://claude.ai/customize/connectors), then **Add**, **Add custom connector**.
+2. Enter the address and continue.
+3. Choose **API key**, then **Authorization: Bearer**, and paste the key alone. If the form shows **Request headers** instead, pick `authorization` and enter `Bearer ` followed by the key.
+
+Claude calls your instance from Anthropic's servers, so the instance must be reachable from the Internet.
+
+:::caution
+**On a Claude Team or Enterprise plan, do not connect Looty this way.** The key belongs to the whole organization: everyone would read your workspaces and act in your name. Use Claude Code instead, which keeps the key on your computer.
+:::
+
+### Claude Code
+
+```sh
+claude mcp add --transport http looty https://looty.example.org/api/mcp --header "Authorization: Bearer YOUR_KEY"
+```
+
+### VS Code
+
+Create `.vscode/mcp.json` in your project. VS Code asks for the key the first time, so it is not written in the file.
+
+```json
+{
+  "inputs": [{ "type": "promptString", "id": "looty-key", "description": "Looty", "password": true }],
+  "servers": {
+    "looty": {
+      "type": "http",
+      "url": "https://looty.example.org/api/mcp",
+      "headers": { "Authorization": "Bearer ${input:looty-key}" }
+    }
+  }
+}
+```
+
+### Codex CLI
+
+In Codex's `config.toml`:
+
+```toml
+[mcp_servers.looty]
+url = "https://looty.example.org/api/mcp"
+http_headers = { "Authorization" = "Bearer YOUR_KEY" }
+```
+
+### Gemini CLI
+
+```sh
+gemini mcp add --transport http --header "Authorization: Bearer YOUR_KEY" looty https://looty.example.org/api/mcp
+```
+
+Any other tool works if it accepts a **Streamable HTTP** address and a fixed header. ChatGPT does not: it requires another kind of connection (OAuth), which Looty does not offer yet.
+
+## Let it write
+
+The first time the tool wants to write, Looty refuses and gives it a link. Open the link, signed in to Looty: you see which tool asks, for which workspace, and choose how long it may write, **from 15 minutes to 24 hours**. Then tell the tool to continue.
+
+The agreement is worth for that tool and that workspace only. When it ends, the tool can still read. You can stop it earlier in **Settings > Claude and other tools**.
+
+| With your agreement | Never |
+| --- | --- |
+| Create a page, add text at the end of a page | Delete, or replace the text of a page |
+| Create, change and move a task | Share, change permissions, administer |
+| Create an event | Mail, Moodle, Drive files, trainings |
+
+It never goes beyond your own rights: a page you can only read stays read-only for the tool. A task linked to a GitHub issue is refused, because changing it would rename or close the issue in your name.
+
+### Pages with a public link
+
+Even during an agreement, nothing is written directly on a page that has a [public link](/docs/use/features/sharing/). Looty puts the text aside and gives the tool a link: you read the exact text, then publish or refuse it. Without an answer, it disappears after 24 hours.
+
+## What it leaves behind
+
+The activity, the task history and the versions of a page show "Ana, via Claude". A version is kept before each addition, so you can [restore it](/docs/use/features/documents/).
+
+## Stay safe
+
+- What the tool reads is sent to its provider. Choose the workspaces with that in mind.
+- **Personal items** kept in shared workspaces are left out unless you tick the box. Your personal space is a workspace like the others: it is read only if you tick it.
+- A page can contain hidden instructions meant to fool an AI. Accept a request to write only if you have just asked for something, and prefer a short duration.
+- A key opens only this server, not the [API](/docs/use/features/api-webhooks/). Revoke it as soon as you doubt it: the tool loses access at once.
+
+## For administrators
+
+The server is on by default. **Administration > Instance > Claude and other tools** blocks every call at once; people's connections are kept and work again if you turn it back on. It is not available in the demo.

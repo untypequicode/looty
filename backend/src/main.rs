@@ -33,6 +33,7 @@ mod github_sync;
 mod mail;
 mod mailbox;
 mod mailclient;
+mod mcp;
 mod moodle;
 mod moodle_content;
 mod moodle_grades;
@@ -227,6 +228,7 @@ fn app(state: state::AppState) -> Router {
         .nest("/workspaces/{workspace_id}/templates", templates::routes())
         .route("/openapi.json", get(openapi::spec))
         .merge(roles::user_routes())
+        .nest("/mcp", mcp::routes())
         .nest("/user/releases", releases::user_routes())
         .nest("/user/github", github::user_routes().merge(github_sync::user_routes()))
         .nest("/admin/github", github::admin_routes())

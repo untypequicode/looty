@@ -1,0 +1,103 @@
+---
+title: "Relier Claude et d’autres outils d’IA"
+seoTitle: "Relier Claude, VS Code ou un autre client MCP à Looty"
+description: "Claude, Claude Code, VS Code, Codex ou Gemini CLI lisent les espaces Looty que vous choisissez et n’y écrivent qu’avec votre accord, pour une durée limitée (serveur MCP)."
+---
+
+Un outil d’IA extérieur à Looty peut lire vos pages, tableaux, tâches et événements, et y agir **à votre nom** : « lis le compte rendu de lundi et crée les tâches ». Chaque instance de Looty a pour cela un serveur MCP. MCP est la norme que ces outils utilisent pour parler à d’autres logiciels.
+
+L’outil ne lit **que les espaces que vous choisissez**, et n’écrit **que pendant que vous l’autorisez**.
+
+## Relier un outil
+
+1. Dans Looty, ouvrez **Paramètres > Claude et autres outils**, puis **Relier un outil**.
+2. Donnez-lui un nom (il apparaît dans l’historique), cochez les espaces qu’il pourra lire et choisissez quand la connexion expire (90 jours par défaut).
+3. Copiez l’adresse et la clé dans l’outil, comme ci-dessous. La clé n’est affichée qu’une fois.
+
+L’adresse est toujours `https://votre-instance/api/mcp`. Créez une connexion par outil : vous pourrez en révoquer une sans toucher aux autres.
+
+### Claude (claude.ai et l’application de bureau)
+
+1. Ouvrez [claude.ai/customize/connectors](https://claude.ai/customize/connectors), puis **Add**, **Add custom connector**.
+2. Donnez l’adresse et continuez.
+3. Choisissez **API key**, puis **Authorization: Bearer**, et collez la clé seule. Si le formulaire montre plutôt **Request headers**, choisissez `authorization` et entrez `Bearer ` suivi de la clé.
+
+Claude appelle votre instance depuis les serveurs d’Anthropic : elle doit être accessible depuis Internet.
+
+:::caution
+**Avec un abonnement Claude Team ou Enterprise, ne reliez pas Looty de cette façon.** La clé appartient à toute l’organisation : tout le monde lirait vos espaces et agirait à votre nom. Utilisez plutôt Claude Code, qui garde la clé sur votre ordinateur.
+:::
+
+### Claude Code
+
+```sh
+claude mcp add --transport http looty https://looty.example.org/api/mcp --header "Authorization: Bearer VOTRE_CLÉ"
+```
+
+### VS Code
+
+Créez `.vscode/mcp.json` dans votre projet. VS Code demande la clé la première fois : elle n’est pas écrite dans le fichier.
+
+```json
+{
+  "inputs": [{ "type": "promptString", "id": "looty-key", "description": "Looty", "password": true }],
+  "servers": {
+    "looty": {
+      "type": "http",
+      "url": "https://looty.example.org/api/mcp",
+      "headers": { "Authorization": "Bearer ${input:looty-key}" }
+    }
+  }
+}
+```
+
+### Codex CLI
+
+Dans le fichier `config.toml` de Codex :
+
+```toml
+[mcp_servers.looty]
+url = "https://looty.example.org/api/mcp"
+http_headers = { "Authorization" = "Bearer VOTRE_CLÉ" }
+```
+
+### Gemini CLI
+
+```sh
+gemini mcp add --transport http --header "Authorization: Bearer VOTRE_CLÉ" looty https://looty.example.org/api/mcp
+```
+
+Tout autre outil convient s’il accepte une adresse **Streamable HTTP** et un en-tête fixe. ChatGPT non : il exige une autre forme de connexion (OAuth), que Looty ne propose pas encore.
+
+## Le laisser écrire
+
+La première fois que l’outil veut écrire, Looty refuse et lui donne un lien. Ouvrez-le, connecté à Looty : vous voyez quel outil demande, pour quel espace, et vous choisissez combien de temps il pourra écrire, **de 15 minutes à 24 heures**. Dites ensuite à l’outil de continuer.
+
+L’accord ne vaut que pour cet outil et cet espace. Quand il se termine, l’outil peut encore lire. Vous pouvez l’arrêter plus tôt dans **Paramètres > Claude et autres outils**.
+
+| Avec votre accord | Jamais |
+| --- | --- |
+| Créer une page, ajouter du texte à la fin d’une page | Supprimer, ou remplacer le texte d’une page |
+| Créer, modifier et déplacer une tâche | Partager, changer les permissions, administrer |
+| Créer un événement | Mail, Moodle, fichiers du Drive, entraînements |
+
+Il ne dépasse jamais vos droits : une page que vous pouvez seulement lire reste en lecture seule pour l’outil. Une tâche liée à une issue GitHub est refusée, car la modifier renommerait ou fermerait l’issue à votre nom.
+
+### Pages avec un lien public
+
+Même pendant un accord, rien n’est écrit directement sur une page qui a un [lien public](/fr/docs/use/features/sharing/). Looty met le texte de côté et donne un lien à l’outil : vous lisez le texte exact, puis vous le publiez ou le refusez. Sans réponse, il disparaît au bout de 24 heures.
+
+## Ce qu’il laisse derrière lui
+
+L’activité, l’historique des tâches et les versions d’une page indiquent « Ana, via Claude ». Une version est gardée avant chaque ajout : vous pouvez [la restaurer](/fr/docs/use/features/documents/).
+
+## Rester prudent
+
+- Ce que l’outil lit est envoyé à son éditeur. Choisissez les espaces en conséquence.
+- Les **éléments personnels** gardés dans des espaces partagés sont exclus, sauf si vous cochez la case. Votre espace perso est un espace comme les autres : il n’est lu que si vous le cochez.
+- Une page peut contenir des instructions cachées, destinées à tromper une IA. N’acceptez une demande d’écriture que si vous venez de demander quelque chose, et préférez une durée courte.
+- Une clé n’ouvre que ce serveur, pas l’[API](/fr/docs/use/features/api-webhooks/). Au moindre doute, révoquez-la : l’outil perd l’accès tout de suite.
+
+## Pour les administrateurs
+
+Le serveur est activé par défaut. **Administration > Instance > Claude et autres outils** bloque tous les appels d’un coup ; les connexions des personnes sont gardées et remarchent si vous le rallumez. Il n’est pas disponible dans la démo.
