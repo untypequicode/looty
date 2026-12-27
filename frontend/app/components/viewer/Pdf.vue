@@ -6,7 +6,7 @@ import type { PDFDocumentLoadingTask, PDFDocumentProxy, RenderTask } from 'pdfjs
  * Lecteur PDF intégré (pdf.js) : rendu paresseux des pages visibles,
  * zoom (ajusté à la largeur par défaut), navigation, plein écran, téléchargement.
  */
-const props = withDefaults(defineProps<{ src: string; name?: string; height?: string }>(), { height: '560px' })
+const props = withDefaults(defineProps<{ src: string; name?: string; height?: string; /** Adresse de téléchargement, si elle diffère de `src`. */ download?: string }>(), { height: '560px' })
 
 const root = ref<HTMLElement | null>(null)
 const scroller = ref<HTMLElement | null>(null)
@@ -160,7 +160,7 @@ watch(() => props.src, load)
         <button class="pdf-btn" :class="{ on: fitWidth }" :title="$t('viewer.fitWidth')" @click="fit"><ScanLine :size="14" /></button>
         <span class="sep" />
       </template>
-      <a class="pdf-btn" :href="src" download :title="$t('common.download')"><Download :size="14" /></a>
+      <a class="pdf-btn" :href="download ?? src" download :title="$t('common.download')"><Download :size="14" /></a>
       <button class="pdf-btn" :title="$t('viewer.fullscreen')" @click="toggleFullscreen"><Minimize v-if="fullscreen" :size="14" /><Maximize v-else :size="14" /></button>
     </div>
     <div ref="scroller" class="pdf-scroll">

@@ -8,7 +8,7 @@ use axum::{
     http::{header, HeaderMap, HeaderValue, StatusCode},
     middleware::Next,
     response::{IntoResponse, Response},
-    routing::get,
+    routing::{get, post},
     Extension, Json, Router,
 };
 use serde_json::{json, Value};
@@ -38,12 +38,17 @@ pub fn routes(state: AppState) -> Router<AppState> {
         .route("/{code}/items/{key}", get(item))
         .route("/{code}/items/{key}/files/{*name}", get(file))
         .route_layer(axum::middleware::from_fn_with_state(state, gate))
+        // Seule route sans contrôle d'entrée : elle le donne (`access::unlock`).
+        .route("/{code}/unlock", post(super::access::unlock))
 }
 
 #[derive(Debug)]
 enum Refusal {
     /// Inconnu, coupé, à la corbeille : rien ne les distingue.
     NotFound,
+    /// En ligne, mais il faut dire qui l'on est : le mot de passe, ou un compte. Rien du contenu n'est donné, pas
+    /// même le titre ; l'apparence sert à l'écran d'entrée.
+    Closed { status: StatusCode, code: &'static str, look: Value },
     Internal(ApiError),
 }
 
@@ -67,13 +72,15 @@ struct Gate {
     title: String,
     current_version: Option<Uuid>,
     access_mode: String,
+    password_rev: i32,
+    accounts_scope: String,
 }
 
 /// La seule règle d'entrée d'un portail.
-async fn admit(pool: &PgPool, user: Option<&AuthUser>, code: &str) -> Result<Visit, Refusal> {
+async fn admit(pool: &PgPool, user: Option<&AuthUser>, code: &str, headers: &HeaderMap) -> Result<Visit, Refusal> {
     // La vue `pages` écarte la corbeille ; un portail personnel n'est jamais servi.
     let g: Gate = sqlx::query_as(
-        "SELECT r.page_id, p.title, r.current_version, r.access_mode FROM portals r JOIN pages p ON p.id = r.page_id
+        "SELECT r.page_id, p.title, r.current_version, r.access_mode, r.password_rev, r.accounts_scope FROM portals r JOIN pages p ON p.id = r.page_id
          WHERE r.code = $1 AND r.online AND p.private_to IS NULL",
     )
     .bind(code)
@@ -82,7 +89,14 @@ async fn admit(pool: &PgPool, user: Option<&AuthUser>, code: &str) -> Result<Vis
     .ok_or(Refusal::NotFound)?;
     let version = g.current_version.ok_or(Refusal::NotFound)?;
     let visit = Visit { portal: g.page_id, version, code: code.to_string(), title: g.title };
-    if g.access_mode == "link" {
+    let open = match (g.access_mode.as_str(), user) {
+        ("link", _) => true,
+        ("password", _) => super::access::unlocked(headers, g.page_id, g.password_rev),
+        ("accounts", Some(_)) if g.accounts_scope == "instance" => true,
+        ("accounts", Some(u)) => super::access::chosen(pool, g.page_id, u.id).await?,
+        _ => false,
+    };
+    if open {
         return Ok(visit);
     }
     // Un membre qui voit le portail dans l'espace en ouvre toujours la version en ligne.
@@ -91,17 +105,24 @@ async fn admit(pool: &PgPool, user: Option<&AuthUser>, code: &str) -> Result<Vis
             return Ok(visit);
         }
     }
-    Err(Refusal::NotFound)
+    let look: Value = sqlx::query_scalar("SELECT jsonb_build_object('theme', site->'theme', 'accent', site->'accent') FROM portal_versions WHERE id = $1").bind(version).fetch_one(pool).await?;
+    let (status, code) = match (g.access_mode.as_str(), user) {
+        ("password", _) => (StatusCode::UNAUTHORIZED, "portal_password"),
+        (_, None) => (StatusCode::UNAUTHORIZED, "portal_sign_in"),
+        _ => (StatusCode::FORBIDDEN, "portal_no_access"),
+    };
+    Err(Refusal::Closed { status, code, look })
 }
 
 async fn gate(State(state): State<AppState>, user: Option<AuthUser>, Path(params): Path<HashMap<String, String>>, mut req: Request, next: Next) -> Response {
     let code = params.get("code").map(String::as_str).unwrap_or("");
-    let mut res = match admit(&state.pool, user.as_ref(), code).await {
+    let mut res = match admit(&state.pool, user.as_ref(), code, req.headers()).await {
         Ok(v) => {
             req.extensions_mut().insert(v);
             next.run(req).await
         }
         Err(Refusal::NotFound) => (StatusCode::NOT_FOUND, Json(json!({ "error": "not_found" }))).into_response(),
+        Err(Refusal::Closed { status, code, look }) => (status, Json(json!({ "error": code, "look": look }))).into_response(),
         Err(Refusal::Internal(e)) => e.into_response(),
     };
     let h = res.headers_mut();
@@ -203,10 +224,33 @@ pub(super) fn render(body: &mut Value, key: &str, files: &str, names: &[String],
     body["files"] = json!(files);
 }
 
+#[derive(serde::Deserialize)]
+pub(super) struct FileQuery {
+    /// Téléchargement, sous un nom lisible.
+    #[serde(default, deserialize_with = "crate::flag::flag")]
+    pub download: bool,
+}
+
+/// Nom d'un fichier téléchargé : celui du fichier déposé, sinon le titre du document.
+pub(super) fn download_name(asset: &str, title: &str, body_name: Option<&str>) -> String {
+    let clean = |s: &str| s.chars().map(|c| if c.is_control() || matches!(c, '/' | '\\') { '_' } else { c }).take(180).collect::<String>();
+    if let ("file", Some(n)) = (asset, body_name) {
+        return clean(n);
+    }
+    let last = asset.rsplit('/').next().unwrap_or(asset);
+    let title = if title.trim().is_empty() { "document" } else { title.trim() };
+    match asset {
+        "output.pdf" => clean(&format!("{title}.pdf")),
+        "sources.zip" => clean(&format!("{title}.zip")),
+        _ => clean(last),
+    }
+}
+
 /// Fichier d'un élément de la version en ligne, par le nom sous lequel il a été figé avec lui.
-async fn file(State(state): State<AppState>, Extension(v): Extension<Visit>, Path((_, key, name)): Path<(String, String, String)>, headers: HeaderMap) -> ApiResult<Response> {
-    let (hash, mime): (String, String) = sqlx::query_as(
-        "SELECT a.blob_hash, a.mime FROM portal_items i JOIN portal_assets a ON a.portal_id = i.portal_id AND a.content_hash = i.content_hash
+async fn file(State(state): State<AppState>, Extension(v): Extension<Visit>, Path((_, key, name)): Path<(String, String, String)>, crate::flag::Q(q): crate::flag::Q<FileQuery>, headers: HeaderMap) -> ApiResult<Response> {
+    let (hash, mime, title, body_name): (String, String, String, Option<String>) = sqlx::query_as(
+        "SELECT a.blob_hash, a.mime, i.title, c.body->>'name' FROM portal_items i JOIN portal_assets a ON a.portal_id = i.portal_id AND a.content_hash = i.content_hash
+         JOIN portal_contents c ON c.portal_id = i.portal_id AND c.hash = i.content_hash
          WHERE i.version_id = $1 AND i.key = $2 AND a.name = $3",
     )
     .bind(v.version)
@@ -215,5 +259,6 @@ async fn file(State(state): State<AppState>, Extension(v): Extension<Visit>, Pat
     .fetch_optional(&state.pool)
     .await?
     .ok_or(ApiError::NotFound)?;
-    crate::upload::serve_path(&store::blob(v.portal, &hash), &mime, &hash, None, false, &headers).await
+    let attachment = q.download.then(|| download_name(&name, &title, body_name.as_deref()));
+    crate::upload::serve_path(&store::blob(v.portal, &hash), &mime, &hash, attachment.as_deref(), false, &headers).await
 }

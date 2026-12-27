@@ -16,7 +16,9 @@ export interface ReaderProject {
   /** Contenu d'un .ipynb. */
   notebook: (path: string) => Promise<string>
   /** Téléchargement du .ipynb tel quel. */
-  download: (path: string) => string
+  download: ((path: string) => string) | null
+  /** Adresse du téléchargement du PDF, proposé par le lecteur lui-même (portail). */
+  pdfDownload?: string
   /** Fichiers du projet connus (résolution des chemins relatifs) ; null : inconnus (lien public). */
   files: string[] | null
   /** Chemins candidats d'une image ou d'un lien → adresse, ou null. */

@@ -1,10 +1,12 @@
 <script setup lang="ts">
-import { Eye, FilePlus2, FolderPlus, Link2, PanelsTopLeft, Send, TriangleAlert, FolderTree, Palette, KeyRound } from 'lucide-vue-next'
+import { Eye, FilePlus2, HardDrive, Upload, FolderPlus, Link2, PanelsTopLeft, Send, TriangleAlert, FolderTree, Palette, KeyRound } from 'lucide-vue-next'
 import type { Page } from '~/types'
 import { usePortal, type PortalNode } from '~/composables/usePortal'
 import { usePages } from '~/composables/usePages'
 import { links, useWorkspace } from '~/composables/useWorkspace'
 import { promptDialog } from '~/composables/useConfirm'
+import { fileSize } from '~/composables/useProjects'
+import type { MenuItem } from '~/components/ui/Menu.vue'
 import { useI18n } from '~/composables/useI18n'
 
 /** Composition d'un portail (GLOSSARY, ADR 0028) : ce qu'il contient, à quoi il ressemble, qui l'ouvre, et sa publication. */
@@ -14,7 +16,7 @@ const route = useRoute()
 const { wsId, pages } = useWorkspace()
 const { createPage, updatePage, deletePage } = usePages()
 const id = computed(() => props.page.id)
-const { query, portal, pending, preview, publish, addNode, updateNode, removeNode, setLook, putLogo, removeLogo, cut, resume, renewAddress } = usePortal(wsId, id)
+const { query, portal, pending, preview, publish, addNode, updateNode, removeNode, setLook, putLogo, removeLogo, cut, resume, renewAddress, addFiles, copyFromDrive, setAccess, setQuota } = usePortal(wsId, id)
 /** Droit du serveur, et mode d'édition des documents de la personne. */
 const editable = computed(() => props.canEdit && !!portal.value?.can_edit)
 
@@ -55,6 +57,30 @@ async function link(items: { kind: 'page'; id: string }[], withSubpages: boolean
     for (const i of items) await addNode({ kind: i.kind, target_id: i.id, parent_id: linkParent.value, with_subpages: withSubpages })
     linkOpen.value = false
   } catch { /* message déjà montré ; les précédents sont reliés */ } finally { busy.value = false }
+}
+// --- Fichiers : envoyés, ou copiés depuis le Drive ---
+const picker = ref<HTMLInputElement | null>(null)
+const driveOpen = ref(false)
+const uploading = ref(false)
+function pickFiles(parent: string | null = null) { linkParent.value = parent; picker.value?.click() }
+async function onFiles(list: FileList | null) {
+  const files = Array.from(list ?? [])
+  if (!files.length) return
+  uploading.value = true
+  try { await addFiles(files, linkParent.value) } catch { /* message déjà montré */ } finally { uploading.value = false; if (picker.value) picker.value.value = '' }
+}
+async function fromDrive(ids: string[]) {
+  busy.value = true
+  try { for (const f of ids) await copyFromDrive(f, null); driveOpen.value = false } catch { /* message déjà montré */ } finally { busy.value = false }
+}
+const fileMenu = computed<MenuItem[]>(() => [
+  { label: t('portal.add.upload'), icon: Upload, onSelect: () => pickFiles() },
+  { label: t('portal.add.fromDrive'), icon: HardDrive, onSelect: () => (driveOpen.value = true) },
+])
+async function changeQuota() {
+  const v = await promptDialog({ title: t('portal.quota.title'), message: t('portal.quota.hint'), initial: String(Math.round((portal.value?.quota.limit ?? 0) / 1048576)), confirmLabel: t('common.save'), maxlength: 7 })
+  const mb = Number(v)
+  if (v && Number.isInteger(mb)) await setQuota(mb).catch(() => {})
 }
 async function addSection() {
   const title = await promptDialog({ title: t('portal.row.sectionPrompt'), placeholder: t('portal.row.sectionPlaceholder'), confirmLabel: t('common.add'), maxlength: 200 })
@@ -115,20 +141,24 @@ const logoUrl = computed(() => (portal.value?.appearance.logo ? `/api/workspaces
         <div v-if="editable && portal.nodes.length" class="pz-add">
           <UiButton size="sm" :icon="FilePlus2" @click="addPage()">{{ t('portal.add.page') }}</UiButton>
           <UiButton size="sm" :icon="Link2" @click="openLink()">{{ t('portal.add.link') }}</UiButton>
+          <UiMenu :items="fileMenu"><UiButton size="sm" :icon="Upload" :loading="uploading">{{ t('portal.add.file') }}</UiButton></UiMenu>
           <UiButton size="sm" :icon="FolderPlus" @click="addSection">{{ t('portal.add.section') }}</UiButton>
         </div>
-        <PortalStructure v-if="portal.nodes.length" :ws-id="wsId" :nodes="portal.nodes" :can-edit="editable" :pending="pending.data.value?.entries ?? null" @update="(n, p) => updateNode(n, p).catch(() => {})" @remove="remove" @add-page="addPage" @link="openLink" />
+        <PortalStructure v-if="portal.nodes.length" :ws-id="wsId" :nodes="portal.nodes" :can-edit="editable" :pending="pending.data.value?.entries ?? null" @update="(n, p) => updateNode(n, p).catch(() => {})" @remove="remove" @add-page="addPage" @link="openLink" @add-file="pickFiles" />
         <UiEmpty v-else :icon="PanelsTopLeft" :title="t('portal.empty')" :description="t(editable ? 'portal.emptyHint' : 'portal.readerHint')">
           <template v-if="editable">
             <UiButton variant="primary" :icon="FilePlus2" @click="addPage()">{{ t('portal.add.page') }}</UiButton>
             <UiButton :icon="Link2" @click="openLink()">{{ t('portal.add.link') }}</UiButton>
           </template>
         </UiEmpty>
+        <p v-if="editable && portal.nodes.length" class="pz-quota">{{ t('portal.quota.used', { used: fileSize(portal.quota.used), total: fileSize(portal.quota.limit) }) }} <button v-if="portal.quota.can_change" type="button" @click="changeQuota">{{ t('portal.quota.change') }}</button></p>
+        <input ref="picker" type="file" multiple hidden data-testid="portal-files" @change="onFiles(($event.target as HTMLInputElement).files)" />
       </template>
       <PortalLookPanel v-else-if="tab === 'look'" :look="portal.appearance" :nodes="portal.nodes" :can-edit="editable" :logo-url="logoUrl" @change="(l) => setLook(l).catch(() => {})" @logo="(f) => putLogo(f).catch(() => {})" @remove-logo="removeLogo().catch(() => {})" />
-      <PortalAccessPanel v-else :portal="portal" :renew="renewAddress" :cut="cut" :resume="resume" />
+      <PortalAccessPanel v-else :portal="portal" :renew="renewAddress" :cut="cut" :resume="resume" :set-access="setAccess" />
     </div>
     <PortalLinkDialog v-if="portal" v-model:open="linkOpen" :pages="pages.data.value ?? []" :portal-id="id" :nodes="portal.nodes" :busy="busy" @link="link" />
+    <PortalDriveDialog v-model:open="driveOpen" :ws-id="wsId" :busy="busy" @copy="fromDrive" />
     <PortalPublishDialog v-if="portal" v-model:open="publishOpen" :portal="portal" :preview="preview" :publish="publish" />
   </div>
 </template>
@@ -151,5 +181,8 @@ const logoUrl = computed(() => (portal.value?.appearance.logo ? `/api/workspaces
 .pz-warn svg { flex: none; }
 .pz-tabs { margin-bottom: 24px; }
 .pz-add { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.pz-quota { margin: 14px 0 0; color: var(--text-2); font-size: var(--fs-sm); }
+.pz-quota button { color: var(--accent-text); text-decoration: underline; text-underline-offset: 3px; border-radius: var(--r-xs); }
+.pz-quota button:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--border-focus); }
 @media (max-width: 639px) { .pz-col { padding: 24px 16px 80px; } .pz-title { font-size: 24px; } .pz-changes::before { display: none; } .pz-changes { flex-basis: 100%; padding-left: 19px; } }
 </style>

@@ -564,3 +564,243 @@ async fn a_deleted_portal_leaves_nothing_behind(pool: PgPool) {
     let left: i64 = sqlx::query_scalar("SELECT (SELECT count(*) FROM portals) + (SELECT count(*) FROM portal_items) + (SELECT count(*) FROM portal_contents) + (SELECT count(*) FROM portal_blobs)").fetch_one(&w.pool).await.unwrap();
     assert_eq!(left, 0);
 }
+
+// ---------------------------------------------------------------------------
+// Projets, présentations, fichiers
+// ---------------------------------------------------------------------------
+
+impl World {
+    async fn project(&self, title: &str, kind: &str, files: &[(&str, &str)]) -> (Uuid, Uuid) {
+        let page = self.page(title, "<p>Notes</p>", None).await;
+        let project: Uuid = sqlx::query_scalar("INSERT INTO projects (workspace_id, kind, name) VALUES ($1, $2, 'P') RETURNING id").bind(self.ws).bind(kind).fetch_one(&self.pool).await.unwrap();
+        sqlx::query("UPDATE pages SET project_id = $2 WHERE id = $1").bind(page).bind(project).execute(&self.pool).await.unwrap();
+        for (path, content) in files {
+            sqlx::query("INSERT INTO project_files (project_id, path, content) VALUES ($1, $2, $3)").bind(project).bind(path).bind(content).execute(&self.pool).await.unwrap();
+        }
+        (page, project)
+    }
+
+    async fn node(&self, title: &str) -> String {
+        let r = self.call(Some(self.ana), "GET", &self.url(""), None).await.body;
+        r["nodes"].as_array().unwrap().iter().find(|n| n["source_title"] == title).unwrap()["id"].as_str().unwrap().to_string()
+    }
+
+    async fn send_file(&self, who: Uuid, name: &str, data: &str) -> Res {
+        let body = format!("--B\r\nContent-Disposition: form-data; name=\"file\"; filename=\"{name}\"\r\n\r\n{data}\r\n--B--\r\n");
+        let req = Request::builder().method("POST").uri(self.url("/files")).header("content-type", "multipart/form-data; boundary=B");
+        self.send(Some(who), req, Body::from(body)).await
+    }
+
+    async fn access(&self, who: Uuid, body: Value) -> Res {
+        self.call(Some(who), "PUT", &self.url("/access"), Some(body)).await
+    }
+}
+
+#[sqlx::test]
+async fn projects_show_their_result_and_their_sources_only_on_request(pool: PgPool) {
+    let w = World::new(pool).await;
+    let (tex, project) = w.project("Rapport", "latex", &[("main.tex", "\\documentclass{article}"), ("secret.txt", "chut")]).await;
+    let nb = r#"{"cells":[{"cell_type":"markdown","source":["Intégrale"]}]}"#;
+    let (note, _) = w.project("TP 1", "notebook", &[("notebook.ipynb", nb), ("images/a.png", "PNG"), ("data.csv", "a,b")]).await;
+    for t in [tex, note] {
+        assert_eq!(w.link(w.ana, json!({ "kind": "page", "target_id": t })).await.status, 201);
+    }
+    assert_eq!(entry(&w.preview(w.ana, &[]).await, "Rapport")["notes"]["no_pdf"], true);
+    let out = crate::latex::output_path(project);
+    tokio::fs::create_dir_all(out.parent().unwrap()).await.unwrap();
+    tokio::fs::write(&out, b"%PDF-1").await.unwrap();
+    w.publish(w.ana).await;
+    let (kt, kn) = (w.key("Rapport").await, w.key("TP 1").await);
+    let body = w.visit(None, &format!("/items/{kt}")).await.body;
+    assert_eq!((body["type"].clone(), body["project"]["has_pdf"].clone(), body["project"]["sources"].clone()), (json!("latex"), json!(true), json!(false)));
+    let body = w.visit(None, &format!("/items/{kn}")).await.body;
+    assert_eq!((body["project"]["main"].clone(), body["project"]["notebooks"].clone()), (json!("notebook.ipynb"), json!(["notebook.ipynb"])));
+    assert_eq!(w.visit(None, &format!("/items/{kn}/files/nb/notebook.ipynb")).await.raw, nb.as_bytes());
+    assert_eq!(w.visit(None, &format!("/items/{kn}/files/img/images/a.png")).await.raw, b"PNG");
+    // Recompilé : l'ancien PDF reste en ligne.
+    tokio::fs::write(&out, b"%PDF-2 longer").await.unwrap();
+    let pdf = w.visit(None, &format!("/items/{kt}/files/output.pdf?download=1")).await;
+    assert!(pdf.raw == b"%PDF-1" && pdf.headers["content-disposition"].to_str().unwrap().contains("Rapport.pdf"));
+    for tail in [format!("/items/{kn}/files/data.csv"), format!("/items/{kn}/files/nb/data.csv"), format!("/items/{kn}/files/img/data.csv"), format!("/items/{kt}/files/main.tex"), format!("/items/{kt}/files/sources.zip"), format!("/items/{kn}/files/sources.zip")] {
+        assert_eq!(w.visit(None, &tail).await.status, 404, "{tail}");
+    }
+    // Sources proposées : l'archive arrive avec la publication suivante.
+    let node = w.node("Rapport").await;
+    assert_eq!(w.call(Some(w.ana), "PATCH", &w.url(&format!("/nodes/{node}")), Some(json!({ "offer_sources": true }))).await.status, 204);
+    assert_eq!(w.visit(None, &format!("/items/{kt}/files/sources.zip")).await.status, 404);
+    w.publish(w.ana).await;
+    let zip = w.visit(None, &format!("/items/{kt}/files/sources.zip")).await;
+    let mut z = zip::ZipArchive::new(std::io::Cursor::new(zip.raw)).unwrap();
+    let mut names: Vec<String> = (0..z.len()).map(|i| z.by_index(i).unwrap().name().unwrap().to_string()).collect();
+    names.sort();
+    assert_eq!(names, vec!["main.tex", "secret.txt"]);
+    assert_eq!(entry(&w.preview(w.ana, &[]).await, "Rapport")["status"], "unchanged");
+    let _ = tokio::fs::remove_dir_all(out.parent().unwrap()).await;
+}
+
+#[sqlx::test]
+async fn slides_go_online_without_speaker_notes_nor_workspace_items(pool: PgPool) {
+    use base64::Engine;
+    let w = World::new(pool).await;
+    tokio::fs::create_dir_all(crate::upload::UPLOAD_DIR).await.unwrap();
+    tokio::fs::write(std::path::Path::new(crate::upload::UPLOAD_DIR).join("fond.jpg"), b"JPG").await.unwrap();
+    let deck = w.page("Exposé", "", None).await;
+    sqlx::query("UPDATE pages SET default_view = 'slides', slides_state = $2 WHERE id = $1").bind(deck).bind(super::deck::tests::sample()).execute(&w.pool).await.unwrap();
+    assert_eq!(w.link(w.ana, json!({ "kind": "page", "target_id": deck })).await.status, 201);
+    let p = w.preview(w.ana, &[]).await;
+    assert_eq!((entry(&p, "Exposé")["notes"]["embeds"].clone(), entry(&p, "Exposé")["type"].clone()), (json!(2), json!("slides")));
+    w.publish(w.ana).await;
+    let key = w.key("Exposé").await;
+    let body = w.visit(None, &format!("/items/{key}")).await.body;
+    let state = base64::engine::general_purpose::STANDARD.decode(body["state"].as_str().unwrap()).unwrap();
+    let raw = String::from_utf8_lossy(&state);
+    assert!(raw.contains("Théorème") && !raw.contains("fuit") && !raw.contains("titre-board"));
+    assert_eq!(w.visit(None, &format!("/items/{key}/files/u/fond.jpg")).await.raw, b"JPG");
+    assert_eq!(entry(&w.preview(w.ana, &[]).await, "Exposé")["status"], "unchanged", "the same deck gives the same fingerprint");
+    // Illisible : rien de brut ne sort.
+    sqlx::query("UPDATE pages SET slides_state = '\\xffff00'::bytea || 'secret'::bytea WHERE id = $1").bind(deck).execute(&w.pool).await.unwrap();
+    w.publish(w.ana).await;
+    assert!(w.visit(None, &format!("/items/{key}")).await.body["state"].is_null());
+}
+
+#[sqlx::test]
+async fn files_stay_with_the_portal_and_count_in_its_space(pool: PgPool) {
+    let w = World::new(pool).await;
+    assert_eq!(w.send_file(w.vic, "a.pdf", "x").await.status, 403);
+    assert_eq!(w.send_file(w.ana, "a:b.pdf", "x").await.status, 400);
+    let r = w.send_file(w.ana, "Annales 2025.pdf", "%PDF annales").await;
+    assert_eq!(r.status, 201, "{}", r.body);
+    // Copié depuis le Drive : il reste quand l'original expire.
+    let dir = crate::drive::drive_dir(w.ws);
+    tokio::fs::create_dir_all(&dir).await.unwrap();
+    let blob = format!("drive/{}/{}", w.ws, Uuid::new_v4());
+    tokio::fs::write(std::path::Path::new(crate::upload::UPLOAD_DIR).join(&blob), b"DRIVE").await.unwrap();
+    let drive: Uuid = sqlx::query_scalar("INSERT INTO drive_files (workspace_id, name, blob_path, size, uploaded_by, expires_at, mime) VALUES ($1, 'data.zip', $2, 5, $3, NOW() + interval '1 day', 'application/zip') RETURNING id").bind(w.ws).bind(&blob).bind(w.ana).fetch_one(&w.pool).await.unwrap();
+    assert_eq!(w.call(Some(w.ana), "POST", &w.url("/files/drive"), Some(json!({ "file_id": drive }))).await.status, 201);
+    sqlx::query("DELETE FROM drive_files WHERE id = $1").bind(drive).execute(&w.pool).await.unwrap();
+    tokio::fs::remove_dir_all(&dir).await.unwrap();
+    w.publish(w.ana).await;
+    let (a, d) = (w.key("Annales 2025.pdf").await, w.key("data.zip").await);
+    let r = w.visit(None, &format!("/items/{a}/files/file?download=1")).await;
+    assert!(r.raw == b"%PDF annales" && r.headers["content-disposition"].to_str().unwrap().contains("Annales%202025.pdf"));
+    assert_eq!(w.visit(None, &format!("/items/{d}/files/file")).await.raw, b"DRIVE");
+    // Retiré de la structure : en ligne jusqu'à la publication, puis effacé avec ses octets quand plus aucune version ne le garde.
+    let node = w.node("data.zip").await;
+    assert_eq!(w.call(Some(w.ana), "DELETE", &w.url(&format!("/nodes/{node}")), None).await.status, 204);
+    assert_eq!(w.visit(None, &format!("/items/{d}/files/file")).await.status, 200);
+    w.publish(w.ana).await;
+    assert_eq!(w.visit(None, &format!("/items/{d}/files/file")).await.status, 404);
+    // Limite de place, réglée par les administrateurs de l'espace.
+    let settings = format!("/api/workspaces/{}/portals/settings", w.ws);
+    assert_eq!(w.call(Some(w.ben), "PUT", &settings, Some(json!({ "quota_mb": 5000 }))).await.status, 403);
+    assert_eq!(w.call(Some(w.ana), "PUT", &settings, Some(json!({ "quota_mb": 50 }))).await.status, 204);
+    sqlx::query("UPDATE workspaces SET portal_quota_mb = 0").execute(&w.pool).await.unwrap();
+    assert_eq!(w.send_file(w.ana, "b.txt", "trop").await.body["error"], "portal_quota");
+}
+
+// ---------------------------------------------------------------------------
+// Accès
+// ---------------------------------------------------------------------------
+
+#[sqlx::test]
+async fn without_the_password_nothing_is_served(pool: PgPool) {
+    let w = World::new(pool).await;
+    let img = upload("png", b"IMG").await;
+    let doc = w.page("Cours", &format!(r#"<img src="/uploads/{img}">"#), None).await;
+    w.link(w.ana, json!({ "kind": "page", "target_id": doc })).await;
+    w.publish(w.ana).await;
+    let key = w.key("Cours").await;
+    assert_eq!(w.access(w.vic, json!({ "mode": "link" })).await.status, 403);
+    assert_eq!(w.access(w.ana, json!({ "mode": "password" })).await.body["error"], "portal_no_password");
+    assert_eq!(w.access(w.ana, json!({ "mode": "password", "password": "abc" })).await.body["error"], "portal_password_length");
+    assert_eq!(w.access(w.ana, json!({ "mode": "password", "password": "promo-2026" })).await.status, 204);
+    let tails = ["".to_string(), "/logo".into(), format!("/items/{key}"), format!("/items/{key}/files/u/{img}")];
+    for t in &tails {
+        for who in [None, Some(w.gus)] {
+            let r = w.visit(who, t).await;
+            assert_eq!((r.status, r.body["error"].clone()), (401, json!("portal_password")), "{t}");
+            assert!(!String::from_utf8_lossy(&r.raw).contains("Cours") && !String::from_utf8_lossy(&r.raw).contains("L2 Info"));
+        }
+    }
+    // Un membre qui voit le portail dans l'espace l'ouvre sans mot de passe.
+    assert_eq!(w.visit(Some(w.vic), "").await.status, 200);
+
+    let base = format!("/api/portals/{}", w.code().await);
+    let unlock = |password: &'static str, ip: &'static str| {
+        let req = Request::builder().method("POST").uri(format!("{base}/unlock")).header("content-type", "application/json").header("x-forwarded-for", ip);
+        w.send(None, req, Body::from(json!({ "password": password }).to_string()))
+    };
+    let with = |cookie: String, tail: String| w.send(None, Request::builder().uri(format!("{base}{tail}")).header("cookie", cookie), Body::empty());
+    assert_eq!(unlock("faux", "1.1.1.1").await.body["error"], "portal_wrong_password");
+    let ok = unlock("promo-2026", "1.1.1.1").await;
+    assert_eq!(ok.status, 204);
+    let set = ok.headers["set-cookie"].to_str().unwrap().to_string();
+    assert!(set.contains("HttpOnly") && set.contains("SameSite=Lax"));
+    let cookie = set.split(';').next().unwrap().to_string();
+    for t in tails.iter().filter(|t| *t != "/logo") {
+        assert_eq!(with(cookie.clone(), t.clone()).await.status, 200, "{t}");
+    }
+    // Falsifié, expiré, ou d'avant un changement de mot de passe : refusé.
+    let (name, value) = cookie.split_once('=').unwrap();
+    let mac = value.split_once('.').unwrap().1;
+    for forged in [format!("{name}=99999999999.{mac}"), format!("{name}=1.{mac}"), format!("{name}=x"), format!("{name}=")] {
+        assert_eq!(with(forged, String::new()).await.status, 401);
+    }
+    assert_eq!(w.access(w.ana, json!({ "mode": "password", "password": "nouveau-code" })).await.status, 204);
+    assert_eq!(with(cookie, String::new()).await.status, 401);
+    // Essais limités par adresse, même avec le bon mot de passe ensuite.
+    for _ in 0..10 {
+        unlock("faux", "2.2.2.2").await;
+    }
+    assert_eq!(unlock("nouveau-code", "2.2.2.2").await.body["error"], "too_many_attempts");
+    assert_eq!(unlock("nouveau-code", "3.3.3.3").await.status, 204);
+    // Coupé : plus rien ne dit qu'il existait.
+    w.call(Some(w.ana), "POST", &w.url("/cut"), None).await;
+    assert_eq!(unlock("nouveau-code", "3.3.3.3").await.status, 404);
+}
+
+#[sqlx::test]
+async fn accounts_mode_admits_only_the_people_and_groups_chosen(pool: PgPool) {
+    let w = World::new(pool).await;
+    w.page("Accueil", "<p>x</p>", Some(w.portal)).await;
+    w.publish(w.ana).await;
+    let zoe = user(&w.pool, "zoe").await;
+    assert_eq!(w.access(w.ana, json!({ "mode": "accounts", "scope": "instance" })).await.status, 204);
+    assert_eq!(w.visit(None, "").await.body["error"], "portal_sign_in");
+    assert_eq!(w.visit(Some(w.gus), "").await.status, 200);
+    let group: Uuid = sqlx::query_scalar("INSERT INTO instance_groups (name) VALUES ('Promo') RETURNING id").fetch_one(&w.pool).await.unwrap();
+    assert_eq!(w.access(w.ana, json!({ "mode": "accounts", "scope": "chosen", "users": [w.gus], "groups": [group] })).await.status, 204);
+    assert_eq!(w.visit(Some(w.gus), "").await.status, 200);
+    let r = w.visit(Some(zoe), "").await;
+    assert_eq!((r.status, r.body["error"].clone()), (403, json!("portal_no_access")));
+    sqlx::query("INSERT INTO instance_group_members (group_id, user_id) VALUES ($1, $2)").bind(group).bind(zoe).execute(&w.pool).await.unwrap();
+    assert_eq!(w.visit(Some(zoe), "").await.status, 200);
+    // Le détail des personnes ne sort que pour qui compose.
+    assert_eq!(w.call(Some(w.ana), "GET", &w.url(""), None).await.body["access"]["people"][0]["name"], "gus");
+    assert!(w.call(Some(w.vic), "GET", &w.url(""), None).await.body["access"].get("people").is_none());
+    // Retiré, ou suspendu : l'effet est immédiat.
+    assert_eq!(w.access(w.ana, json!({ "mode": "accounts", "users": [] })).await.status, 204);
+    assert_eq!(w.visit(Some(w.gus), "").await.status, 403);
+    sqlx::query("UPDATE users SET is_suspended = TRUE WHERE id = $1").bind(zoe).execute(&w.pool).await.unwrap();
+    crate::access::evict_user(zoe);
+    assert_eq!(w.visit(Some(zoe), "").await.status, 401);
+}
+
+#[sqlx::test]
+async fn an_instance_can_forbid_portals_without_accounts(pool: PgPool) {
+    let w = World::new(pool).await;
+    w.page("Accueil", "<p>x</p>", Some(w.portal)).await;
+    w.publish(w.ana).await;
+    let mut settings = w.call(Some(w.root), "GET", "/api/admin/settings", None).await.body;
+    assert_eq!(settings["portals_without_account"], true);
+    settings["portals_without_account"] = json!(false);
+    assert_eq!(w.call(Some(w.ana), "PUT", "/api/admin/settings", Some(settings.clone())).await.status, 403);
+    assert_eq!(w.call(Some(w.root), "PUT", "/api/admin/settings", Some(settings)).await.status, 200);
+    assert_eq!(w.visit(None, "").await.status, 404, "cut at once");
+    assert_eq!(w.preview(w.ana, &[]).await["blockers"], json!(["accounts_required"]));
+    assert_eq!(w.call(Some(w.ana), "POST", &w.url("/resume"), None).await.body["error"], "portal_accounts_required");
+    assert_eq!(w.access(w.ana, json!({ "mode": "password", "password": "promo-2026" })).await.body["error"], "portal_accounts_required");
+    assert_eq!(w.access(w.ana, json!({ "mode": "accounts" })).await.status, 204);
+    assert_eq!(w.call(Some(w.ana), "POST", &w.url("/resume"), None).await.status, 204);
+    assert_eq!((w.visit(None, "").await.status, w.visit(Some(w.gus), "").await.status), (401, 200));
+}

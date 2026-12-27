@@ -46,6 +46,11 @@ enum Href {
 }
 
 impl LinkMap {
+    /// Le lien reste tel quel hors de l'espace (adresse extérieure, ancre, fichier).
+    pub fn keeps(&self, href: &str) -> bool {
+        self.resolve(href) == Href::Keep
+    }
+
     /// Cible d'un lien écrit dans un document de l'espace.
     fn resolve(&self, href: &str) -> Href {
         let h = href.trim();

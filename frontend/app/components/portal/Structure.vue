@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ArrowDown, ArrowUp, Eye, EyeOff, FilePlus2, GripVertical, IndentDecrease, IndentIncrease, Link2, MoreHorizontal, Pencil, SquareArrowOutUpRight, Trash2, X, Layers, Check } from 'lucide-vue-next'
+import { ArrowDown, ArrowUp, Eye, EyeOff, FilePlus2, GripVertical, IndentDecrease, IndentIncrease, Link2, MoreHorizontal, Pencil, SquareArrowOutUpRight, Trash2, Upload, X, Layers, FileArchive } from 'lucide-vue-next'
 import type { MenuItem } from '~/components/ui/Menu.vue'
 import type { PortalNode, PreviewEntry } from '~/composables/usePortal'
 import { computeMove } from '~/composables/treeMove'
@@ -7,6 +7,7 @@ import { flatten, stepMove, type Placed, type Step } from '~/utils/portalTree'
 import { PORTAL_ICONS } from './icons'
 import { links } from '~/composables/useWorkspace'
 import { promptDialog } from '~/composables/useConfirm'
+import { fileSize } from '~/composables/useProjects'
 import { useI18n } from '~/composables/useI18n'
 
 /** Structure du portail : sections, pages propres et documents reliés, dans l'ordre où le visiteur les lira. */
@@ -16,6 +17,7 @@ const emit = defineEmits<{
   remove: [node: PortalNode]
   addPage: [parent: string]
   link: [parent: string]
+  addFile: [parent: string]
 }>()
 const { t } = useI18n()
 type Row = Placed<PortalNode>
@@ -58,17 +60,19 @@ function menu(r: Row): MenuItem[] {
     ...(!props.canEdit ? [] : [
       { label: t(doc ? 'portal.row.rename' : 'portal.row.renameSection'), icon: Pencil, onSelect: () => rename(r) },
       ...(r.kind === 'page' && !r.own && (r.subpages || r.with_subpages) ? [{ label: t('portal.row.subpages'), icon: Layers, checked: r.with_subpages, onSelect: () => emit('update', r.id, { with_subpages: !r.with_subpages }) }] : []),
+      ...(r.type === 'latex' || r.type === 'notebook' ? [{ label: t('portal.row.sources'), icon: FileArchive, checked: r.offer_sources, onSelect: () => emit('update', r.id, { offer_sources: !r.offer_sources }) }] : []),
       { label: t(r.hidden ? 'portal.row.show' : 'portal.row.hide'), icon: r.hidden ? Eye : EyeOff, onSelect: () => emit('update', r.id, { hidden: !r.hidden }) },
       { divider: true },
       { label: t('portal.add.pageHere'), icon: FilePlus2, onSelect: () => emit('addPage', r.id) },
       { label: t('portal.add.linkHere'), icon: Link2, onSelect: () => emit('link', r.id) },
+      { label: t('portal.add.fileHere'), icon: Upload, onSelect: () => emit('addFile', r.id) },
       { divider: true },
       { label: t('portal.row.up'), icon: ArrowUp, disabled: r.first, onSelect: () => step(r.id, 'up') },
       { label: t('portal.row.down'), icon: ArrowDown, disabled: r.last, onSelect: () => step(r.id, 'down') },
       { label: t('portal.row.indent'), icon: IndentIncrease, disabled: r.first, onSelect: () => step(r.id, 'indent') },
       { label: t('portal.row.outdent'), icon: IndentDecrease, disabled: !r.parent_id, onSelect: () => step(r.id, 'outdent') },
       { divider: true },
-      { label: t(r.own ? 'portal.row.deletePage' : doc ? 'portal.row.remove' : 'portal.row.removeSection'), icon: r.own ? Trash2 : X, danger: true, onSelect: () => emit('remove', r) },
+      { label: t(r.own ? 'portal.row.deletePage' : r.kind === 'file' ? 'portal.row.deleteFile' : doc ? 'portal.row.remove' : 'portal.row.removeSection'), icon: r.own || r.kind === 'file' ? Trash2 : X, danger: true, onSelect: () => emit('remove', r) },
     ]),
   ]
 }
@@ -112,7 +116,9 @@ function onDrop(e: DragEvent) {
       <NuxtLink v-if="r.kind === 'page' && r.target_id" :to="links.doc(wsId, r.target_id)" class="st-name" draggable="false">{{ name(r) }}</NuxtLink>
       <span v-else class="st-name" :class="{ faint: !r.readable }">{{ name(r) }}</span>
       <span v-if="r.with_subpages && r.subpages" class="st-sub">{{ t('portal.row.withSubpages', { count: r.subpages }) }}</span>
-      <UiTooltip v-if="r.kind !== 'section' && r.readable && !r.own" :text="t('portal.row.linked')"><Link2 :size="13" class="st-kind" :aria-label="t('portal.row.linked')" /></UiTooltip>
+      <span v-if="r.size !== undefined" class="st-sub">{{ fileSize(r.size) }}</span>
+      <span v-if="r.offer_sources && (r.type === 'latex' || r.type === 'notebook')" class="st-sub">{{ t('portal.row.withSources') }}</span>
+      <UiTooltip v-if="r.kind === 'page' && r.readable && !r.own" :text="t('portal.row.linked')"><Link2 :size="13" class="st-kind" :aria-label="t('portal.row.linked')" /></UiTooltip>
       <span class="st-end">
         <span v-if="chip(r)" class="st-chip" :class="chip(r)!.tone" :title="chip(r)!.hint">{{ chip(r)!.text }}</span>
         <UiMenu v-if="menu(r).length" :items="menu(r)" placement="bottom-end" :width="260"><button type="button" class="st-more" :aria-label="t('portal.row.more', { title: name(r) })"><MoreHorizontal :size="16" /></button></UiMenu>

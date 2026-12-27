@@ -36,7 +36,7 @@ const fileName = (p: string) => p.split('/').pop() ?? p
         </select>
         <span v-else class="pv-name truncate">{{ current ? fileName(current) : '' }}</span>
         <span class="pv-space" />
-        <UiButton v-if="current" size="sm" variant="ghost" :icon="Download" :to="project.download(current)" target="_blank" external data-testid="pv-download">{{ t('reader.downloadIpynb') }}</UiButton>
+        <UiButton v-if="current && project.download" size="sm" variant="ghost" :icon="Download" :to="project.download(current)" target="_blank" external data-testid="pv-download">{{ t('reader.downloadIpynb') }}</UiButton>
       </div>
       <UiEmpty v-if="!project.notebooks.length" :icon="NotebookText" :title="t('reader.noNotebook')" />
       <UiEmpty v-else-if="failed" :icon="FileWarning" :title="t('reader.notebookFailed')" />
@@ -45,11 +45,11 @@ const fileName = (p: string) => p.split('/').pop() ?? p
     </template>
     <template v-else>
       <template v-if="project.pdf">
-        <div class="pv-bar">
+        <div v-if="!project.pdfDownload" class="pv-bar">
           <span class="pv-space" />
           <UiButton size="sm" variant="ghost" :icon="Download" :to="project.pdf" target="_blank" external data-testid="pv-download">{{ t('reader.downloadPdf') }}</UiButton>
         </div>
-        <ViewerPdf :src="project.pdf" :name="`${name || 'document'}.pdf`" height="78vh" />
+        <ViewerPdf :src="project.pdf" :name="`${name || 'document'}.pdf`" height="78vh" :download="project.pdfDownload" />
       </template>
       <UiEmpty v-else :icon="FileWarning" :title="t('reader.noPdf')" :description="t('reader.noPdfHint')" />
     </template>

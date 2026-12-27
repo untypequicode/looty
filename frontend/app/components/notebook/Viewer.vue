@@ -4,6 +4,7 @@ import pythonLang from 'highlight.js/lib/languages/python'
 import rLang from 'highlight.js/lib/languages/r'
 import 'katex/dist/katex.min.css'
 import type { NbOutput } from '~/composables/useNotebookKernel'
+import { holdImages } from '~/editor/visitorMode'
 import { renderMarkdown, type NbAttachments } from '~/editor/notebookMarkdown'
 import { useI18n } from '~/composables/useI18n'
 
@@ -31,7 +32,7 @@ const language = computed(() => String(parsed.value?.metadata?.language_info?.na
 const cells = computed(() => (parsed.value?.cells ?? []).filter((c) => c && typeof c === 'object').map((c, i) => {
   const source = join(c.source)
   const type: 'code' | 'markdown' | 'raw' = c.cell_type === 'markdown' ? 'markdown' : c.cell_type === 'raw' ? 'raw' : 'code'
-  if (type === 'markdown') return { key: `${i}`, type, html: renderMarkdown(source, { attachments: (c.attachments ?? null) as NbAttachments | null, resolve: props.resolve }) }
+  if (type === 'markdown') return { key: `${i}`, type, html: holdImages(renderMarkdown(source, { attachments: (c.attachments ?? null) as NbAttachments | null, resolve: props.resolve })) }
   if (type === 'raw') return { key: `${i}`, type, code: escape(source) }
   const code = language.value === 'python' || language.value === 'r' ? hljs.highlight(source, { language: language.value, ignoreIllegals: true }).value : escape(source)
   return { key: `${i}`, type, code, count: typeof c.execution_count === 'number' ? c.execution_count : null, outputs: (Array.isArray(c.outputs) ? c.outputs : []) as NbOutput[] }

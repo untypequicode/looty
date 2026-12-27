@@ -27,5 +27,7 @@ export function uploadUrl(base: string, pathname: string, personal = false): str
 /** URL d'un fichier envoyé affiché dans une page publique : porte le jeton du lien (voir `file_access`). */
 export function withShare(src: string, token: string | null | undefined): string {
   if (!token || !src.startsWith('/uploads/') || /[?&]share=/.test(src)) return src
+  // Portail : les fichiers figés avec la présentation (`portal:<début de leurs adresses>`).
+  if (token.startsWith('portal:')) return `${token.slice(7)}u/${src.slice('/uploads/'.length)}`
   return `${src}${src.includes('?') ? '&' : '?'}share=${token}`
 }

@@ -24,6 +24,8 @@ export interface PortalNode {
   source_title?: string
   can_edit?: boolean
   subpages?: number
+  /** Fichier du portail : sa taille. */
+  size?: number
 }
 export interface PortalLook { theme: string; accent: string; menu: 'left' | 'top'; home: 'first' | 'page' | 'tiles'; home_page: string | null; footer: string; credit: boolean; logo: string | null }
 export interface Portal {
@@ -40,11 +42,22 @@ export interface Portal {
   published_by: string | null
   cut_at: string | null
   url: string | null
-  access: { mode: 'link' | 'password' | 'accounts' }
+  /** Détail (`scope`…) : pour qui compose. */
+  access: {
+    mode: 'link' | 'password' | 'accounts'
+    scope?: 'instance' | 'chosen'
+    has_password?: boolean
+    /** Faux : l'instance n'admet que le mode « comptes ». */
+    without_account?: boolean
+    people?: { id: string; name: string; email: string; avatar_url: string | null }[]
+    groups?: { id: string; name: string; member_count: number }[]
+  }
   appearance: PortalLook
   nodes: PortalNode[]
-  quota: { used: number; limit: number }
+  quota: { used: number; limit: number; can_change: boolean }
 }
+
+export interface AccessChange { mode: 'link' | 'password' | 'accounts'; password?: string; scope?: 'instance' | 'chosen'; users?: string[]; groups?: string[] }
 
 export type EntryStatus = 'new' | 'changed' | 'unchanged' | 'kept' | 'left_out' | 'section'
 export interface PreviewNotes { boards: number; agendas: number; mentions: number; links: number; external: number; missing: number; embeds: number; no_pdf?: boolean; site_project?: boolean }
@@ -107,6 +120,15 @@ export function usePortal(ws: Ref<string>, id: Ref<string>) {
     },
     removeLogo: () => call('/logo', 'DELETE'),
     publish: (exclude: string[], digest: string) => call<{ version: number; url: string }>('/publish', 'POST', { exclude, digest }),
+    addFiles: (files: File[], parent: string | null) => {
+      const form = new FormData()
+      if (parent) form.append('parent_id', parent)
+      for (const x of files) form.append('file', x)
+      return call('/files', 'POST', form)
+    },
+    copyFromDrive: (file: string, parent: string | null) => call('/files/drive', 'POST', { file_id: file, parent_id: parent }),
+    setAccess: (a: AccessChange) => call('/access', 'PUT', a),
+    setQuota: async (mb: number) => { await api(`/api/workspaces/${ws.value}/portals/settings`, { method: 'PUT', body: { quota_mb: mb } }); await refresh() },
     cut: () => call('/cut', 'POST'),
     resume: () => call('/resume', 'POST'),
     renewAddress: () => call<{ url: string }>('/address', 'POST'),

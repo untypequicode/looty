@@ -6,8 +6,11 @@
 //! « partager » de l'espace ; un administrateur de l'espace peut toujours couper. Relier un document
 //! demande de pouvoir le modifier, et la personne qui publie doit l'avoir aussi (`build::prepare`).
 
+mod access;
 mod build;
+mod deck;
 mod draft;
+mod files;
 mod html;
 pub mod site;
 pub(crate) mod store;
@@ -40,11 +43,15 @@ const MAX_LOGO: usize = 2 * 1024 * 1024;
 pub fn workspace_routes() -> Router<AppState> {
     Router::new()
         .route("/showing/{kind}/{source}", get(showing))
+        .route("/settings", put(put_settings))
         .route("/{id}", get(overview).patch(update))
         .route("/{id}/nodes", post(add_node))
         .route("/{id}/nodes/{node}", patch(update_node).delete(remove_node))
         .route("/{id}/preview", post(preview))
         .route("/{id}/publish", post(publish))
+        .route("/{id}/files", post(files::upload).layer(DefaultBodyLimit::max(files::MAX_REQUEST)))
+        .route("/{id}/files/drive", post(files::from_drive))
+        .route("/{id}/access", put(access::set))
         .route("/{id}/cut", post(cut))
         .route("/{id}/resume", post(resume))
         .route("/{id}/address", post(renew_address))
@@ -182,6 +189,8 @@ struct Rights {
     compose: bool,
     publish: bool,
     cut: bool,
+    /// Administre l'espace.
+    admin: bool,
 }
 
 /// Droits sur le portail ; introuvable pour qui ne peut pas lire sa page.
@@ -194,7 +203,7 @@ async fn rights(pool: &PgPool, user: &AuthUser, ws: Uuid, id: Uuid) -> ApiResult
     let perms = member_perms(pool, user.id, ws).await?.map(|(_, p)| p);
     let compose = lv >= level::EDIT;
     let publish = compose && perms.is_some_and(|p| p.share);
-    Ok(Rights { compose, publish, cut: publish || perms.is_some_and(|p| p.admin) })
+    Ok(Rights { compose, publish, cut: publish || perms.is_some_and(|p| p.admin), admin: perms.is_some_and(|p| p.admin) })
 }
 
 async fn require_compose(pool: &PgPool, user: &AuthUser, ws: Uuid, id: Uuid) -> ApiResult<Rights> {
@@ -244,10 +253,8 @@ async fn overview(State(state): State<AppState>, user: AuthUser, Path((ws, id)):
     }
     let own: HashSet<Uuid> = space.below(id).into_iter().collect();
     let nodes = build::nodes_of(pool, id).await?;
-    let mut out = Vec::new();
-    for n in &nodes {
-        out.push(node_json(n, &space, &own));
-    }
+    let files = files::of(pool, id).await?;
+    let out: Vec<Value> = nodes.iter().map(|n| node_json(n, &space, &own, &files)).collect();
     let number: Option<i32> = match p.current_version {
         Some(v) => sqlx::query_scalar("SELECT number FROM portal_versions WHERE id = $1").bind(v).fetch_optional(pool).await?,
         None => None,
@@ -268,15 +275,15 @@ async fn overview(State(state): State<AppState>, user: AuthUser, Path((ws, id)):
         "cut_at": p.cut_at,
         // L'adresse secrète n'est donnée qu'à qui compose ; un lecteur ouvre la version en ligne.
         "url": (p.online || r.compose).then(|| format!("{}{}", state.base_url.trim_end_matches('/'), address(&p.title, &p.code))),
-        "access": { "mode": p.access_mode },
+        "access": access::describe(pool, id, r.compose).await?,
         "appearance": Appearance::read(&p.appearance),
         "nodes": out,
-        "quota": { "used": q.used, "limit": q.limit },
+        "quota": { "used": q.used, "limit": q.limit, "can_change": r.admin },
     })))
 }
 
 /// Un élément de la structure, sans rien dire d'un document que la personne ne peut pas lire.
-fn node_json(n: &Node, space: &Space, own: &HashSet<Uuid>) -> Value {
+fn node_json(n: &Node, space: &Space, own: &HashSet<Uuid>, files: &HashMap<Uuid, build::FileRef>) -> Value {
     let mut v = json!({
         "id": n.id, "parent_id": n.parent_id, "position": n.position, "kind": n.kind, "title": n.title, "hidden": n.hidden,
         "with_subpages": n.with_subpages, "offer_sources": n.offer_sources, "icon": build::emoji(n.icon.as_deref()),
@@ -296,6 +303,10 @@ fn node_json(n: &Node, space: &Space, own: &HashSet<Uuid>) -> Value {
                 v["icon"] = json!(build::emoji(p.icon.as_deref()));
             }
         }
+    }
+    if let Some(f) = n.target_id.filter(|_| n.kind == "file").and_then(|t| files.get(&t)) {
+        v["source_title"] = json!(f.name);
+        v["size"] = json!(f.size);
     }
     v
 }
@@ -419,6 +430,7 @@ struct UpdateNode {
     parent_id: Option<Option<Uuid>>,
     position: Option<f64>,
     with_subpages: Option<bool>,
+    offer_sources: Option<bool>,
     hidden: Option<bool>,
 }
 
@@ -442,7 +454,7 @@ async fn update_node(State(state): State<AppState>, user: AuthUser, Path((ws, id
     }
     sqlx::query(
         "UPDATE portal_nodes SET title = CASE WHEN $2 THEN $3 ELSE title END, parent_id = CASE WHEN $4 THEN $5 ELSE parent_id END,
-            position = COALESCE($6, position), with_subpages = COALESCE($7, with_subpages), hidden = COALESCE($8, hidden) WHERE id = $1",
+            position = COALESCE($6, position), with_subpages = COALESCE($7, with_subpages), hidden = COALESCE($8, hidden), offer_sources = COALESCE($9, offer_sources) WHERE id = $1",
     )
     .bind(node)
     .bind(title.is_some())
@@ -452,6 +464,7 @@ async fn update_node(State(state): State<AppState>, user: AuthUser, Path((ws, id
     .bind(b.position)
     .bind(b.with_subpages.filter(|_| n.kind == "page"))
     .bind(b.hidden)
+    .bind(b.offer_sources.filter(|_| n.kind == "page"))
     .execute(pool)
     .await?;
     touch(pool, id).await?;
@@ -473,9 +486,30 @@ async fn remove_node(State(state): State<AppState>, user: AuthUser, Path((ws, id
     let mut tx = pool.begin().await?;
     sqlx::query("UPDATE portal_nodes SET parent_id = $2 WHERE parent_id = $1").bind(node).bind(n.parent_id).execute(&mut *tx).await?;
     sqlx::query("DELETE FROM portal_nodes WHERE id = $1").bind(node).execute(&mut *tx).await?;
+    if n.kind == "file" {
+        sqlx::query("DELETE FROM portal_files WHERE id = $1 AND portal_id = $2 AND role = 'file'").bind(n.target_id).bind(id).execute(&mut *tx).await?;
+    }
     tx.commit().await?;
+    if n.kind == "file" {
+        store::collect(pool, id).await?;
+    }
     touch(pool, id).await?;
     changed(&state, ws, id).await;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+#[derive(Deserialize)]
+struct SettingsReq {
+    quota_mb: i32,
+}
+
+/// Place des portails de l'espace, réglée par ses administrateurs.
+async fn put_settings(State(state): State<AppState>, user: AuthUser, Path(ws): Path<Uuid>, Json(b): Json<SettingsReq>) -> ApiResult<StatusCode> {
+    crate::access::require_ws_admin(&state.pool, &user, ws).await?;
+    if !(50..=1_000_000).contains(&b.quota_mb) {
+        return Err(ApiError::bad_request("invalid_value"));
+    }
+    sqlx::query("UPDATE workspaces SET portal_quota_mb = $2 WHERE id = $1").bind(ws).bind(b.quota_mb).execute(&state.pool).await?;
     Ok(StatusCode::NO_CONTENT)
 }
 
@@ -500,6 +534,9 @@ async fn blockers(state: &AppState, ws: Uuid, id: Uuid, plan: &build::Plan) -> A
     }
     if p.private_to.is_some() {
         out.push("personal");
+    }
+    if p.access_mode == "password" && !access::has_password(&state.pool, id).await? {
+        out.push("no_password");
     }
     if p.access_mode != "accounts" && !crate::admin::portals_without_account(&state.pool).await? {
         out.push("accounts_required");

@@ -60,7 +60,9 @@ impl PageMeta {
     pub fn view(&self) -> Option<&'static str> {
         match (self.default_view.as_str(), self.project_kind.as_deref()) {
             ("portal", _) => None,
-            ("slides", _) | (_, Some("latex" | "notebook")) => None,
+            (_, Some("latex")) => Some("latex"),
+            (_, Some("notebook")) => Some("notebook"),
+            ("slides", None) => Some("slides"),
             _ => Some("page"),
         }
     }
@@ -207,12 +209,17 @@ pub struct Content {
     pub body: Value,
     pub text: String,
     pub assets: Vec<Asset>,
+    /// Ce qui identifie le contenu quand son encodage peut varier d'un calcul à l'autre (présentation).
+    pub seed: Option<Vec<u8>>,
 }
 
 impl Content {
     fn hash(&self) -> String {
         let mut h = Sha256::new();
-        h.update(self.body.to_string().as_bytes());
+        match &self.seed {
+            Some(s) => h.update(s),
+            None => h.update(self.body.to_string().as_bytes()),
+        }
         for a in &self.assets {
             h.update([0u8]);
             h.update(a.name.as_bytes());
@@ -323,7 +330,8 @@ pub async fn prepare(state: &AppState, user: &AuthUser, portal: Uuid, exclude: &
         return Err(ApiError::bad_request("portal_too_many_items"));
     }
     let missing = missing_reasons(pool, row.workspace_id, &nodes, &space).await?;
-    settle(&mut entries, &space, &missing, &mut keys, exclude, &base).await?;
+    let files: HashMap<Uuid, FileRef> = sqlx::query_as::<_, FileRef>("SELECT id, name, mime, size, hash FROM portal_files WHERE portal_id = $1 AND role = 'file'").bind(portal).fetch_all(pool).await?.into_iter().map(|f| (f.id, f)).collect();
+    settle(&mut entries, &space, &files, &missing, &mut keys, exclude, &base).await?;
 
     // 2. Liens internes : tout ce qui sera en ligne a une adresse dans le portail.
     let mut links = LinkMap { keys: HashMap::new(), base_url: state.base_url.clone() };
@@ -338,7 +346,8 @@ pub async fn prepare(state: &AppState, user: &AuthUser, portal: Uuid, exclude: &
 
     // 3. Contenus.
     let mut items = Vec::new();
-    freeze_all(pool, &mut entries, &space, &links, &base, &mut items).await?;
+    let from = Sources { pool, portal, space: &space, files: &files, links: &links };
+    freeze_all(&from, &mut entries, &base, &mut items).await?;
     let online: HashSet<&str> = items.iter().map(|i: &Item| i.key.as_str()).collect();
     let mut removed: Vec<Base> = base.values().filter(|b| !online.contains(b.key.as_str())).cloned().collect();
     removed.sort_by(|a, b| a.title.cmp(&b.title));
@@ -466,13 +475,13 @@ async fn missing_reasons(pool: &PgPool, ws: Uuid, nodes: &[Node], space: &Space)
 }
 
 /// Donne à chaque entrée sa clé, son titre, et décide si elle sort : contenu frais, version en ligne gardée, ou rien.
-fn settle<'a>(entries: &'a mut [Entry], space: &'a Space, missing: &'a HashMap<Uuid, &'static str>, keys: &'a mut Keys<'_>, exclude: &'a HashSet<String>, base: &'a HashMap<String, Base>) -> std::pin::Pin<Box<dyn std::future::Future<Output = ApiResult<()>> + Send + 'a>> {
+fn settle<'a>(entries: &'a mut [Entry], space: &'a Space, files: &'a HashMap<Uuid, FileRef>, missing: &'a HashMap<Uuid, &'static str>, keys: &'a mut Keys<'_>, exclude: &'a HashSet<String>, base: &'a HashMap<String, Base>) -> std::pin::Pin<Box<dyn std::future::Future<Output = ApiResult<()>> + Send + 'a>> {
     Box::pin(async move {
         for e in entries.iter_mut() {
             let Some(source) = e.source else {
                 e.key = keys.of("section", e.node_id.unwrap_or_default()).await?;
                 e.icon = emoji(e.icon.as_deref());
-                settle(&mut e.children, space, missing, keys, exclude, base).await?;
+                settle(&mut e.children, space, files, missing, keys, exclude, base).await?;
                 continue;
             };
             e.key = keys.of(&e.kind, source).await?;
@@ -485,6 +494,8 @@ fn settle<'a>(entries: &'a mut [Entry], space: &'a Space, missing: &'a HashMap<U
                 ("page", Some(_)) if lv < level::EDIT => Some("no_right"),
                 ("page", Some(p)) if p.view().is_none() => Some("unsupported"),
                 ("page", Some(_)) => None,
+                ("file", _) if files.contains_key(&source) => None,
+                ("file", _) => Some("deleted"),
                 _ => Some("unsupported"),
             };
             let named = !e.title.trim().is_empty();
@@ -498,8 +509,14 @@ fn settle<'a>(entries: &'a mut [Entry], space: &'a Space, missing: &'a HashMap<U
             if reason.is_none() && exclude.contains(&e.key) {
                 reason = Some("excluded");
             }
+            if let Some(f) = files.get(&source).filter(|_| e.kind == "file") {
+                if !named {
+                    e.title = f.name.clone();
+                }
+                e.icon = emoji(e.icon.as_deref());
+            }
             // Version en ligne gardée : son titre aussi. C'est le seul montré à qui ne peut pas lire le document.
-            if !named && (reason.is_some() || lv < level::READ) {
+            if !named && (reason.is_some() || (e.kind == "page" && lv < level::READ)) {
                 if let Some(b) = online {
                     e.title = b.title.clone();
                 }
@@ -511,19 +528,37 @@ fn settle<'a>(entries: &'a mut [Entry], space: &'a Space, missing: &'a HashMap<U
                 (Some("personal"), _) | (Some(_), None) => Status::LeftOut,
                 (Some(_), Some(_)) => Status::Kept,
             };
-            settle(&mut e.children, space, missing, keys, exclude, base).await?;
+            settle(&mut e.children, space, files, missing, keys, exclude, base).await?;
         }
         Ok(())
     })
 }
 
-fn freeze_all<'a>(pool: &'a PgPool, entries: &'a mut [Entry], space: &'a Space, links: &'a LinkMap, base: &'a HashMap<String, Base>, items: &'a mut Vec<Item>) -> std::pin::Pin<Box<dyn std::future::Future<Output = ApiResult<()>> + Send + 'a>> {
+/// Fichier déposé dans le portail.
+#[derive(sqlx::FromRow, Clone, Debug)]
+pub struct FileRef {
+    pub id: Uuid,
+    pub name: String,
+    pub mime: String,
+    pub size: i64,
+    pub hash: String,
+}
+
+struct Sources<'a> {
+    pool: &'a PgPool,
+    portal: Uuid,
+    space: &'a Space,
+    files: &'a HashMap<Uuid, FileRef>,
+    links: &'a LinkMap,
+}
+
+fn freeze_all<'a>(from: &'a Sources<'a>, entries: &'a mut [Entry], base: &'a HashMap<String, Base>, items: &'a mut Vec<Item>) -> std::pin::Pin<Box<dyn std::future::Future<Output = ApiResult<()>> + Send + 'a>> {
     Box::pin(async move {
         for e in entries.iter_mut() {
             if let Some(source) = e.source {
                 let online = base.get(&e.key);
                 if e.fresh {
-                    let (content, notes) = freeze(pool, e, source, space, links).await?;
+                    let (content, notes) = freeze(from, e, source).await?;
                     let hash = content.hash();
                     e.notes = notes;
                     e.status = match online {
@@ -536,35 +571,135 @@ fn freeze_all<'a>(pool: &'a PgPool, entries: &'a mut [Entry], space: &'a Space, 
                     items.push(Item { key: e.key.clone(), kind: e.kind.clone(), source, title: e.title.clone(), hash: b.hash.clone(), content: None });
                 }
             }
-            freeze_all(pool, &mut e.children, space, links, base, items).await?;
+            freeze_all(from, &mut e.children, base, items).await?;
         }
         Ok(())
     })
 }
 
 /// Contenu d'un document, tel que le visiteur le lira.
-async fn freeze(pool: &PgPool, e: &Entry, source: Uuid, space: &Space, links: &LinkMap) -> ApiResult<(Content, Notes)> {
-    let page = space.pages.get(&source).ok_or(ApiError::NotFound)?;
-    freeze_page(pool, e, page, links).await
+async fn freeze(from: &Sources<'_>, e: &Entry, source: Uuid) -> ApiResult<(Content, Notes)> {
+    if e.kind == "file" {
+        let f = from.files.get(&source).ok_or(ApiError::NotFound)?;
+        let asset = Asset { name: "file".into(), mime: f.mime.clone(), hash: f.hash.clone(), size: f.size, origin: super::store::Origin::File(super::store::blob(from.portal, &f.hash)) };
+        let body = json!({ "type": "file", "title": e.title, "icon": e.icon, "name": f.name, "mime": f.mime, "size": f.size });
+        return Ok((Content { body, text: format!("{} {}", e.title, f.name), assets: vec![asset], seed: None }, Notes::default()));
+    }
+    let page = from.space.pages.get(&source).ok_or(ApiError::NotFound)?;
+    if e.view == "slides" {
+        return freeze_deck(from, e, page).await;
+    }
+    freeze_page(from, e, page).await
 }
 
-async fn freeze_page(pool: &PgPool, e: &Entry, page: &PageMeta, links: &LinkMap) -> ApiResult<(Content, Notes)> {
-    let (raw, preview): (Option<String>, Option<String>) = sqlx::query_as("SELECT content, CASE WHEN default_view = 'canvas' THEN canvas_preview END FROM pages WHERE id = $1").bind(page.id).fetch_one(pool).await?;
-    let (html, mut notes) = html::freeze(raw.as_deref().unwrap_or(""), links);
+/// Présentation : diapositives sans notes ni éléments de l'espace (voir `deck`).
+async fn freeze_deck(from: &Sources<'_>, e: &Entry, page: &PageMeta) -> ApiResult<(Content, Notes)> {
+    use base64::Engine;
+    let state: Option<Vec<u8>> = sqlx::query_scalar("SELECT slides_state FROM pages WHERE id = $1").bind(page.id).fetch_one(from.pool).await?;
+    let mut body = json!({ "type": "slides", "title": e.title, "icon": e.icon, "state": null });
+    let mut seed = format!("slides\0{}\0{:?}\0", e.title, e.icon).into_bytes();
+    let Some(state) = state else { return Ok((Content { body, text: String::new(), assets: vec![], seed: Some(seed) }, Notes::default())) };
+    seed.extend_from_slice(&state);
+    let base_url = from.links.base_url.clone();
+    // Décodage d'un document entier : hors des tâches asynchrones.
+    let deck = tokio::task::spawn_blocking(move || super::deck::freeze(&state, &LinkMap { keys: HashMap::new(), base_url })).await.map_err(|e| ApiError::Internal(e.to_string()))?;
+    // Illisible : rien ne sort, plutôt que l'état brut et ses notes.
+    let Some(deck) = deck else { return Ok((Content { body, text: String::new(), assets: vec![], seed: Some(seed) }, Notes { missing: 1, ..Notes::default() })) };
+    let mut notes = deck.notes;
+    let assets = named_uploads(deck.uploads.iter().map(String::as_str), &mut notes).await;
+    body["state"] = json!(base64::engine::general_purpose::STANDARD.encode(&deck.state));
+    Ok((Content { body, text: deck.text, assets, seed: Some(seed) }, notes))
+}
+
+/// Page : son texte, l'aperçu de son canevas, et le projet qu'elle porte (dernier PDF, ou notebooks et images).
+async fn freeze_page(from: &Sources<'_>, e: &Entry, page: &PageMeta) -> ApiResult<(Content, Notes)> {
+    let (raw, preview): (Option<String>, Option<String>) = sqlx::query_as("SELECT content, CASE WHEN default_view = 'canvas' THEN canvas_preview END FROM pages WHERE id = $1").bind(page.id).fetch_one(from.pool).await?;
+    let (html, mut notes) = html::freeze(raw.as_deref().unwrap_or(""), from.links);
     let mut assets = uploads_in(&html, &mut notes).await;
-    let mut body = json!({ "type": "page", "title": e.title, "icon": e.icon, "html": html });
-    if let Some(svg) = preview.filter(|s| !s.trim().is_empty()) {
+    let mut body = json!({ "type": e.view, "title": e.title, "icon": e.icon, "html": html });
+    let mut text = html::plain(&html);
+    if let Some(svg) = preview.filter(|s| !s.trim().is_empty() && page.project_id.is_none()) {
         assets.push(Asset::bytes("canvas.svg", "image/svg+xml", svg.into_bytes()));
         body["canvas"] = json!(true);
     }
+    if let (Some(project), "latex" | "notebook") = (page.project_id, e.view.as_str()) {
+        body["project"] = freeze_project(from.pool, project, e, &mut assets, &mut text, &mut notes).await?;
+    }
     notes.site_project = page.project_kind.as_deref() == Some("site");
-    let text = html::plain(&html);
-    Ok((Content { body, text, assets }, notes))
+    Ok((Content { body, text, assets, seed: None }, notes))
+}
+
+/// Projet en lecture : jamais de compilation, et ses autres fichiers seulement si leur téléchargement est proposé.
+async fn freeze_project(pool: &PgPool, project: Uuid, e: &Entry, assets: &mut Vec<Asset>, text: &mut String, notes: &mut Notes) -> ApiResult<Value> {
+    use super::store::Source;
+    use crate::public_project::{image_mime, is_notebook};
+    let files: Vec<crate::projects::FileRow> = sqlx::query_as("SELECT id, path, is_dir, content, blob_path, mime FROM project_files WHERE project_id = $1 AND NOT is_dir ORDER BY path").bind(project).fetch_all(pool).await?;
+    let on_disk = |b: &str| PathBuf::from(crate::upload::UPLOAD_DIR).join(b);
+    let (mut notebooks, mut images, mut has_pdf, mut main) = (Vec::new(), Vec::new(), false, None);
+    if e.view == "latex" {
+        match Asset::file("output.pdf", "application/pdf", crate::latex::output_path(project)).await {
+            Some(a) => {
+                has_pdf = true;
+                assets.push(a);
+            }
+            None => notes.no_pdf = true,
+        }
+    } else {
+        for f in &files {
+            let (name, mime) = match image_mime(&f.path) {
+                Some(m) => (format!("img/{}", f.path), m),
+                None if is_notebook(&f.path) => (format!("nb/{}", f.path), "application/x-ipynb+json"),
+                None => continue,
+            };
+            let asset = match &f.blob_path {
+                Some(b) => Asset::file(&name, mime, on_disk(b)).await,
+                None => Some(Asset::bytes(&name, mime, f.content.clone().unwrap_or_default().into_bytes())),
+            };
+            let Some(asset) = asset else {
+                notes.missing += 1;
+                continue;
+            };
+            if is_notebook(&f.path) {
+                notebooks.push(f.path.clone());
+                text.push(' ');
+                text.push_str(&notebook_text(f.content.as_deref().unwrap_or("")));
+            } else {
+                images.push(f.path.clone());
+            }
+            assets.push(asset);
+        }
+        let wanted: Option<String> = sqlx::query_scalar("SELECT COALESCE(settings->>'main', 'notebook.ipynb') FROM projects WHERE id = $1").bind(project).fetch_optional(pool).await?;
+        main = wanted.filter(|m| notebooks.contains(m)).or_else(|| notebooks.first().cloned());
+    }
+    if e.offer_sources && !files.is_empty() {
+        let list = files.iter().map(|f| (f.path.clone(), f.blob_path.as_deref().map(|b| Source::File(on_disk(b))).unwrap_or_else(|| Source::Text(f.content.clone().unwrap_or_default())))).collect();
+        assets.push(Asset::zip("sources.zip", list).await);
+    }
+    Ok(json!({ "kind": e.view, "main": main, "notebooks": notebooks, "images": images, "has_pdf": has_pdf, "sources": e.offer_sources && !files.is_empty() }))
+}
+
+/// Texte et code des cellules d'un notebook (recherche), sans les sorties.
+fn notebook_text(raw: &str) -> String {
+    let Ok(v) = serde_json::from_str::<Value>(raw) else { return String::new() };
+    let mut out = String::new();
+    for c in v["cells"].as_array().into_iter().flatten() {
+        match &c["source"] {
+            Value::String(s) => out.push_str(s),
+            Value::Array(l) => l.iter().filter_map(Value::as_str).for_each(|s| out.push_str(s)),
+            _ => {}
+        }
+        out.push(' ');
+    }
+    out.split_whitespace().collect::<Vec<_>>().join(" ").chars().take(200_000).collect()
 }
 
 /// Fichiers de Looty cités par un contenu, tels qu'ils sont sur le disque.
 async fn uploads_in(text: &str, notes: &mut Notes) -> Vec<Asset> {
-    let names: std::collections::BTreeSet<&str> = crate::storage::upload_refs(text).into_iter().filter(|n| crate::upload::is_safe_name(n)).collect();
+    named_uploads(crate::storage::upload_refs(text).into_iter(), notes).await
+}
+
+async fn named_uploads(names: impl Iterator<Item = &str>, notes: &mut Notes) -> Vec<Asset> {
+    let names: std::collections::BTreeSet<&str> = names.filter(|n| crate::upload::is_safe_name(n)).collect();
     let mut out = Vec::new();
     for n in names {
         let mime = mime_guess::from_path(n).first_or_octet_stream().essence_str().to_string();

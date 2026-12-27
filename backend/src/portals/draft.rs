@@ -87,6 +87,8 @@ pub async fn file(State(state): State<AppState>, user: AuthUser, Path((ws, id, k
         let a = c.assets.iter().find(|a| a.name == name).ok_or(ApiError::NotFound)?;
         return match &a.origin {
             store::Origin::File(path) => crate::upload::serve_path(path, &a.mime, &a.hash, None, false, &headers).await,
+            // Archive des sources : faite à la publication seulement.
+            store::Origin::Zip(_) => Err(ApiError::NotFound),
             store::Origin::Bytes(b) => Ok((
                 [
                     (header::CONTENT_TYPE, a.mime.clone()),

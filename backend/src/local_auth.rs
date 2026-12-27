@@ -145,7 +145,7 @@ pub fn check_password(password: &str, email: &str) -> Result<(), &'static str> {
     Ok(())
 }
 
-async fn hash_password(password: String) -> ApiResult<String> {
+pub(crate) async fn hash_password(password: String) -> ApiResult<String> {
     tokio::task::spawn_blocking(move || {
         let salt: [u8; 16] = rand::random();
         Argon2::default().hash_password_with_salt(password.as_bytes(), &salt).map(|h| h.to_string()).map_err(|e| e.to_string())
@@ -156,7 +156,7 @@ async fn hash_password(password: String) -> ApiResult<String> {
 }
 
 /// Compare en temps à peu près constant : sans compte, un hachage factice occupe le même temps.
-async fn verify_password(password: String, hash: Option<String>) -> bool {
+pub(crate) async fn verify_password(password: String, hash: Option<String>) -> bool {
     static DUMMY: std::sync::OnceLock<String> = std::sync::OnceLock::new();
     let real = hash.is_some();
     let ok = tokio::task::spawn_blocking(move || {
@@ -262,7 +262,7 @@ fn new_recovery_code() -> String {
 // Tentatives et jetons
 // ---------------------------------------------------------------------------
 
-fn client_ip(headers: &HeaderMap) -> String {
+pub(crate) fn client_ip(headers: &HeaderMap) -> String {
     // Dernière valeur : celle que le proxy de confiance a ajoutée (les précédentes viennent du client).
     headers
         .get("x-forwarded-for")
@@ -273,7 +273,7 @@ fn client_ip(headers: &HeaderMap) -> String {
         .unwrap_or_else(|| "direct".into())
 }
 
-async fn failures(pool: &PgPool, scope: &str, minutes: i32) -> ApiResult<i64> {
+pub(crate) async fn failures(pool: &PgPool, scope: &str, minutes: i32) -> ApiResult<i64> {
     Ok(sqlx::query_scalar("SELECT count(*) FROM login_attempts WHERE scope = $1 AND at > NOW() - make_interval(mins => $2)")
         .bind(scope)
         .bind(minutes)
@@ -281,7 +281,7 @@ async fn failures(pool: &PgPool, scope: &str, minutes: i32) -> ApiResult<i64> {
         .await?)
 }
 
-async fn record(pool: &PgPool, scopes: &[&str]) {
+pub(crate) async fn record(pool: &PgPool, scopes: &[&str]) {
     let _ = sqlx::query("DELETE FROM login_attempts WHERE at < NOW() - interval '1 day'").execute(pool).await;
     for s in scopes {
         let _ = sqlx::query("INSERT INTO login_attempts (scope) VALUES ($1)").bind(s).execute(pool).await;

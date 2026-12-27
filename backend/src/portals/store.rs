@@ -33,6 +33,14 @@ fn io(e: std::io::Error) -> ApiError {
 pub enum Origin {
     File(PathBuf),
     Bytes(std::sync::Arc<Vec<u8>>),
+    /// Archive fabriquée au moment de publier : (chemin, contenu). Son empreinte est celle de la liste.
+    Zip(Vec<(String, Source)>),
+}
+
+#[derive(Clone, Debug)]
+pub enum Source {
+    File(PathBuf),
+    Text(String),
 }
 
 #[derive(Clone, Debug)]
@@ -54,6 +62,50 @@ impl Asset {
         let (hash, size) = hash_file(&path).await?;
         Some(Asset { name: name.into(), mime: mime.into(), hash, size, origin: Origin::File(path) })
     }
+}
+
+impl Asset {
+    /// Archive zip de fichiers ; un fichier absent du disque en est écarté.
+    pub async fn zip(name: &str, files: Vec<(String, Source)>) -> Asset {
+        let mut h = Sha256::new();
+        let (mut size, mut kept) = (0, Vec::new());
+        for (path, src) in files {
+            let (hash, n) = match &src {
+                Source::File(p) => match hash_file(p).await {
+                    Some(x) => x,
+                    None => continue,
+                },
+                Source::Text(t) => (hex::encode(Sha256::digest(t.as_bytes())), t.len() as i64),
+            };
+            h.update(format!("{path}\0{hash}\0").as_bytes());
+            size += n;
+            kept.push((path, src));
+        }
+        Asset { name: name.into(), mime: "application/zip".into(), hash: format!("zip-{}", hex::encode(h.finalize())), size, origin: Origin::Zip(kept) }
+    }
+}
+
+/// Écrit l'archive fichier par fichier, sans les garder tous en mémoire ; rend sa taille.
+async fn write_zip(files: &[(String, Source)], dest: PathBuf) -> std::io::Result<i64> {
+    let files = files.to_vec();
+    tokio::task::spawn_blocking(move || {
+        use std::io::Write;
+        let mut w = zip::ZipWriter::new(std::fs::File::create(&dest)?);
+        let opts = zip::write::SimpleFileOptions::default().compression_method(zip::CompressionMethod::Deflated);
+        for (path, src) in files {
+            w.start_file(path, opts).map_err(std::io::Error::other)?;
+            match src {
+                Source::File(p) => {
+                    std::io::copy(&mut std::fs::File::open(p)?, &mut w)?;
+                }
+                Source::Text(t) => w.write_all(t.as_bytes())?,
+            }
+        }
+        w.finish().map_err(std::io::Error::other)?.sync_all()?;
+        Ok(std::fs::metadata(&dest)?.len() as i64)
+    })
+    .await
+    .map_err(std::io::Error::other)?
 }
 
 type HashCache = dashmap::DashMap<PathBuf, (u64, Option<SystemTime>, String)>;
@@ -98,7 +150,7 @@ pub async fn put(tx: &mut PgConnection, portal: Uuid, a: &Asset) -> ApiResult<()
         .bind(portal)
         .bind(&a.hash)
         .bind(a.size)
-        .execute(tx)
+        .execute(&mut *tx)
         .await?
         .rows_affected()
         == 0;
@@ -110,6 +162,10 @@ pub async fn put(tx: &mut PgConnection, portal: Uuid, a: &Asset) -> ApiResult<()
     let tmp = dir(portal).join(format!(".tmp-{}", Uuid::new_v4()));
     match &a.origin {
         Origin::Bytes(b) => tokio::fs::write(&tmp, b.as_slice()).await.map_err(io)?,
+        Origin::Zip(files) => {
+            let size = write_zip(files, tmp.clone()).await.map_err(io)?;
+            sqlx::query("UPDATE portal_blobs SET size = $3 WHERE portal_id = $1 AND hash = $2").bind(portal).bind(&a.hash).bind(size).execute(&mut *tx).await?;
+        }
         Origin::File(p) => {
             tokio::fs::copy(p, &tmp).await.map_err(io)?;
             if hash_file(&tmp).await.map(|(h, _)| h).as_deref() != Some(a.hash.as_str()) {

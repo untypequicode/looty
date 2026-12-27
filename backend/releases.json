@@ -4,6 +4,31 @@
   "releases": [
     {
       "platform": "web",
+      "version": "0.109.0",
+      "date": "2026-12-27",
+      "title": {
+        "en": "Portals: slides, notebooks, files and passwords",
+        "fr": "Portails : présentations, notebooks, fichiers et mots de passe"
+      },
+      "notes": {
+        "en": [
+          "**A portal can now show LaTeX projects (their PDF), notebooks and presentations.** Nothing is compiled or run for visitors. Offering a project’s sources for download is an option, off by default.",
+          "Speaker notes and workspace items placed on a slide (boards, calendars, pages) are left out.",
+          "**Files**: upload them to the portal or copy them from the Drive. They do not expire. The portals of a workspace share 1 GB; its administrators can change the limit.",
+          "**Choose who can open a portal**: anyone with the address, the address and a password, or people with an account (everyone, or chosen people and groups). A change takes effect at once.",
+          "**Administrators**: Administration → Instance can forbid portals open without an account."
+        ],
+        "fr": [
+          "**Un portail peut montrer des projets LaTeX (leur PDF), des notebooks et des présentations.** Rien n’est compilé ni exécuté pour les visiteurs. Proposer les sources d’un projet en téléchargement est une option, décochée.",
+          "Les notes de l’orateur et les éléments de l’espace posés sur une diapositive (tableaux, calendriers, pages) sont laissés de côté.",
+          "**Des fichiers** : envoyez-les dans le portail ou copiez-les depuis le Drive. Ils n’expirent pas. Les portails d’un espace se partagent 1 Go ; ses administrateurs peuvent changer cette limite.",
+          "**Choisissez qui peut ouvrir un portail** : toute personne qui a l’adresse, l’adresse et un mot de passe, ou des personnes qui ont un compte (toutes, ou des personnes et des groupes choisis). Le changement est immédiat.",
+          "**Administrateurs** : Administration → Instance peut interdire les portails ouverts sans compte."
+        ]
+      }
+    },
+    {
+      "platform": "web",
       "version": "0.108.0",
       "date": "2026-12-27",
       "title": {

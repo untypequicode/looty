@@ -64,13 +64,14 @@ struct Snapshot {
     backup_schedule: String,
 }
 
-/// Taille des fichiers d'un espace : pièces jointes, Drive et fichiers binaires des projets.
+/// Taille des fichiers d'un espace : pièces jointes, Drive, portails et fichiers binaires des projets.
 const SPACE_BYTES: &str = "SELECT w.id, w.name,
         (COALESCE((SELECT SUM(a.size_bytes) FROM task_attachments a JOIN tasks_all t ON t.id = a.task_id
                    JOIN board_columns c ON c.id = t.column_id JOIN boards b ON b.id = c.board_id WHERE b.workspace_id = w.id), 0)
        + COALESCE((SELECT SUM(d.size) FROM drive_files d WHERE d.workspace_id = w.id AND NOT d.is_dir), 0)
        + COALESCE((SELECT SUM(f.size) FROM project_files f JOIN projects p ON p.id = f.project_id
-                   WHERE p.workspace_id = w.id AND f.blob_path IS NOT NULL), 0))::bigint AS bytes
+                   WHERE p.workspace_id = w.id AND f.blob_path IS NOT NULL), 0)
+       + COALESCE((SELECT SUM(b.size) FROM portal_blobs b JOIN pages_all g ON g.id = b.portal_id WHERE g.workspace_id = w.id), 0))::bigint AS bytes
      FROM workspaces w";
 
 async fn snapshot(state: &AppState) -> ApiResult<Snapshot> {

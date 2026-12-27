@@ -14,7 +14,7 @@ import PresentSlide from './PresentSlide.vue'
  * Présentation lue par lien public, sans compte (issue #303) : état Yjs reçu du serveur (base64),
  * lecture seule, diaporama plein écran, boucle automatique (kiosque) et impression.
  */
-const props = defineProps<{ token: string; title: string; state: string | null }>()
+const props = defineProps<{ token: string; title: string; state: string | null; /** Dans un portail, qui a déjà son titre et sa mise en page. */ embedded?: boolean }>()
 const { t } = useI18n()
 const route = useRoute()
 provide('uploadShare', props.token)
@@ -46,8 +46,8 @@ onBeforeUnmount(() => { window.removeEventListener('afterprint', afterPrint); do
 </script>
 
 <template>
-  <main class="pub">
-    <h1>{{ title || t('slides.untitled') }}</h1>
+  <component :is="embedded ? 'div' : 'main'" class="pub" :class="{ embedded }">
+    <h1 v-if="!embedded">{{ title || t('slides.untitled') }}</h1>
     <p v-if="!ids.length" class="empty">{{ t('present.empty') }}</p>
     <template v-else>
       <div class="pub-frame" :style="frameStyle">
@@ -66,11 +66,12 @@ onBeforeUnmount(() => { window.removeEventListener('afterprint', afterPrint); do
     </template>
     <PresentShow v-if="open" :doc="doc" :page-id="token" :kiosk="loop ? every : 0" :start-slide-id="ids[cur]" @close="open = false" />
     <Teleport to="body"><PresentPrint v-if="printing" :doc="doc" /></Teleport>
-  </main>
+  </component>
 </template>
 
 <style scoped>
 .pub { max-width: 1100px; margin: 0 auto; padding: 32px 16px 56px; color: var(--text); }
+.pub.embedded { max-width: none; padding: 0; }
 .pub h1 { font-family: var(--font-display); font-size: var(--fs-xl, 24px); font-weight: 600; letter-spacing: -0.01em; margin: 0 0 16px; text-wrap: balance; }
 .pub-frame { width: 100%; border: 1px solid var(--border); border-radius: var(--r-md); overflow: hidden; background: var(--bg-elevated); box-shadow: var(--shadow-card); }
 .pub-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 12px; padding: 10px 16px; background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--r-md); box-shadow: var(--shadow-card); }

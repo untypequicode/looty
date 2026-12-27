@@ -17,7 +17,7 @@ const props = defineProps<{ base: string; itemKey: string | null }>()
 const { t, formatDate } = useI18n()
 const router = useRouter()
 const route = useRoute()
-const { site, refusal, load, item } = usePortalSite(toRef(props, 'base'))
+const { site, refusal, gateLook, load, item, unlock, closedNow } = usePortalSite(toRef(props, 'base'))
 
 // --- Apparence : thème et couleur du portail ; clair ou sombre, au choix du visiteur ---
 const { dark, toggle: toggleMode } = usePortalMode()
@@ -33,6 +33,7 @@ onBeforeUnmount(() => {
   workspacePreamble.value = ''
   forceAppearance(null)
 })
+watch(gateLook, (l) => { if (l) forceAppearance({ look: l.theme, accent: l.accent }) })
 watch(() => props.base, () => void load())
 
 // --- Document ouvert ---
@@ -43,6 +44,8 @@ const entry = computed(() => {
 })
 const doc = shallowRef<PortalItem | null>(null)
 const failed = ref<'missing' | 'error' | null>(null)
+/** Un PDF, un notebook ou des diapositives demandent plus de largeur que du texte. */
+const wide = computed(() => !!doc.value && (doc.value.type !== 'page' || !!doc.value.canvas))
 const around = computed(() => (entry.value ? neighbours(nav.value, entry.value.key) : { prev: null, next: null }))
 const scroller = ref<HTMLElement | null>(null)
 const article = ref<HTMLElement | null>(null)
@@ -67,6 +70,7 @@ async function show() {
     await rendered()
     if (entry.value?.key === e.key) arrive()
   } catch (err) {
+    if (closedNow(err)) return
     if (entry.value?.key === e.key) failed.value = [401, 403, 404].includes((err as { status?: number }).status ?? 0) ? 'missing' : 'error'
   }
 }
@@ -154,12 +158,7 @@ useHead(() => ({
 
 <template>
   <div class="psite" :class="{ solo: !nav.length }">
-    <main v-if="refusal" class="psite-gate">
-      <AuthBrand class="psite-brand" />
-      <UiEmpty :icon="FileQuestion" :title="t(refusal === 'missing' ? 'portal.site.gone' : 'portal.site.failed')" :description="t(refusal === 'missing' ? 'portal.site.goneHint' : 'portal.site.failedHint')">
-        <UiButton v-if="refusal === 'error'" :icon="RefreshCw" @click="load">{{ t('portal.site.retry') }}</UiButton>
-      </UiEmpty>
-    </main>
+    <PortalSiteGate v-if="refusal" :key="refusal" :refusal="refusal" :unlock="unlock" @retry="load" />
     <template v-else>
       <a class="psite-skip" href="#psite-main" @click.prevent="scroller?.focus()">{{ t('portal.site.skip') }}</a>
       <!-- Petit écran : barre du haut et tiroir -->
@@ -187,7 +186,7 @@ useHead(() => ({
       <main id="psite-main" ref="scroller" class="psite-main" tabindex="-1" @scroll.passive="onScroll">
         <slot name="banner" />
         <div class="psite-cols">
-          <article ref="article" class="psite-article" @click="onLink">
+          <article ref="article" class="psite-article" :class="{ wide }" @click="onLink">
             <template v-if="failed">
               <UiEmpty :icon="FileQuestion" :title="t(failed === 'missing' ? 'portal.site.docGone' : 'portal.site.failed')" :description="t(failed === 'missing' ? 'portal.site.docGoneHint' : 'portal.site.failedHint')">
                 <UiButton v-if="failed === 'error'" :icon="RefreshCw" @click="show">{{ t('portal.site.retry') }}</UiButton>
@@ -198,7 +197,7 @@ useHead(() => ({
             <template v-else-if="doc">
               <header class="psite-head">
                 <span v-if="doc.icon" class="psite-emoji" aria-hidden="true">{{ doc.icon }}</span>
-                <h1>{{ doc.title || t('docs.untitled') }}</h1>
+                <h1>{{ entry?.title || doc.title || t('docs.untitled') }}</h1>
               </header>
               <details v-if="headings.length > 2" class="psite-toc-m" :open="tocOpen" @toggle="tocOpen = ($event.target as HTMLDetailsElement).open">
                 <summary>{{ t('portal.site.onThisPage') }}</summary>
@@ -231,8 +230,6 @@ useHead(() => ({
 
 <style scoped>
 .psite { position: fixed; inset: 0; display: grid; grid-template-columns: 296px minmax(0, 1fr); background: var(--bg); color: var(--text); }
-.psite-gate { grid-column: 1 / -1; overflow-y: auto; padding: 48px 16px; }
-.psite-brand { justify-content: center; }
 .psite-skip { position: absolute; left: 12px; top: -60px; z-index: 40; padding: 10px 14px; border-radius: var(--r-sm); background: var(--accent); color: var(--text-on-accent); }
 .psite-skip:focus { top: 12px; }
 
@@ -254,6 +251,7 @@ useHead(() => ({
 .psite-main { min-width: 0; overflow-y: auto; outline: none; display: flex; flex-direction: column; }
 .psite-cols { flex: 1 0 auto; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: 1fr auto; padding: 0 40px; }
 .psite-article { width: 100%; max-width: 720px; margin: 0 auto; padding: 64px 0 72px; min-width: 0; }
+.psite-article.wide { max-width: 980px; }
 .psite-head { margin-bottom: 28px; }
 .psite-head h1 { margin: 0; font-family: var(--font-display); font-size: 36px; font-weight: 700; line-height: 1.16; letter-spacing: -.022em; text-wrap: balance; overflow-wrap: anywhere; }
 .psite-emoji { display: block; margin-bottom: 12px; font-size: 40px; line-height: 1; }
@@ -272,13 +270,15 @@ useHead(() => ({
 .psite-step small { font-size: var(--fs-sm); font-weight: 400; color: var(--text-2); }
 .psite-step.next { grid-column: 2; justify-content: flex-end; text-align: right; }
 .psite-foot { grid-column: 1; width: 100%; max-width: 720px; margin: 0 auto; padding: 20px 0 calc(28px + var(--safe-bottom, 0px)); border-top: 1px solid var(--border); color: var(--text-2); font-size: var(--fs-md); }
+.psite-cols:has(.psite-article.wide) .psite-foot { max-width: 980px; }
 .psite-foot p { margin: 0; white-space: pre-line; overflow-wrap: anywhere; }
 .psite-fine { display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: var(--fs-sm); }
 .psite-foot p + .psite-fine { margin-top: 10px; }
 .psite-foot a { color: inherit; text-underline-offset: 3px; border-radius: var(--r-xs); }
 
 @media (min-width: 1240px) {
-  .psite-cols { grid-template-columns: minmax(0, 1fr) 216px; gap: 48px; }
+  .psite-cols:not(:has(.psite-article.wide)) { grid-template-columns: minmax(0, 1fr) 216px; gap: 0 48px; }
+  .psite-cols:has(.psite-article.wide) .psite-toc { display: none; }
   .psite-toc { grid-column: 2; grid-row: 1; display: flex; flex-direction: column; align-self: start; position: sticky; top: 0; max-height: 100dvh; overflow-y: auto; padding: 72px 4px 32px; font-size: var(--fs-md); }
   .psite-toc b { margin-bottom: 8px; font-family: var(--font-display); font-weight: 600; }
   .psite-toc a { padding-top: 5px; padding-bottom: 5px; color: var(--text-2); text-decoration: none; line-height: 1.4; border-radius: var(--r-xs); overflow-wrap: anywhere; }
