@@ -557,7 +557,7 @@ private fun ActivitySection(state: AppState, board: BoardFull, task: Task) {
                         Column(Modifier.weight(1f)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text(who ?: "?", style = MaterialTheme.typography.labelLarge); Spacer(Modifier.width(8.dp))
-                                Text(relativeTime(e.created_at, ctx) + if (e.updated_at != null && e.updated_at != e.created_at) " · " + stringResource(R.string.edited) else "" + if (e.github_url != null) " · GitHub" else "",
+                                Text(relativeTime(e.created_at, ctx) + (if (e.updated_at != null && e.updated_at != e.created_at) " · " + stringResource(R.string.edited) else "") + (if (e.github_url != null) " · GitHub" else ""),
                                     style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                             HtmlBlocks(state, e.content)

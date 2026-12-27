@@ -4,6 +4,50 @@
   "releases": [
     {
       "platform": "android",
+      "version": "0.38.3",
+      "date": "2026-12-27",
+      "title": {
+        "en": "GitHub comments in your tasks",
+        "fr": "Les commentaires GitHub dans vos tâches"
+      },
+      "notes": {
+        "en": [
+          "On a task linked to a GitHub issue, the comments of the issue show in the activity, with their author (server 0.105 or later). They are edited on GitHub; replying there is done from the web app for now."
+        ],
+        "fr": [
+          "Sur une tâche liée à une issue GitHub, les commentaires de l’issue s’affichent dans l’activité, avec leur auteur (serveur 0.105 ou plus récent). Ils se modifient sur GitHub ; pour y répondre, passez pour l’instant par l’application web."
+        ]
+      }
+    },
+    {
+      "platform": "web",
+      "version": "0.105.0",
+      "date": "2026-12-27",
+      "title": {
+        "en": "GitHub comments in your tasks",
+        "fr": "Les commentaires GitHub dans vos tâches"
+      },
+      "notes": {
+        "en": [
+          "**The comments of a linked GitHub issue show in the activity of its task**, with their author and a link. Older ones arrive little by little, without notifying anyone.",
+          "Your comments stay in Looty. **“Reply on GitHub”** publishes one on the issue, in your own name.",
+          "Mentions work in both directions for members who connected their GitHub account.",
+          "A label renamed or deleted on GitHub is updated on the tasks that carried it, and sub-issues keep their parent when the repository is renamed.",
+          "Notifications name the GitHub author when they are not a member of the workspace, and an error on one board no longer stops the others that follow the same repository.",
+          "**If your instance already has its GitHub app**: tick the `Issue comment` event on GitHub. Administration → GitHub says what is missing and links to the page; without it, comments arrive with the hourly check."
+        ],
+        "fr": [
+          "**Les commentaires d’une issue GitHub liée s’affichent dans l’activité de sa tâche**, avec leur auteur et un lien. Les anciens arrivent peu à peu, sans prévenir personne.",
+          "Vos commentaires restent dans Looty. **« Répondre sur GitHub »** en publie un sur l’issue, en votre nom.",
+          "Les mentions fonctionnent dans les deux sens pour les membres qui ont connecté leur compte GitHub.",
+          "Un label renommé ou supprimé sur GitHub est mis à jour sur les tâches qui le portaient, et les sous-issues gardent leur parente quand le dépôt est renommé.",
+          "Les notifications nomment l’auteur GitHub quand il n’est pas membre de l’espace, et une erreur sur un tableau n’arrête plus les autres qui suivent le même dépôt.",
+          "**Si votre instance a déjà son application GitHub** : cochez l’événement `Issue comment` sur GitHub. Administration → GitHub indique ce qui manque et mène à la page ; sans lui, les commentaires arrivent avec le relevé de chaque heure."
+        ]
+      }
+    },
+    {
+      "platform": "android",
       "version": "0.38.2",
       "date": "2026-12-24",
       "title": {
