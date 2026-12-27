@@ -1,6 +1,6 @@
 export default {
   releases: {
-    whatsNew: 'What’s new', allReleases: 'All releases', gotIt: 'Got it', all: 'All', current: 'Current', updateShort: 'Update',
+    whatsNew: 'What’s new', contributors: 'Contributors:', thanks: 'Thanks for the idea or report:', allReleases: 'All releases', gotIt: 'Got it', all: 'All', current: 'Current', updateShort: 'Update',
     platform: { web: 'Looty', desktop: 'Looty for desktop', android: 'Looty for Android' },
     webReady: 'A new version of Looty is available.', reload: 'Reload', download: 'Download',
     appReady: '{app} {version} is available.', installed: 'installed: {v}', releasePage: 'Release page and install instructions',

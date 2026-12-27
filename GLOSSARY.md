@@ -16,6 +16,16 @@ _Avoid_: serveur connecté, compte
 L'instance publique `demo.looty.untypequicode.fr`, remplie de données fictives et remise à zéro régulièrement, où l'on entre sans compte en choisissant un personnage. Chaque visiteur a sa propre copie de l'espace « Looty Démo » ; les fonctions qui chargent le serveur ou sortent vers l'extérieur y sont marquées « Indisponible dans la démo ». Ce n'est pas un hébergement : rien n'y est conservé.
 _Avoid_: bac à sable, essai, instance de test
 
+## Versions
+
+**Contributeur**:
+Personne, autre que le mainteneur, dont du code est parti dans une version. Elle est citée par son pseudo GitHub dans les notes de cette version, pour chaque plateforme que son travail touche. Une personne dont l’idée ou le signalement a mené à un changement est *remerciée*, à part. Les robots et les assistants IA ne sont ni l’un ni l’autre.
+_Avoid_: auteur, collaborateur (droit d’accès sur GitHub), membre
+
+**Feuille de route**:
+Page du site qui montre ce qui est à venir, sans date, puis les versions déjà sorties et leurs *contributeurs*.
+_Avoid_: changelog, planning
+
 ## Distribution Nix
 
 **Cache binaire**:

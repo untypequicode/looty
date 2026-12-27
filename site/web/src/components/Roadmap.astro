@@ -1,0 +1,149 @@
+---
+// Page « Feuille de route » : qui construit Looty, ce qui vient, ce qui est sorti (avec les contributeurs de chaque version).
+// Tout se lit sans JavaScript (<details>) ; le script n'ajoute que les filtres.
+import Base from '../layouts/Base.astro'
+import Avatar from './Avatar.astro'
+import Icon from './Icon.astro'
+import { t, REPO, type Lang } from '../i18n'
+import { rm } from '../i18n-roadmap'
+import { MAINTAINER, itemUrl, months, noteHtml, people, releaseUrl, upcoming } from '../roadmap'
+interface Props { lang: Lang }
+const { lang } = Astro.props
+const l = t[lang]
+const r = rm[lang]
+const base = l.homeHref
+const plans = upcoming(lang)
+const locale = lang === 'fr' ? 'fr-FR' : 'en-GB'
+const fmt = (date: string, o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(locale, { ...o, timeZone: 'UTC' }).format(new Date(`${date}T00:00:00Z`))
+const monthName = (m: string) => { const s = fmt(`${m}-01`, { month: 'long', year: 'numeric' }); return s[0]!.toUpperCase() + s.slice(1) }
+const names = (x: { contributors?: { login: string }[]; thanks?: { login: string }[] }) => [...new Set([...(x.contributors ?? []), ...(x.thanks ?? [])].map((c) => c.login))]
+const total = months.reduce((n, m) => n + m.releases.length, 0)
+---
+<Base lang={lang} title={r.title} description={r.description} alternates={{ en: '/roadmap/', fr: '/fr/roadmap/' }} crumbs={[[l.nav.roadmap, `${base}roadmap/`]]}>
+  <main id="main" class="rm">
+    <section class="page-hero">
+      <div class="wrap">
+        <h1>{r.h}</h1>
+        <p class="lead">{r.lead}</p>
+      </div>
+    </section>
+
+    <section class="rm-sec" id="people">
+      <div class="wrap rm-split">
+        <div>
+          <h2>{r.people.h}</h2>
+          <p class="sub">{r.people.p}</p>
+          <p class="acts"><a class="btn" href={REPO}><Icon name="github" size={17} />{r.people.cta}</a></p>
+        </div>
+        <ul class="rm-people">
+          <li><Avatar login={MAINTAINER} size={48} /><div><a href={`https://github.com/${MAINTAINER}`}>@{MAINTAINER}</a><span>{r.people.maintainer}</span></div></li>
+          {people.map((p) => <li><Avatar login={p.login} size={48} /><div><a href={`https://github.com/${p.login}`}>@{p.login}</a><span>{[p.prs && r.people.prs(p.prs), p.issues && r.people.issues(p.issues)].filter(Boolean).join(', ')}</span></div></li>)}
+        </ul>
+      </div>
+    </section>
+
+    {plans.length > 0 && (
+      <section class="rm-sec" id="next">
+        <div class="wrap rm-split">
+          <div>
+            <h2>{r.next.h}</h2>
+            <p class="sub">{r.next.p}</p>
+          </div>
+          <ul class="rm-next">
+            {plans.map((p) => (
+              <li>
+                <h3>{p.title}</h3>
+                {p.text && <p>{p.text}</p>}
+                <p class="rm-by">
+                  {p.by.map((login) => <span class="rm-who"><Avatar login={login} size={20} />{r.next.by} <a href={`https://github.com/${login}`}>@{login}</a></span>)}
+                  {p.issues.map((n) => <a href={itemUrl('issues', n)}>{r.next.follow} #{n}</a>)}
+                </p>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+    )}
+
+    <section class="rm-sec" id="released">
+      <div class="wrap">
+        <h2>{r.past.h}</h2>
+        <div class="rm-filters" hidden>
+          <div role="group" aria-label={r.past.platform} class="rm-seg">
+            {(['all', 'web', 'android', 'desktop'] as const).map((p) => <button type="button" data-platform={p} aria-pressed={String(p === 'all')}>{r.past.platforms[p]}</button>)}
+          </div>
+          <label class="rm-check"><input type="checkbox" id="rm-people" />{r.past.withPeople}</label>
+          <p class="rm-count" role="status" data-one={r.past.one} data-many={r.past.many}>{r.past.many.replace('{n}', String(total))}</p>
+        </div>
+        {months.map((m, i) => (
+          <details class="rm-month" open={i === 0}>
+            <summary><h3>{monthName(m.month)}</h3><span class="rm-n">{(m.releases.length > 1 ? r.past.many : r.past.one).replace('{n}', String(m.releases.length))}</span></summary>
+            <ol>
+              {m.releases.map((x) => {
+                const who = names(x)
+                const url = releaseUrl(x)
+                return (
+                  <li data-platform={x.platform} data-people={who.length ? '' : undefined}>
+                    <details class="rm-rel">
+                      <summary>
+                        <time datetime={x.date}>{fmt(x.date, { day: 'numeric', month: 'short' })}</time>
+                        <span class="rm-title">{x.title[lang]}</span>
+                        {who.length > 0 && <span class="rm-faces">{who.map((login) => <span class="rm-who"><Avatar login={login} size={20} />@{login}</span>)}</span>}
+                        <span class="rm-ver">{r.past.platforms[x.platform]} {x.version}</span>
+                      </summary>
+                      <div class="rm-body">
+                        <ul>{x.notes[lang].map((n) => <li set:html={noteHtml(n)} />)}</ul>
+                        {x.contributors && <p>{r.past.contributors} {x.contributors.map((c, j) => <Fragment>{j > 0 && ', '}<a href={`https://github.com/${c.login}`}>@{c.login}</a> ({c.prs.map((n, k) => <Fragment>{k > 0 && ', '}<a href={itemUrl('pull', n)}>#{n}</a></Fragment>)})</Fragment>)}</p>}
+                        {x.thanks && <p>{r.past.thanks} {x.thanks.map((c, j) => <Fragment>{j > 0 && ', '}<a href={`https://github.com/${c.login}`}>@{c.login}</a> ({c.issues.map((n, k) => <Fragment>{k > 0 && ', '}<a href={itemUrl('issues', n)}>#{n}</a></Fragment>)})</Fragment>)}</p>}
+                        {url && <p><a href={url}>{r.past.page}</a></p>}
+                      </div>
+                    </details>
+                  </li>
+                )
+              })}
+            </ol>
+          </details>
+        ))}
+        <p class="rm-empty" hidden>{r.past.empty}</p>
+      </div>
+    </section>
+  </main>
+  <script is:inline>
+    (function () {
+      var root = document.getElementById('released'), bar = root.querySelector('.rm-filters'), box = document.getElementById('rm-people');
+      var buttons = bar.querySelectorAll('button'), count = bar.querySelector('.rm-count'), months = root.querySelectorAll('.rm-month'), platform = 'all';
+      // État d'ouverture des mois avant le premier filtre, rendu quand on les retire tous.
+      var before = null;
+      bar.hidden = false;
+      function apply() {
+        var filtered = platform !== 'all' || box.checked, total = 0;
+        if (filtered && !before) before = Array.prototype.map.call(months, function (m) { return m.open; });
+        months.forEach(function (m, i) {
+          var n = 0;
+          m.querySelectorAll('li[data-platform]').forEach(function (li) {
+            var ok = (platform === 'all' || li.dataset.platform === platform) && (!box.checked || 'people' in li.dataset);
+            li.hidden = !ok; if (ok) n++;
+          });
+          m.hidden = !n; total += n;
+          m.querySelector('.rm-n').textContent = label(n);
+          if (box.checked) m.open = true;
+          else if (!filtered && before) m.open = before[i];
+        });
+        if (!filtered) before = null;
+        count.textContent = label(total);
+        root.querySelector('.rm-empty').hidden = total > 0;
+      }
+      function label(n) { return (n > 1 ? count.dataset.many : count.dataset.one).replace('{n}', n); }
+      buttons.forEach(function (b) {
+        b.addEventListener('click', function () {
+          platform = b.dataset.platform;
+          buttons.forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); });
+          apply();
+        });
+      });
+      box.addEventListener('change', apply);
+      // Case restée cochée après un retour en arrière.
+      if (box.checked) apply();
+    })();
+  </script>
+</Base>

@@ -9,6 +9,8 @@ export interface Release {
   date: string
   title: { en: string; fr: string }
   notes: { en: string[]; fr: string[] }
+  contributors?: { login: string; prs: number[] }[]
+  thanks?: { login: string; issues: number[] }[]
 }
 interface Latest { version: string; date: string; url: string }
 export interface ReleasesInfo {

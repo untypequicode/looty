@@ -1,6 +1,6 @@
 export default {
   releases: {
-    whatsNew: 'Nouveautés', allReleases: 'Toutes les versions', gotIt: 'Compris', all: 'Tout', current: 'Actuelle', updateShort: 'Mise à jour',
+    whatsNew: 'Nouveautés', contributors: 'Contributeurs :', thanks: 'Merci pour l’idée ou le signalement :', allReleases: 'Toutes les versions', gotIt: 'Compris', all: 'Tout', current: 'Actuelle', updateShort: 'Mise à jour',
     platform: { web: 'Looty', desktop: 'Looty pour ordinateur', android: 'Looty pour Android' },
     webReady: 'Une nouvelle version de Looty est disponible.', reload: 'Recharger', download: 'Télécharger',
     appReady: '{app} {version} est disponible.', installed: 'installée : {v}', releasePage: 'Page de la version et instructions d’installation',

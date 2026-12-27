@@ -1,0 +1,8 @@
+---
+// Photo d'un contributeur (copiée à la construction), ou son initiale.
+import { avatar } from '../roadmap'
+interface Props { login: string; size?: number }
+const { login, size = 40 } = Astro.props
+const src = avatar(login)
+---
+{src ? <img class="av" src={src} alt="" width={size} height={size} loading="lazy" decoding="async" /> : <span class="av" style={`width:${size}px;height:${size}px`} aria-hidden="true">{login[0]!.toUpperCase()}</span>}

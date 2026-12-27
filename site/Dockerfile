@@ -10,6 +10,8 @@ COPY deploy/generate.mjs /w/deploy/generate.mjs
 COPY deploy/templates/ /w/deploy/templates/
 # Les thèmes du site sont ceux de l'application : site/web/src/themeCss.ts lit ces feuilles à la construction (une seule source).
 COPY frontend/app/assets/css/ /w/frontend/app/assets/css/
+# Versions et contributeurs de la page /roadmap/.
+COPY backend/releases.json /w/backend/releases.json
 COPY site/web/ ./
 RUN npm run build
 

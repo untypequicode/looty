@@ -11,8 +11,9 @@ text of the GitHub releases.
 
 1. Bump the version of what you release (see the table below).
 2. Add the matching entry at the top of `backend/releases.json`.
-3. `cargo test` in `backend/` (checks that versions and notes match).
-4. Merge into `main`.
+3. Run `node scripts/contributors.mjs --write`: it names the people whose work ships in this version (CI fails if someone is missing).
+4. `cargo test` in `backend/` (checks that versions and notes match).
+5. Merge into `main`.
 
 The **Release** workflow then does everything else: for each platform whose latest version in
 `releases.json` has no tag yet, it builds, creates the tag `<platform>-v<version>` and publishes the GitHub
@@ -35,6 +36,13 @@ To rebuild a release (for example after fixing CI), run **Release** by hand with
 `"platform"`, `"version"`, `"date"` (YYYY-MM-DD), `"title"` and `"notes"` in `en` and `fr`.
 `**bold**` and `` `code` `` are allowed; the English and French lists must have the same number
 of items.
+
+`"contributors"` (merged pull requests) and `"thanks"` (issues that led to a change) are written by
+`scripts/contributors.mjs`, also in the README. A pull request counts for Android (`android/`, `fastlane/`), desktop
+(`desktop/`) and web (everything else, documentation and CI included). Add people to `"thanks"` by hand when their issue
+was not linked to a pull request; the script never removes anyone. The maintainer, bots and AI assistants are not listed.
+They appear in the GitHub release, in *What's new* and on the website's roadmap. After each release the **Release** workflow
+also publishes a new website image; deploying it is up to you (`docker compose pull` then `up -d`).
 
 ## Where people download the apps
 

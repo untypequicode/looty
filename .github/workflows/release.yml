@@ -342,6 +342,15 @@ jobs:
           find out/desktop out/android -type f ! -name notes.md -exec cp -t publish/ {} +
           ./scripts/publish-apps.sh publish
 
+  # Image du site : sa page /roadmap/ liste les versions publiées et leurs contributeurs. Publiée seulement, pas déployée.
+  site:
+    name: Site image
+    needs: [plan, publish]
+    if: ${{ !cancelled() && needs.publish.result == 'success' }}
+    uses: ./.github/workflows/site.yml
+    with:
+      ref: ${{ needs.plan.outputs.sha }}
+
   # Ouvre la PR de la nouvelle version sur microsoft/winget-pkgs (inactif sans la variable WINGET_ENABLED et le secret
   # WINGET_TOKEN ; voir winget.yml et docs/packaging-flathub-winget.md). Après la publication : l'installateur doit exister.
   winget:

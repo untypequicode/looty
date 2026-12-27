@@ -1,4 +1,4 @@
-// Layout check of the home page (regression: #host column squeezed by an unbreakable <pre>).
+// Layout check of the home and roadmap pages (regression: #host column squeezed by an unbreakable <pre>).
 //   CHROMIUM=$(which chromium) node site/tools/check-layout.mjs [http://localhost:4321]   (needs playwright-core)
 // Fails if a page overflows horizontally, if a 2-column section has a column under 25 % of its width
 // or with no height, or if the console reports an error.
@@ -7,7 +7,7 @@ const { chromium } = createRequire(process.cwd() + '/')('playwright-core')
 const base = (process.argv[2] || 'http://localhost:4321').replace(/\/$/, '')
 const b = await chromium.launch({ executablePath: process.env.CHROMIUM, args: ['--no-sandbox'] })
 let bad = 0
-for (const lang of ['', '/fr']) for (const w of [1560, 1280, 1024, 768, 390]) {
+for (const lang of ['', '/fr', '/roadmap', '/fr/roadmap']) for (const w of [1560, 1280, 1121, 1024, 900, 768, 390]) {
   const p = await b.newPage({ viewport: { width: w, height: 900 } })
   const errs = []
   p.on('console', (m) => m.type() === 'error' && !/status of 404/.test(m.text()) && errs.push(m.text()))

@@ -47,6 +47,7 @@ useHead({ title: () => t('releases.whatsNew') })
             <!-- eslint-disable-next-line vue/no-v-html -->
             <li v-for="(n, i) in r.notes[lang]" :key="i" v-html="noteHtml(n)" />
           </ul>
+          <AppReleaseCredits :release="r" />
           <a v-if="r.platform !== 'web' && data" :href="`${data.repository}/releases/tag/${r.platform}-v${r.version}`" target="_blank" rel="noopener" class="wr-link"><ExternalLink :size="12" /> {{ t('releases.releasePage') }}</a>
         </article>
       </div>

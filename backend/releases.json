@@ -3,6 +3,25 @@
   "site": "https://looty.untypequicode.fr",
   "releases": [
     {
+      "platform": "web",
+      "version": "0.106.0",
+      "date": "2026-12-27",
+      "title": {
+        "en": "The people behind each version",
+        "fr": "Les personnes derrière chaque version"
+      },
+      "notes": {
+        "en": [
+          "**What’s new now names the people who contributed to a version**, for their code, an idea or a bug report. Past versions are credited too.",
+          "The website has a roadmap (`looty.untypequicode.fr/roadmap`): what is coming, every version already released, and everyone who contributes to Looty."
+        ],
+        "fr": [
+          "**Les nouveautés nomment maintenant les personnes qui ont contribué à une version**, par du code, une idée ou un signalement. Les versions passées sont créditées aussi.",
+          "Le site a une feuille de route (`looty.untypequicode.fr/fr/roadmap`) : ce qui arrive, toutes les versions déjà sorties, et toutes les personnes qui contribuent à Looty."
+        ]
+      }
+    },
+    {
       "platform": "android",
       "version": "0.38.3",
       "date": "2026-12-27",
@@ -17,7 +36,8 @@
         "fr": [
           "Sur une tâche liée à une issue GitHub, les commentaires de l’issue s’affichent dans l’activité, avec leur auteur (serveur 0.105 ou plus récent). Ils se modifient sur GitHub ; pour y répondre, passez pour l’instant par l’application web."
         ]
-      }
+      },
+      "contributors": [{ "login": "sduperret", "prs": [594] }]
     },
     {
       "platform": "web",
@@ -44,7 +64,8 @@
           "Les notifications nomment l’auteur GitHub quand il n’est pas membre de l’espace, et une erreur sur un tableau n’arrête plus les autres qui suivent le même dépôt.",
           "**Si votre instance a déjà son application GitHub** : cochez l’événement `Issue comment` sur GitHub. Administration → GitHub indique ce qui manque et mène à la page ; sans lui, les commentaires arrivent avec le relevé de chaque heure."
         ]
-      }
+      },
+      "contributors": [{ "login": "sduperret", "prs": [594] }]
     },
     {
       "platform": "android",
@@ -63,7 +84,8 @@
           "Sur un tableau relié à GitHub, une sous-issue garde sa propre carte, et reste sur le tableau quand sa tâche parente est supprimée (serveur 0.104 ou plus récent).",
           "Terminer une tâche ne tient plus compte de ses sous-issues GitHub : chaque issue se ferme séparément."
         ]
-      }
+      },
+      "contributors": [{ "login": "sduperret", "prs": [590, 591] }]
     },
     {
       "platform": "web",
@@ -90,7 +112,9 @@
           "Une tâche ouverte ne se fige plus quand sa description passe en lecture seule, et deux réglages changés coup sur coup sont tous les deux gardés.",
           "Si vous aviez déjà essayé la liaison GitHub : sur GitHub, ajoutez à votre application la Setup URL `https://<votre instance>/api/github/installed` et cochez l’événement `Sub issues`."
         ]
-      }
+      },
+      "contributors": [{ "login": "sduperret", "prs": [585, 587, 588, 589, 590, 591] }],
+      "thanks": [{ "login": "sduperret", "issues": [586] }]
     },
     {
       "platform": "web",
@@ -136,7 +160,8 @@
           "Les raccourcis clavier sont coupés derrière l’aperçu d’un fichier.",
           "En mode lecture, un clic dans le texte ferme le plan."
         ]
-      }
+      },
+      "contributors": [{ "login": "sduperret", "prs": [582] }]
     },
     {
       "platform": "web",
@@ -161,7 +186,8 @@
           "Commencer un autre message demande confirmation avant d’abandonner le brouillon en cours.",
           "Tout marquer comme lu vaut pour tout le dossier, plus seulement pour les messages déjà chargés."
         ]
-      }
+      },
+      "contributors": [{ "login": "sduperret", "prs": [579, 580] }]
     },
     {
       "platform": "android",
@@ -178,7 +204,8 @@
         "fr": [
           "Répondre à un message ou le transférer depuis une autre boîte que celle où il est arrivé fonctionne, pièces jointes comprises (serveur 0.103 ou plus récent)."
         ]
-      }
+      },
+      "contributors": [{ "login": "sduperret", "prs": [580] }]
     },
     {
       "platform": "web",
@@ -195,7 +222,8 @@
         "fr": [
           "Dans les thèmes Nocturne, Grille et Cocon, les événements reprennent la couleur de leur calendrier en vues Semaine et Jour, au lieu d’être tous gris."
         ]
-      }
+      },
+      "contributors": [{ "login": "sduperret", "prs": [576] }]
     },
     {
       "platform": "web",
@@ -270,7 +298,9 @@
           "Moodle : quand l’université n’a pas activé l’accès mobile, la carte de connexion le dit et propose l’export du calendrier.",
           "Échap pendant le chargement d’une fenêtre la referme."
         ]
-      }
+      },
+      "contributors": [{ "login": "sduperret", "prs": [573, 574] }],
+      "thanks": [{ "login": "sduperret", "issues": [571, 572] }]
     },
     {
       "platform": "android",
@@ -293,7 +323,8 @@
           "Moodle : l’application indique quand l’université n’a pas activé l’accès mobile, au lieu de proposer une connexion impossible.",
           "Les super-administrateurs voient les nouvelles versions du serveur dans leur boîte de réception."
         ]
-      }
+      },
+      "contributors": [{ "login": "sduperret", "prs": [574] }]
     },
     {
       "platform": "web",

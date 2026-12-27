@@ -54,3 +54,7 @@ e2e/out/
 site/web/public/clips/*.mp4
 site/web/public/clips/*-light-*
 site/node_modules
+
+# Site : données GitHub de la page /roadmap/ (site/web/scripts/github-data.mjs)
+site/web/src/data/github.json
+site/web/public/avatars/

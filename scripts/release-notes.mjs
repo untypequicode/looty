@@ -3,6 +3,7 @@
 // tirées de backend/releases.json, pour la page de release GitHub.
 //   node scripts/release-notes.mjs <web|desktop|android> <version>
 import { readFileSync } from 'node:fs'
+import { credits } from './contributors.mjs'
 
 const [platform, version] = process.argv.slice(2)
 const root = new URL('..', import.meta.url).pathname
@@ -13,7 +14,7 @@ if (!r) {
   process.exit(1)
 }
 const image = (c) => `ghcr.io/${repository.replace('https://github.com/', '')}-${c}:${version}`
-const lines = [`## ${r.title.en}`, '', ...r.notes.en.map((n) => `- ${n}`), '']
+const lines = [`## ${r.title.en}`, '', ...r.notes.en.map((n) => `- ${n}`), '', ...credits(r, 'en')]
 if (platform === 'web') {
   lines.push('### Download the apps', '', '- **Linux** (Debian / Ubuntu): the \`.deb\` file below, then \`sudo apt install ./Looty_<version>_amd64.deb\`.', '- **Android**: the \`.apk\` file below — open it on your phone and allow installing from this source.', '')
   lines.push('### Docker images', '', ...['backend', 'frontend', 'collaboration'].map((c) => `- \`${image(c)}\``), '',
@@ -24,5 +25,5 @@ if (platform === 'desktop') {
     '- Nix: `nix profile install github:' + repository.replace('https://github.com/', '') + '/desktop-v' + version + '#looty-desktop` (prebuilt in the binary cache).', '')
 }
 if (platform === 'android') lines.push('### Install', '', '- Download the `.apk` below and open it on your phone (allow installing from this source).', '')
-lines.push('<details><summary>Français</summary>', '', `## ${r.title.fr}`, '', ...r.notes.fr.map((n) => `- ${n}`), '', '</details>')
+lines.push('<details><summary>Français</summary>', '', `## ${r.title.fr}`, '', ...r.notes.fr.map((n) => `- ${n}`), '', ...credits(r, 'fr'), '</details>')
 console.log(lines.join('\n'))

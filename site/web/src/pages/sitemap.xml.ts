@@ -26,6 +26,8 @@ export const GET: APIRoute = async ({ site }) => {
   const features = lastmod('src/i18n-pages.ts')
   const themes = lastmod('src/themes.ts')
   entries.push(entry('/features/', '/features/', '/fr/features/', features), entry('/fr/features/', '/features/', '/fr/features/', features))
+  const roadmap = lastmod('../../backend/releases.json')
+  entries.push(entry('/roadmap/', '/roadmap/', '/fr/roadmap/', roadmap), entry('/fr/roadmap/', '/roadmap/', '/fr/roadmap/', roadmap))
   entries.push(entry('/themes/', '/themes/', '/fr/themes/', themes), entry('/fr/themes/', '/themes/', '/fr/themes/', themes))
   for (const id of THEME_IDS) entries.push(entry(`/themes/${id}/`, `/themes/${id}/`, `/fr/themes/${id}/`, themes), entry(`/fr/themes/${id}/`, `/themes/${id}/`, `/fr/themes/${id}/`, themes))
   // Une page de documentation par langue ; l'identifiant anglais est « docs/… », le français « fr/docs/… ».

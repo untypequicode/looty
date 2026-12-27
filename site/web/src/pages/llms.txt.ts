@@ -20,6 +20,7 @@ Looty is free software (GPL-3.0) that a team or a school runs on its own server 
 
 - Website: ${url('/')} (French: ${url('/fr/')})
 - Features: ${url('/features/')}
+- Roadmap, releases and contributors: ${url('/roadmap/')}
 - Configuration generator: ${url('/install/')}
 - Public demo with fictional data: ${DEMO}
 - Source code: ${REPO}

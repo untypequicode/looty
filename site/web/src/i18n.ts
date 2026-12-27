@@ -8,7 +8,7 @@ const en = {
   // Liste des fonctions de la fiche logiciel (JSON-LD featureList de l'accueil).
   features: ['Kanban boards, lists, timelines and recurring tasks', 'Collaborative documents with LaTeX, diagrams and drawings', 'Presentations with presenter view, PowerPoint import and export', 'CalDAV calendar and subscription feeds', 'Mail client', 'Projects and Python or R notebooks', 'Voice calls', 'Offline Android, Linux and Windows apps', 'OpenID Connect sign-in', 'Ten themes in light and dark'],
   notFoundDescription: 'This page does not exist on the Looty website. Go back to the home page, the features or the documentation.',
-  nav: { home: 'Home', features: 'Features', themes: 'Themes', apps: 'Apps', host: 'Self-host', docs: 'Docs', download: 'Download' },
+  nav: { home: 'Home', features: 'Features', themes: 'Themes', roadmap: 'Roadmap', apps: 'Apps', host: 'Self-host', docs: 'Docs', download: 'Download' },
   hero: {
     cta: 'Try the demo',
     shot: 'The Looty home page: today’s events, your tasks, documents and board progress',
@@ -24,7 +24,7 @@ const fr: typeof en = {
   description: 'Alternative libre et auto-hébergée à Notion et Trello : tableaux kanban, documents collaboratifs, agenda CalDAV, mail, apps Android hors ligne.',
   features: ['Tableaux kanban, listes, chronologies et tâches récurrentes', 'Documents collaboratifs avec LaTeX, diagrammes et dessins', 'Présentations avec vue présentateur, import et export PowerPoint', 'Agenda CalDAV et abonnements', 'Client mail', 'Projets et notebooks Python ou R', 'Appels vocaux', 'Applications Android, Linux et Windows hors ligne', 'Connexion OpenID Connect', 'Dix thèmes en clair et en sombre'],
   notFoundDescription: 'Cette page n’existe pas sur le site de Looty. Revenez à l’accueil, aux fonctionnalités ou à la documentation.',
-  nav: { home: 'Accueil', features: 'Fonctionnalités', themes: 'Thèmes', apps: 'Applications', host: 'Héberger', docs: 'Documentation', download: 'Télécharger' },
+  nav: { home: 'Accueil', features: 'Fonctionnalités', themes: 'Thèmes', roadmap: 'Feuille de route', apps: 'Applications', host: 'Héberger', docs: 'Documentation', download: 'Télécharger' },
   hero: {
     cta: 'Essayer la démo',
     shot: 'L’accueil de Looty : événements du jour, vos tâches, documents et avancement des tableaux',

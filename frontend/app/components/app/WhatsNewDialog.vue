@@ -28,6 +28,7 @@ const date = (d: string) => new Date(d).toLocaleDateString(locale.value, { day: 
           <!-- eslint-disable-next-line vue/no-v-html -->
           <li v-for="(n, i) in r.notes[lang]" :key="i" v-html="noteHtml(n)" />
         </ul>
+        <AppReleaseCredits :release="r" />
       </section>
     </div>
     <template #footer>

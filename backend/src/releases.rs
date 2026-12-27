@@ -23,6 +23,20 @@ pub struct Notes {
     pub fr: Vec<String>,
 }
 
+/// Auteur de changements livrés dans une version (pseudo GitHub) et ses pull requests.
+#[derive(Deserialize, Serialize, Clone)]
+pub struct Contributor {
+    pub login: String,
+    pub prs: Vec<u32>,
+}
+
+/// Personne dont l'idée ou le signalement a mené à un changement, et ses issues.
+#[derive(Deserialize, Serialize, Clone)]
+pub struct Thanks {
+    pub login: String,
+    pub issues: Vec<u32>,
+}
+
 #[derive(Deserialize, Serialize, Clone)]
 pub struct Release {
     pub platform: String,
@@ -30,6 +44,11 @@ pub struct Release {
     pub date: NaiveDate,
     pub title: Text,
     pub notes: Notes,
+    /// Remplis par scripts/contributors.mjs.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub contributors: Vec<Contributor>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub thanks: Vec<Thanks>,
 }
 
 #[derive(Deserialize)]
@@ -170,6 +189,10 @@ mod tests {
             assert!(["web", "desktop", "android"].contains(&r.platform.as_str()), "plateforme inconnue : {}", r.platform);
             assert!(!r.notes.en.is_empty() && r.notes.en.len() == r.notes.fr.len(), "notes {} {} : FR et EN doivent avoir autant d'entrées", r.platform, r.version);
             assert!(!r.title.en.is_empty() && !r.title.fr.is_empty());
+            // Le pseudo forme une adresse github.com/<pseudo>.
+            for (login, n) in r.contributors.iter().map(|c| (&c.login, c.prs.len())).chain(r.thanks.iter().map(|c| (&c.login, c.issues.len()))) {
+                assert!(n > 0 && !login.is_empty() && login.chars().all(|c| c.is_ascii_alphanumeric() || c == '-'), "contributeur de {} {} : {login}", r.platform, r.version);
+            }
         }
         assert!(semver("0.10.0") > semver("0.9.3") && semver("v1.0.0") == (1, 0, 0));
     }

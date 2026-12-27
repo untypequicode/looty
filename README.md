@@ -109,6 +109,14 @@ cd collaboration && npm install && node index.js
 
 Bump the version, add the notes (English and French) to `backend/releases.json` and merge into `main`: CI builds and publishes what changed. Details in [RELEASING.md](RELEASING.md).
 
+## Contributors
+
+Looty is maintained by [@untypequicode](https://github.com/untypequicode). Thank you to everyone who sends code, ideas and bug reports; each release names the people behind it, and the [roadmap](https://looty.untypequicode.fr/roadmap/) shows them all.
+
+<!-- contributors:start (scripts/contributors.mjs) -->
+- [@sduperret](https://github.com/sduperret): 13 pull requests, 3 ideas or reports
+<!-- contributors:end -->
+
 ## License
 
 GPL-3.0-only (GNU GPL version 3 only): see [LICENSE](LICENSE).

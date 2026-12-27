@@ -95,12 +95,24 @@ jobs:
     if: needs.changes.outputs.server == 'true'
     runs-on: ubuntu-24.04
     steps:
+      # Historique complet (sans les contenus) : « Contributors » cherche les pull requests livrées avec ce commit.
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          filter: blob:none
       - uses: actions/setup-node@v7
         with:
           node-version: 26
           cache: npm
           cache-dependency-path: frontend/package-lock.json
+      - name: Contributors script
+        run: node --test scripts/contributors.test.mjs
+      # Une version en préparation cite toutes les personnes dont le travail part avec elle.
+      - name: Contributors credited (backend/releases.json, README)
+        if: github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/contributors.mjs --check
       - name: Environment variables documented (docs/env-vars.json)
         run: node scripts/env-reference.mjs --check
       - name: Translations (French and English)

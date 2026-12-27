@@ -1,0 +1,17 @@
+[
+  {
+    "issues": [595],
+    "title": { "en": "External file storage", "fr": "Un stockage de fichiers externe" },
+    "text": { "en": "Connect a storage you already use, such as Nextcloud, WebDAV or Google Drive.", "fr": "Relier un stockage que vous utilisez déjà : Nextcloud, WebDAV ou Google Drive." }
+  },
+  {
+    "issues": [169, 170],
+    "title": { "en": "Desktop app on Flathub and winget", "fr": "L’application de bureau sur Flathub et winget" },
+    "text": { "en": "Install and update Looty from the usual software catalogues on Linux and Windows.", "fr": "Installer et mettre à jour Looty depuis les catalogues habituels de Linux et de Windows." }
+  },
+  {
+    "issues": [168],
+    "title": { "en": "Android app in the main F-Droid repository", "fr": "L’application Android dans le dépôt principal de F-Droid" },
+    "text": { "en": "Find Looty in F-Droid without adding a repository first.", "fr": "Trouver Looty dans F-Droid sans ajouter de dépôt." }
+  }
+]

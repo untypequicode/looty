@@ -71,7 +71,7 @@ const ld = JSON.stringify({ '@context': 'https://schema.org', '@graph': graph })
 const themeCss = rootThemeCss() + (previews ? '\n' + previewThemeCss() : '')
 const other = alternates[l.other.code as Lang]
 const nav = [
-  [l.nav.features, `${base}features/`], [l.nav.themes, `${base}themes/`], [l.nav.apps, `${base}#apps`], [l.nav.host, `${base}#host`], [l.nav.docs, `${base}docs/`],
+  [l.nav.features, `${base}features/`], [l.nav.themes, `${base}themes/`], [l.nav.apps, `${base}#apps`], [l.nav.host, `${base}#host`], [l.nav.roadmap, `${base}roadmap/`], [l.nav.docs, `${base}docs/`],
 ]
 ---
 <!doctype html>
@@ -170,7 +170,7 @@ const nav = [
         <div><a class="brand" href={base}><img src="/favicon.svg" alt="" width="24" height="24" />Looty</a><p style="margin:12px 0 0;max-width:300px">{l.footer.tag}</p></div>
         <div class="cols">
           <div><h4>{l.footer.product}</h4><a href={`${base}features/`}>{l.nav.features}</a><a href={`${base}themes/`}>{l.nav.themes}</a><a href={`${base}#apps`}>{l.nav.apps}</a><a href={`${base}#download`}>{l.nav.download}</a><a href={`${base}docs/`}>{l.nav.docs}</a><a href={`${base}install/`}>{l.footer.install}</a><a href={`${base}docs/faq/`}>{l.footer.faq}</a><a href={`${base}docs/compare/`}>{l.footer.compare}</a></div>
-          <div><h4>{l.footer.project}</h4><a href={REPO}>{l.footer.source}</a><a href={`${REPO}/releases`}>{l.footer.releases}</a><a href={`${REPO}/issues`}>{l.footer.issues}</a><a href={`${REPO}/blob/main/LICENSE`}>{l.footer.license}</a></div>
+          <div><h4>{l.footer.project}</h4><a href={`${base}roadmap/`}>{l.nav.roadmap}</a><a href={REPO}>{l.footer.source}</a><a href={`${REPO}/releases`}>{l.footer.releases}</a><a href={`${REPO}/issues`}>{l.footer.issues}</a><a href={`${REPO}/blob/main/LICENSE`}>{l.footer.license}</a></div>
           <div><h4>{l.footer.language}</h4><a href={alternates.en} hreflang="en" lang="en">English</a><a href={alternates.fr} hreflang="fr" lang="fr">Français</a></div>
         </div>
       </div>
