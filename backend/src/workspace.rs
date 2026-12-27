@@ -826,19 +826,30 @@ async fn search_workspace(
     Path(workspace_id): Path<Uuid>,
     Query(params): Query<SearchQuery>,
 ) -> ApiResult<Json<serde_json::Value>> {
+    Ok(Json(serde_json::json!({ "results": search(&pool, &user, workspace_id, params.q.as_deref().unwrap_or_default(), true).await? })))
+}
+
+/// Recherche dans un espace avec les droits de la personne. `own` : ses éléments personnels compris
+/// (un jeton MCP ne les voit que si la case a été cochée, ADR 0027).
+pub(crate) async fn search(pool: &PgPool, user: &AuthUser, workspace_id: Uuid, q: &str, own: bool) -> ApiResult<Vec<SearchResult>> {
     // Invité : la recherche couvre ses pages partagées seulement (les autres domaines exigent un droit d'espace).
-    let role = crate::access::require_member_or_guest(&pool, &user, workspace_id).await?;
-    let q = params.q.unwrap_or_default();
+    let role = crate::access::require_member_or_guest(pool, user, workspace_id).await?;
     let q = q.trim();
     if q.is_empty() {
-        return Ok(Json(serde_json::json!({ "results": [] })));
+        return Ok(Vec::new());
     }
+    // Propriétaire des éléments personnels montrés : l'identifiant nul n'est celui de personne.
+    let mine = if own { user.id } else { Uuid::nil() };
     // $2 : motif ; $3 : mots-clés seulement. Ordre : titre, puis mot-clé, puis contenu.
     let (pattern, kw_only) = search_terms(q);
-    let perms = crate::access::member_perms(&pool, user.id, workspace_id).await?.map(|(_, p)| p);
+    let perms = crate::access::member_perms(pool, user.id, workspace_id).await?.map(|(_, p)| p);
     let level_of = |f: fn(&crate::access::Perms) -> u8| perms.as_ref().map(f).unwrap_or(crate::access::level::NONE);
 
-    let visible = visible_pages(&pool, &user, workspace_id, role).await?;
+    let mut visible = visible_pages(pool, user, workspace_id, role).await?;
+    if !own {
+        let private: Vec<Uuid> = sqlx::query_scalar("SELECT id FROM pages WHERE workspace_id = $1 AND private_to IS NOT NULL").bind(workspace_id).fetch_all(pool).await?;
+        visible.retain(|id, _| !private.contains(id));
+    }
     let page_visible = |id: &Uuid| visible.get(id).is_some_and(|a| *a != PageAccess::None);
     // Le contenu HTML est nettoyé des balises pour l'extrait.
     let pages: Vec<SearchResult> = sqlx::query_as(
@@ -856,7 +867,7 @@ async fn search_workspace(
     .bind(&pattern)
     .bind(kw_only)
     .bind(visible.iter().filter(|(_, a)| **a != PageAccess::None).map(|(id, _)| *id).collect::<Vec<Uuid>>())
-    .fetch_all(&pool)
+    .fetch_all(pool)
     .await?;
     let mut results: Vec<SearchResult> = pages.into_iter().filter(|p| page_visible(&p.id)).take(20).collect();
 
@@ -873,8 +884,8 @@ async fn search_workspace(
         .bind(workspace_id)
         .bind(&pattern)
         .bind(kw_only)
-        .bind(user.id)
-        .fetch_all(&pool)
+        .bind(mine)
+        .fetch_all(pool)
         .await?;
         results.extend(boards);
 
@@ -892,8 +903,8 @@ async fn search_workspace(
         .bind(workspace_id)
         .bind(&pattern)
         .bind(kw_only)
-        .bind(user.id)
-        .fetch_all(&pool)
+        .bind(mine)
+        .fetch_all(pool)
         .await?;
         results.extend(tasks);
     }
@@ -913,8 +924,8 @@ async fn search_workspace(
     .bind(workspace_id)
     .bind(&pattern)
     .bind(kw_only)
-    .bind(user.id)
-    .fetch_all(&pool)
+    .bind(mine)
+    .fetch_all(pool)
     .await?;
     let read_docs = level_of(|p| p.docs) >= crate::access::level::READ;
     results.extend(
@@ -937,13 +948,17 @@ async fn search_workspace(
                     e.calendar_id AS parent_id, e.starts_at AS date, NULL::text AS folder, looty_keyword(e.keywords, $2) AS keyword
              FROM workspace_events e
              WHERE e.workspace_id = $1 AND ((NOT $3 AND looty_fold(e.summary) LIKE $2) OR looty_keyword(e.keywords, $2) IS NOT NULL)
+               -- Sans le calendrier du tableau personnel d'autrui.
+               AND NOT EXISTS (SELECT 1 FROM looty_calendars lc JOIN boards b ON b.id = lc.board_id
+                               WHERE lc.id = e.calendar_id AND b.private_to IS NOT NULL AND b.private_to <> $4)
              ORDER BY (NOT $3 AND looty_fold(e.summary) LIKE $2) DESC, (e.starts_at >= NOW() OR e.recurring) DESC, e.starts_at DESC
              LIMIT 10",
         )
         .bind(workspace_id)
         .bind(&pattern)
         .bind(kw_only)
-        .fetch_all(&pool)
+        .bind(mine)
+        .fetch_all(pool)
         .await?;
         results.extend(events);
     }
@@ -964,9 +979,9 @@ async fn search_workspace(
         )
         .bind(workspace_id)
         .bind(&pattern)
-        .bind(user.id)
+        .bind(mine)
         .bind(ws_calendar)
-        .fetch_all(&pool)
+        .fetch_all(pool)
         .await?;
         results.extend(subscribed);
     }
@@ -984,8 +999,8 @@ async fn search_workspace(
         )
         .bind(workspace_id)
         .bind(&pattern)
-        .bind(user.id)
-        .fetch_all(&pool)
+        .bind(mine)
+        .fetch_all(pool)
         .await?;
         results.extend(sets);
     }
@@ -1005,8 +1020,8 @@ async fn search_workspace(
         .bind(workspace_id)
         .bind(&pattern)
         .bind(kw_only)
-        .bind(user.id)
-        .fetch_all(&pool)
+        .bind(mine)
+        .fetch_all(pool)
         .await?;
         results.extend(files);
 
@@ -1029,15 +1044,15 @@ async fn search_workspace(
             .bind(workspace_id)
             .bind(&tsquery)
             .bind(&words[0])
-            .bind(user.id)
+            .bind(mine)
             .bind(results.iter().map(|r| r.id).collect::<Vec<_>>())
-            .fetch_all(&pool)
+            .fetch_all(pool)
             .await?;
             results.extend(hits);
         }
     }
-    fill_paths(&pool, workspace_id, &visible, &mut results).await?;
-    Ok(Json(serde_json::json!({ "results": results })))
+    fill_paths(pool, workspace_id, &visible, &mut results).await?;
+    Ok(results)
 }
 
 // ---------------------------------------------------------------------------
@@ -1067,6 +1082,8 @@ struct ActivityItem {
     activity_type: String,
     new_value: Option<serde_json::Value>,
     created_at: chrono::DateTime<chrono::Utc>,
+    /// Client MCP qui a agi pour la personne.
+    via: Option<String>,
 }
 
 #[derive(Serialize, sqlx::FromRow)]
@@ -1125,7 +1142,7 @@ async fn get_overview(
 
     let activity: Vec<ActivityItem> = sqlx::query_as(
         "SELECT a.id, a.task_id, t.title AS task_title, b.id AS board_id, b.name AS board_name,
-                a.user_id, u.name AS user_name, a.activity_type, a.new_value, a.created_at
+                a.user_id, u.name AS user_name, a.activity_type, a.new_value, a.created_at, a.via
          FROM task_activities a
          JOIN tasks t ON t.id = a.task_id
          JOIN board_columns c ON c.id = t.column_id JOIN boards b ON b.id = c.board_id

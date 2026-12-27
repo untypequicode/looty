@@ -441,9 +441,29 @@ pub async fn page_from_message(pool: &PgPool, user: &AuthUser, message_id: Uuid,
 /// l'échange échoue. `expect_before` : Markdown que la page doit encore avoir (suggestion périmée).
 /// Le serveur de collaboration fusionne ensuite le nouvel état dans son exemplaire en mémoire.
 pub async fn apply_change(pool: &PgPool, user: &AuthUser, page_id: Uuid, op: Op, markdown: &str, expect_before: Option<&str>) -> ApiResult<Option<Uuid>> {
+    write_locked(pool, user, page_id, op, markdown, expect_before, true).await
+}
+
+/// Refus de `append_for_client` : la page est lisible hors de Looty.
+pub const PAGE_IS_PUBLIC: &str = "page_is_public";
+
+/// Ajoute du texte à la fin d'une page pour un client MCP (ADR 0027). `public_ok` : la personne a donné
+/// son accord de publication pour ce texte ; sinon une page qui a un lien public est refusée
+/// (`PAGE_IS_PUBLIC`), ce qui est vérifié dans la transaction qui écrit.
+pub async fn append_for_client(pool: &PgPool, user: &AuthUser, page_id: Uuid, markdown: &str, public_ok: bool) -> ApiResult<Option<Uuid>> {
+    write_locked(pool, user, page_id, Op::Append, markdown, None, public_ok).await
+}
+
+async fn write_locked(pool: &PgPool, user: &AuthUser, page_id: Uuid, op: Op, markdown: &str, expect_before: Option<&str>, public_ok: bool) -> ApiResult<Option<Uuid>> {
     require_page_write(pool, user, page_id).await?;
     let mut tx = pool.begin().await?;
-    let row: (Option<Vec<u8>>, Option<String>) = sqlx::query_as("SELECT yjs_state, content FROM pages WHERE id = $1").bind(page_id).fetch_one(&mut *tx).await?;
+    // Ligne verrouillée : un lien public créé pendant l'écriture attend qu'elle soit finie.
+    let (public, state, content): (bool, Option<Vec<u8>>, Option<String>) =
+        sqlx::query_as("SELECT COALESCE(is_public, FALSE) AND share_token IS NOT NULL, yjs_state, content FROM pages WHERE id = $1 FOR UPDATE").bind(page_id).fetch_one(&mut *tx).await?;
+    if public && !public_ok {
+        return Err(ApiError::Conflict(PAGE_IS_PUBLIC.into()));
+    }
+    let row = (state, content);
     let raw = row.0;
     let mut old = raw.clone().filter(|s| !s.is_empty());
     // Page jamais ouverte dans l'éditeur : son texte n'existe qu'en HTML. On le convertit en document
@@ -477,7 +497,9 @@ pub async fn apply_change(pool: &PgPool, user: &AuthUser, page_id: Uuid, op: Op,
     // bord, commentaires...), la copie HTML reste telle quelle plutôt que de les perdre.
     let new_html = ai_pages::state_to_html(&new_state).ok().or_else(|| raw_content.clone());
     let revision = match old.as_deref() {
-        Some(s) => Some(crate::revisions::snapshot_before_write(&mut tx, page_id, user.id, "Avant modification par l'IA", s).await?),
+        Some(s) => Some(crate::revisions::snapshot_before_write(&mut tx, page_id, user.id, if crate::activity::via().is_some() { "" } else { "Avant modification par l'IA" }, s).await?),
+        // Page encore vide : un client MCP laisse quand même une version d'avant, restaurable.
+        None if crate::activity::via().is_some() => Some(crate::revisions::snapshot_before_write(&mut tx, page_id, user.id, "", &ai_pages::blocks_to_state(&[])).await?),
         None => None,
     };
     let done = sqlx::query("UPDATE pages_all SET yjs_state = $1, content = $5, updated_at = NOW(), updated_by = $2 WHERE id = $3 AND yjs_state IS NOT DISTINCT FROM $4 AND content IS NOT DISTINCT FROM $6")
@@ -492,6 +514,7 @@ pub async fn apply_change(pool: &PgPool, user: &AuthUser, page_id: Uuid, op: Op,
     if done.rows_affected() != 1 {
         return Err(ApiError::Conflict("page_changed_meanwhile: read the page again and retry".into()));
     }
+    crate::revisions::record_via(&mut tx, page_id, user.id, &new_state).await?;
     tx.commit().await?;
     // Le serveur de collaboration fusionne ce nouvel état dans le document ouvert (aucune frappe perdue).
     let _ = sqlx::query("SELECT pg_notify('looty_page_reset', $1)").bind(page_id.to_string()).execute(pool).await;

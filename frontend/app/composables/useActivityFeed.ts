@@ -10,6 +10,8 @@ export interface FeedItem {
   created_at: string
   user_id: string
   user_name?: string | null
+  /** Client MCP qui a agi pour la personne. */
+  via?: string | null
   target_id: string
   title: string
   icon?: string | null

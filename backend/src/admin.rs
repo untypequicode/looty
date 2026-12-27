@@ -324,6 +324,9 @@ pub struct GlobalSettings {
     /// Paquets LaTeX de l'instance (ADR 0025) : ajout d'un paquet manquant depuis un projet LaTeX.
     #[serde(default = "yes")]
     pub latex_install_enabled: bool,
+    /// Serveur MCP (ADR 0027) : coupé, tous les appels sont refusés, les jetons sont gardés.
+    #[serde(default = "yes")]
+    pub mcp_enabled: bool,
 }
 
 fn yes() -> bool {
@@ -331,11 +334,16 @@ fn yes() -> bool {
 }
 
 const SETTINGS_SELECT: &str =
-    "SELECT app_name, favicon_url, allow_public_signups, umami_website_id, umami_script_url, default_locale, default_timezone, calls_enabled, calls_max_participants, calls_video, calls_screen_share, tunnels_enabled, tunnels_max_per_user, tunnels_max_token_days, tunnels_max_streams, tunnels_max_kbps, tunnels_kinds, tunnels_audit_days, latex_install_enabled FROM global_settings WHERE id = 1";
+    "SELECT app_name, favicon_url, allow_public_signups, umami_website_id, umami_script_url, default_locale, default_timezone, calls_enabled, calls_max_participants, calls_video, calls_screen_share, tunnels_enabled, tunnels_max_per_user, tunnels_max_token_days, tunnels_max_streams, tunnels_max_kbps, tunnels_kinds, tunnels_audit_days, latex_install_enabled, mcp_enabled FROM global_settings WHERE id = 1";
 
 /// Réglages d'appel de l'instance (lus par `calls.rs`).
 pub async fn call_settings(pool: &PgPool) -> ApiResult<GlobalSettings> {
     load_settings(pool).await
+}
+
+/// Le serveur MCP est-il ouvert sur cette instance ?
+pub async fn mcp_enabled(pool: &PgPool) -> ApiResult<bool> {
+    Ok(load_settings(pool).await?.mcp_enabled)
 }
 
 /// Réglages d'instance (lus par `tunnel.rs`).
@@ -392,6 +400,7 @@ async fn load_settings_uncached(pool: &PgPool) -> ApiResult<GlobalSettings> {
         tunnels_kinds: None,
         tunnels_audit_days: None,
         latex_install_enabled: true,
+        mcp_enabled: true,
     });
     s.calls_max_participants = Some(s.calls_max_participants.unwrap_or_else(|| crate::calls::max_participants() as i32));
     crate::tunnel::resolve(&mut s);
@@ -438,13 +447,13 @@ async fn update_settings(
     sqlx::query(
         "INSERT INTO global_settings (id, app_name, favicon_url, allow_public_signups, umami_website_id, umami_script_url, default_locale, default_timezone,
             calls_enabled, calls_max_participants, calls_video, calls_screen_share,
-            tunnels_enabled, tunnels_max_per_user, tunnels_max_token_days, tunnels_max_streams, tunnels_max_kbps, tunnels_kinds, tunnels_audit_days, latex_install_enabled, updated_at)
-         VALUES (1, $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, NOW())
+            tunnels_enabled, tunnels_max_per_user, tunnels_max_token_days, tunnels_max_streams, tunnels_max_kbps, tunnels_kinds, tunnels_audit_days, latex_install_enabled, mcp_enabled, updated_at)
+         VALUES (1, $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, NOW())
          ON CONFLICT (id) DO UPDATE SET app_name = $1, favicon_url = $2, allow_public_signups = $3,
             umami_website_id = $4, umami_script_url = $5, default_locale = $6, default_timezone = $7,
             calls_enabled = $8, calls_max_participants = $9, calls_video = $10, calls_screen_share = $11,
             tunnels_enabled = $12, tunnels_max_per_user = $13, tunnels_max_token_days = $14, tunnels_max_streams = $15,
-            tunnels_max_kbps = $16, tunnels_kinds = $17, tunnels_audit_days = $18, latex_install_enabled = $19, updated_at = NOW()",
+            tunnels_max_kbps = $16, tunnels_kinds = $17, tunnels_audit_days = $18, latex_install_enabled = $19, mcp_enabled = $20, updated_at = NOW()",
     )
     .bind(name)
     .bind(check_url(&p.favicon_url, true)?)
@@ -465,6 +474,7 @@ async fn update_settings(
     .bind(p.tunnels_kinds.as_deref())
     .bind(p.tunnels_audit_days)
     .bind(p.latex_install_enabled)
+    .bind(p.mcp_enabled)
     .execute(&pool)
     .await?;
     invalidate_settings();

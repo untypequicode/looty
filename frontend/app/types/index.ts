@@ -184,6 +184,8 @@ export interface TaskActivity {
   old_value?: any
   new_value?: any
   created_at: string
+  /** Client MCP qui a agi pour la personne (« Ethan, via Claude »). */
+  via?: string | null
 }
 
 export interface TaskAttachment {

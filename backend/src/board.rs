@@ -112,6 +112,8 @@ pub struct TaskActivity {
     pub old_value: Option<serde_json::Value>,
     pub new_value: Option<serde_json::Value>,
     pub created_at: DateTime<Utc>,
+    /// Client MCP qui a agi pour la personne (« Ethan, via Claude »).
+    pub via: Option<String>,
 }
 
 #[derive(Serialize, Clone)]
@@ -289,13 +291,14 @@ pub(crate) async fn log_activity(
     new_value: Option<serde_json::Value>,
 ) {
     let res = sqlx::query(
-        "INSERT INTO task_activities (task_id, user_id, activity_type, old_value, new_value) VALUES ($1, $2, $3, $4, $5)",
+        "INSERT INTO task_activities (task_id, user_id, activity_type, old_value, new_value, via) VALUES ($1, $2, $3, $4, $5, $6)",
     )
     .bind(task_id)
     .bind(user_id)
     .bind(activity_type)
     .bind(old_value)
     .bind(new_value)
+    .bind(crate::activity::via())
     .execute(pool)
     .await;
     if let Err(e) = res {
@@ -717,7 +720,7 @@ async fn create_board(
     Ok(Json(board))
 }
 
-async fn get_board(
+pub(crate) async fn get_board(
     State(pool): State<PgPool>,
     user: AuthUser,
     Path(board_id): Path<Uuid>,
@@ -1096,7 +1099,7 @@ async fn get_task(
     Ok(Json(serde_json::json!({ "task": t, "board_id": ctx.board_id, "workspace_id": ctx.workspace_id })))
 }
 
-async fn create_task(
+pub(crate) async fn create_task(
     State(state): State<AppState>,
     user: AuthUser,
     Path(column_id): Path<Uuid>,
@@ -1239,7 +1242,7 @@ pub struct UpdateTaskReq {
     pub reminders: Option<Option<serde_json::Value>>,
 }
 
-async fn update_task(
+pub(crate) async fn update_task(
     State(state): State<AppState>,
     user: AuthUser,
     Path(task_id): Path<Uuid>,
@@ -1381,7 +1384,7 @@ pub struct MoveTaskReq {
     pub position: f64,
 }
 
-async fn move_task(
+pub(crate) async fn move_task(
     State(state): State<AppState>,
     user: AuthUser,
     Path(task_id): Path<Uuid>,
@@ -2029,7 +2032,7 @@ async fn get_task_activities(
     crate::access::require_perm(&pool, &user, ctx.workspace_id, |p| p.boards >= crate::access::level::READ).await?;
     Ok(Json(
         sqlx::query_as(
-            "SELECT id, task_id, user_id, activity_type, old_value, new_value, created_at
+            "SELECT id, task_id, user_id, activity_type, old_value, new_value, created_at, via
              FROM task_activities WHERE task_id = $1 ORDER BY created_at DESC LIMIT 200",
         )
         .bind(task_id)
@@ -2047,7 +2050,7 @@ async fn restore_task_activity(
     let ctx = crate::access::task_ctx_for(pool, &user, task_id).await?;
     crate::access::require_perm(pool, &user, ctx.workspace_id, |p| p.boards >= crate::access::level::EDIT).await?;
     let activity: TaskActivity = sqlx::query_as(
-        "SELECT id, task_id, user_id, activity_type, old_value, new_value, created_at
+        "SELECT id, task_id, user_id, activity_type, old_value, new_value, created_at, via
          FROM task_activities WHERE id = $1 AND task_id = $2",
     )
     .bind(activity_id)

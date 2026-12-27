@@ -56,11 +56,12 @@ fn refuse(status: StatusCode, code: &str) -> Response {
     (status, Json(serde_json::json!({ "error": code }))).into_response()
 }
 
-/// Routes qu'aucun jeton n'atteint : gestion des jetons, suppression du compte, connexions.
+/// Routes qu'aucun jeton n'atteint : gestion des jetons, accords donnés à un client MCP (un agent qui a un
+/// jeton d'accès s'autoriserait seul, ADR 0027), suppression du compte, connexions.
 pub(crate) fn never_for_tokens(path: &str) -> bool {
     let segs: Vec<&str> = path.trim_start_matches("/api/").split('/').filter(|s| !s.is_empty()).collect();
     match segs.as_slice() {
-        ["user", "tokens", ..] | ["tunnels", ..] | ["user", "deletion", ..] | ["admin", "local" | "github", ..] | ["user", "github", ..] | ["github", ..] | ["setup", ..] => true,
+        ["user", "tokens", ..] | ["mcp", _, ..] | ["tunnels", ..] | ["user", "deletion", ..] | ["admin", "local" | "github", ..] | ["user", "github", ..] | ["github", ..] | ["setup", ..] => true,
         ["auth", "me"] => false,
         ["auth", ..] => true,
         _ => false,
@@ -121,7 +122,8 @@ pub async fn guard(State(state): State<AppState>, req: Request, next: Next) -> R
     let Some(raw) = bearer(&req).filter(|r| r.starts_with("looty_")).map(str::to_string) else {
         return next.run(req).await;
     };
-    if !path.starts_with("/api/") && !path.starts_with("/uploads/") {
+    // Le serveur MCP vérifie lui-même son jeton (`mcp.rs`) : un jeton d'API y reçoit 401, comme tout autre.
+    if path == "/api/mcp" || (!path.starts_with("/api/") && !path.starts_with("/uploads/")) {
         return next.run(req).await;
     }
     let tok: Option<Token> = sqlx::query_as(
@@ -214,7 +216,7 @@ mod tests {
 
     #[test]
     fn tokens_never_manage_tokens_or_the_account() {
-        for p in ["/api/user/tokens", "/api/user/tokens/x", "/api/user/deletion", "/api/auth/logout", "/api/auth/dev-login"] {
+        for p in ["/api/user/tokens", "/api/user/tokens/x", "/api/user/deletion", "/api/auth/logout", "/api/auth/dev-login", "/api/mcp/agreements", "/api/mcp/agreements/x/accept", "/api/mcp/publications/x/accept"] {
             assert!(never_for_tokens(p), "{p}");
         }
         for p in ["/api/auth/me", "/api/user/profile", "/api/workspaces"] {

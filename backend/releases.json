@@ -4,6 +4,33 @@
   "releases": [
     {
       "platform": "web",
+      "version": "0.107.0",
+      "date": "2026-12-27",
+      "title": {
+        "en": "Connect Claude and other AI tools",
+        "fr": "Reliez Claude et d’autres outils d’IA"
+      },
+      "notes": {
+        "en": [
+          "**Claude, Claude Code, VS Code and other AI tools can read your workspaces and act there in your name.** Settings → Claude and other tools gives the address and the text to copy. You choose the workspaces; your personal items stay out unless you tick the box.",
+          "**Nothing is written without your agreement**: the tool gives you a link, you choose for how long, from 15 minutes to 24 hours. It can create pages, tasks and events, and add text to a page, but never delete or share.",
+          "On a page that has a public link, you read the exact text before Looty publishes it.",
+          "The activity, the task history and the versions of a page show “Ana, via Claude”.",
+          "**Administrators**: it is on by default. Administration → Instance → Claude and other tools turns it off for everyone.",
+          "Search no longer shows the events of another member’s personal board."
+        ],
+        "fr": [
+          "**Claude, Claude Code, VS Code et d’autres outils d’IA peuvent lire vos espaces et y agir à votre nom.** Paramètres → Claude et autres outils donne l’adresse et le texte à copier. Vous choisissez les espaces ; vos éléments personnels restent exclus, sauf si vous cochez la case.",
+          "**Rien n’est écrit sans votre accord** : l’outil vous donne un lien, vous choisissez la durée, de 15 minutes à 24 heures. Il peut créer des pages, des tâches et des événements, et ajouter du texte à une page, mais jamais supprimer ni partager.",
+          "Sur une page qui a un lien public, vous lisez le texte exact avant que Looty le publie.",
+          "L’activité, l’historique des tâches et les versions d’une page indiquent « Ana, via Claude ».",
+          "**Administrateurs** : c’est activé par défaut. Administration → Instance → Claude et autres outils le coupe pour tout le monde.",
+          "La recherche ne montre plus les événements du tableau personnel d’un autre membre."
+        ]
+      }
+    },
+    {
+      "platform": "web",
       "version": "0.106.0",
       "date": "2026-12-27",
       "title": {

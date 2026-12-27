@@ -21,8 +21,8 @@ function limits(tk: ApiToken) {
   if (tk.workspace_ids?.length) out.push(t('integ.token.limitedTo', { names: tk.workspace_ids.map(spaceName).join(', ') }))
   return out
 }
-// Les mots de passe CalDAV sont gérés dans Calendriers.
-const apiTokens = computed(() => (tokens.value ?? []).filter((tk) => tk.scope !== 'caldav' && tk.scope !== 'ics'))
+// Les mots de passe CalDAV sont gérés dans Calendriers, les clés des clients MCP dans « Claude et autres outils ».
+const apiTokens = computed(() => (tokens.value ?? []).filter((tk) => tk.scope !== 'caldav' && tk.scope !== 'ics' && tk.scope !== 'mcp'))
 const { data: identities } = useQuery({ queryKey: ['me', 'identities'], queryFn: () => api<{ provider: string; provider_name?: string | null; created_at: string }[]>('/api/user/identities') })
 
 const createOpen = ref(false)

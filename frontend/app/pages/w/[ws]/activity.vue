@@ -3,6 +3,7 @@ import { Activity, FileText, CircleDot, MessageSquare, Users, ChevronDown, Check
 import type { MenuItem } from '~/components/ui/Menu.vue'
 import { useWorkspace } from '~/composables/useWorkspace'
 import { useI18n } from '~/composables/useI18n'
+import { signedVia } from '~/composables/useMcp'
 import { presence } from '~/composables/useRealtime'
 import { useActivityFeed, feedVerb, type FeedItem } from '~/composables/useActivityFeed'
 
@@ -75,7 +76,7 @@ useHead({ title: () => t('feed.title') })
             </span>
             <span class="af-body">
               <span class="af-line">
-                <b>{{ member(i.user_id)?.name || i.user_name || t('trash.someone') }}</b>
+                <b>{{ signedVia(member(i.user_id)?.name || i.user_name || t('trash.someone'), i.via) }}</b>
                 <span class="af-verb">{{ feedVerb(i) }}</span>
                 <span class="af-target"><span v-if="i.icon" class="af-emoji">{{ i.icon }}</span>{{ i.title || t('docs.untitled') }}</span>
               </span>

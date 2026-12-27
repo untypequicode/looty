@@ -53,6 +53,8 @@ export interface EventDetail {
   repeat?: { freq: 'daily' | 'weekly' | 'monthly' | 'yearly'; interval: number; until?: string | null } | null
   complex_recurrence: boolean
   created_by_name?: string | null
+  /** Client MCP qui l'a créé pour cette personne. */
+  created_via?: string | null
   updated_at: string
   calendar_id?: string | null
   /** Toutes les personnes mentionnées (individuellement ou par un groupe relié). */

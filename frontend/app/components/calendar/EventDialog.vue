@@ -6,6 +6,7 @@ import { boardKey } from '~/composables/useRealtime'
 import { api, errorMessage } from '~/composables/api'
 import { useWorkspace, useMyTasks } from '~/composables/useWorkspace'
 import { useI18n } from '~/composables/useI18n'
+import { signedVia } from '~/composables/useMcp'
 import { toast } from '~/composables/useToast'
 import { useCalendarInvalidate, useLootyCalendars, type EventDetail } from '~/composables/useCalendar'
 import { useGroupChoices, GROUP_PREFIX } from '~/composables/useGroups'
@@ -247,6 +248,7 @@ async function save() {
           <button type="button" class="evf-link"><FileText :size="13" /> {{ t('pageMention.linkPage') }}</button>
         </UiCombobox>
       </div>
+      <p v-if="event?.created_via" class="evf-via">{{ t('mcp.createdBy', { name: signedVia(event.created_by_name ?? t('common.unknown'), event.created_via) }) }}</p>
       <p v-if="error" class="evf-err">{{ error }}</p>
       <button type="submit" hidden />
     </form>
@@ -281,4 +283,5 @@ async function save() {
 .evf-hint { margin: -4px 0 0 60px; font-size: var(--fs-sm); color: var(--text-2); }
 .evf-err { margin: 0; color: var(--red); font-size: var(--fs-sm); }
 @media (max-width: 639px) { .evf-ic, .evf-lab { width: auto; } .evf-hint, .evf-sub { margin-left: 0; } }
+.evf-via { margin: 0; color: var(--text-2); font-size: var(--fs-sm); }
 </style>

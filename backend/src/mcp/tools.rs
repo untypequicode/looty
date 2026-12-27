@@ -1,0 +1,1150 @@
+//! Registre des outils MCP et contrôle commun (ADR 0027).
+//!
+//! Chaque outil déclare son **niveau** (lecture, écriture, publication), qui décide du contrôle appliqué, et ses
+//! **références** : les arguments qui désignent un élément de Looty. `run` les résout toutes avant d'exécuter
+//! l'outil, qui ne reçoit donc que des éléments à la portée du jeton. Ajouter un outil, c'est ajouter une entrée à
+//! `TOOLS` ; des tests refusent une référence non déclarée et un outil d'écriture sans contrôle de droits.
+
+use axum::extract::{Path, State};
+use axum::Json;
+use chrono::{DateTime, Duration, Utc};
+use futures::future::BoxFuture;
+use rmcp::model::{Tool as Definition, ToolAnnotations};
+use serde_json::{json, Map, Value};
+use sqlx::PgPool;
+use uuid::Uuid;
+
+use super::{agreements, Client};
+use crate::access::{level, member_perms, require_member_or_guest, require_page_read, require_page_write, require_perm, visible_pages, PageAccess};
+use crate::ai_pages::{self, Block, Inline};
+use crate::ai_tools;
+use crate::error::{ApiError, ApiResult};
+use crate::state::AppState;
+
+/// Texte accepté dans un appel (une page entière tient largement).
+const MAX_MARKDOWN: usize = 100_000;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Level {
+    /// Le jeton suffit.
+    Read,
+    /// Accord d'écriture en cours pour ce jeton et cet espace.
+    Write,
+    /// Rend un contenu visible hors de Looty : l'outil propose, la personne accepte, Looty publie ce qu'il a
+    /// montré. Aucun outil n'a encore ce niveau d'office (les portails l'auront, ADR 0028) ; un ajout à une page
+    /// publique y passe par `Tool::publishes`.
+    #[allow(dead_code)]
+    Publish,
+}
+
+/// Ce que désigne un argument.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Kind {
+    Workspace,
+    Page,
+    Board,
+    Column,
+    Task,
+    Event,
+    Project,
+}
+
+struct Ref {
+    arg: &'static str,
+    kind: Kind,
+    required: bool,
+}
+
+const fn need(arg: &'static str, kind: Kind) -> Ref {
+    Ref { arg, kind, required: true }
+}
+const fn maybe(arg: &'static str, kind: Kind) -> Ref {
+    Ref { arg, kind, required: false }
+}
+
+/// Élément désigné par un argument, déjà vérifié : il est dans un espace du jeton et n'est pas un élément
+/// personnel hors de sa portée.
+#[derive(Clone, Copy)]
+struct Place {
+    arg: &'static str,
+    id: Uuid,
+    workspace: Uuid,
+}
+
+pub struct Call<'a> {
+    state: &'a AppState,
+    client: &'a Client,
+    args: &'a Map<String, Value>,
+    places: Vec<Place>,
+}
+
+type Fut<'a, T> = BoxFuture<'a, ApiResult<T>>;
+type Run = for<'a> fn(&'a Call<'a>) -> Fut<'a, Value>;
+type Check = for<'a> fn(&'a Call<'a>) -> Fut<'a, ()>;
+type Test = for<'a> fn(&'a Call<'a>) -> Fut<'a, bool>;
+
+/// Comment un appel devient une proposition de publication.
+struct Publishes {
+    /// La cible est-elle déjà visible hors de Looty ? (toujours vrai pour un outil de niveau `Publish`)
+    when: Test,
+    /// Garde la proposition et renvoie son identifiant (`agreements::propose`).
+    propose: for<'a> fn(&'a Call<'a>) -> Fut<'a, Uuid>,
+}
+
+pub struct Tool {
+    name: &'static str,
+    title: &'static str,
+    description: &'static str,
+    level: Level,
+    /// Ajoute le résumé de la syntaxe des pages à la description.
+    writes_page: bool,
+    schema: fn() -> Value,
+    refs: &'static [Ref],
+    /// Droit de la personne, et refus propres à l'outil, vérifiés avant de demander un accord : une demande
+    /// n'existe que si la personne pourrait écrire là elle-même. Obligatoire pour écrire ou publier.
+    allowed: Option<Check>,
+    publishes: Option<Publishes>,
+    run: Run,
+}
+
+macro_rules! f {
+    ($f:path) => {
+        |c| Box::pin($f(c))
+    };
+}
+
+fn object(properties: Value, required: &[&str]) -> Value {
+    json!({ "type": "object", "properties": properties, "required": required, "additionalProperties": false })
+}
+fn id(what: &str) -> Value {
+    json!({ "type": "string", "format": "uuid", "description": what })
+}
+fn text(what: &str) -> Value {
+    json!({ "type": "string", "description": what })
+}
+
+const DATE: &str = "RFC 3339 date and time with an offset (2027-01-15T14:00:00+01:00), or a day alone (2027-01-15)";
+
+pub static TOOLS: &[Tool] = &[
+    Tool {
+        name: "list_workspaces",
+        title: "List workspaces",
+        description: "List the workspaces this token can read, with what the person may edit in each and until when this client may write there.",
+        level: Level::Read,
+        writes_page: false,
+        schema: || object(json!({}), &[]),
+        refs: &[],
+        allowed: None,
+        publishes: None,
+        run: f!(list_workspaces),
+    },
+    Tool {
+        name: "search",
+        title: "Search",
+        description: "Search pages, tasks, boards, projects and events by words in their title or text (accents and case ignored; `#word` searches keywords). Searches every workspace of the token unless workspace_id is given.",
+        level: Level::Read,
+        writes_page: false,
+        schema: || object(json!({ "query": text("Words to look for"), "workspace_id": id("Limit the search to this workspace") }), &["query"]),
+        refs: &[maybe("workspace_id", Kind::Workspace)],
+        allowed: None,
+        publishes: None,
+        run: f!(search),
+    },
+    Tool {
+        name: "list_pages",
+        title: "List pages",
+        description: "List the pages of a workspace (id, parent, title). `public` means the page has a public link: anyone with it can read the page.",
+        level: Level::Read,
+        writes_page: false,
+        schema: || object(json!({ "workspace_id": id("Workspace") }), &["workspace_id"]),
+        refs: &[need("workspace_id", Kind::Workspace)],
+        allowed: None,
+        publishes: None,
+        run: f!(list_pages),
+    },
+    Tool {
+        name: "read_page",
+        title: "Read a page",
+        description: "Read a page as Markdown. A long page comes in parts: call again with `start` set to the returned `next_start`.",
+        level: Level::Read,
+        writes_page: false,
+        schema: || object(json!({ "page_id": id("Page"), "start": { "type": "integer", "minimum": 0, "description": "Character to start from (default 0)" } }), &["page_id"]),
+        refs: &[need("page_id", Kind::Page)],
+        allowed: None,
+        publishes: None,
+        run: f!(read_page),
+    },
+    Tool {
+        name: "page_writing_guide",
+        title: "How to write a page",
+        description: "The exact syntax pages accept: Markdown, tables, callouts, LaTeX formulas, Mermaid diagrams and Looty graphs. Read it before create_page or append_to_page when the text has more than headings, lists and links.",
+        level: Level::Read,
+        writes_page: false,
+        schema: || object(json!({}), &[]),
+        refs: &[],
+        allowed: None,
+        publishes: None,
+        run: f!(page_writing_guide),
+    },
+    Tool {
+        name: "list_boards",
+        title: "List boards",
+        description: "List the boards of a workspace with their columns (the column ids are needed to create or move a task).",
+        level: Level::Read,
+        writes_page: false,
+        schema: || object(json!({ "workspace_id": id("Workspace") }), &["workspace_id"]),
+        refs: &[need("workspace_id", Kind::Workspace)],
+        allowed: None,
+        publishes: None,
+        run: f!(list_boards),
+    },
+    Tool {
+        name: "read_board",
+        title: "Read a board",
+        description: "Read a board: its columns and their tasks (title, due date, priority, people, labels), without the descriptions.",
+        level: Level::Read,
+        writes_page: false,
+        schema: || object(json!({ "board_id": id("Board") }), &["board_id"]),
+        refs: &[need("board_id", Kind::Board)],
+        allowed: None,
+        publishes: None,
+        run: f!(read_board),
+    },
+    Tool {
+        name: "read_task",
+        title: "Read a task",
+        description: "Read a task: description, dates, priority, people, labels and subtasks.",
+        level: Level::Read,
+        writes_page: false,
+        schema: || object(json!({ "task_id": id("Task") }), &["task_id"]),
+        refs: &[need("task_id", Kind::Task)],
+        allowed: None,
+        publishes: None,
+        run: f!(read_task),
+    },
+    Tool {
+        name: "list_events",
+        title: "List events",
+        description: "List the events of a workspace's calendars between two dates (default: the next 30 days, at most 366 days). Repeated events appear once per occurrence.",
+        level: Level::Read,
+        writes_page: false,
+        schema: || object(json!({ "workspace_id": id("Workspace"), "from": text(DATE), "to": text(DATE) }), &["workspace_id"]),
+        refs: &[need("workspace_id", Kind::Workspace)],
+        allowed: None,
+        publishes: None,
+        run: f!(list_events),
+    },
+    Tool {
+        name: "read_event",
+        title: "Read an event",
+        description: "Read a calendar event: dates, place, repetition and description.",
+        level: Level::Read,
+        writes_page: false,
+        schema: || object(json!({ "event_id": id("Event") }), &["event_id"]),
+        refs: &[need("event_id", Kind::Event)],
+        allowed: None,
+        publishes: None,
+        run: f!(read_event),
+    },
+    Tool {
+        name: "list_projects",
+        title: "List projects",
+        description: "List the projects of a workspace (LaTeX documents, notebooks, small websites).",
+        level: Level::Read,
+        writes_page: false,
+        schema: || object(json!({ "workspace_id": id("Workspace") }), &["workspace_id"]),
+        refs: &[need("workspace_id", Kind::Workspace)],
+        allowed: None,
+        publishes: None,
+        run: f!(list_projects),
+    },
+    Tool {
+        name: "read_project",
+        title: "Read a project",
+        description: "Read a project's kind, main settings and the page that carries it, if any. Its files are not available here.",
+        level: Level::Read,
+        writes_page: false,
+        schema: || object(json!({ "project_id": id("Project") }), &["project_id"]),
+        refs: &[need("project_id", Kind::Project)],
+        allowed: None,
+        publishes: None,
+        run: f!(read_project),
+    },
+    Tool {
+        name: "create_page",
+        title: "Create a page",
+        description: "Create a page in a workspace, at the root or under another page. Members of the workspace can see it; it has no public link.",
+        level: Level::Write,
+        writes_page: true,
+        schema: || object(json!({ "workspace_id": id("Workspace"), "title": text("Title, without Markdown"), "markdown": text("Content of the page"), "parent_page_id": id("Create it under this page") }), &["workspace_id", "title", "markdown"]),
+        refs: &[need("workspace_id", Kind::Workspace), maybe("parent_page_id", Kind::Page)],
+        allowed: Some(f!(can_create_page)),
+        publishes: None,
+        run: f!(create_page),
+    },
+    Tool {
+        name: "append_to_page",
+        title: "Add text to a page",
+        description: "Add text at the end of a page; what is already there stays as it is. If the page has a public link, the text is only proposed: the person reads it in Looty and accepts or refuses.",
+        level: Level::Write,
+        writes_page: true,
+        schema: || object(json!({ "page_id": id("Page"), "markdown": text("Text to add at the end") }), &["page_id", "markdown"]),
+        refs: &[need("page_id", Kind::Page)],
+        allowed: Some(f!(can_append)),
+        publishes: Some(Publishes { when: f!(is_public), propose: f!(propose_append) }),
+        run: f!(append_to_page),
+    },
+    Tool {
+        name: "create_task",
+        title: "Create a task",
+        description: "Create a task in a column of a board (see list_boards for the column ids).",
+        level: Level::Write,
+        writes_page: false,
+        schema: || {
+            let mut p = task_properties();
+            p["column_id"] = id("Column that receives the task");
+            p["assign_to_me"] = json!({ "type": "boolean", "description": "Assign the task to the person who owns this token" });
+            object(p, &["column_id", "title"])
+        },
+        refs: &[need("column_id", Kind::Column)],
+        allowed: Some(f!(can_edit_tasks)),
+        publishes: None,
+        run: f!(create_task),
+    },
+    Tool {
+        name: "update_task",
+        title: "Change a task",
+        description: "Change a task. Fields left out stay as they are; null clears a date or the description. A task linked to a GitHub issue is refused.",
+        level: Level::Write,
+        writes_page: false,
+        schema: || {
+            let mut p = task_properties();
+            for k in ["description", "start_date", "due_date"] {
+                p[k]["type"] = json!(["string", "null"]);
+            }
+            p["task_id"] = id("Task");
+            p["completed"] = json!({ "type": "boolean", "description": "true: done, false: reopen" });
+            object(p, &["task_id"])
+        },
+        refs: &[need("task_id", Kind::Task)],
+        allowed: Some(f!(can_change_task)),
+        publishes: None,
+        run: f!(update_task),
+    },
+    Tool {
+        name: "move_task",
+        title: "Move a task",
+        description: "Move a task to another column, of the same board or of another board of the same workspace. The \"done\" column of a board completes the task. A task linked to a GitHub issue is refused.",
+        level: Level::Write,
+        writes_page: false,
+        schema: || object(json!({ "task_id": id("Task"), "column_id": id("Destination column"), "position": { "type": "string", "enum": ["top", "bottom"], "description": "Place in the column (default: bottom)" } }), &["task_id", "column_id"]),
+        refs: &[need("task_id", Kind::Task), need("column_id", Kind::Column)],
+        allowed: Some(f!(can_change_task)),
+        publishes: None,
+        run: f!(move_task),
+    },
+    Tool {
+        name: "create_event",
+        title: "Create an event",
+        description: "Create an event in the calendar of a workspace. For whole days, give days alone (2027-01-15) in start and end; the end day is included.",
+        level: Level::Write,
+        writes_page: false,
+        schema: || {
+            object(
+                json!({
+                    "workspace_id": id("Workspace"), "title": text("Title"), "start": text(DATE), "end": text(DATE),
+                    "location": text("Place"), "description": text("Plain text"),
+                    "timezone": text("IANA time zone of a repeated event (default: the person's)"),
+                    "repeat": object(json!({
+                        "freq": { "type": "string", "enum": ["daily", "weekly", "monthly", "yearly"] },
+                        "interval": { "type": "integer", "minimum": 1, "maximum": 365, "description": "Every N periods (default 1)" },
+                        "until": text("Last day, included (2027-06-30)")
+                    }), &["freq"])
+                }),
+                &["workspace_id", "title", "start", "end"],
+            )
+        },
+        refs: &[need("workspace_id", Kind::Workspace)],
+        allowed: Some(f!(can_edit_calendar)),
+        publishes: None,
+        run: f!(create_event),
+    },
+];
+
+const PRIORITIES: [&str; 5] = ["none", "urgent", "high", "medium", "low"];
+
+fn task_properties() -> Value {
+    json!({
+        "title": text("Title"),
+        "description": text("Description in Markdown: paragraphs, ## headings, lists, task lists, links, code"),
+        "priority": { "type": "string", "enum": PRIORITIES },
+        "start_date": text(DATE),
+        "due_date": text(DATE)
+    })
+}
+
+impl Tool {
+    /// Ce que le client voit de l'outil.
+    pub fn definition(&self) -> Definition {
+        let Value::Object(schema) = (self.schema)() else { unreachable!("a tool schema is an object") };
+        let mut description = self.description.to_string();
+        if self.writes_page {
+            description.push_str(&format!(" {} See page_writing_guide for the details.", ai_pages::SYNTAX_SUMMARY));
+        }
+        if self.level != Level::Read {
+            description.push_str(" Needs the person's agreement: without it, nothing is written and a link to give them is returned.");
+        }
+        let hints = ToolAnnotations::with_title(self.title).read_only(self.level == Level::Read).destructive(self.name == "update_task").open_world(false);
+        Definition::new(self.name, description, schema).with_annotations(hints)
+    }
+}
+
+impl Call<'_> {
+    fn pool(&self) -> &PgPool {
+        &self.state.pool
+    }
+    /// Identifiant résolu d'un argument déclaré dans `refs`.
+    fn id(&self, arg: &str) -> Option<Uuid> {
+        self.places.iter().find(|p| p.arg == arg).map(|p| p.id)
+    }
+    fn need_id(&self, arg: &str) -> ApiResult<Uuid> {
+        self.id(arg).ok_or_else(|| ApiError::Internal(format!("{arg} is not a declared reference")))
+    }
+    /// Espace de l'appel : celui de sa première référence.
+    fn workspace(&self) -> ApiResult<Uuid> {
+        self.places.first().map(|p| p.workspace).ok_or_else(|| ApiError::Internal("no reference".into()))
+    }
+    fn str(&self, arg: &str) -> ApiResult<Option<&str>> {
+        match self.args.get(arg) {
+            None | Some(Value::Null) => Ok(None),
+            Some(Value::String(s)) => Ok(Some(s)),
+            Some(_) => Err(ApiError::bad_request(format!("{arg} must be a string"))),
+        }
+    }
+    fn bool(&self, arg: &str) -> ApiResult<Option<bool>> {
+        match self.args.get(arg) {
+            None | Some(Value::Null) => Ok(None),
+            Some(v) => v.as_bool().map(Some).ok_or_else(|| ApiError::bad_request(format!("{arg} must be true or false"))),
+        }
+    }
+    fn need_str(&self, arg: &str) -> ApiResult<&str> {
+        self.str(arg)?.map(str::trim).filter(|s| !s.is_empty()).ok_or_else(|| ApiError::bad_request(format!("{arg} is required")))
+    }
+    fn markdown(&self) -> ApiResult<&str> {
+        let md = self.str("markdown")?.filter(|s| !s.trim().is_empty()).ok_or_else(|| ApiError::bad_request("markdown is required"))?;
+        if md.len() > MAX_MARKDOWN {
+            return Err(ApiError::bad_request(format!("markdown is too long: at most {MAX_MARKDOWN} bytes per call, send it in several calls")));
+        }
+        Ok(md)
+    }
+    fn url(&self, path: String) -> String {
+        format!("{}{path}", self.state.base_url.trim_end_matches('/'))
+    }
+}
+
+/// Exécute un outil. `Err` : texte d'un refus, que le modèle doit lire (ce n'est pas une erreur du protocole).
+pub async fn call(state: &AppState, client: &Client, name: &str, args: Value) -> Result<String, String> {
+    let Some(tool) = TOOLS.iter().find(|t| t.name == name) else {
+        return Err(format!("Unknown tool {name}."));
+    };
+    let args = match args {
+        Value::Object(m) => m,
+        _ => Map::new(),
+    };
+    match run(state, client, tool, &args).await {
+        Ok(Outcome::Done(Value::String(s))) => Ok(s),
+        Ok(Outcome::Done(v)) => Ok(v.to_string()),
+        Ok(Outcome::NeedsAgreement(a)) => Err(format!(
+            "Nothing was written. The person has to agree before this client can write in the workspace \"{}\". Give them this link: {}\nThey sign in to Looty, choose how long the agreement lasts and accept. Wait until they tell you it is done, then call this tool again with the same arguments.",
+            a.workspace, a.url
+        )),
+        Ok(Outcome::Proposed(url)) => Ok(format!(
+            "Not written yet: this page is public, so the exact text was put aside for the person to read. Give them this link: {url}\nLooty writes the text itself if they accept, within 24 hours. Do not send it again and do not say the page has changed; read the page to see whether they accepted."
+        )),
+        Err(e) => Err(explain(e)),
+    }
+}
+
+enum Outcome {
+    Done(Value),
+    NeedsAgreement(agreements::Asked),
+    Proposed(String),
+}
+
+/// LE contrôle commun à tous les outils : portée du jeton, droits de la personne, accord.
+async fn run(state: &AppState, client: &Client, tool: &Tool, args: &Map<String, Value>) -> ApiResult<Outcome> {
+    let schema = (tool.schema)();
+    if let Some(unknown) = args.keys().find(|k| schema["properties"].get(k.as_str()).is_none()) {
+        return Err(ApiError::bad_request(format!("unknown argument {unknown}")));
+    }
+    let mut call = Call { state, client, args, places: Vec::new() };
+    for r in tool.refs {
+        let Some(raw) = call.str(r.arg)? else {
+            if r.required {
+                return Err(ApiError::bad_request(format!("{} is required", r.arg)));
+            }
+            continue;
+        };
+        let id = Uuid::parse_str(raw.trim()).map_err(|_| ApiError::bad_request(format!("{} must be a UUID", r.arg)))?;
+        let workspace = within_reach(&state.pool, client, r.kind, id).await?;
+        call.places.push(Place { arg: r.arg, id, workspace });
+    }
+    if tool.level == Level::Read {
+        return Ok(Outcome::Done((tool.run)(&call).await?));
+    }
+    // Un accord vaut pour un espace : un appel n'en touche jamais deux.
+    let workspace = call.workspace()?;
+    if call.places.iter().any(|p| p.workspace != workspace) {
+        return Err(ApiError::bad_request("everything in one call must be in the same workspace"));
+    }
+    let allowed = tool.allowed.ok_or_else(|| ApiError::Internal(format!("{}: no rights check", tool.name)))?;
+    allowed(&call).await?;
+    let outside = match &tool.publishes {
+        _ if tool.level == Level::Publish => true,
+        Some(p) => (p.when)(&call).await?,
+        None => false,
+    };
+    if !outside {
+        if let Some(asked) = agreements::require(state, client, workspace).await? {
+            return Ok(Outcome::NeedsAgreement(asked));
+        }
+        match (tool.run)(&call).await {
+            // Un lien public a été créé entre-temps : la transaction qui écrit l'a vu et n'a rien écrit.
+            Err(ApiError::Conflict(m)) if m == ai_tools::PAGE_IS_PUBLIC && tool.publishes.is_some() => {}
+            done => return Ok(Outcome::Done(done?)),
+        }
+    }
+    let publishes = tool.publishes.as_ref().ok_or_else(|| ApiError::Internal(format!("{}: cannot propose", tool.name)))?;
+    let id = (publishes.propose)(&call).await?;
+    Ok(Outcome::Proposed(agreements::publication_url(state, id)))
+}
+
+/// Espace d'un élément si le jeton y a accès, sinon `NotFound` : un identifiant deviné ne dit pas s'il existe.
+async fn within_reach(pool: &PgPool, client: &Client, kind: Kind, id: Uuid) -> ApiResult<Uuid> {
+    let sql = match kind {
+        Kind::Workspace => "SELECT id, NULL::uuid FROM workspaces WHERE id = $1",
+        Kind::Page => "SELECT workspace_id, private_to FROM pages WHERE id = $1",
+        Kind::Board => "SELECT workspace_id, private_to FROM boards WHERE id = $1",
+        Kind::Column => "SELECT b.workspace_id, b.private_to FROM board_columns c JOIN boards b ON b.id = c.board_id WHERE c.id = $1",
+        Kind::Task => "SELECT b.workspace_id, COALESCE(t.private_to, b.private_to) FROM tasks t JOIN board_columns c ON c.id = t.column_id JOIN boards b ON b.id = c.board_id WHERE t.id = $1",
+        // L'événement du calendrier d'un tableau personnel l'est aussi.
+        Kind::Event => "SELECT e.workspace_id, b.private_to FROM workspace_events e LEFT JOIN looty_calendars c ON c.id = e.calendar_id LEFT JOIN boards b ON b.id = c.board_id WHERE e.id = $1",
+        Kind::Project => "SELECT p.workspace_id, COALESCE(p.private_to, pg.private_to) FROM projects p LEFT JOIN pages_all pg ON pg.project_id = p.id WHERE p.id = $1 AND pg.deleted_at IS NULL",
+    };
+    let row: Option<(Uuid, Option<Uuid>)> = sqlx::query_as(sql).bind(id).fetch_optional(pool).await?;
+    let (workspace, owner) = row.ok_or(ApiError::NotFound)?;
+    let personal_ok = owner.is_none_or(|o| o == client.user.id && client.sees_personal(workspace));
+    if !client.spaces.contains(&workspace) || !personal_ok {
+        return Err(ApiError::NotFound);
+    }
+    Ok(workspace)
+}
+
+/// Ce que le modèle lit d'un refus : jamais un détail interne.
+fn explain(e: ApiError) -> String {
+    match e {
+        ApiError::Unauthorized | ApiError::UnauthorizedReason(_) | ApiError::DemoUnavailable | ApiError::Forbidden => "Refused: the person does not have the right to do this in Looty.".into(),
+        ApiError::NotFound => "Not found: it does not exist, or this token has no access to it.".into(),
+        ApiError::BadRequest(m) | ApiError::Conflict(m) => match m.as_str() {
+            "github_linked" => "Refused: this task is linked to a GitHub issue. Changing or moving it would rename or close the issue in the person's name, so it can only be done in Looty.".into(),
+            "use_toggle_validation" => "Refused: each person completes their own part of this task, in Looty.".into(),
+            "page_is_a_presentation" => "Refused: this page is a presentation. Its slides can be read here, not changed.".into(),
+            _ => format!("Refused: {m}"),
+        },
+        ApiError::Internal(m) => {
+            tracing::error!("mcp: {m}");
+            "Internal error in Looty.".into()
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Lecture
+// ---------------------------------------------------------------------------
+
+async fn list_workspaces(c: &Call<'_>) -> ApiResult<Value> {
+    let rows: Vec<(Uuid, String, bool, Option<DateTime<Utc>>)> = sqlx::query_as(
+        "SELECT w.id, w.name, w.personal_of IS NOT NULL,
+                (SELECT max(a.expires_at) FROM mcp_agreements a WHERE a.token_id = $3 AND a.workspace_id = w.id AND a.status = 'active' AND a.expires_at > NOW())
+         FROM workspaces w WHERE w.id = ANY($1)
+           AND EXISTS (SELECT 1 FROM workspace_members m WHERE m.workspace_id = w.id AND m.user_id = $2) ORDER BY w.name",
+    )
+    .bind(&c.client.spaces)
+    .bind(c.client.user.id.to_string())
+    .bind(c.client.token)
+    .fetch_all(c.pool())
+    .await?;
+    let mut out = Vec::new();
+    for (id, name, personal, until) in rows {
+        let Some((_, p)) = member_perms(c.pool(), c.client.user.id, id).await? else { continue };
+        out.push(json!({
+            "workspace_id": id, "name": name, "personal_space": personal, "url": c.url(format!("/w/{id}")),
+            "person_can_edit": { "pages": p.docs >= level::EDIT, "tasks": p.boards >= level::EDIT, "events": p.calendar >= level::EDIT },
+            "write_agreement_until": until,
+        }));
+    }
+    Ok(json!({ "workspaces": out }))
+}
+
+async fn search(c: &Call<'_>) -> ApiResult<Value> {
+    let query = c.need_str("query")?;
+    let spaces = match c.id("workspace_id") {
+        Some(w) => vec![w],
+        None => c.client.spaces.clone(),
+    };
+    let mut out = Vec::new();
+    for ws in spaces {
+        let found = match crate::workspace::search(c.pool(), &c.client.user, ws, query, c.client.sees_personal(ws)).await {
+            Ok(r) => r,
+            // La personne a quitté cet espace depuis la création du jeton.
+            Err(ApiError::NotFound) => continue,
+            Err(e) => return Err(e),
+        };
+        for r in found.into_iter().filter(|r| matches!(r.r#type.as_str(), "page" | "task" | "board" | "project" | "event")) {
+            out.push(json!({ "kind": r.r#type, "id": r.id, "workspace_id": ws, "title": r.title, "snippet": r.snippet, "path": r.path, "date": r.date }));
+        }
+    }
+    Ok(json!({ "results": out }))
+}
+
+async fn list_pages(c: &Call<'_>) -> ApiResult<Value> {
+    let ws = c.workspace()?;
+    let role = require_member_or_guest(c.pool(), &c.client.user, ws).await?;
+    let visible = visible_pages(c.pool(), &c.client.user, ws, role).await?;
+    let rows: Vec<(Uuid, Option<Uuid>, String, bool, bool, String)> = sqlx::query_as(
+        "SELECT id, parent_id, title, private_to IS NOT NULL, COALESCE(is_public, FALSE) AND share_token IS NOT NULL, default_view FROM pages WHERE workspace_id = $1 ORDER BY position, created_at",
+    )
+    .bind(ws)
+    .fetch_all(c.pool())
+    .await?;
+    let own = c.client.sees_personal(ws);
+    let pages: Vec<Value> = rows
+        .into_iter()
+        .filter(|(_, _, _, personal, _, _)| own || !personal)
+        .filter_map(|(id, parent, title, personal, public, view)| {
+            let access = visible.get(&id).filter(|a| **a != PageAccess::None)?;
+            let mut v = json!({ "page_id": id, "title": title, "person_can_edit": *access == PageAccess::Write });
+            // Une page parente que la personne ne voit pas n'est pas citée.
+            if let Some(p) = parent.filter(|p| visible.get(p).is_some_and(|a| *a != PageAccess::None)) {
+                v["parent_page_id"] = json!(p);
+            }
+            for (key, on) in [("personal", personal), ("public", public), ("presentation", view == "slides")] {
+                if on {
+                    v[key] = json!(true);
+                }
+            }
+            Some(v)
+        })
+        .collect();
+    let total = pages.len();
+    let shown: Vec<Value> = pages.into_iter().take(1000).collect();
+    Ok(json!({ "total": total, "truncated": shown.len() < total, "pages": shown }))
+}
+
+async fn read_page(c: &Call<'_>) -> ApiResult<Value> {
+    let page = c.need_id("page_id")?;
+    let (ws, _, access) = require_page_read(c.pool(), &c.client.user, page).await?;
+    let (view, slides): (String, Option<String>) = sqlx::query_as("SELECT default_view, slides_markdown FROM pages WHERE id = $1").bind(page).fetch_one(c.pool()).await?;
+    let (title, text) = ai_tools::page_markdown(c.pool(), page).await?;
+    let md = if view == "slides" { slides.unwrap_or_default() } else { text };
+    let start = match c.args.get("start") {
+        None | Some(Value::Null) => 0,
+        Some(v) => v.as_u64().ok_or_else(|| ApiError::bad_request("start must be a positive integer"))? as usize,
+    };
+    let total = md.chars().count();
+    let part: String = md.chars().skip(start).take(ai_pages::MAX_READ_CHARS).collect();
+    let end = start.saturating_add(ai_pages::MAX_READ_CHARS);
+    let mut v = json!({
+        "page_id": page, "workspace_id": ws, "title": title, "url": c.url(format!("/w/{ws}/doc/{page}")),
+        "person_can_edit": access == PageAccess::Write, "markdown": part,
+    });
+    if view == "slides" {
+        v["presentation"] = json!(true);
+    }
+    if end < total {
+        v["next_start"] = json!(end);
+    }
+    Ok(v)
+}
+
+async fn page_writing_guide(_: &Call<'_>) -> ApiResult<Value> {
+    Ok(Value::String(ai_pages::SYNTAX_GUIDE.to_string()))
+}
+
+/// Tableaux d'un espace que la personne et le jeton peuvent lire (l'accès aux tableaux est déjà un droit du rôle).
+async fn list_boards(c: &Call<'_>) -> ApiResult<Value> {
+    let ws = c.workspace()?;
+    require_perm(c.pool(), &c.client.user, ws, |p| p.boards >= level::READ).await?;
+    let boards: Vec<(Uuid, String, bool, Value)> = sqlx::query_as(
+        "SELECT b.id, b.name, b.private_to IS NOT NULL,
+                COALESCE((SELECT json_agg(json_build_object('column_id', c.id, 'name', c.name) ORDER BY c.position) FROM board_columns c WHERE c.board_id = b.id), '[]'::json)
+         FROM boards b WHERE b.workspace_id = $1 AND (b.private_to IS NULL OR ($3 AND b.private_to = $2)) ORDER BY b.created_at",
+    )
+    .bind(ws)
+    .bind(c.client.user.id)
+    .bind(c.client.sees_personal(ws))
+    .fetch_all(c.pool())
+    .await?;
+    let mut out = Vec::new();
+    for (id, name, personal, columns) in boards {
+        out.push(json!({ "board_id": id, "name": name, "personal": personal, "columns": columns, "done_column_id": crate::board::done_column(c.pool(), id).await?, "url": c.url(format!("/w/{ws}/board/{id}")) }));
+    }
+    Ok(json!({ "boards": out }))
+}
+
+/// Noms des personnes assignées (un identifiant ne dit rien au modèle).
+async fn names(pool: &PgPool, ids: &[String]) -> ApiResult<std::collections::HashMap<String, String>> {
+    Ok(sqlx::query_as::<_, (String, String)>("SELECT id::text, name FROM users WHERE id::text = ANY($1)").bind(ids).fetch_all(pool).await?.into_iter().collect())
+}
+
+fn task_line(t: &crate::board::TaskWithEnrichment, people: &std::collections::HashMap<String, String>) -> Value {
+    let mut v = json!({
+        "task_id": t.task.id, "title": t.task.title, "completed": t.task.is_completed,
+        "priority": PRIORITIES.get(t.task.priority as usize).unwrap_or(&"none"),
+    });
+    let mut set = |k: &str, x: Value| v[k] = x;
+    if let Some(p) = t.task.parent_id {
+        set("parent_task_id", json!(p));
+    }
+    for (k, d) in [("start_date", t.task.start_date), ("due_date", t.task.due_date)] {
+        if let Some(d) = d {
+            set(k, json!(d));
+        }
+    }
+    if !t.assignees.is_empty() {
+        set("assignees", t.assignees.iter().map(|a| people.get(a).cloned().unwrap_or_else(|| "?".into())).collect());
+    }
+    if !t.labels.is_empty() {
+        set("labels", t.labels.iter().map(|l| l.name.clone()).collect());
+    }
+    if let Some(g) = &t.github {
+        set("github_issue", json!(g.url));
+    }
+    v
+}
+
+async fn read_board(c: &Call<'_>) -> ApiResult<Value> {
+    let board = c.need_id("board_id")?;
+    let ws = c.workspace()?;
+    let Json(full) = crate::board::get_board(State(c.pool().clone()), c.client.user, Path(board)).await?;
+    let own = c.client.sees_personal(ws);
+    let ids: Vec<String> = full.columns.iter().flat_map(|col| &col.tasks).flat_map(|t| t.assignees.clone()).collect();
+    let people = names(c.pool(), &ids).await?;
+    let done = crate::board::done_column(c.pool(), board).await?;
+    let mut left = 1000usize;
+    let mut truncated = false;
+    let columns: Vec<Value> = full
+        .columns
+        .iter()
+        .map(|col| {
+            let tasks: Vec<Value> = col
+                .tasks
+                .iter()
+                .filter(|t| own || t.task.private_to.is_none())
+                .filter(|_| {
+                    truncated |= left == 0;
+                    let keep = left > 0;
+                    left = left.saturating_sub(1);
+                    keep
+                })
+                .map(|t| task_line(t, &people))
+                .collect();
+            json!({ "column_id": col.column.id, "name": col.column.name, "done_column": Some(col.column.id) == done, "tasks": tasks })
+        })
+        .collect();
+    Ok(json!({ "board_id": board, "workspace_id": ws, "name": full.name, "url": c.url(format!("/w/{ws}/board/{board}")), "columns": columns, "truncated": truncated }))
+}
+
+async fn describe_task(c: &Call<'_>, task: Uuid) -> ApiResult<Value> {
+    let t = crate::board::load_task_enriched(c.pool(), task).await?;
+    let ctx = crate::access::task_ctx(c.pool(), task).await?;
+    let people = names(c.pool(), &t.assignees).await?;
+    let (board, column): (String, String) = sqlx::query_as("SELECT b.name, c.name FROM board_columns c JOIN boards b ON b.id = c.board_id WHERE c.id = $1").bind(ctx.column_id).fetch_one(c.pool()).await?;
+    let ws = ctx.workspace_id;
+    let mut v = task_line(&t, &people);
+    v["workspace_id"] = json!(ws);
+    v["board"] = json!({ "board_id": ctx.board_id, "name": board });
+    v["column"] = json!({ "column_id": ctx.column_id, "name": column });
+    v["url"] = json!(c.url(format!("/w/{ws}/task/{task}")));
+    if let Some(d) = t.task.description.as_deref().filter(|d| !d.is_empty()) {
+        v["description"] = json!(ai_pages::html_to_markdown(d).chars().take(ai_pages::MAX_READ_CHARS).collect::<String>());
+    }
+    Ok(v)
+}
+
+async fn read_task(c: &Call<'_>) -> ApiResult<Value> {
+    let task = c.need_id("task_id")?;
+    let ws = c.workspace()?;
+    // Droit de lire les tableaux, et tâche personnelle d'autrui introuvable.
+    crate::access::task_ctx_for(c.pool(), &c.client.user, task).await?;
+    require_perm(c.pool(), &c.client.user, ws, |p| p.boards >= level::READ).await?;
+    let mut v = describe_task(c, task).await?;
+    let subs: Vec<(Uuid, String, bool)> = sqlx::query_as("SELECT id, title, is_completed FROM tasks WHERE parent_id = $1 AND (private_to IS NULL OR ($3 AND private_to = $2)) ORDER BY position LIMIT 200")
+        .bind(task)
+        .bind(c.client.user.id)
+        .bind(c.client.sees_personal(ws))
+        .fetch_all(c.pool())
+        .await?;
+    v["subtasks"] = subs.into_iter().map(|(id, title, done)| json!({ "task_id": id, "title": title, "completed": done })).collect();
+    Ok(v)
+}
+
+async fn list_events(c: &Call<'_>) -> ApiResult<Value> {
+    let ws = c.workspace()?;
+    require_perm(c.pool(), &c.client.user, ws, |p| p.calendar >= level::READ).await?;
+    let from = c.str("from")?.map(|s| parse_date("from", s, 0)).transpose()?.unwrap_or_else(Utc::now);
+    // Un jour seul en fin de période y est compris.
+    let to = c.str("to")?.map(|s| parse_date("to", s, 24)).transpose()?.unwrap_or(from + Duration::days(30));
+    if to <= from || to - from > Duration::days(366) {
+        return Err(ApiError::bad_request("the period must be between now and 366 days long, with `to` after `from`"));
+    }
+    // Calendriers des tableaux personnels : ceux d'autrui jamais, ceux de la personne selon le jeton.
+    let hidden: Vec<String> = sqlx::query_scalar(
+        "SELECT lc.id::text FROM looty_calendars lc JOIN boards b ON b.id = lc.board_id WHERE lc.workspace_id = $1 AND b.private_to IS NOT NULL AND NOT ($3 AND b.private_to = $2)",
+    )
+    .bind(ws)
+    .bind(c.client.user.id)
+    .bind(c.client.sees_personal(ws))
+    .fetch_all(c.pool())
+    .await?;
+    let mut all: Vec<Value> = crate::events::occurrences(c.pool(), ws, from, to, false).await?;
+    all.retain(|e| !e["calendar_id"].as_str().is_some_and(|x| hidden.iter().any(|h| h == x)));
+    all.sort_by_key(|e| e["starts_at"].as_str().map(str::to_string));
+    let total = all.len();
+    let events: Vec<Value> = all
+        .into_iter()
+        .take(500)
+        .map(|e| json!({ "event_id": e["event_id"], "title": e["summary"], "start": e["starts_at"], "end": e["ends_at"], "all_day": e["all_day"], "location": e["location"], "repeats": e["recurring"] }))
+        .collect();
+    Ok(json!({ "from": from, "to": to, "total": total, "events": events }))
+}
+
+/// Événement ou projet : la même lecture que l'Assistant.
+async fn read_item(c: &Call<'_>, kind: &str, id: Uuid) -> ApiResult<Value> {
+    let (title, text) = ai_tools::read_item(c.pool(), &c.client.user, kind, id).await?;
+    Ok(json!({ "kind": kind, "id": id, "workspace_id": c.workspace()?, "title": title, "content": text }))
+}
+
+async fn read_event(c: &Call<'_>) -> ApiResult<Value> {
+    read_item(c, "event", c.need_id("event_id")?).await
+}
+
+async fn read_project(c: &Call<'_>) -> ApiResult<Value> {
+    read_item(c, "project", c.need_id("project_id")?).await
+}
+
+async fn list_projects(c: &Call<'_>) -> ApiResult<Value> {
+    let ws = c.workspace()?;
+    let Json(rows) = crate::projects::list_projects(State(c.state.clone()), c.client.user, Path(ws)).await?;
+    let own = c.client.sees_personal(ws);
+    // Une page rangée sous une page personnelle l'est devenue, son projet n'en garde pas toujours la marque.
+    let private: Vec<Uuid> = sqlx::query_scalar("SELECT project_id FROM pages_all WHERE workspace_id = $1 AND project_id IS NOT NULL AND private_to IS NOT NULL").bind(ws).fetch_all(c.pool()).await?;
+    let projects: Vec<Value> = serde_json::to_value(rows)
+        .map_err(|e| ApiError::Internal(e.to_string()))?
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter(|p| own || (p["personal"] != true && !private.iter().any(|id| p["id"] == json!(id))))
+        .map(|p| json!({ "project_id": p["id"], "name": p["name"], "kind": p["kind"], "page_id": p["page_id"], "updated_at": p["updated_at"] }))
+        .collect();
+    Ok(json!({ "projects": projects }))
+}
+
+// ---------------------------------------------------------------------------
+// Droits de la personne, avant de demander un accord
+// ---------------------------------------------------------------------------
+
+async fn can_create_page(c: &Call<'_>) -> ApiResult<()> {
+    let ws = c.workspace()?;
+    let user = &c.client.user;
+    let (_, perms) = member_perms(c.pool(), user.id, ws).await?.ok_or(ApiError::NotFound)?;
+    let Some(parent) = c.id("parent_page_id") else {
+        return if perms.docs >= level::EDIT { Ok(()) } else { Err(ApiError::Forbidden) };
+    };
+    match require_page_write(c.pool(), user, parent).await {
+        Ok(_) if perms.docs >= level::EDIT => return Ok(()),
+        Ok(_) | Err(ApiError::Forbidden) => {}
+        Err(e) => return Err(e),
+    }
+    // Sous sa propre page personnelle, ou par un partage « sous-pages permises ».
+    let own: bool = sqlx::query_scalar("SELECT private_to IS NOT DISTINCT FROM $2 FROM pages WHERE id = $1").bind(parent).bind(user.id).fetch_one(c.pool()).await?;
+    if (own && perms.docs >= level::READ) || crate::access::subpage_grants(c.pool(), user.id, ws).await?.contains(&parent) {
+        return Ok(());
+    }
+    Err(ApiError::Forbidden)
+}
+
+async fn can_append(c: &Call<'_>) -> ApiResult<()> {
+    let page = c.need_id("page_id")?;
+    require_page_write(c.pool(), &c.client.user, page).await?;
+    // Une présentation n'affiche pas le texte de sa page : l'ajout serait invisible.
+    let view: String = sqlx::query_scalar("SELECT default_view FROM pages WHERE id = $1").bind(page).fetch_one(c.pool()).await?;
+    if view == "slides" {
+        return Err(ApiError::bad_request("page_is_a_presentation"));
+    }
+    c.markdown().map(|_| ())
+}
+
+async fn can_edit_tasks(c: &Call<'_>) -> ApiResult<()> {
+    require_perm(c.pool(), &c.client.user, c.workspace()?, |p| p.boards >= level::EDIT).await.map(|_| ())
+}
+
+/// Tâche liée à GitHub : la modifier renommerait ou fermerait l'issue au nom de la personne (ADR 0026).
+async fn can_change_task(c: &Call<'_>) -> ApiResult<()> {
+    can_edit_tasks(c).await?;
+    let task = c.need_id("task_id")?;
+    crate::access::task_ctx_for(c.pool(), &c.client.user, task).await?;
+    if crate::github_sync::issue_of(c.pool(), task).await?.is_some() {
+        return Err(ApiError::bad_request("github_linked"));
+    }
+    Ok(())
+}
+
+async fn can_edit_calendar(c: &Call<'_>) -> ApiResult<()> {
+    require_perm(c.pool(), &c.client.user, c.workspace()?, |p| p.calendar >= level::EDIT).await.map(|_| ())
+}
+
+// ---------------------------------------------------------------------------
+// Écriture (par les mêmes fonctions que l'interface : droits revérifiés, activité, temps réel)
+// ---------------------------------------------------------------------------
+
+async fn create_page(c: &Call<'_>) -> ApiResult<Value> {
+    let ws = c.workspace()?;
+    let (state, html) = ai_tools::markdown_to_state(c.markdown()?.to_string()).await?;
+    let mut page: crate::page::CreatePage = serde_json::from_value(json!({ "title": c.need_str("title")?, "parent_id": c.id("parent_page_id") })).map_err(|e| ApiError::Internal(e.to_string()))?;
+    page.content = html;
+    page.yjs_state = Some(state);
+    let (_, Json(page)) = crate::page::create_page(State(c.state.clone()), c.client.user, Path(ws), Json(page)).await?;
+    Ok(json!({ "page_id": page.id, "title": page.title, "url": c.url(format!("/w/{ws}/doc/{}", page.id)) }))
+}
+
+async fn is_public(c: &Call<'_>) -> ApiResult<bool> {
+    Ok(sqlx::query_scalar("SELECT COALESCE(is_public, FALSE) AND share_token IS NOT NULL FROM pages WHERE id = $1").bind(c.need_id("page_id")?).fetch_one(c.pool()).await?)
+}
+
+async fn propose_append(c: &Call<'_>) -> ApiResult<Uuid> {
+    agreements::propose(c.state, c.client, c.workspace()?, agreements::PAGE_APPEND, c.need_id("page_id")?, c.markdown()?).await
+}
+
+async fn append_to_page(c: &Call<'_>) -> ApiResult<Value> {
+    let page = c.need_id("page_id")?;
+    ai_tools::append_for_client(c.pool(), &c.client.user, page, c.markdown()?, false).await?;
+    crate::page::announce_edit(c.state, page, c.client.user.id).await;
+    Ok(json!({ "page_id": page, "added": true, "url": c.url(format!("/w/{}/doc/{page}", c.workspace()?)), "note": "The previous version is kept in the page's history." }))
+}
+
+fn priority(c: &Call<'_>) -> ApiResult<Option<i32>> {
+    let Some(p) = c.str("priority")? else { return Ok(None) };
+    PRIORITIES.iter().position(|x| *x == p).map(|i| Some(i as i32)).ok_or_else(|| ApiError::bad_request(format!("priority must be one of {}", PRIORITIES.join(", "))))
+}
+
+/// Date d'une tâche : un jour seul est enregistré à midi UTC, comme dans l'interface (jour sans heure).
+fn parse_date(arg: &str, s: &str, hour: i64) -> ApiResult<DateTime<Utc>> {
+    let s = s.trim();
+    if let Ok(d) = chrono::NaiveDate::parse_from_str(s, "%Y-%m-%d") {
+        return Ok(d.and_time(chrono::NaiveTime::MIN).and_utc() + Duration::hours(hour));
+    }
+    DateTime::parse_from_rfc3339(s).map(|d| d.with_timezone(&Utc)).map_err(|_| ApiError::bad_request(format!("{arg} must be a {DATE}")))
+}
+
+/// Champs communs à la création et à la modification ; un champ `null` reste `null` (il efface).
+fn task_fields(c: &Call<'_>) -> ApiResult<Map<String, Value>> {
+    let mut out = Map::new();
+    if let Some(t) = c.str("title")? {
+        out.insert("title".into(), json!(t));
+    }
+    if let Some(p) = priority(c)? {
+        out.insert("priority".into(), json!(p));
+    }
+    for k in ["start_date", "due_date"] {
+        if c.args.get(k).is_some() {
+            out.insert(k.into(), json!(c.str(k)?.map(|s| parse_date(k, s, 12)).transpose()?));
+        }
+    }
+    if c.args.get("description").is_some() {
+        let md = c.str("description")?.unwrap_or("");
+        if md.len() > MAX_MARKDOWN {
+            return Err(ApiError::bad_request("description is too long"));
+        }
+        out.insert("description".into(), json!(description_html(md)?));
+    }
+    Ok(out)
+}
+
+/// HTML d'une description de tâche. Son éditeur est plus simple que celui des pages : ce qu'il ne connaît pas
+/// (formules, diagrammes, tableaux, encadrés) devient du code, du texte ou une citation plutôt que d'y disparaître.
+fn description_html(md: &str) -> ApiResult<Option<String>> {
+    if md.trim().is_empty() {
+        return Ok(None);
+    }
+    fn plain(inlines: Vec<Inline>) -> Vec<Inline> {
+        inlines.into_iter().map(|i| if let Inline::Math(m) = i { Inline::Text(format!("${m}$"), vec![]) } else { i }).collect()
+    }
+    fn simple(blocks: Vec<Block>) -> Vec<Block> {
+        blocks
+            .into_iter()
+            .flat_map(|b| match b {
+                Block::Heading(l, t) => vec![Block::Heading(l.clamp(2, 3), plain(t))],
+                Block::Para(t) => vec![Block::Para(plain(t))],
+                Block::Bullet(i) => vec![Block::Bullet(i.into_iter().map(simple).collect())],
+                Block::Ordered(i) => vec![Block::Ordered(i.into_iter().map(simple).collect())],
+                Block::Tasks(i) => vec![Block::Tasks(i.into_iter().map(|(d, b)| (d, simple(b))).collect())],
+                Block::Quote(b) | Block::Notice(_, b) => vec![Block::Quote(simple(b))],
+                Block::Math(s) | Block::Mermaid(s) | Block::Graph(s) => vec![Block::Code(None, s)],
+                Block::Table(rows) => rows
+                    .into_iter()
+                    .map(|r| {
+                        let mut line = Vec::new();
+                        for (i, cell) in r.into_iter().enumerate() {
+                            if i > 0 {
+                                line.push(Inline::Text(" | ".into(), vec![]));
+                            }
+                            line.extend(plain(cell));
+                        }
+                        Block::Para(line)
+                    })
+                    .collect(),
+                Block::Code(..) | Block::Rule => vec![b],
+            })
+            .collect()
+    }
+    let state = ai_pages::blocks_to_state(&simple(ai_pages::parse_markdown(md)));
+    let html = ai_pages::state_to_html(&state).map_err(ApiError::Internal)?;
+    Ok(Some(crate::board::sanitize_rich_text(&html)))
+}
+
+fn request<T: serde::de::DeserializeOwned>(fields: Map<String, Value>) -> ApiResult<T> {
+    serde_json::from_value(Value::Object(fields)).map_err(|e| ApiError::bad_request(e.to_string()))
+}
+
+async fn create_task(c: &Call<'_>) -> ApiResult<Value> {
+    c.need_str("title")?;
+    let mut fields = task_fields(c)?;
+    if c.bool("assign_to_me")? == Some(true) {
+        fields.insert("assignees".into(), json!([c.client.user.id]));
+    }
+    let Json(t) = crate::board::create_task(State(c.state.clone()), c.client.user, Path(c.need_id("column_id")?), Json(request(fields)?)).await?;
+    describe_task(c, t.task.id).await
+}
+
+async fn update_task(c: &Call<'_>) -> ApiResult<Value> {
+    let mut fields = task_fields(c)?;
+    if let Some(done) = c.bool("completed")? {
+        fields.insert("is_completed".into(), json!(done));
+    }
+    if fields.is_empty() {
+        return Err(ApiError::bad_request("nothing to change"));
+    }
+    let task = c.need_id("task_id")?;
+    let _ = crate::board::update_task(State(c.state.clone()), c.client.user, Path(task), Json(request(fields)?)).await?;
+    describe_task(c, task).await
+}
+
+async fn move_task(c: &Call<'_>) -> ApiResult<Value> {
+    let (task, column) = (c.need_id("task_id")?, c.need_id("column_id")?);
+    let position: f64 = match c.str("position")? {
+        None | Some("bottom") => crate::board::next_task_position(c.pool(), column).await?,
+        Some("top") => sqlx::query_scalar("SELECT COALESCE(MIN(position), 131072) / 2 FROM tasks WHERE column_id = $1").bind(column).fetch_one(c.pool()).await?,
+        Some(_) => return Err(ApiError::bad_request("position must be top or bottom")),
+    };
+    let _ = crate::board::move_task(State(c.state.clone()), c.client.user, Path(task), Json(crate::board::MoveTaskReq { column_id: column, position })).await?;
+    describe_task(c, task).await
+}
+
+async fn create_event(c: &Call<'_>) -> ApiResult<Value> {
+    let ws = c.workspace()?;
+    let (start, end) = (c.need_str("start")?, c.need_str("end")?);
+    let day = |s: &str| chrono::NaiveDate::parse_from_str(s, "%Y-%m-%d").is_ok();
+    if day(start) != day(end) {
+        return Err(ApiError::bad_request("start and end must both be days, or both have a time"));
+    }
+    for (k, v) in [("start", start), ("end", end)] {
+        parse_date(k, v, 0)?;
+    }
+    let tz = match c.str("timezone")? {
+        Some(z) if z.parse::<chrono_tz::Tz>().is_err() => return Err(ApiError::bad_request("timezone must be an IANA name, like Europe/Paris")),
+        Some(z) => Some(z.to_string()),
+        None => sqlx::query_scalar::<_, Option<String>>("SELECT timezone FROM users WHERE id = $1").bind(c.client.user.id).fetch_one(c.pool()).await?,
+    };
+    let fields = json!({
+        "title": c.need_str("title")?, "start": start, "end": end, "all_day": day(start), "tz": tz,
+        "location": c.str("location")?, "description": c.str("description")?, "repeat": c.args.get("repeat"),
+    });
+    let Value::Object(fields) = fields else { unreachable!() };
+    let Json(made) = crate::events::create(State(c.state.clone()), c.client.user, Path(ws), Json(request(fields)?)).await.map_err(|e| match e {
+        ApiError::BadRequest(m) if m == "event_invalid" => ApiError::bad_request("the event is not valid: check that it ends after it starts, lasts less than a year, and that `until` is after the start"),
+        e => e,
+    })?;
+    Ok(json!({ "event_id": made["id"], "url": c.url(format!("/w/{ws}/calendar?event={}", made["id"].as_str().unwrap_or_default())) }))
+}
+
+#[cfg(test)]
+mod registry_tests {
+    use super::*;
+    use std::collections::HashSet;
+
+    #[test]
+    fn every_tool_declares_its_references_and_its_checks() {
+        let mut seen = HashSet::new();
+        for t in TOOLS {
+            assert!(seen.insert(t.name), "{} twice", t.name);
+            let schema = (t.schema)();
+            let props = schema["properties"].as_object().unwrap();
+            // Un identifiant oublié dans `refs` contournerait la portée du jeton.
+            for key in props.keys().filter(|k| k.ends_with("_id") || k.ends_with("_ids")) {
+                assert!(t.refs.iter().any(|r| r.arg == key), "{}: {key} is not a declared reference", t.name);
+            }
+            let required: Vec<&str> = schema["required"].as_array().unwrap().iter().map(|v| v.as_str().unwrap()).collect();
+            for r in t.refs {
+                assert!(props.contains_key(r.arg), "{}: {} is not in the schema", t.name, r.arg);
+                assert_eq!(r.required, required.contains(&r.arg), "{}: {}", t.name, r.arg);
+            }
+            if t.level == Level::Read {
+                assert!(t.allowed.is_none() && t.publishes.is_none(), "{} only reads", t.name);
+            } else {
+                assert!(t.allowed.is_some(), "{}: who may write?", t.name);
+                assert!(t.refs.first().is_some_and(|r| r.required), "{}: which workspace?", t.name);
+            }
+            assert!(t.level != Level::Publish || t.publishes.is_some(), "{} publishes without showing what", t.name);
+        }
+    }
+
+    #[test]
+    fn nothing_deletes_shares_or_administers() {
+        for t in TOOLS {
+            for word in ["delete", "remove", "trash", "share", "permission", "admin", "mail", "moodle", "drive", "replace", "study"] {
+                assert!(!t.name.contains(word), "{}", t.name);
+            }
+        }
+    }
+
+    #[test]
+    fn the_writing_guide_is_the_assistants_and_page_tools_summarise_it() {
+        for t in TOOLS.iter().filter(|t| t.writes_page) {
+            let d = t.definition().description.unwrap().to_string();
+            assert!(d.contains(ai_pages::SYNTAX_SUMMARY) && d.contains("page_writing_guide"), "{}", t.name);
+        }
+        // Le résumé ne promet rien que le guide ne décrit pas.
+        for word in ["mermaid", "looty-graph", "LaTeX", ":::info", "task lists", "$$"] {
+            assert!(ai_pages::SYNTAX_SUMMARY.contains(word) && ai_pages::SYNTAX_GUIDE.contains(word), "{word}");
+        }
+    }
+
+    #[test]
+    fn a_task_description_keeps_what_its_editor_cannot_draw() {
+        let html = description_html("# Titre\n\n$x^2$ puis\n\n```mermaid\ngraph TD\n```\n\n| a | b |\n| --- | --- |\n| 1 | 2 |\n\n:::info\nnote\n:::\n\n- [ ] faire").unwrap().unwrap();
+        for part in ["<h2>Titre</h2>", "$x^2$", "graph TD", "1 | 2", "<blockquote>", "note", "faire"] {
+            assert!(html.contains(part), "{part}: {html}");
+        }
+        assert!(!html.contains("<table") && !html.contains("mermaid"), "{html}");
+        assert_eq!(description_html("  ").unwrap(), None);
+        assert!(!description_html("[x](javascript:alert(1)) <script>a</script>").unwrap().unwrap().contains("<script"));
+    }
+
+    #[test]
+    fn dates_are_days_or_instants() {
+        assert_eq!(parse_date("d", "2027-01-15", 12).unwrap().to_rfc3339(), "2027-01-15T12:00:00+00:00");
+        assert_eq!(parse_date("d", "2027-01-15T14:00:00+01:00", 12).unwrap().to_rfc3339(), "2027-01-15T13:00:00+00:00");
+        assert!(parse_date("d", "tomorrow", 12).is_err());
+    }
+}

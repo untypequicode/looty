@@ -121,7 +121,7 @@ async function recordRevision(pageId, state, userId, { final = false } = {}) {
        FROM pages_all p
        WHERE p.id = $1 AND r.id = (
          SELECT id FROM page_revisions WHERE page_id = $1 ORDER BY updated_at DESC LIMIT 1
-       ) AND r.kind = 'auto' AND r.created_by IS NOT DISTINCT FROM $3::uuid AND r.created_at > NOW() - interval '10 minutes'`,
+       ) AND r.kind = 'auto' AND r.via IS NULL AND r.created_by IS NOT DISTINCT FROM $3::uuid AND r.created_at > NOW() - interval '10 minutes'`,
       [pageId, state, userId],
     )
     if (updated.rowCount === 0) {

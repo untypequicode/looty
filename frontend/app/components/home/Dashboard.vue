@@ -17,6 +17,7 @@ import { usePages } from '~/composables/usePages'
 import { useAuth } from '~/composables/useAuth'
 import { useUi } from '~/composables/useUi'
 import { useI18n } from '~/composables/useI18n'
+import { signedVia } from '~/composables/useMcp'
 import { motion } from '~/composables/useMotion'
 import { api } from '~/composables/api'
 
@@ -24,7 +25,7 @@ import { api } from '~/composables/api'
 interface Overview {
   boards: { id: string; name: string; total: number; done: number; overdue: number; due_soon: number; updated_at?: string | null }[]
   my: { open: number; overdue: number; due_week: number; completed_week: number }
-  activity: { id: string; task_id: string; task_title: string; board_id: string; board_name: string; user_id: string; user_name?: string | null; activity_type: string; new_value?: any; created_at: string }[]
+  activity: { id: string; task_id: string; task_title: string; board_id: string; board_name: string; user_id: string; user_name?: string | null; activity_type: string; new_value?: any; created_at: string; via?: string | null }[]
   docs_updated_week: number
 }
 
@@ -231,7 +232,7 @@ const evTime = (e: { all_day: boolean; starts_at: string }) => {
               <header class="spanel-h"><Activity :size="15" /><h2>{{ t('home.activity') }}</h2><NuxtLink :to="`/w/${wsId}/activity`" class="smore">{{ t('home.seeAll') }} <ArrowRight :size="13" /></NuxtLink></header>
               <NuxtLink v-for="a in (overview?.activity ?? []).slice(0, 5)" :key="a.id" :to="links.task(wsId, a.board_id, a.task_id)" class="srow">
                 <UiAvatar :name="a.user_name" :src="member(a.user_id)?.avatar_url" :size="22" />
-                <span class="stitle truncate"><b>{{ a.user_name }}</b> {{ activityText(a) }} {{ a.task_title }}</span>
+                <span class="stitle truncate"><b>{{ signedVia(a.user_name ?? '', a.via) }}</b> {{ activityText(a) }} {{ a.task_title }}</span>
                 <span class="smeta">{{ relativeTime(a.created_at) }}</span>
               </NuxtLink>
               <p v-if="!overview?.activity.length" class="sempty">{{ t('home.noActivity') }}</p>
@@ -463,7 +464,7 @@ const evTime = (e: { all_day: boolean; starts_at: string }) => {
               <li v-for="a in overview.activity" :key="a.id" class="feed-item">
                 <UiAvatar :name="a.user_name" :src="member(a.user_id)?.avatar_url" :size="20" />
                 <span class="feed-text">
-                  <strong>{{ a.user_name }}</strong> {{ activityText(a) }}
+                  <strong>{{ signedVia(a.user_name ?? '', a.via) }}</strong> {{ activityText(a) }}
                   <NuxtLink :to="links.task(wsId, a.board_id, a.task_id)" class="feed-link">{{ a.task_title }}</NuxtLink>
                   <span class="faint"> · {{ a.board_name }}</span>
                 </span>

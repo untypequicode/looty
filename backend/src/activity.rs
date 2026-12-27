@@ -19,31 +19,45 @@ pub fn workspace_routes() -> Router<AppState> {
     Router::new().route("/", get(feed))
 }
 
+tokio::task_local! {
+    /// Nom du jeton MCP qui agit pour la personne (« Ethan, via Claude », ADR 0027), recopié dans
+    /// l'activité, les versions et les événements écrits pendant l'appel.
+    pub static VIA: String;
+}
+
+/// Client MCP de l'écriture en cours, s'il y en a un.
+pub fn via() -> Option<String> {
+    VIA.try_with(|v| v.clone()).ok()
+}
+
 /// Enregistre une action sur une page. Les modifications de contenu d'une même
-/// personne sont regroupées par quart d'heure (l'éditeur enregistre en continu).
+/// personne sont regroupées par quart d'heure (l'éditeur enregistre en continu) ; celles d'un
+/// client MCP à part, jamais avec celles faites à la main.
 pub async fn log_page(pool: &sqlx::PgPool, page_id: Uuid, workspace_id: Uuid, user_id: Uuid, kind: &str) {
     let res = if kind == "edit" {
         sqlx::query(
             "WITH recent AS (
                 UPDATE page_activities SET created_at = NOW()
-                WHERE id = (SELECT id FROM page_activities WHERE page_id = $1 AND user_id = $3 AND kind = 'edit' AND created_at > NOW() - interval '15 minutes'
+                WHERE id = (SELECT id FROM page_activities WHERE page_id = $1 AND user_id = $3 AND kind = 'edit' AND via IS NOT DISTINCT FROM $4 AND created_at > NOW() - interval '15 minutes'
                             ORDER BY created_at DESC LIMIT 1)
                 RETURNING id
              )
-             INSERT INTO page_activities (page_id, workspace_id, user_id, kind)
-             SELECT $1, $2, $3, 'edit' WHERE NOT EXISTS (SELECT 1 FROM recent)",
+             INSERT INTO page_activities (page_id, workspace_id, user_id, kind, via)
+             SELECT $1, $2, $3, 'edit', $4 WHERE NOT EXISTS (SELECT 1 FROM recent)",
         )
         .bind(page_id)
         .bind(workspace_id)
         .bind(user_id)
+        .bind(via())
         .execute(pool)
         .await
     } else {
-        sqlx::query("INSERT INTO page_activities (page_id, workspace_id, user_id, kind) VALUES ($1, $2, $3, $4)")
+        sqlx::query("INSERT INTO page_activities (page_id, workspace_id, user_id, kind, via) VALUES ($1, $2, $3, $4, $5)")
             .bind(page_id)
             .bind(workspace_id)
             .bind(user_id)
             .bind(kind)
+            .bind(via())
             .execute(pool)
             .await
     };
@@ -69,6 +83,8 @@ struct Item {
     created_at: DateTime<Utc>,
     user_id: Uuid,
     user_name: Option<String>,
+    /// Client MCP qui a agi pour la personne (« Ethan, via Claude »).
+    via: Option<String>,
     target_id: Uuid,
     title: String,
     icon: Option<String>,
@@ -79,9 +95,9 @@ struct Item {
     snippet: Option<String>,
 }
 
-type TaskRow = (Uuid, String, DateTime<Utc>, Uuid, Option<String>, Uuid, String, Uuid, String, Option<serde_json::Value>, Option<serde_json::Value>);
+type TaskRow = (Uuid, String, DateTime<Utc>, Uuid, Option<String>, Uuid, String, Uuid, String, Option<serde_json::Value>, Option<serde_json::Value>, Option<String>);
 type CommentRow = (Uuid, DateTime<Utc>, Uuid, Option<String>, Uuid, String, Uuid, String, String);
-type PageRow = (Uuid, String, DateTime<Utc>, Uuid, Option<String>, Uuid, String, Option<String>);
+type PageRow = (Uuid, String, DateTime<Utc>, Uuid, Option<String>, Uuid, String, Option<String>, Option<String>);
 
 async fn feed(State(state): State<AppState>, user: AuthUser, Path(ws): Path<Uuid>, Query(q): Query<FeedQuery>) -> ApiResult<Json<serde_json::Value>> {
     let role = require_member(&state.pool, &user, ws).await?;
@@ -92,7 +108,7 @@ async fn feed(State(state): State<AppState>, user: AuthUser, Path(ws): Path<Uuid
     let who = q.user.map(|u| u.to_string());
 
     let tasks: Vec<TaskRow> = sqlx::query_as(
-        "SELECT a.id, a.activity_type, a.created_at, a.user_id, u.name, t.id, t.title, b.id, b.name, a.old_value, a.new_value
+        "SELECT a.id, a.activity_type, a.created_at, a.user_id, u.name, t.id, t.title, b.id, b.name, a.old_value, a.new_value, a.via
          FROM task_activities a
          JOIN tasks t ON t.id = a.task_id
          JOIN board_columns c ON c.id = t.column_id JOIN boards b ON b.id = c.board_id
@@ -131,7 +147,7 @@ async fn feed(State(state): State<AppState>, user: AuthUser, Path(ws): Path<Uuid
 
     let visible = visible_pages(&state.pool, &user, ws, role).await?;
     let pages: Vec<PageRow> = sqlx::query_as(
-        "SELECT pa.id, pa.kind, pa.created_at, pa.user_id, u.name, p.id, p.title, p.icon
+        "SELECT pa.id, pa.kind, pa.created_at, pa.user_id, u.name, p.id, p.title, p.icon, pa.via
          FROM page_activities pa
          JOIN pages_all p ON p.id = pa.page_id
          LEFT JOIN users u ON u.id = pa.user_id
@@ -146,15 +162,15 @@ async fn feed(State(state): State<AppState>, user: AuthUser, Path(ws): Path<Uuid
     .await?;
 
     let mut items: Vec<Item> = Vec::with_capacity(tasks.len() + comments.len() + pages.len());
-    for (id, kind, at, uid, name, tid, title, bid, bname, old, new) in tasks {
-        items.push(Item { id, source: "task", kind, created_at: at, user_id: uid, user_name: name, target_id: tid, title, icon: None, board_id: Some(bid), board_name: Some(bname), old_value: old, new_value: new, snippet: None });
+    for (id, kind, at, uid, name, tid, title, bid, bname, old, new, via) in tasks {
+        items.push(Item { id, source: "task", kind, created_at: at, user_id: uid, user_name: name, via, target_id: tid, title, icon: None, board_id: Some(bid), board_name: Some(bname), old_value: old, new_value: new, snippet: None });
     }
     for (id, at, uid, name, tid, title, bid, bname, content) in comments {
         let text = crate::ical::html_to_text(&content);
         let snippet: String = text.split_whitespace().collect::<Vec<_>>().join(" ").chars().take(160).collect();
-        items.push(Item { id, source: "comment", kind: "comment".into(), created_at: at, user_id: uid, user_name: name, target_id: tid, title, icon: None, board_id: Some(bid), board_name: Some(bname), old_value: None, new_value: None, snippet: Some(snippet) });
+        items.push(Item { id, source: "comment", kind: "comment".into(), created_at: at, user_id: uid, user_name: name, via: None, target_id: tid, title, icon: None, board_id: Some(bid), board_name: Some(bname), old_value: None, new_value: None, snippet: Some(snippet) });
     }
-    for (id, kind, at, uid, name, pid, title, icon) in pages {
+    for (id, kind, at, uid, name, pid, title, icon, via) in pages {
         // Page supprimée (corbeille) : seule la suppression reste visible, sans lien.
         let readable = matches!(visible.get(&pid), Some(PageAccess::Read | PageAccess::Write));
         if !readable && kind != "delete" {
@@ -163,7 +179,7 @@ async fn feed(State(state): State<AppState>, user: AuthUser, Path(ws): Path<Uuid
         if !readable && !role.is_admin() {
             continue;
         }
-        items.push(Item { id, source: "page", kind, created_at: at, user_id: uid, user_name: name, target_id: pid, title, icon, board_id: None, board_name: None, old_value: None, new_value: None, snippet: None });
+        items.push(Item { id, source: "page", kind, created_at: at, user_id: uid, user_name: name, via, target_id: pid, title, icon, board_id: None, board_name: None, old_value: None, new_value: None, snippet: None });
     }
     items.sort_by(|a, b| b.created_at.cmp(&a.created_at));
     let has_more = items.len() as i64 > limit;

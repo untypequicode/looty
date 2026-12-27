@@ -7,6 +7,7 @@ import { api } from '~/composables/api'
 import { useWorkspace } from '~/composables/useWorkspace'
 import { useAuth } from '~/composables/useAuth'
 import { useI18n } from '~/composables/useI18n'
+import { signedVia } from '~/composables/useMcp'
 import { confirmDialog } from '~/composables/useConfirm'
 
 const props = defineProps<{ taskId: string; board: Board; canWrite: boolean; repo?: BoardGithub }>()
@@ -121,7 +122,7 @@ function commentMenu(c: TaskComment): MenuItem[] {
         <template v-if="e.kind === 'activity'">
           <span class="act-icon"><component :is="describe(e.a).icon" :size="12" /></span>
           <span class="act-text">
-            <strong>{{ member(e.a.user_id)?.name ?? t('common.unknown') }}</strong> {{ describe(e.a).text }}
+            <strong>{{ signedVia(member(e.a.user_id)?.name ?? t('common.unknown'), e.a.via) }}</strong> {{ describe(e.a).text }}
           </span>
           <UiTooltip v-if="restorable(e.a)" :text="t('history.restore')">
             <button class="act-restore" :aria-label="t('history.restore')" @click="restore(e.a)"><RotateCcw :size="12" /></button>
