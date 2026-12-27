@@ -1,12 +1,15 @@
 <script setup lang="ts">
 import { useStudyActions, useStudyCards, type Rating, type StudySet } from '~/composables/useStudy'
+import { STUDY_BACKEND, type StudyBackend } from '~/utils/studyLocal'
 import { useI18n } from '~/composables/useI18n'
 
 /** Fiches : recto/verso, puis évaluation (répétition espacée propre à la personne). */
 const props = defineProps<{ set: StudySet }>()
 const { t } = useI18n()
 const id = computed(() => props.set.id)
-const states = useStudyCards(id)
+/** Portail : l'état des fiches reste dans le navigateur. */
+const local = inject<StudyBackend | null>(STUDY_BACKEND, null)
+const states = useStudyCards(id, () => !local)
 const actions = useStudyActions()
 
 const all = ref(false)
@@ -15,7 +18,7 @@ const done = ref<Set<string>>(new Set())
 
 const due = computed(() => {
   const now = Date.now()
-  const byItem = new Map((states.data.value ?? []).map((s) => [s.item_id, s]))
+  const byItem = new Map((local ? local.cards() : states.data.value ?? []).map((s) => [s.item_id, s]))
   return props.set.items.filter((it) => {
     if (done.value.has(it.id!)) return false
     if (all.value) return true
@@ -28,7 +31,8 @@ const current = computed(() => due.value[0])
 async function rate(r: Rating) {
   const it = current.value
   if (!it) return
-  await actions.review(props.set.id, it.id!, r)
+  if (local) local.review(it.id!, r)
+  else await actions.review(props.set.id, it.id!, r)
   done.value = new Set([...done.value, it.id!])
   flipped.value = false
 }

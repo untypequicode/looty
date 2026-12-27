@@ -83,7 +83,7 @@ const menuItems = computed<MenuItem[]>(() => isStudy.value ? studyMenu.value : [
         { label: translate('common.rename'), icon: Pencil, onSelect: startRename },
         { label: translate('docs.newChild'), icon: Plus, onSelect: addChild },
         { label: translate('study.new'), icon: BookCheck, onSelect: () => openStudyCreate(wsId.value, { parentId: props.node.id }) },
-        ...(props.node.default_view === 'portal' ? [] : [{ label: translate('common.duplicate'), icon: Copy, onSelect: () => duplicatePage(props.node.id) }]),
+        { label: translate('common.duplicate'), icon: Copy, onSelect: () => duplicatePage(props.node.id) },
         { label: translate('move.action'), icon: FolderInput, onSelect: () => openMovePage(wsId.value, props.node) },
         { divider: true },
         { label: translate('common.delete'), icon: Trash2, danger: true, onSelect: () => deletePage(props.node) },

@@ -51,6 +51,12 @@ impl LinkMap {
         self.resolve(href) == Href::Keep
     }
 
+    /// Adresse de l'espace, à coup sûr : dans du Markdown, `f[a](b)` peut être une formule.
+    fn leads_inside(&self, href: &str) -> bool {
+        let base = self.base_url.trim_end_matches('/');
+        (href.starts_with('/') || (!base.is_empty() && href.starts_with(base))) && !self.keeps(href)
+    }
+
     /// Cible d'un lien écrit dans un document de l'espace.
     fn resolve(&self, href: &str) -> Href {
         let h = href.trim();
@@ -187,6 +193,31 @@ pub fn freeze(html: &str, links: &LinkMap) -> (String, Notes) {
     }
 }
 
+/// Markdown d'un entraînement : un lien vers l'espace devient son texte. Les images n'y sont jamais affichées.
+pub fn freeze_markdown(src: &str, links: &LinkMap, notes: &mut Notes) -> String {
+    let mut out = String::with_capacity(src.len());
+    let mut rest = src;
+    while let Some(i) = rest.find("](") {
+        let (before, tail) = (&rest[..i], &rest[i + 2..]);
+        let end = tail.find([')', '\n']);
+        let href = end.map(|e| tail[..e].split_whitespace().next().unwrap_or(""));
+        match (href, before.rfind('[')) {
+            (Some(h), Some(open)) if tail.as_bytes()[end.unwrap_or(0)] == b')' && links.leads_inside(h.trim_matches(['<', '>'])) => {
+                notes.links += 1;
+                out.push_str(before[..open].strip_suffix('!').unwrap_or(&before[..open]));
+                out.push_str(&before[open + 1..]);
+                rest = &tail[end.unwrap_or(0) + 1..];
+            }
+            _ => {
+                out.push_str(&rest[..i + 2]);
+                rest = tail;
+            }
+        }
+    }
+    out.push_str(rest);
+    out
+}
+
 /// À la lecture : fichiers du contenu servis par le portail (`base/<nom>`), liens vers les éléments de la version
 /// en ligne ; un élément retiré depuis la publication redevient du texte.
 pub fn serve(html: &str, files: &HashSet<String>, file_base: &str, keys: &HashMap<String, String>) -> String {
@@ -234,19 +265,32 @@ pub fn point_uploads(text: &str, files: &HashSet<String>, base: &str) -> String 
 
 /// Texte brut (recherche du visiteur) : balises retirées, espaces réduits, borné.
 pub fn plain(html: &str) -> String {
+    // La source d'un diagramme ou d'un graphe n'est pas du texte que l'on lit.
+    let html = rewrite_str(
+        html,
+        RewriteStrSettings {
+            element_content_handlers: vec![element!(r#"div[data-type="mermaid"], div[data-type="graph"], div[data-type="embed"]"#, |el| {
+                el.remove();
+                Ok(())
+            })],
+            ..RewriteStrSettings::new()
+        },
+    )
+    .unwrap_or_default();
     let mut out = String::with_capacity(html.len() / 2);
-    let mut tag = false;
-    for c in html.chars() {
-        match c {
-            '<' => {
-                tag = true;
-                out.push(' ');
-            }
-            '>' if tag => tag = false,
-            c if !tag => out.push(c),
-            _ => {}
+    let mut rest = html.as_str();
+    while let Some(i) = rest.find('<') {
+        out.push_str(&rest[..i]);
+        let tail = &rest[i + 1..];
+        let end = tail.find('>').unwrap_or(tail.len());
+        let name = tail[..end].trim_start_matches('/').split([' ', '/']).next().unwrap_or("");
+        // Une balise en ligne ne sépare pas les mots.
+        if !matches!(name, "a" | "b" | "strong" | "em" | "i" | "u" | "s" | "code" | "span" | "mark" | "sub" | "sup") {
+            out.push(' ');
         }
+        rest = tail.get(end + 1..).unwrap_or("");
     }
+    out.push_str(rest);
     let out = out.replace("&nbsp;", " ").replace("&lt;", "<").replace("&gt;", ">").replace("&quot;", "\"").replace("&#39;", "'").replace("&amp;", "&");
     out.split_whitespace().collect::<Vec<_>>().join(" ").chars().take(400_000).collect()
 }
@@ -297,7 +341,18 @@ mod tests {
     }
 
     #[test]
+    fn markdown_links_to_the_workspace_become_text() {
+        let mut n = Notes::default();
+        let ws = Uuid::from_u128(9);
+        let md = format!("Voir [le cours](/w/{ws}/doc/{ws}), [ici](https://x.org/a) et `f[a](b` puis [fin](/w/{ws}/board/{ws})");
+        assert_eq!(freeze_markdown(&md, &LinkMap::default(), &mut n), "Voir le cours, [ici](https://x.org/a) et `f[a](b` puis fin");
+        assert_eq!(n.links, 2);
+        assert_eq!(freeze_markdown("sans lien $a](b$", &LinkMap::default(), &mut n), "sans lien $a](b$");
+    }
+
+    #[test]
     fn plain_text_for_search() {
-        assert_eq!(plain("<h1>Titre</h1><p>a &amp; b</p>"), "Titre a & b");
+        assert_eq!(plain("<h1>Titre</h1><p>a &amp; <b>b</b>, c</p>"), "Titre a & b, c");
+        assert_eq!(plain(r#"<p>x</p><div data-type="mermaid"><pre>flowchart LR</pre></div><p>y</p>"#), "x y");
     }
 }

@@ -41,6 +41,8 @@ export interface PortalHome { type: 'first' | 'page' | 'tiles'; key: string | nu
 
 /** Document ouvert à l'adresse du portail : la page d'accueil choisie si elle est en ligne, sinon le premier. */
 export function homeEntry(nav: readonly PortalEntry[], home: PortalHome): PortalEntry | null {
+  // Tuiles : l'accueil n'est pas un document.
+  if (home.type === 'tiles') return null
   const list = readingOrder(nav)
   return (home.type === 'page' && list.find((e) => e.key === home.key)) || list[0] || null
 }

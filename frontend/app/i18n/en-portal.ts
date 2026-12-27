@@ -10,7 +10,9 @@ export default {
   portal: {
     new: 'Portal', newTitle: 'New portal', untitled: 'Untitled portal', loadError: 'This portal could not be loaded.',
     draftBanner: 'Preview: visitors only see these changes once you publish.', backToCompose: 'Back to editing',
-    tabs: { content: 'Content', look: 'Appearance', access: 'Access' },
+    tabs: { content: 'Content', look: 'Appearance', access: 'Access', versions: 'Versions' },
+    versions: { hint: 'The last five published versions are kept. Going back to one changes what visitors read, not your documents. A withdrawn document never comes back.', name: 'Version {n}', docs: { one: '1 document', other: '{count} documents' }, online: 'Online', last: 'Last online', restore: 'Go back to this version', confirmTitle: 'Go back to version {n}?', confirmMessage: 'Visitors will read it at once. Your documents and the portal being prepared do not change.', restored: 'The portal shows version {n} again', none: 'Nothing has been published yet.' },
+    study: { private: 'Your progress stays in this browser. Nobody else sees it.', last: 'Last result: {score} out of {max}, {time}.', failed: 'The correction could not be loaded. Your answers are still here, try again.' },
     state: {
       online: 'Online', offline: 'Offline', never: 'Never published', cut: 'Taken offline',
       published: 'Version {n}, published {time} by {name}', publishedNoName: 'Version {n}, published {time}', neverHint: 'Nobody sees it outside the workspace.',
@@ -56,7 +58,7 @@ export default {
     },
     look: {
       theme: 'Theme and colour', themeHint: 'Visitors only choose between light and dark.', logo: 'Logo', logoHint: 'PNG, JPEG, WebP, GIF or SVG, 2 MB at most.', logoAdd: 'Choose an image', logoChange: 'Change', logoRemove: 'Remove',
-      home: 'Home page', homeHint: 'What visitors see first.', homeFirst: 'The first document of the menu', footer: 'Footer', footerHint: 'A contact, a notice, a year. 500 characters at most.', footerPlaceholder: 'E.g. Courses of the class of 2026', credit: 'Show “Made with Looty”',
+      home: 'Home page', homeHint: 'What visitors see first.', homeFirst: 'The first document of the menu', homeTiles: 'Tiles, one per section', menu: 'Menu', menuHint: 'On a phone, the menu always opens as a drawer.', menus: { left: 'Tree on the left', top: 'Sections at the top' }, footer: 'Footer', footerHint: 'A contact, a notice, a year. 500 characters at most.', footerPlaceholder: 'E.g. Courses of the class of 2026', credit: 'Show “Made with Looty”',
     },
     access: {
       who: 'Who can open this portal', whoHint: 'A change takes effect at once. Workspace members who can see the portal can always open it.', saved: 'Access updated',
@@ -80,6 +82,7 @@ export default {
     },
     site: {
       sources: 'Download the sources', sourcesHint: 'All the project files, in one archive', download: 'Download, {size}',
+      searchIn: 'Search this portal', noHit: 'No document contains “{q}”', allDocs: { one: 'See the document', other: 'See all {count} documents' }, sections: 'Sections',
       portal: 'Portal', menu: 'Menu', contents: 'Documents', onThisPage: 'On this page', around: 'Previous and next document', skip: 'Skip to content', light: 'Light mode', dark: 'Dark mode', fold: 'Collapse “{title}”', unfold: 'Expand “{title}”',
       gone: 'This portal is not available', goneHint: 'The address has changed, or the portal is no longer online. Ask the person who sent it to you for the right address.', failed: 'Loading failed', failedHint: 'Check your connection, then try again.', retry: 'Try again',
       docGone: 'This document is no longer in the portal', docGoneHint: 'It may have been withdrawn or moved since.', home: 'Back to the home page', empty: 'This portal is empty', emptyHint: 'Its documents have been withdrawn.', updated: 'Updated on {date}', credit: 'Made with Looty',

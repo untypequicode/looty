@@ -66,6 +66,7 @@ useHead({ title: () => set.value?.title || t('study.title') })
 <template>
   <div class="page">
     <AppPageHeader :crumbs="[{ label: t('study.title'), icon: BookCheck, to: links.study(wsId) }, { label: set?.title || t('study.untitled') }]">
+      <PortalShowing v-if="set?.can_edit" :key="set.id" :ws-id="wsId" kind="study" :id="set.id" />
       <UiSegmented v-if="set" v-model="mode" :options="modes" />
       <UiMenu v-if="set && menu.length" v-model:open="menuOpen" :items="menu" placement="bottom-end">
         <UiButton variant="ghost" size="sm" :icon="MoreHorizontal" :aria-label="t('common.more')" />

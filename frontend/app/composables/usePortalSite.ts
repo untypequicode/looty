@@ -1,6 +1,7 @@
 import { computed, ref, shallowRef, type Ref } from 'vue'
 import type { DiagramStyleSettings } from '~/editor/diagramStyles'
 import type { PortalEntry, PortalHome } from '~/utils/portalNav'
+import type { StudyItem, StudyKind } from './useStudy'
 import type { AccentId, ThemeId } from '~/utils/appearance'
 
 /** Ce que le serveur dit du portail en ligne (ou en préparation, pour qui le compose). */
@@ -24,7 +25,7 @@ export interface PortalSite {
 
 export interface PortalItem {
   key: string
-  type: 'page' | 'latex' | 'notebook' | 'slides' | 'file'
+  type: 'page' | 'latex' | 'notebook' | 'slides' | 'file' | 'study'
   title: string
   icon: string | null
   html?: string
@@ -38,9 +39,14 @@ export interface PortalItem {
   name?: string
   mime?: string
   size?: number
+  /** Entraînement : réponses attendues absentes, elles viennent avec la correction. */
+  kind?: StudyKind
+  items?: StudyItem[]
   /** Début des adresses des fichiers de cet élément. */
   files: string
 }
+
+export interface PortalHit { key: string; title: string; path: string | null; before?: string; match?: string; after?: string }
 
 /** `password`, `signin`, `noaccess` : le portail existe, mais il faut dire qui l'on est. */
 export type PortalRefusal = 'missing' | 'error' | 'password' | 'signin' | 'noaccess'
@@ -96,5 +102,6 @@ export function usePortalSite(base: Ref<string>) {
     items.set(key, it)
     return it
   }
-  return { site: computed(() => site.value), refusal, gateLook, load, item, unlock, closedNow }
+  const search = (q: string) => get<PortalHit[]>(`${base.value}/search?q=${encodeURIComponent(q)}`)
+  return { search, site: computed(() => site.value), refusal, gateLook, load, item, unlock, closedNow }
 }

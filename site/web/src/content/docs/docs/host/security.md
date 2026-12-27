@@ -24,6 +24,10 @@ Since 0.67.0 the files under `/uploads/` (images and attachments of pages, tasks
 - A client that cannot send credentials can ask `GET /api/uploads/{name}/link` for a signed link valid 10 minutes. As a last resort, `LOOTY_UPLOADS_PUBLIC=true` brings back the old open behavior.
 - Exports, backups and e-mails sent from Looty read the files from the server, not from this address: they are unchanged, except that an e-mail cannot attach a file its sender cannot open.
 
+## Portals
+
+A [portal](/docs/use/features/portals/) serves only the documents and files copied into its published version, never the workspace. Every request (page, image, file, training) goes through the same check of the portal's state and access mode. The common password is stored hashed (Argon2id) and attempts are limited. The copies are in `uploads/portals/`, included in backups. **Administration > Instance** can forbid portals open without an account.
+
 ## AI tools (MCP)
 
 People can connect an outside AI tool (Claude, an editor) to their workspaces. It reads what they chose, never beyond their rights, and writes only during an agreement they give from their browser, 24 hours at most. **What it reads leaves your server for the tool's provider.** To forbid it, turn off Administration > Instance > Claude and other tools: every call is blocked at once, connections are kept. Details: [Connect Claude and other AI tools](/docs/use/features/ai-tools/).

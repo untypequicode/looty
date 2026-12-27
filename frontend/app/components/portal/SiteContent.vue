@@ -7,7 +7,7 @@ import { fileSize } from '~/composables/useProjects'
 import { useI18n } from '~/composables/useI18n'
 
 /** Contenu d'un document du portail, selon son type : texte, canevas, projet, présentation ou fichier. */
-const props = defineProps<{ item: PortalItem }>()
+const props = defineProps<{ item: PortalItem; base: string }>()
 const { t } = useI18n()
 const enc = (p: string) => p.split('/').map(encodeURIComponent).join('/')
 
@@ -50,6 +50,7 @@ const preview = computed<'pdf' | 'image' | 'video' | 'audio' | null>(() => (mime
     <template v-if="item.type === 'slides'">
       <SlidesPublicSlides :key="`s-${item.key}`" :token="`portal:${item.files}`" :title="item.title" :state="item.state ?? null" embedded />
     </template>
+    <PortalSiteStudy v-if="item.type === 'study'" :key="`t-${item.key}`" :item="item" :base="base" />
     <template v-if="item.type === 'file'">
       <ViewerPdf v-if="preview === 'pdf'" :src="file" :name="item.name" height="78vh" :download="`${file}?download=1`" />
       <img v-else-if="preview === 'image'" class="pc-canvas" :src="file" :alt="item.title" />

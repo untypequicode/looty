@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Check, ImagePlus, X } from 'lucide-vue-next'
+import { Check, ImagePlus, PanelLeft, PanelTop, X } from 'lucide-vue-next'
 import { useDebounceFn } from '@vueuse/core'
 import type { PortalLook, PortalNode } from '~/composables/usePortal'
 import { ACCENTS, ACCENT_SWATCH, AVAILABLE_THEMES } from '~/utils/appearance'
@@ -22,8 +22,8 @@ const saveFooter = useDebounceFn(() => { set({ footer: footer.value }) }, 600)
 
 const pages = computed(() => flatten(props.nodes).filter((n) => n.kind === 'page' && n.target_id && !n.hidden))
 const home = computed({
-  get: () => (props.look.home === 'page' && props.look.home_page ? props.look.home_page : 'first'),
-  set: (v) => set(v === 'first' ? { home: 'first', home_page: null } : { home: 'page', home_page: v }),
+  get: () => (props.look.home === 'page' && props.look.home_page ? props.look.home_page : props.look.home === 'tiles' ? 'tiles' : 'first'),
+  set: (v) => set(v === 'first' || v === 'tiles' ? { home: v, home_page: null } : { home: 'page', home_page: v }),
 })
 const file = ref<HTMLInputElement | null>(null)
 function onFile(e: Event) {
@@ -61,10 +61,18 @@ function onFile(e: Event) {
       </div>
     </section>
     <section>
+      <h2>{{ t('portal.look.menu') }}</h2>
+      <p>{{ t('portal.look.menuHint') }}</p>
+      <div class="lk-accents" role="radiogroup" :aria-label="t('portal.look.menu')" style="margin-top: 0">
+        <button v-for="m in (['left', 'top'] as const)" :key="m" type="button" class="lk-acc lk-menu" role="radio" :aria-checked="look.menu === m" :class="{ on: look.menu === m }" :disabled="!canEdit" @click="set({ menu: m })"><component :is="m === 'left' ? PanelLeft : PanelTop" :size="16" aria-hidden="true" />{{ t(`portal.look.menus.${m}`) }}</button>
+      </div>
+    </section>
+    <section>
       <h2><label for="pz-home">{{ t('portal.look.home') }}</label></h2>
       <p>{{ t('portal.look.homeHint') }}</p>
       <select id="pz-home" v-model="home" class="lk-select" :disabled="!canEdit">
         <option value="first">{{ t('portal.look.homeFirst') }}</option>
+        <option value="tiles">{{ t('portal.look.homeTiles') }}</option>
         <option v-for="p in pages" :key="p.id" :value="p.target_id">{{ p.title || p.source_title || t('docs.untitled') }}</option>
       </select>
     </section>
@@ -97,6 +105,7 @@ function onFile(e: Event) {
 .pv-doc .pv-a { width: 40%; background: var(--p-accent); opacity: 1; }
 .lk-accents { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
 .lk-acc { display: inline-flex; align-items: center; gap: 7px; min-height: 32px; padding: 0 11px 0 7px; border-radius: var(--r-full); box-shadow: 0 0 0 1px var(--border-strong); font-size: var(--fs-sm); color: var(--text); }
+.lk-menu { padding-left: 11px; min-height: 36px; font-size: var(--fs-md); }
 .dot { width: 18px; height: 18px; border-radius: 50%; box-shadow: inset 0 0 0 1px var(--border); }
 .lk-logo { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .lk-img { display: grid; place-items: center; height: 56px; padding: 8px 14px; border: 1px solid var(--border); border-radius: var(--r-md); background: var(--bg-card); }

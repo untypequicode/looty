@@ -44,6 +44,7 @@ function chip(r: Row): { text: string; tone: string; hint?: string } | null {
   return { text: t(`portal.status.${s.status}`), tone: s.status === 'new' ? 'new' : 'mute' }
 }
 
+const target = (r: PortalNode) => (!r.target_id ? null : r.kind === 'page' ? links.doc(props.wsId, r.target_id) : r.kind === 'study' ? links.studySet(props.wsId, r.target_id) : null)
 async function rename(n: PortalNode) {
   const section = n.kind === 'section'
   const v = await promptDialog({ title: t(section ? 'portal.row.renameSection' : 'portal.row.rename'), message: !section && n.source_title ? t('portal.row.originally', { title: n.source_title }) : undefined, initial: n.title ?? '', placeholder: section ? t('portal.row.sectionPlaceholder') : n.source_title || t('portal.row.titlePlaceholder'), confirmLabel: t('common.save'), maxlength: 200 })
@@ -56,7 +57,7 @@ function step(id: string, s: Step) {
 function menu(r: Row): MenuItem[] {
   const doc = r.kind !== 'section'
   return [
-    ...(doc && r.target_id && r.kind === 'page' ? [{ label: t('portal.row.open'), icon: SquareArrowOutUpRight, onSelect: () => navigateTo(links.doc(props.wsId, r.target_id!)) }] : []),
+    ...(target(r) ? [{ label: t('portal.row.open'), icon: SquareArrowOutUpRight, onSelect: () => navigateTo(target(r)!) }] : []),
     ...(!props.canEdit ? [] : [
       { label: t(doc ? 'portal.row.rename' : 'portal.row.renameSection'), icon: Pencil, onSelect: () => rename(r) },
       ...(r.kind === 'page' && !r.own && (r.subpages || r.with_subpages) ? [{ label: t('portal.row.subpages'), icon: Layers, checked: r.with_subpages, onSelect: () => emit('update', r.id, { with_subpages: !r.with_subpages }) }] : []),
@@ -113,12 +114,12 @@ function onDrop(e: DragEvent) {
       <GripVertical v-if="canEdit" :size="14" class="st-grip" aria-hidden="true"><title>{{ t('portal.row.drag') }}</title></GripVertical>
       <span v-if="r.icon" class="st-emoji" aria-hidden="true">{{ r.icon }}</span>
       <component :is="PORTAL_ICONS[r.type] ?? PORTAL_ICONS.page" v-else :size="16" :stroke-width="1.8" class="st-ic" aria-hidden="true" />
-      <NuxtLink v-if="r.kind === 'page' && r.target_id" :to="links.doc(wsId, r.target_id)" class="st-name" draggable="false">{{ name(r) }}</NuxtLink>
+      <NuxtLink v-if="target(r)" :to="target(r)!" class="st-name" draggable="false">{{ name(r) }}</NuxtLink>
       <span v-else class="st-name" :class="{ faint: !r.readable }">{{ name(r) }}</span>
       <span v-if="r.with_subpages && r.subpages" class="st-sub">{{ t('portal.row.withSubpages', { count: r.subpages }) }}</span>
       <span v-if="r.size !== undefined" class="st-sub">{{ fileSize(r.size) }}</span>
       <span v-if="r.offer_sources && (r.type === 'latex' || r.type === 'notebook')" class="st-sub">{{ t('portal.row.withSources') }}</span>
-      <UiTooltip v-if="r.kind === 'page' && r.readable && !r.own" :text="t('portal.row.linked')"><Link2 :size="13" class="st-kind" :aria-label="t('portal.row.linked')" /></UiTooltip>
+      <UiTooltip v-if="(r.kind === 'page' || r.kind === 'study') && r.readable && !r.own" :text="t('portal.row.linked')"><Link2 :size="13" class="st-kind" :aria-label="t('portal.row.linked')" /></UiTooltip>
       <span class="st-end">
         <span v-if="chip(r)" class="st-chip" :class="chip(r)!.tone" :title="chip(r)!.hint">{{ chip(r)!.text }}</span>
         <UiMenu v-if="menu(r).length" :items="menu(r)" placement="bottom-end" :width="260"><button type="button" class="st-more" :aria-label="t('portal.row.more', { title: name(r) })"><MoreHorizontal :size="16" /></button></UiMenu>

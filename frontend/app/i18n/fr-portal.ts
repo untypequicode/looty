@@ -10,7 +10,9 @@ export default {
   portal: {
     new: 'Portail', newTitle: 'Nouveau portail', untitled: 'Portail sans titre', loadError: 'Impossible de charger ce portail.',
     draftBanner: 'Aperçu : les visiteurs ne voient ces changements qu’après la publication.', backToCompose: 'Retour à la composition',
-    tabs: { content: 'Contenu', look: 'Apparence', access: 'Accès' },
+    tabs: { content: 'Contenu', look: 'Apparence', access: 'Accès', versions: 'Versions' },
+    versions: { hint: 'Les cinq dernières versions publiées sont gardées. Revenir à l’une d’elles change ce que lisent les visiteurs, pas vos documents. Un document retiré ne revient jamais.', name: 'Version {n}', docs: { one: '1 document', other: '{count} documents' }, online: 'En ligne', last: 'Dernière en ligne', restore: 'Revenir à cette version', confirmTitle: 'Revenir à la version {n} ?', confirmMessage: 'Les visiteurs la liront aussitôt. Vos documents et le portail en préparation ne changent pas.', restored: 'La version {n} est de nouveau celle du portail', none: 'Rien n’a encore été publié.' },
+    study: { private: 'Votre progression reste dans ce navigateur. Personne d’autre ne la voit.', last: 'Dernier résultat : {score} sur {max}, {time}.', failed: 'La correction n’a pas pu être chargée. Vos réponses sont toujours là, réessayez.' },
     state: {
       online: 'En ligne', offline: 'Hors ligne', never: 'Jamais publié', cut: 'Coupé',
       published: 'Version {n}, publiée {time} par {name}', publishedNoName: 'Version {n}, publiée {time}', neverHint: 'Personne ne le voit en dehors de l’espace.',
@@ -56,7 +58,7 @@ export default {
     },
     look: {
       theme: 'Thème et couleur', themeHint: 'Le visiteur choisit seulement entre clair et sombre.', logo: 'Logo', logoHint: 'PNG, JPEG, WebP, GIF ou SVG, 2 Mo au plus.', logoAdd: 'Choisir une image', logoChange: 'Changer', logoRemove: 'Retirer',
-      home: 'Page d’accueil', homeHint: 'Ce que le visiteur voit en arrivant.', homeFirst: 'Le premier document du menu', footer: 'Pied de page', footerHint: 'Un contact, une mention, une année. 500 caractères au plus.', footerPlaceholder: 'Ex. Cours de la promo 2026', credit: 'Afficher « Fait avec Looty »',
+      home: 'Page d’accueil', homeHint: 'Ce que le visiteur voit en arrivant.', homeFirst: 'Le premier document du menu', homeTiles: 'Des tuiles, une par section', menu: 'Menu', menuHint: 'Sur téléphone, le menu s’ouvre toujours en tiroir.', menus: { left: 'Arborescence à gauche', top: 'Sections en haut' }, footer: 'Pied de page', footerHint: 'Un contact, une mention, une année. 500 caractères au plus.', footerPlaceholder: 'Ex. Cours de la promo 2026', credit: 'Afficher « Fait avec Looty »',
     },
     access: {
       who: 'Qui peut ouvrir ce portail', whoHint: 'Le changement prend effet tout de suite. Les membres de l’espace qui voient le portail peuvent toujours l’ouvrir.', saved: 'Accès mis à jour',
@@ -80,6 +82,7 @@ export default {
     },
     site: {
       sources: 'Télécharger les sources', sourcesHint: 'Tous les fichiers du projet, dans une archive', download: 'Télécharger, {size}',
+      searchIn: 'Rechercher dans ce portail', noHit: 'Aucun document ne contient « {q} »', allDocs: { one: 'Voir le document', other: 'Voir les {count} documents' }, sections: 'Sections',
       portal: 'Portail', menu: 'Menu', contents: 'Documents', onThisPage: 'Sur cette page', around: 'Document précédent et suivant', skip: 'Aller au contenu', light: 'Mode clair', dark: 'Mode sombre', fold: 'Replier « {title} »', unfold: 'Déplier « {title} »',
       gone: 'Ce portail n’est pas disponible', goneHint: 'L’adresse a changé, ou le portail n’est plus en ligne. Demandez la bonne adresse à la personne qui vous l’a envoyée.', failed: 'Le chargement a échoué', failedHint: 'Vérifiez votre connexion, puis réessayez.', retry: 'Réessayer',
       docGone: 'Ce document n’est plus dans le portail', docGoneHint: 'Il a pu être retiré ou déplacé depuis.', home: 'Retour à l’accueil', empty: 'Ce portail est vide', emptyHint: 'Ses documents ont été retirés.', updated: 'Mis à jour le {date}', credit: 'Fait avec Looty',

@@ -1,0 +1,80 @@
+---
+title: "Portails : un mini-site depuis votre espace"
+seoTitle: "Publier un mini-site depuis votre espace Looty"
+description: "Réunissez des pages, projets, présentations, entraînements et fichiers d’un espace Looty dans un site soigné, puis partagez-le par lien, avec un mot de passe ou avec des comptes choisis."
+---
+
+Un **portail** est un mini-site fait à partir d’un espace : une page d’accueil écrite pour lui, des documents qui existent déjà et des fichiers, dans l’ordre de votre choix. Par exemple, les cours de l’année passée transmis à la nouvelle promo, rangés par semestre et par matière.
+
+Les visiteurs lisent une **copie figée**, faite au moment où vous cliquez sur *Publier*. Ce qui se passe ensuite dans l’espace y reste, jusqu’à la publication suivante.
+
+## Créer un portail
+
+Dans les documents, choisissez **Nouveau > Portail**. Il prend sa place dans l’arbre, comme une page. Dans l’onglet **Contenu** :
+
+- **Nouvelle page** écrit une page pour le portail, par exemple un accueil. C’est une page ordinaire rangée sous lui : on peut l’écrire à plusieurs, et elle a un historique. Une page créée sous le portail depuis la barre latérale y entre aussi.
+- **Relier un document** choisit des pages, projets, présentations ou entraînements du même espace. Ils ne sont ni déplacés ni dupliqués. Une page peut venir avec ses sous-pages : celles ajoutées plus tard sont proposées à la publication suivante.
+- **Fichier** envoie un fichier, ou en copie un depuis le Drive. La copie n’expire pas.
+- **Section** ajoute un titre pour regrouper des documents.
+
+Glissez les lignes pour les ranger, ou passez par le menu **…**, qui marche aussi au clavier et sur téléphone. Le même menu donne un autre titre au document dans le portail, le garde hors de la publication, ou le retire du portail.
+
+Pour relier un document, il faut pouvoir le **modifier**. Un [élément personnel](/fr/docs/use/features/personal-items/) ne peut pas être relié.
+
+### Ce que voient les visiteurs
+
+| Document | Dans le portail |
+|---|---|
+| Page | Texte, formules, diagrammes, graphes, images et PDF. Les tableaux de tâches et les agendas sont retirés, les personnes mentionnées restent en texte simple. |
+| Projet LaTeX | Son dernier PDF compilé |
+| Notebook | Texte, code et sorties enregistrées, sans rien exécuter |
+| Présentation | Les diapositives et le diaporama, **sans les notes de l’orateur** ni les éléments de l’espace posés sur une diapositive |
+| Entraînement | Utilisable sans compte |
+| Fichier | Un aperçu quand le navigateur sait l’afficher, et un téléchargement |
+
+Les auteurs, les commentaires et l’historique ne sont jamais montrés. Un lien vers un document absent du portail devient du texte simple. Une vidéo ou une image hébergée ailleurs ne se charge qu’après un clic.
+
+Les sources d’un projet ne sont pas proposées, sauf si vous cochez **Proposer les sources en téléchargement** dans son menu.
+
+## Apparence
+
+Choisissez un des dix [thèmes](/fr/docs/use/features/themes/), une couleur, un logo, un pied de page, le menu (une arborescence à gauche, ou les sections en haut) et l’accueil : le premier document, une page de votre choix, ou une tuile par section. Le visiteur choisit seulement entre clair et sombre.
+
+**Aperçu** montre le portail tel que les visiteurs le verraient, avant de publier.
+
+## Publier
+
+**Publier** liste d’abord ce qui change, ce qui sera montré, et ce qui est laissé de côté avec la raison. Décochez un document pour garder sa version en ligne telle quelle. Rien n’est mis en ligne avant votre confirmation.
+
+Il faut le droit *partager* de l’espace, et pouvoir modifier chaque document. Un document que vous ne pouvez pas modifier est laissé de côté, ou garde sa version en ligne.
+
+Les cinq dernières versions sont gardées : l’onglet **Versions** en remet une en ligne.
+
+## Qui peut l’ouvrir
+
+Dans l’onglet **Accès**, choisissez :
+
+- **Toute personne qui a l’adresse.** Elle contient un code secret.
+- **L’adresse et un mot de passe**, le même pour tous. Le changer le redemande à tout le monde.
+- **Des personnes qui ont un compte** sur votre instance : toutes, ou des personnes et des groupes choisis.
+
+Le changement est immédiat, sans nouvelle publication. Les membres de l’espace qui voient le portail peuvent toujours l’ouvrir. Les moteurs de recherche sont priés de ne pas indexer les portails.
+
+## Reprendre la main
+
+- **Retirer un document** : ouvrez-le. *Dans 1 portail*, en haut de la page, montre où il est en ligne et permet de l’en retirer. Toute personne qui peut modifier le document peut le faire, même sans accès au portail. Il disparaît aussitôt, de toutes les versions gardées : revenir à une version antérieure ne le ramène pas.
+- **Changer l’adresse** : l’ancienne ne fonctionne plus.
+- **Couper le portail** : il ne répond plus, pour tout le monde. Vous pouvez le remettre en ligne à la même adresse.
+
+Un document qui devient personnel est retiré aussitôt. Un document mis à la corbeille **reste en ligne**, avec un avertissement dans le portail : ranger l’espace ne doit pas casser un site que d’autres utilisent.
+
+## Entraînements et progression
+
+Les visiteurs répondent aux QCM et révisent les fiches sans compte. Leurs réponses et leur progression **restent dans leur navigateur** : personne d’autre ne les voit, et elles ne les suivent pas sur un autre appareil.
+
+## Pour les administrateurs
+
+- Les portails d’un espace se partagent **1 Go**, à part du Drive. Cette place compte les fichiers envoyés et les copies des versions gardées. Les administrateurs de l’espace changent la limite en bas de l’onglet *Contenu* d’un portail.
+- Les portails en ligne sont listés avec les liens publics, dans les paramètres de l’espace et de l’instance. Les administrateurs peuvent les y couper.
+- **Administration > Instance** peut interdire les portails ouverts sans compte. Ceux qui sont concernés sont coupés aussitôt.
+- Dans la démo, composer et prévisualiser fonctionnent, publier non.

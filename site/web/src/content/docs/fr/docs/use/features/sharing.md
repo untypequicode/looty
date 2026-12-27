@@ -46,6 +46,8 @@ Les images et pièces jointes suivent la page à laquelle elles appartiennent : 
 
 **Copier le lien public** dans le dialogue rend la page lisible par toute personne qui a le lien, sans compte, en lecture seule. Seule cette page est exposée (ni son parent ni ses sous-pages), avec ses propres images. Désactivez le lien : la page et ses images ne se chargent plus. Un lien public ne donne pas accès à l’espace : invités et membres gardent les niveaux ci-dessus.
 
+Pour partager plusieurs documents sous forme de site organisé, faites un [portail](/fr/docs/use/features/portals/).
+
 ## API et jetons
 
 Un jeton d’API agit comme la personne qui l’a créé : il a exactement son accès aux pages et aux fichiers, et un jeton limité à certains espaces ne peut pas lire les fichiers des autres espaces. Les changements de partage par l’API suivent la même règle que le dialogue (il faut pouvoir gérer la page).

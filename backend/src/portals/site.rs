@@ -4,7 +4,7 @@
 //! lu dans l'espace, même avec un identifiant ou un nom de fichier deviné.
 
 use axum::{
-    extract::{Path, Request, State},
+    extract::{Path, Query, Request, State},
     http::{header, HeaderMap, HeaderValue, StatusCode},
     middleware::Next,
     response::{IntoResponse, Response},
@@ -35,7 +35,9 @@ pub fn routes(state: AppState) -> Router<AppState> {
     Router::new()
         .route("/{code}", get(site))
         .route("/{code}/logo", get(logo))
+        .route("/{code}/search", get(find))
         .route("/{code}/items/{key}", get(item))
+        .route("/{code}/items/{key}/check", post(check))
         .route("/{code}/items/{key}/files/{*name}", get(file))
         .route_layer(axum::middleware::from_fn_with_state(state, gate))
         // Seule route sans contrôle d'entrée : elle le donne (`access::unlock`).
@@ -220,8 +222,67 @@ pub(super) fn render(body: &mut Value, key: &str, files: &str, names: &[String],
     if let Some(h) = body["html"].as_str() {
         body["html"] = json!(html::serve(h, &uploads, &format!("{files}u/"), paths));
     }
+    // Réponses attendues : avec la correction seulement (le verso d'une fiche fait partie de l'étude).
+    if body["type"] == "study" {
+        for i in body["items"].as_array_mut().into_iter().flatten().filter(|i| i["type"] != "flashcard") {
+            i["answer"] = Value::Null;
+            i["explanation"] = json!("");
+        }
+    }
     body["key"] = json!(key);
     body["files"] = json!(files);
+}
+
+#[derive(serde::Deserialize)]
+pub(super) struct Answers {
+    answers: HashMap<String, Value>,
+}
+
+/// Correction d'un entraînement, calculée puis oubliée : la progression reste dans le navigateur du visiteur.
+pub(super) fn correct(body: &Value, given: &Answers) -> ApiResult<Json<Value>> {
+    let items = body["items"].as_array().filter(|_| body["type"] == "study").ok_or(ApiError::NotFound)?;
+    if given.answers.len() > crate::study::MAX_ITEMS {
+        return Err(ApiError::bad_request("too_many_answers"));
+    }
+    let (mut score, mut max, mut out) = (0, 0, Vec::new());
+    for i in items {
+        let ok = crate::study::score_item(i["type"].as_str().unwrap_or(""), &i["answer"], i["id"].as_str().and_then(|id| given.answers.get(id)));
+        max += i32::from(ok.is_some());
+        score += i32::from(ok == Some(true));
+        out.push(json!({ "item_id": i["id"], "correct": ok, "answer": i["answer"], "explanation": i["explanation"] }));
+    }
+    Ok(Json(json!({ "score": score, "max_score": max, "correction": out })))
+}
+
+async fn check(State(state): State<AppState>, Extension(v): Extension<Visit>, Path((_, key)): Path<(String, String)>, Json(given): Json<Answers>) -> ApiResult<Json<Value>> {
+    let body: Value = sqlx::query_scalar("SELECT c.body FROM portal_items i JOIN portal_contents c ON c.portal_id = i.portal_id AND c.hash = i.content_hash WHERE i.version_id = $1 AND i.key = $2")
+        .bind(v.version)
+        .bind(&key)
+        .fetch_optional(&state.pool)
+        .await?
+        .ok_or(ApiError::NotFound)?;
+    correct(&body, &given)
+}
+
+/// Recherche dans les titres et les textes de la version en ligne.
+async fn find(State(state): State<AppState>, Extension(v): Extension<Visit>, Query(q): Query<super::search::SearchQuery>) -> ApiResult<Json<Value>> {
+    let words = q.words();
+    if words.is_empty() {
+        return Ok(Json(json!([])));
+    }
+    let patterns: Vec<String> = words.iter().map(|w| format!("%{}%", w.replace('\\', "\\\\").replace('%', "\\%").replace('_', "\\_"))).collect();
+    let rows: Vec<(String, String, String)> = sqlx::query_as(
+        "SELECT i.key, i.title, c.text FROM portal_items i JOIN portal_contents c ON c.portal_id = i.portal_id AND c.hash = i.content_hash
+         WHERE i.version_id = $1 AND looty_fold(i.title || ' ' || c.text) LIKE ALL($2)
+         ORDER BY (looty_fold(i.title) LIKE $3) DESC, i.title LIMIT 30",
+    )
+    .bind(v.version)
+    .bind(&patterns)
+    .bind(&patterns[0])
+    .fetch_all(&state.pool)
+    .await?;
+    let paths = v.addresses(&state.pool).await?;
+    Ok(Json(json!(rows.into_iter().map(|(k, t, text)| super::search::hit(&k, &t, &text, &words, paths.get(&k))).collect::<Vec<_>>())))
 }
 
 #[derive(serde::Deserialize)]

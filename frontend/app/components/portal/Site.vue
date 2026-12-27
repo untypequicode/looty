@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { ArrowLeft, ArrowRight, FileQuestion, Menu, Moon, RefreshCw, Sun, X } from 'lucide-vue-next'
+import { ArrowLeft, ArrowRight, FileQuestion, Menu, Moon, Search, RefreshCw, Sun, X } from 'lucide-vue-next'
 import { usePortalSite, type PortalItem } from '~/composables/usePortalSite'
 import { forceAppearance, usePortalMode } from '~/composables/useTheme'
 import { externalOnClick } from '~/editor/visitorMode'
 import { workspacePreamble } from '~/editor/mathScope'
 import { setDiagramStyleSettings } from '~/editor/diagramStyles'
-import { homeEntry, neighbours, trail } from '~/utils/portalNav'
+import { homeEntry, neighbours, readingOrder, trail, type PortalEntry } from '~/utils/portalNav'
+import { useEventListener, useMediaQuery } from '@vueuse/core'
 import { useLayer } from '~/composables/useLayer'
 import { useI18n } from '~/composables/useI18n'
 
@@ -17,7 +18,7 @@ const props = defineProps<{ base: string; itemKey: string | null }>()
 const { t, formatDate } = useI18n()
 const router = useRouter()
 const route = useRoute()
-const { site, refusal, gateLook, load, item, unlock, closedNow } = usePortalSite(toRef(props, 'base'))
+const { site, refusal, gateLook, load, item, search, unlock, closedNow } = usePortalSite(toRef(props, 'base'))
 
 // --- Apparence : thème et couleur du portail ; clair ou sombre, au choix du visiteur ---
 const { dark, toggle: toggleMode } = usePortalMode()
@@ -45,7 +46,7 @@ const entry = computed(() => {
 const doc = shallowRef<PortalItem | null>(null)
 const failed = ref<'missing' | 'error' | null>(null)
 /** Un PDF, un notebook ou des diapositives demandent plus de largeur que du texte. */
-const wide = computed(() => !!doc.value && (doc.value.type !== 'page' || !!doc.value.canvas))
+const wide = computed(() => tiles.value || !!doc.value && (!['page', 'study'].includes(doc.value.type) || !!doc.value.canvas))
 const around = computed(() => (entry.value ? neighbours(nav.value, entry.value.key) : { prev: null, next: null }))
 const scroller = ref<HTMLElement | null>(null)
 const article = ref<HTMLElement | null>(null)
@@ -61,7 +62,7 @@ async function show() {
   const e = entry.value
   failed.value = null
   if (!site.value) return
-  if (!e) { doc.value = null; if (props.itemKey) failed.value = 'missing'; return }
+  if (!e) { doc.value = null; if (props.itemKey) failed.value = 'missing'; else scroller.value?.scrollTo({ top: 0 }); return }
   if (doc.value?.key !== e.key) doc.value = null
   try {
     const it = await item(e.key)
@@ -138,7 +139,28 @@ function fold(key: string) {
   if (!next.delete(key)) next.add(key)
   open.value = next
 }
+/** Accueil en tuiles : aucun document ouvert. */
+const tiles = computed(() => !!site.value && !props.itemKey && site.value.home.type === 'tiles' && nav.value.length > 0)
+
+// --- Menu en haut (grand écran) : ses entrées, et l'arborescence de celle où l'on est ---
+const top = computed(() => site.value?.menu === 'top')
+const branch = computed(() => (entry.value ? trail(nav.value, entry.value.key)[0] ?? null : null))
+const tabPath = (e: PortalEntry) => e.path ?? readingOrder(e.children)[0]?.path ?? site.value!.path
+/** Menu en haut : à gauche, seulement la suite de la section ouverte (rien si elle n'a qu'un document). */
+const sideEntries = computed(() => (!top.value ? nav.value : branch.value && readingOrder([branch.value]).length > 1 ? (branch.value.type === 'section' ? branch.value.children : [branch.value]) : []))
+const searching = ref(false)
+function onKey(e: KeyboardEvent) {
+  const el = e.target as HTMLElement | null
+  if ((e.key === 'k' && (e.metaKey || e.ctrlKey)) || (e.key === '/' && !el?.closest('input, textarea, select, [contenteditable=true]'))) {
+    if (!site.value) return
+    e.preventDefault()
+    searching.value = true
+  }
+}
+useEventListener('keydown', onKey)
 const drawer = ref(false)
+/** Petit écran : le tiroir montre toujours tout le menu. */
+const narrow = useMediaQuery('(max-width: 899px)')
 const drawerEl = ref<HTMLElement | null>(null)
 const menuBtn = ref<HTMLElement | null>(null)
 useLayer(drawer, () => { drawer.value = false }, { modal: true })
@@ -157,7 +179,7 @@ useHead(() => ({
 </script>
 
 <template>
-  <div class="psite" :class="{ solo: !nav.length }">
+  <div class="psite" :class="{ topmenu: top && !refusal, bare: top && !sideEntries.length }">
     <PortalSiteGate v-if="refusal" :key="refusal" :refusal="refusal" :unlock="unlock" @retry="load" />
     <template v-else>
       <a class="psite-skip" href="#psite-main" @click.prevent="scroller?.focus()">{{ t('portal.site.skip') }}</a>
@@ -165,7 +187,15 @@ useHead(() => ({
       <header class="psite-bar">
         <button ref="menuBtn" type="button" class="psite-icbtn" :aria-label="t('portal.site.menu')" :aria-expanded="drawer" @click="drawer = true"><Menu :size="20" /></button>
         <NuxtLink v-if="site" :to="site.path" class="psite-name"><img v-if="site.logo" :src="site.logo" alt="" class="psite-logo" /><span v-else-if="site.icon" aria-hidden="true">{{ site.icon }}</span><span class="truncate">{{ site.title }}</span></NuxtLink>
+        <button type="button" class="psite-icbtn" :aria-label="t('portal.site.searchIn')" @click="searching = true"><Search :size="18" /></button>
         <button type="button" class="psite-icbtn" :aria-label="t(dark ? 'portal.site.light' : 'portal.site.dark')" @click="toggleMode"><component :is="dark ? Sun : Moon" :size="18" /></button>
+      </header>
+      <!-- Menu en haut : grand écran seulement, le tiroir sert ailleurs -->
+      <header v-if="top && site" class="psite-top sidebar">
+        <NuxtLink :to="site.path" class="psite-name"><img v-if="site.logo" :src="site.logo" alt="" class="psite-logo" /><span v-else-if="site.icon" aria-hidden="true">{{ site.icon }}</span><span>{{ site.title }}</span></NuxtLink>
+        <nav class="psite-tabs" :aria-label="t('portal.site.sections')"><NuxtLink v-for="e in nav" :key="e.key" :to="tabPath(e)" :class="{ on: branch?.key === e.key }" :aria-current="branch?.key === e.key ? 'true' : undefined">{{ e.title || t('docs.untitled') }}</NuxtLink></nav>
+        <button type="button" class="psite-find" @click="searching = true"><Search :size="15" aria-hidden="true" /> {{ t('common.search') }} <UiKbd :keys="['mod', 'K']" /></button>
+        <button type="button" class="psite-icbtn" :aria-label="t(dark ? 'portal.site.light' : 'portal.site.dark')" @click="toggleMode"><component :is="dark ? Sun : Moon" :size="17" /></button>
       </header>
       <Transition name="psite-fade"><div v-if="drawer" class="psite-shade" @click="drawer = false" /></Transition>
       <aside ref="drawerEl" class="psite-side sidebar" :class="{ open: drawer }" tabindex="-1" :aria-label="t('portal.site.menu')">
@@ -174,8 +204,9 @@ useHead(() => ({
           <div v-else class="skeleton" style="height: 20px; width: 60%" />
           <button type="button" class="psite-icbtn psite-close" :aria-label="t('common.close')" @click="drawer = false"><X :size="20" /></button>
         </div>
+        <button v-if="site" type="button" class="psite-find" @click="drawer = false; searching = true"><Search :size="15" aria-hidden="true" /> {{ t('common.search') }} <UiKbd :keys="['mod', 'K']" /></button>
         <nav class="psite-nav" :aria-label="t('portal.site.contents')">
-          <PortalSiteTree v-if="site" :entries="nav" :current="entry?.key ?? null" :open="open" @toggle="fold" @go="drawer = false" />
+          <PortalSiteTree v-if="site" :entries="narrow ? nav : sideEntries" :current="entry?.key ?? null" :open="open" @toggle="fold" @go="drawer = false" />
           <template v-else><div v-for="n in 6" :key="n" class="skeleton" :style="{ height: '16px', width: `${50 + (n * 17) % 40}%`, margin: '14px 10px' }" /></template>
         </nav>
         <div class="psite-side-foot">
@@ -193,6 +224,7 @@ useHead(() => ({
                 <UiButton v-else-if="site" :to="site.path">{{ t('portal.site.home') }}</UiButton>
               </UiEmpty>
             </template>
+            <PortalSiteTiles v-else-if="tiles" :site="site!" @search="searching = true" />
             <UiEmpty v-else-if="site && !entry" :title="t('portal.site.empty')" :description="t('portal.site.emptyHint')" />
             <template v-else-if="doc">
               <header class="psite-head">
@@ -203,7 +235,7 @@ useHead(() => ({
                 <summary>{{ t('portal.site.onThisPage') }}</summary>
                 <a v-for="h in headings" :key="h.id" :href="`#${h.id}`" :style="{ paddingLeft: `${h.level * 14}px` }" @click.prevent.stop="jump(h.id)">{{ h.text }}</a>
               </details>
-              <PortalSiteContent :item="doc" class="psite-body" />
+              <PortalSiteContent :item="doc" :base="base" class="psite-body" />
               <nav v-if="around.prev || around.next" class="psite-around" :aria-label="t('portal.site.around')">
                 <NuxtLink v-if="around.prev" :to="around.prev.path!" class="psite-step"><ArrowLeft :size="16" aria-hidden="true" /><span><small>{{ t('reader.previous') }}</small>{{ around.prev.title || t('docs.untitled') }}</span></NuxtLink>
                 <NuxtLink v-if="around.next" :to="around.next.path!" class="psite-step next"><span><small>{{ t('reader.next') }}</small>{{ around.next.title || t('docs.untitled') }}</span><ArrowRight :size="16" aria-hidden="true" /></NuxtLink>
@@ -224,6 +256,7 @@ useHead(() => ({
           </footer>
         </div>
       </main>
+      <PortalSiteSearch v-model:open="searching" :search="search" />
     </template>
   </div>
 </template>
@@ -246,6 +279,13 @@ useHead(() => ({
 .psite-icbtn { flex: none; width: 44px; height: 44px; display: grid; place-items: center; border-radius: var(--r-sm); color: var(--text-2); }
 .psite-icbtn:hover { background: var(--bg-hover); color: var(--text); }
 .psite-bar, .psite-close, .psite-shade { display: none; }
+
+/* Recherche */
+.psite-find { display: flex; align-items: center; gap: 9px; height: 36px; margin: 0 12px 12px; padding: 0 8px 0 11px; border: 1px solid var(--border-strong); border-radius: var(--r-sm); color: var(--text-2); font-size: var(--fs-md); text-align: left; }
+.psite-find:hover { background: var(--bg-hover); color: var(--text); }
+.psite-find:focus-visible, .psite-tabs a:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--border-focus); }
+.psite-find :deep(kbd), .psite-find :deep(.kbd) { margin-left: auto; }
+.psite-top { display: none; }
 
 /* Document */
 .psite-main { min-width: 0; overflow-y: auto; outline: none; display: flex; flex-direction: column; }
@@ -287,6 +327,20 @@ useHead(() => ({
   .psite-toc-m { display: none; }
 }
 
+@media (min-width: 900px) {
+  .topmenu { grid-template-rows: auto minmax(0, 1fr); }
+  .topmenu .psite-top { grid-column: 1 / -1; display: flex; align-items: center; gap: 20px; min-height: 60px; padding: 8px 14px 8px 20px; border-bottom: 1px solid var(--border); background: var(--bg-sidebar); }
+  .topmenu .psite-top .psite-name { flex: 0 1 auto; max-width: 30%; }
+  .psite-tabs { flex: 1; min-width: 0; display: flex; gap: 4px; overflow-x: auto; padding: 2px; }
+  .psite-tabs a { flex: none; max-width: 240px; padding: 7px 12px; border-radius: var(--r-sm); color: var(--text-2); text-decoration: none; font-size: var(--fs-lg); font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .psite-tabs a:hover { background: var(--bg-hover); color: var(--text); }
+  .psite-tabs a.on { background: var(--bg-selected); color: var(--text); font-weight: 600; }
+  .topmenu .psite-top .psite-find { flex: none; margin: 0; min-width: 170px; }
+  .topmenu .psite-side { padding-top: 18px; }
+  .topmenu .psite-side :is(.psite-side-head, .psite-side-foot, .psite-find) { display: none; }
+  .topmenu.bare { grid-template-columns: minmax(0, 1fr); }
+  .topmenu.bare .psite-side { display: none; }
+}
 @media (max-width: 899px) {
   .psite { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
   .psite-bar { display: flex; align-items: center; gap: 4px; min-height: 52px; padding: var(--safe-top, 0px) 4px 0; border-bottom: 1px solid var(--border); background: var(--bg); }
@@ -314,7 +368,7 @@ useHead(() => ({
 @media (prefers-reduced-motion: reduce) { .psite-side, .psite-side.open, .psite-fade-enter-active, .psite-fade-leave-active, .psite-step { transition: none; } }
 @media print {
   .psite { position: static; display: block; }
-  .psite-side, .psite-bar, .psite-toc, .psite-toc-m, .psite-around { display: none; }
+  .psite-side, .psite-bar, .psite-top, .psite-toc, .psite-toc-m, .psite-around { display: none; }
   .psite-main { overflow: visible; }
 }
 </style>

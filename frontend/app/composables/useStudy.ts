@@ -80,10 +80,11 @@ export function useStudyAttempts(id: Ref<string>) {
   })
 }
 
-export function useStudyCards(id: Ref<string>) {
+export function useStudyCards(id: Ref<string>, enabled: () => boolean = () => true) {
   return useQuery({
     queryKey: computed(() => studyKeys.cards(id.value)),
     queryFn: () => api<CardState[]>(`/api/study/sets/${id.value}/cards`),
+    enabled: computed(enabled),
   })
 }
 

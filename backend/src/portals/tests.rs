@@ -804,3 +804,130 @@ async fn an_instance_can_forbid_portals_without_accounts(pool: PgPool) {
     assert_eq!(w.call(Some(w.ana), "POST", &w.url("/resume"), None).await.status, 204);
     assert_eq!((w.visit(None, "").await.status, w.visit(Some(w.gus), "").await.status), (401, 200));
 }
+
+// ---------------------------------------------------------------------------
+// Entraînements, recherche, versions, duplication
+// ---------------------------------------------------------------------------
+
+#[sqlx::test]
+async fn trainings_are_played_without_an_account_and_nothing_is_recorded(pool: PgPool) {
+    let w = World::new(pool).await;
+    let items = json!([
+        { "type": "single", "prompt": "1 + 1 ?", "choices": [{ "id": "a", "text": "2" }, { "id": "b", "text": "3" }], "answer": { "choice": "a" }, "explanation": "Parce que." },
+        { "type": "text", "prompt": "Capitale ?", "answer": { "accepted": ["Paris"] } }
+    ]);
+    let set = w.call(Some(w.ana), "POST", "/api/study/sets", Some(json!({ "title": "QCM 1", "kind": "questionnaire", "workspace_id": w.ws, "items": items }))).await.body["id"].as_str().unwrap().to_string();
+    assert_eq!(w.link(w.vic, json!({ "kind": "study", "target_id": set })).await.status, 403);
+    assert_eq!(w.link(w.ana, json!({ "kind": "study", "target_id": set })).await.status, 201);
+    w.publish(w.ana).await;
+    let key = w.key("QCM 1").await;
+    let r = w.visit(None, &format!("/items/{key}")).await;
+    let raw = String::from_utf8_lossy(&r.raw).into_owned();
+    assert!(!raw.contains("Paris") && !raw.contains("Parce que") && !raw.contains("\"a\"}"), "{raw}");
+    let source_item: Uuid = sqlx::query_scalar("SELECT id FROM study_items LIMIT 1").fetch_one(&w.pool).await.unwrap();
+    assert!(!raw.contains(&source_item.to_string()) && !raw.contains(&set));
+    let ids: Vec<String> = r.body["items"].as_array().unwrap().iter().map(|i| i["id"].as_str().unwrap().to_string()).collect();
+    let check = |who, answers: Value| {
+        let (w, key) = (&w, key.clone());
+        async move { w.call(who, "POST", &format!("/api/portals/{}/items/{key}/check", w.code().await), Some(json!({ "answers": answers }))).await }
+    };
+    let c = check(None, json!({ &ids[0]: "a", &ids[1]: "lyon" })).await;
+    assert_eq!((c.body["score"].clone(), c.body["max_score"].clone(), c.body["correction"][0]["explanation"].clone()), (json!(1), json!(2), json!("Parce que.")));
+    check(Some(w.vic), json!({ &ids[0]: "a" })).await;
+    let kept: i64 = sqlx::query_scalar("SELECT (SELECT count(*) FROM study_attempts) + (SELECT count(*) FROM study_card_state)").fetch_one(&w.pool).await.unwrap();
+    assert_eq!(kept, 0);
+    // L'accès vaut aussi pour la correction ; les identifiants restent les mêmes à la publication suivante.
+    sqlx::query("UPDATE study_items SET prompt = 'Deux ?' WHERE id = $1").bind(source_item).execute(&w.pool).await.unwrap();
+    w.publish(w.ana).await;
+    assert_eq!(w.visit(None, &format!("/items/{key}")).await.body["items"][0]["id"], json!(ids[0]));
+    w.access(w.ana, json!({ "mode": "password", "password": "promo-2026" })).await;
+    assert_eq!(check(None, json!({ &ids[0]: "a" })).await.status, 401);
+    // Rendu personnel : retiré aussitôt.
+    w.access(w.ana, json!({ "mode": "link" })).await;
+    sqlx::query("UPDATE study_sets SET private_to = $2 WHERE id = $1::uuid").bind(&set).bind(w.ana).execute(&w.pool).await.unwrap();
+    assert_eq!(check(None, json!({})).await.status, 404);
+}
+
+#[sqlx::test]
+async fn search_covers_the_online_version_only(pool: PgPool) {
+    let w = World::new(pool).await;
+    let doc = w.page("Analyse", "<p>Le théorème de <b>Rolle</b> et 100% de réussite</p>", None).await;
+    w.page("Brouillon", "<p>Rolle, note privée</p>", None).await;
+    w.link(w.ana, json!({ "kind": "page", "target_id": doc })).await;
+    w.publish(w.ana).await;
+    sqlx::query("UPDATE pages SET content = '<p>secret nouveau</p>' WHERE id = $1").bind(doc).execute(&w.pool).await.unwrap();
+    let find = |q: &'static str| {
+        let w = &w;
+        async move { w.visit(None, &format!("/search?q={q}")).await.body }
+    };
+    let r = find("theoreme%20ROLLE").await;
+    assert_eq!((r.as_array().unwrap().len(), r[0]["match"].clone()), (1, json!("théorème")));
+    assert!(r[0]["path"].as_str().unwrap().contains("/analyse-"));
+    for q in ["secret", "privee", "%25%25", "a_e", ""] {
+        assert_eq!(find(q).await, json!([]), "{q}");
+    }
+    assert_eq!(find("100%25").await.as_array().unwrap().len(), 1);
+    assert_eq!(w.call(Some(w.ana), "GET", &w.url("/draft/search?q=nouveau"), None).await.body.as_array().unwrap().len(), 1);
+}
+
+#[sqlx::test]
+async fn going_back_never_brings_a_withdrawn_document_back(pool: PgPool) {
+    let w = World::new(pool).await;
+    let a = w.page("A", "<p>1</p>", None).await;
+    let b = w.page("B", "<p>1</p>", None).await;
+    for t in [a, b] {
+        w.link(w.ana, json!({ "kind": "page", "target_id": t })).await;
+    }
+    w.publish(w.ana).await;
+    let (ka, kb) = (w.key("A").await, w.key("B").await);
+    sqlx::query("UPDATE pages SET content = '<p>2</p>' WHERE id = $1").bind(a).execute(&w.pool).await.unwrap();
+    w.publish(w.ana).await;
+    let list = w.call(Some(w.ana), "GET", &w.url("/versions"), None).await.body;
+    assert_eq!((list[0]["number"].clone(), list[0]["current"].clone(), list[1]["items"].clone()), (json!(2), json!(true), json!(2)));
+    let first = list[1]["id"].as_str().unwrap().to_string();
+    assert_eq!(w.call(Some(w.ben), "POST", &w.url("/withdraw"), Some(json!({ "kind": "page", "source_id": b }))).await.status, 204);
+    let restore = w.url(&format!("/versions/{first}/restore"));
+    assert_eq!(w.call(Some(w.vic), "POST", &restore, None).await.status, 403);
+    assert_eq!(w.call(Some(w.ana), "POST", &restore, None).await.status, 204);
+    assert_eq!(w.visit(None, &format!("/items/{ka}")).await.body["html"], "<p>1</p>");
+    assert_eq!(w.visit(None, &format!("/items/{kb}")).await.status, 404);
+    assert!(find(&w.nav().await, "B").is_none());
+    // La version remplacée reste gardée ; la suivante prend un nouveau numéro et repart de ce qui est en ligne.
+    assert_eq!(entry(&w.preview(w.ana, &[]).await, "A")["status"], "changed");
+    w.publish(w.ana).await;
+    assert_eq!(w.call(Some(w.ana), "GET", &w.url("/versions"), None).await.body[0]["number"], 3);
+    assert_eq!(w.call(Some(w.ana), "POST", &w.url(&format!("/versions/{}/restore", Uuid::new_v4())), None).await.status, 404);
+}
+
+#[sqlx::test]
+async fn a_duplicate_is_a_separate_unpublished_portal(pool: PgPool) {
+    let w = World::new(pool).await;
+    let doc = w.page("Cours", "<p>x</p>", None).await;
+    let first = w.page("Accueil", "", Some(w.portal)).await;
+    let second = w.page("Suite", "<p>suite</p>", Some(first)).await;
+    sqlx::query("UPDATE pages SET content = $2 WHERE id = $1").bind(first).bind(format!(r#"<p><a href="/w/{}/doc/{second}">suite</a></p>"#, w.ws)).execute(&w.pool).await.unwrap();
+    let s = w.link(w.ana, json!({ "kind": "section", "title": "Semestre" })).await.body["id"].clone();
+    w.link(w.ana, json!({ "kind": "page", "target_id": doc, "parent_id": s })).await;
+    assert_eq!(w.send_file(w.ana, "a.txt", "fichier").await.status, 201);
+    w.access(w.ana, json!({ "mode": "password", "password": "promo-2026" })).await;
+    w.publish(w.ana).await;
+    assert_eq!(w.call(Some(w.vic), "POST", &w.url("/duplicate"), Some(json!({}))).await.status, 403);
+    let r = w.call(Some(w.ana), "POST", &w.url("/duplicate"), Some(json!({ "title": "L2 Info (copie)" }))).await;
+    assert_eq!(r.status, 201, "{}", r.body);
+    let old_code = w.code().await;
+    let copy = World { portal: r.body["id"].as_str().unwrap().parse().unwrap(), ..w };
+    let o = copy.call(Some(copy.ana), "GET", &copy.url(""), None).await.body;
+    assert_eq!((o["title"].clone(), o["online"].clone(), o["version"].clone(), o["access"]["mode"].clone(), o["access"]["has_password"].clone()), (json!("L2 Info (copie)"), json!(false), json!(null), json!("link"), json!(false)));
+    let titles: Vec<&str> = o["nodes"].as_array().unwrap().iter().map(|n| n["title"].as_str().or(n["source_title"].as_str()).unwrap()).collect();
+    assert_eq!(titles.len(), 5, "{titles:?}");
+    copy.publish(copy.ana).await;
+    assert_ne!(copy.code().await, old_code);
+    // Les pages propres sont celles de la copie, leurs liens aussi ; le document relié est le même.
+    let html = copy.visit(None, &format!("/items/{}", copy.key("Accueil").await)).await.body["html"].as_str().unwrap().to_string();
+    assert!(html.contains(&format!("suite-{}", copy.key("Suite").await)), "{html}");
+    assert_eq!(copy.visit(None, &format!("/items/{}/files/file", copy.key("a.txt").await)).await.raw, b"fichier");
+    sqlx::query("UPDATE pages SET content = '<p>original changé</p>' WHERE id = $1").bind(second).execute(&copy.pool).await.unwrap();
+    assert_eq!(copy.preview(copy.ana, &[]).await["changes"], false);
+    let shared: i64 = sqlx::query_scalar("SELECT count(*) FROM portal_nodes WHERE target_id = $1").bind(doc).fetch_one(&copy.pool).await.unwrap();
+    assert_eq!(shared, 2);
+}

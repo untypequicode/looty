@@ -4,6 +4,33 @@
   "releases": [
     {
       "platform": "web",
+      "version": "0.110.0",
+      "date": "2026-12-27",
+      "title": {
+        "en": "Portals: trainings, search and going back",
+        "fr": "Portails : entraînements, recherche et retour en arrière"
+      },
+      "notes": {
+        "en": [
+          "**Trainings can be played in a portal without an account.** Answers and progress stay in the visitor’s browser, nobody else sees them.",
+          "**Search inside a portal**, in titles and texts (`Ctrl K` or `/`).",
+          "A new home page with **one tile per section**, and a menu with the **sections at the top**.",
+          "**The last five versions are kept**: the Versions tab puts one back online. A withdrawn document never comes back.",
+          "**Duplicate a portal**: its own pages, files and appearance are copied, linked documents stay shared. The copy is not published.",
+          "The documentation has a page about portals."
+        ],
+        "fr": [
+          "**Les entraînements se font dans un portail sans compte.** Les réponses et la progression restent dans le navigateur du visiteur, personne d’autre ne les voit.",
+          "**Une recherche dans le portail**, sur les titres et les textes (`Ctrl K` ou `/`).",
+          "Un nouvel accueil avec **une tuile par section**, et un menu avec les **sections en haut**.",
+          "**Les cinq dernières versions sont gardées** : l’onglet Versions en remet une en ligne. Un document retiré ne revient jamais.",
+          "**Dupliquer un portail** : ses pages propres, ses fichiers et son apparence sont copiés, les documents reliés restent partagés. La copie n’est pas publiée.",
+          "La documentation a une page sur les portails."
+        ]
+      }
+    },
+    {
+      "platform": "web",
       "version": "0.109.0",
       "date": "2026-12-27",
       "title": {

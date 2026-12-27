@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { Eye, FilePlus2, HardDrive, Upload, FolderPlus, Link2, PanelsTopLeft, Send, TriangleAlert, FolderTree, Palette, KeyRound } from 'lucide-vue-next'
+import { Eye, FilePlus2, HardDrive, Upload, FolderPlus, Link2, PanelsTopLeft, Send, TriangleAlert, FolderTree, Palette, KeyRound, History } from 'lucide-vue-next'
 import type { Page } from '~/types'
 import { usePortal, type PortalNode } from '~/composables/usePortal'
+import { useStudySets } from '~/composables/useStudy'
 import { usePages } from '~/composables/usePages'
 import { links, useWorkspace } from '~/composables/useWorkspace'
 import { promptDialog } from '~/composables/useConfirm'
@@ -14,21 +15,23 @@ const props = defineProps<{ page: Page; canEdit: boolean }>()
 const { t, relativeTime } = useI18n()
 const route = useRoute()
 const { wsId, pages } = useWorkspace()
+const studies = useStudySets(wsId)
 const { createPage, updatePage, deletePage } = usePages()
 const id = computed(() => props.page.id)
-const { query, portal, pending, preview, publish, addNode, updateNode, removeNode, setLook, putLogo, removeLogo, cut, resume, renewAddress, addFiles, copyFromDrive, setAccess, setQuota } = usePortal(wsId, id)
+const { query, portal, pending, preview, publish, addNode, updateNode, removeNode, setLook, putLogo, removeLogo, cut, resume, renewAddress, addFiles, copyFromDrive, setAccess, setQuota, restore } = usePortal(wsId, id)
 /** Droit du serveur, et mode d'édition des documents de la personne. */
 const editable = computed(() => props.canEdit && !!portal.value?.can_edit)
 
-type Tab = 'content' | 'look' | 'access'
+type Tab = 'content' | 'look' | 'access' | 'versions'
 const tab = computed<Tab>({
-  get: () => (['look', 'access'].includes(String(route.query.tab)) ? (route.query.tab as Tab) : 'content'),
+  get: () => (['look', 'access', 'versions'].includes(String(route.query.tab)) ? (route.query.tab as Tab) : 'content'),
   set: (v) => { void navigateTo({ query: { ...route.query, tab: v === 'content' ? undefined : v } }, { replace: true }) },
 })
 const tabs = computed(() => [
   { value: 'content' as const, label: t('portal.tabs.content'), icon: FolderTree },
   { value: 'look' as const, label: t('portal.tabs.look'), icon: Palette },
   { value: 'access' as const, label: t('portal.tabs.access'), icon: KeyRound },
+  { value: 'versions' as const, label: t('portal.tabs.versions'), icon: History },
 ])
 
 const state = computed(() => {
@@ -51,10 +54,10 @@ const linkOpen = ref(false)
 const linkParent = ref<string | null>(null)
 const busy = ref(false)
 function openLink(parent: string | null = null) { linkParent.value = parent; linkOpen.value = true }
-async function link(items: { kind: 'page'; id: string }[], withSubpages: boolean) {
+async function link(items: { kind: 'page' | 'study'; id: string }[], withSubpages: boolean) {
   busy.value = true
   try {
-    for (const i of items) await addNode({ kind: i.kind, target_id: i.id, parent_id: linkParent.value, with_subpages: withSubpages })
+    for (const i of items) await addNode({ kind: i.kind, target_id: i.id, parent_id: linkParent.value, with_subpages: i.kind === 'page' && withSubpages })
     linkOpen.value = false
   } catch { /* message déjà montré ; les précédents sont reliés */ } finally { busy.value = false }
 }
@@ -155,9 +158,10 @@ const logoUrl = computed(() => (portal.value?.appearance.logo ? `/api/workspaces
         <input ref="picker" type="file" multiple hidden data-testid="portal-files" @change="onFiles(($event.target as HTMLInputElement).files)" />
       </template>
       <PortalLookPanel v-else-if="tab === 'look'" :look="portal.appearance" :nodes="portal.nodes" :can-edit="editable" :logo-url="logoUrl" @change="(l) => setLook(l).catch(() => {})" @logo="(f) => putLogo(f).catch(() => {})" @remove-logo="removeLogo().catch(() => {})" />
+      <PortalVersionsPanel v-else-if="tab === 'versions'" :ws-id="wsId" :portal="portal" :restore="restore" />
       <PortalAccessPanel v-else :portal="portal" :renew="renewAddress" :cut="cut" :resume="resume" :set-access="setAccess" />
     </div>
-    <PortalLinkDialog v-if="portal" v-model:open="linkOpen" :pages="pages.data.value ?? []" :portal-id="id" :nodes="portal.nodes" :busy="busy" @link="link" />
+    <PortalLinkDialog v-if="portal" v-model:open="linkOpen" :pages="pages.data.value ?? []" :studies="studies.data.value ?? []" :portal-id="id" :nodes="portal.nodes" :busy="busy" @link="link" />
     <PortalDriveDialog v-model:open="driveOpen" :ws-id="wsId" :busy="busy" @copy="fromDrive" />
     <PortalPublishDialog v-if="portal" v-model:open="publishOpen" :portal="portal" :preview="preview" :publish="publish" />
   </div>
@@ -179,7 +183,7 @@ const logoUrl = computed(() => (portal.value?.appearance.logo ? `/api/workspaces
 .pz-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 .pz-warn { display: flex; align-items: center; gap: 8px; margin: 10px 0 0; padding: 8px 12px; border-radius: var(--r-md); background: var(--orange-soft); }
 .pz-warn svg { flex: none; }
-.pz-tabs { margin-bottom: 24px; }
+.pz-tabs { margin-bottom: 24px; max-width: 100%; }
 .pz-add { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
 .pz-quota { margin: 14px 0 0; color: var(--text-2); font-size: var(--fs-sm); }
 .pz-quota button { color: var(--accent-text); text-decoration: underline; text-underline-offset: 3px; border-radius: var(--r-xs); }

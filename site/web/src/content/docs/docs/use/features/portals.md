@@ -1,0 +1,80 @@
+---
+title: "Portals: a small website from your workspace"
+seoTitle: "Publish a small website from your Looty workspace"
+description: "Gather pages, projects, slides, trainings and files from a Looty workspace into a tidy website, and share it by link, with a password or with chosen accounts."
+---
+
+A **portal** is a small website made from a workspace: a home page written for it, documents that already exist, and files, in the order you choose. For example, last year's courses handed over to the next class, sorted by semester and subject.
+
+Visitors read a **frozen copy**, made when you click *Publish*. Whatever happens in the workspace afterwards stays there until you publish again.
+
+## Create a portal
+
+In the documents, choose **New > Portal**. It takes its place in the tree, like a page. In the **Content** tab:
+
+- **New page** writes a page for the portal, such as a welcome page. It is an ordinary page stored under the portal: several people can write it, and it has a history. A page created under the portal from the sidebar joins it too.
+- **Link a document** picks pages, projects, presentations or trainings of the same workspace. They are neither moved nor duplicated. A page can bring its sub-pages: those added later are offered at the next publication.
+- **File** uploads a file, or copies one from the Drive. The copy does not expire.
+- **Section** adds a heading to group documents.
+
+Drag the rows to arrange them, or use the **…** menu, which also works with the keyboard and on a phone. The same menu gives a document another title in the portal, keeps it out of the publication, or removes it from the portal.
+
+To link a document, you must be able to **edit** it. A [personal item](/docs/use/features/personal-items/) cannot be linked.
+
+### What visitors see
+
+| Document | In the portal |
+|---|---|
+| Page | Text, formulas, diagrams, graphs, images and PDFs. Task boards and agendas are removed, people mentioned stay as plain text. |
+| LaTeX project | Its last compiled PDF |
+| Notebook | Text, code and saved outputs, without running anything |
+| Presentation | The slides and the slide show, **without the speaker notes** nor the workspace items placed on a slide |
+| Training | Playable without an account |
+| File | A preview when the browser can show it, and a download |
+
+Authors, comments and history are never shown. A link to a document that is not in the portal becomes plain text. A video or an image hosted elsewhere loads only after a click.
+
+A project's sources are not offered, unless you turn on **Offer the sources for download** in its menu.
+
+## Appearance
+
+Choose one of the ten [themes](/docs/use/features/themes/), a colour, a logo, a footer, the menu (a tree on the left, or the sections at the top) and the home page: the first document, a page of your choice, or one tile per section. Visitors only choose between light and dark.
+
+**Preview** shows the portal as visitors would see it, before publishing.
+
+## Publish
+
+**Publish** first lists what changes, what will be shown, and what is left out and why. Untick a document to keep its online version as it is. Nothing goes online before you confirm.
+
+You need the workspace's *share* right, and the right to edit each document. A document you cannot edit is left out, or keeps its online version.
+
+The last five versions are kept: the **Versions** tab puts one of them back online.
+
+## Who can open it
+
+In the **Access** tab, choose:
+
+- **Anyone with the address.** It contains a secret code.
+- **The address and a password**, the same for everyone. Changing it asks everyone again.
+- **People with an account** on your instance: all of them, or chosen people and groups.
+
+A change takes effect at once, without publishing again. Workspace members who can see the portal can always open it. Search engines are asked not to index portals.
+
+## Take something back
+
+- **Withdraw a document**: open it. *In 1 portal* at the top of the page shows where it is online, and withdraws it. Everyone who can edit the document can do so, even without access to the portal. It disappears at once, from every version kept: going back to an earlier version does not bring it back.
+- **Change the address**: the old one stops working.
+- **Take the portal offline**: it stops answering, for everyone. You can put it back online at the same address.
+
+A document that becomes personal is withdrawn at once. A document sent to the trash **stays online**, with a warning in the portal, so that tidying the workspace does not break a site others use.
+
+## Trainings and progress
+
+Visitors answer quizzes and review cards without an account. Their answers and progress **stay in their browser**: nobody else sees them, and they do not follow them to another device.
+
+## For administrators
+
+- The portals of a workspace share **1 GB**, separate from the Drive. It covers uploaded files and the copies in the versions kept. Workspace administrators change the limit at the bottom of a portal's *Content* tab.
+- Portals online are listed with the public links, in the workspace and instance settings. Administrators can take them offline there.
+- **Administration > Instance** can forbid portals open without an account. Those concerned are taken offline at once.
+- In the demo, composing and previewing work, publishing does not.

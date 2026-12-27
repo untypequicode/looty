@@ -46,6 +46,8 @@ Images and attachments follow the page they belong to: a person can open a file 
 
 **Copy public link** in the dialog makes the page readable by anyone who has the link, without an account, in read-only mode. Only that page is exposed (not its parent or sub-pages), with its own images. Turn the link off and the page and its images stop loading. A public link does not give access to the space: guests and members keep using the levels above.
 
+To share several documents as an organized website, make a [portal](/docs/use/features/portals/).
+
 ## API and tokens
 
 An API token acts as the person who created it: it has exactly their access to pages and files, and a token limited to some spaces cannot read files of other spaces. Share changes through the API follow the same rule as the dialog (you must be able to manage the page).

@@ -57,6 +57,7 @@ export interface Portal {
   quota: { used: number; limit: number; can_change: boolean }
 }
 
+export interface PortalVersion { id: string; number: number; published_at: string; published_by: string | null; items: number; current: boolean }
 export interface AccessChange { mode: 'link' | 'password' | 'accounts'; password?: string; scope?: 'instance' | 'chosen'; users?: string[]; groups?: string[] }
 
 export type EntryStatus = 'new' | 'changed' | 'unchanged' | 'kept' | 'left_out' | 'section'
@@ -129,6 +130,8 @@ export function usePortal(ws: Ref<string>, id: Ref<string>) {
     copyFromDrive: (file: string, parent: string | null) => call('/files/drive', 'POST', { file_id: file, parent_id: parent }),
     setAccess: (a: AccessChange) => call('/access', 'PUT', a),
     setQuota: async (mb: number) => { await api(`/api/workspaces/${ws.value}/portals/settings`, { method: 'PUT', body: { quota_mb: mb } }); await refresh() },
+    restore: (version: string) => call(`/versions/${version}/restore`, 'POST'),
+    duplicate: (title: string) => api<{ id: string }>(`${base.value}/duplicate`, { method: 'POST', body: { title } }),
     cut: () => call('/cut', 'POST'),
     resume: () => call('/resume', 'POST'),
     renewAddress: () => call<{ url: string }>('/address', 'POST'),

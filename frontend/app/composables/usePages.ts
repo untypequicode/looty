@@ -168,6 +168,13 @@ export function usePages() {
 
   async function duplicatePage(id: string) {
     const src = await api<Page>(`/api/workspaces/${wsId.value}/pages/${id}`)
+    // Portail : ses pages propres, ses fichiers et son apparence sont copiés par le serveur (ADR 0028).
+    if (src.default_view === 'portal') {
+      const made = await api<{ id: string }>(`/api/workspaces/${wsId.value}/portals/${id}/duplicate`, { method: 'POST', body: { title: `${(src.title || translate('portal.untitled')).slice(0, 180)} (${translate('docs.copy')})` } })
+      await qc.invalidateQueries({ queryKey: wsKeys.pages(wsId.value) })
+      await navigateTo(links.doc(wsId.value, made.id))
+      return
+    }
     const copy = await createPage({
       parentId: src.parent_id,
       title: `${src.title || translate('docs.untitled')} (${translate('docs.copy')})`,

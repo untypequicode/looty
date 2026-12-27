@@ -331,7 +331,8 @@ pub async fn prepare(state: &AppState, user: &AuthUser, portal: Uuid, exclude: &
     }
     let missing = missing_reasons(pool, row.workspace_id, &nodes, &space).await?;
     let files: HashMap<Uuid, FileRef> = sqlx::query_as::<_, FileRef>("SELECT id, name, mime, size, hash FROM portal_files WHERE portal_id = $1 AND role = 'file'").bind(portal).fetch_all(pool).await?.into_iter().map(|f| (f.id, f)).collect();
-    settle(&mut entries, &space, &files, &missing, &mut keys, exclude, &base).await?;
+    let studies = studies_of(pool, user.id, row.workspace_id, &nodes).await?;
+    settle(&mut entries, &space, &files, &studies, &missing, &mut keys, exclude, &base).await?;
 
     // 2. Liens internes : tout ce qui sera en ligne a une adresse dans le portail.
     let mut links = LinkMap { keys: HashMap::new(), base_url: state.base_url.clone() };
@@ -475,25 +476,31 @@ async fn missing_reasons(pool: &PgPool, ws: Uuid, nodes: &[Node], space: &Space)
 }
 
 /// Donne à chaque entrée sa clé, son titre, et décide si elle sort : contenu frais, version en ligne gardée, ou rien.
-fn settle<'a>(entries: &'a mut [Entry], space: &'a Space, files: &'a HashMap<Uuid, FileRef>, missing: &'a HashMap<Uuid, &'static str>, keys: &'a mut Keys<'_>, exclude: &'a HashSet<String>, base: &'a HashMap<String, Base>) -> std::pin::Pin<Box<dyn std::future::Future<Output = ApiResult<()>> + Send + 'a>> {
+fn settle<'a>(entries: &'a mut [Entry], space: &'a Space, files: &'a HashMap<Uuid, FileRef>, studies: &'a HashMap<Uuid, StudyRef>, missing: &'a HashMap<Uuid, &'static str>, keys: &'a mut Keys<'_>, exclude: &'a HashSet<String>, base: &'a HashMap<String, Base>) -> std::pin::Pin<Box<dyn std::future::Future<Output = ApiResult<()>> + Send + 'a>> {
     Box::pin(async move {
         for e in entries.iter_mut() {
             let Some(source) = e.source else {
                 e.key = keys.of("section", e.node_id.unwrap_or_default()).await?;
                 e.icon = emoji(e.icon.as_deref());
-                settle(&mut e.children, space, files, missing, keys, exclude, base).await?;
+                settle(&mut e.children, space, files, studies, missing, keys, exclude, base).await?;
                 continue;
             };
             e.key = keys.of(&e.kind, source).await?;
             let online = base.get(&e.key);
             let page = space.pages.get(&source);
-            let lv = space.level(source);
+            let lv = if e.kind == "study" { studies.get(&source).map_or(level::NONE, |s| s.level) } else { space.level(source) };
             let mut reason: Option<&'static str> = match (e.kind.as_str(), page) {
                 ("page", None) => Some(missing.get(&source).copied().unwrap_or("deleted")),
                 ("page", Some(p)) if p.private_to.is_some() => Some("personal"),
                 ("page", Some(_)) if lv < level::EDIT => Some("no_right"),
                 ("page", Some(p)) if p.view().is_none() => Some("unsupported"),
                 ("page", Some(_)) => None,
+                ("study", _) => match studies.get(&source) {
+                    None => Some("deleted"),
+                    Some(s) if s.gone.is_some() => s.gone,
+                    Some(s) if s.level < level::EDIT => Some("no_right"),
+                    Some(_) => None,
+                },
                 ("file", _) if files.contains_key(&source) => None,
                 ("file", _) => Some("deleted"),
                 _ => Some("unsupported"),
@@ -515,8 +522,14 @@ fn settle<'a>(entries: &'a mut [Entry], space: &'a Space, files: &'a HashMap<Uui
                 }
                 e.icon = emoji(e.icon.as_deref());
             }
+            if let Some(s) = studies.get(&source).filter(|s| e.kind == "study" && s.level >= level::READ) {
+                if !named {
+                    e.title = s.title.clone();
+                }
+                e.icon = emoji(e.icon.as_deref());
+            }
             // Version en ligne gardée : son titre aussi. C'est le seul montré à qui ne peut pas lire le document.
-            if !named && (reason.is_some() || (e.kind == "page" && lv < level::READ)) {
+            if !named && (reason.is_some() || (e.kind != "file" && lv < level::READ)) {
                 if let Some(b) = online {
                     e.title = b.title.clone();
                 }
@@ -528,10 +541,51 @@ fn settle<'a>(entries: &'a mut [Entry], space: &'a Space, files: &'a HashMap<Uui
                 (Some("personal"), _) | (Some(_), None) => Status::LeftOut,
                 (Some(_), Some(_)) => Status::Kept,
             };
-            settle(&mut e.children, space, files, missing, keys, exclude, base).await?;
+            settle(&mut e.children, space, files, studies, missing, keys, exclude, base).await?;
         }
         Ok(())
     })
+}
+
+/// Entraînement relié, et le niveau de la personne (celui des documents de son rôle, ADR 0011).
+#[derive(Clone, Debug)]
+pub struct StudyRef {
+    pub title: String,
+    pub kind: String,
+    pub level: u8,
+    /// Pourquoi il ne peut pas sortir.
+    pub gone: Option<&'static str>,
+}
+
+pub async fn studies_of(pool: &PgPool, user: Uuid, ws: Uuid, nodes: &[Node]) -> ApiResult<HashMap<Uuid, StudyRef>> {
+    use crate::study::SetAccess;
+    let ids: Vec<Uuid> = nodes.iter().filter(|n| n.kind == "study").filter_map(|n| n.target_id).collect();
+    if ids.is_empty() {
+        return Ok(HashMap::new());
+    }
+    let member = crate::access::member_perms(pool, user, ws).await?;
+    let rows: Vec<(Uuid, String, String, Uuid, Option<Uuid>, bool)> = sqlx::query_as("SELECT id, title, kind, workspace_id, private_to, deleted_at IS NOT NULL FROM study_sets WHERE id = ANY($1)").bind(&ids).fetch_all(pool).await?;
+    Ok(rows
+        .into_iter()
+        .map(|(id, title, kind, w, private, trashed)| {
+            let gone = if private.is_some() {
+                Some("personal")
+            } else if w != ws {
+                Some("moved")
+            } else if trashed {
+                Some("trashed")
+            } else {
+                None
+            };
+            let level = match crate::study::resolve_access(private, user, member) {
+                _ if w != ws || trashed => level::NONE,
+                SetAccess::None => level::NONE,
+                SetAccess::View => level::READ,
+                SetAccess::Edit => level::EDIT,
+            };
+            (id, StudyRef { title, kind, level, gone })
+        })
+        .collect())
 }
 
 /// Fichier déposé dans le portail.
@@ -585,11 +639,38 @@ async fn freeze(from: &Sources<'_>, e: &Entry, source: Uuid) -> ApiResult<(Conte
         let body = json!({ "type": "file", "title": e.title, "icon": e.icon, "name": f.name, "mime": f.mime, "size": f.size });
         return Ok((Content { body, text: format!("{} {}", e.title, f.name), assets: vec![asset], seed: None }, Notes::default()));
     }
+    if e.kind == "study" {
+        return freeze_study(from, e, source).await;
+    }
     let page = from.space.pages.get(&source).ok_or(ApiError::NotFound)?;
     if e.view == "slides" {
         return freeze_deck(from, e, page).await;
     }
     freeze_page(from, e, page).await
+}
+
+/// Entraînement complet, réponses comprises : `site` ne les donne qu'avec la correction. Ses éléments reçoivent un
+/// identifiant propre au portail, stable d'une version à l'autre (la progression du visiteur s'y rattache).
+async fn freeze_study(from: &Sources<'_>, e: &Entry, set: Uuid) -> ApiResult<(Content, Notes)> {
+    let kind: String = sqlx::query_scalar("SELECT kind FROM study_sets WHERE id = $1").bind(set).fetch_one(from.pool).await?;
+    let mut notes = Notes::default();
+    let mut text = String::new();
+    let mut items = Vec::new();
+    for i in crate::study::items_of(from.pool, set).await? {
+        let id = hex::encode(&Sha256::digest(format!("{}|{}", from.portal, i.id).as_bytes())[..10]);
+        // Texte cherché : les énoncés, jamais les réponses.
+        text.push_str(&i.prompt);
+        text.push(' ');
+        let mut md = |s: &str| html::freeze_markdown(s, from.links, &mut notes);
+        let choices = i.choices.as_ref().and_then(Value::as_array).map(|l| l.iter().map(|c| json!({ "id": c["id"], "text": md(c["text"].as_str().unwrap_or("")) })).collect::<Vec<_>>());
+        let mut answer = i.answer.clone();
+        if let Some(back) = answer["back"].as_str() {
+            answer["back"] = json!(md(back));
+        }
+        items.push(json!({ "id": id, "type": i.kind, "prompt": md(&i.prompt), "choices": choices, "answer": answer, "explanation": md(&i.explanation) }));
+    }
+    let body = json!({ "type": "study", "title": e.title, "icon": e.icon, "kind": kind, "items": items });
+    Ok((Content { body, text, assets: vec![], seed: None }, notes))
 }
 
 /// Présentation : diapositives sans notes ni éléments de l'espace (voir `deck`).

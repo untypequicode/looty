@@ -1,15 +1,16 @@
 <script setup lang="ts">
-import { Check, Search } from 'lucide-vue-next'
+import { BookCheck, Check, Search } from 'lucide-vue-next'
 import type { Page } from '~/types'
 import type { PortalNode } from '~/composables/usePortal'
-import { buildTree, pageKindIcon, type PageNode } from '~/composables/usePages'
+import { buildTree, pageKindIcon, studyAsNode, type PageNode } from '~/composables/usePages'
+import type { StudySummary } from '~/composables/useStudy'
 import { useI18n } from '~/composables/useI18n'
 import { fold } from '~/utils/fold'
 
 /** Choix de documents de l'espace à relier au portail. Ceux qu'on ne peut pas relier disent pourquoi. */
 const open = defineModel<boolean>('open', { default: false })
-const props = defineProps<{ pages: Page[]; portalId: string; nodes: PortalNode[]; busy: boolean }>()
-const emit = defineEmits<{ link: [items: { kind: 'page'; id: string }[], withSubpages: boolean] }>()
+const props = defineProps<{ pages: Page[]; studies: StudySummary[]; portalId: string; nodes: PortalNode[]; busy: boolean }>()
+const emit = defineEmits<{ link: [items: { kind: 'page' | 'study'; id: string }[], withSubpages: boolean] }>()
 const { t } = useI18n()
 const query = ref('')
 const picked = ref(new Set<string>())
@@ -25,7 +26,8 @@ const usable = computed(() => {
   return props.pages.filter((p) => !skip.has(p.id))
 })
 const flat = (l: PageNode[]): PageNode[] => l.flatMap((n) => [n, ...flat(n.children)])
-const all = computed(() => flat(buildTree(usable.value)))
+/** Les entraînements se choisissent à leur place dans l'arbre. */
+const all = computed(() => flat(buildTree([...usable.value, ...props.studies.filter((s) => !s.private_to).map(studyAsNode)])))
 const shown = computed(() => {
   const q = fold(query.value.trim())
   return q ? all.value.filter((p) => fold(p.title).includes(q)).map((p) => ({ ...p, depth: 0 })) : all.value
@@ -37,13 +39,13 @@ function toggle(p: Page) {
   if (!next.delete(p.id)) next.add(p.id)
   picked.value = next
 }
-const hasSubpages = computed(() => all.value.some((p) => picked.value.has(p.id) && p.children.length))
+const hasSubpages = computed(() => all.value.some((p) => picked.value.has(p.id) && p.children.some((c) => !c.study)))
 /** Avec ses sous-pages, un document couvre celles qu'on a aussi cochées. */
 function submit() {
   const parents = new Map(props.pages.map((p) => [p.id, p.parent_id ?? null]))
   const covered = (id: string) => { let c = parents.get(id) ?? null; for (let i = 0; c && i < 64; i++) { if (picked.value.has(c)) return true; c = parents.get(c) ?? null } return false }
-  const ids = all.value.map((p) => p.id).filter((id) => picked.value.has(id) && !(subpages.value && covered(id)))
-  emit('link', ids.map((id) => ({ kind: 'page', id })), subpages.value && hasSubpages.value)
+  const chosen = all.value.filter((p) => picked.value.has(p.id) && (p.study || !(subpages.value && covered(p.id))))
+  emit('link', chosen.map((p) => ({ kind: p.study ? 'study' as const : 'page' as const, id: p.id })), subpages.value && hasSubpages.value)
 }
 </script>
 
@@ -58,7 +60,7 @@ function submit() {
         >
           <span class="ld-box" :class="{ on: picked.has(p.id) }"><Check v-if="picked.has(p.id)" :size="12" :stroke-width="3" /></span>
           <span v-if="p.icon" class="ld-emoji" aria-hidden="true">{{ p.icon }}</span>
-          <component :is="pageKindIcon(p)" v-else :size="15" class="ld-ic" aria-hidden="true" />
+          <component :is="p.study ? BookCheck : pageKindIcon(p)" v-else :size="15" class="ld-ic" aria-hidden="true" />
           <span class="ld-name">{{ p.title || t('docs.untitled') }}</span>
           <span v-if="why(p)" class="ld-why">{{ why(p) }}</span>
         </button>

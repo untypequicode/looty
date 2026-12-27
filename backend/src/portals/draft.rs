@@ -80,6 +80,35 @@ pub async fn item(State(state): State<AppState>, user: AuthUser, Path((ws, id, k
     Ok(Json(body))
 }
 
+pub async fn check(State(state): State<AppState>, user: AuthUser, Path((ws, id, key)): Path<(Uuid, Uuid, String)>, Json(given): Json<visitor::Answers>) -> ApiResult<Json<Value>> {
+    let p = plan(&state, &user, ws, id, false).await?;
+    let i = p.items.iter().find(|i| i.key == key).ok_or(ApiError::NotFound)?;
+    let body = match &i.content {
+        Some(c) => c.body.clone(),
+        None => sqlx::query_scalar("SELECT body FROM portal_contents WHERE portal_id = $1 AND hash = $2").bind(id).bind(&i.hash).fetch_optional(&state.pool).await?.ok_or(ApiError::NotFound)?,
+    };
+    visitor::correct(&body, &given)
+}
+
+/// Recherche dans ce qui serait publié ; un document gardé en ligne ne répond que par son titre.
+pub async fn search(State(state): State<AppState>, user: AuthUser, Path((ws, id)): Path<(Uuid, Uuid)>, axum::extract::Query(q): axum::extract::Query<super::search::SearchQuery>) -> ApiResult<Json<Value>> {
+    let p = plan(&state, &user, ws, id, false).await?;
+    let words = q.words();
+    let paths = paths(&p, ws, id);
+    let hits: Vec<Value> = p
+        .items
+        .iter()
+        .filter(|_| !words.is_empty())
+        .filter_map(|i| {
+            let text = i.content.as_ref().map(|c| c.text.as_str()).unwrap_or("");
+            let folded = crate::classes::fold(&format!("{} {text}", i.title));
+            words.iter().all(|w| folded.contains(w.as_str())).then(|| super::search::hit(&i.key, &i.title, text, &words, paths.get(&i.key)))
+        })
+        .take(30)
+        .collect();
+    Ok(Json(json!(hits)))
+}
+
 pub async fn file(State(state): State<AppState>, user: AuthUser, Path((ws, id, key, name)): Path<(Uuid, Uuid, String, String)>, headers: HeaderMap) -> ApiResult<Response> {
     let p = plan(&state, &user, ws, id, false).await?;
     let i = p.items.iter().find(|i| i.key == key).ok_or(ApiError::NotFound)?;

@@ -1,15 +1,19 @@
 <script setup lang="ts">
 import { Check, X } from 'lucide-vue-next'
+import { toast } from '~/composables/useToast'
 import { useStudyActions, type StudyAttempt, type StudyCorrection, type StudySet } from '~/composables/useStudy'
+import { STUDY_BACKEND, type StudyBackend } from '~/utils/studyLocal'
 import { useI18n } from '~/composables/useI18n'
 
 /** Mode utilisation d'un QCM ou d'un questionnaire : réponses, correction, score. */
 const props = defineProps<{ set: StudySet }>()
 const { t } = useI18n()
 const actions = useStudyActions()
+/** Portail : correction sans compte, rien n'est enregistré sur le serveur. */
+const local = inject<StudyBackend | null>(STUDY_BACKEND, null)
 
 const answers = reactive<Record<string, any>>({})
-const result = ref<{ attempt: StudyAttempt; correction: StudyCorrection[] } | null>(null)
+const result = ref<{ attempt: Pick<StudyAttempt, 'score' | 'max_score'>; correction: StudyCorrection[] } | null>(null)
 const started = ref(new Date().toISOString())
 const busy = ref(false)
 
@@ -33,7 +37,14 @@ function expectedText(it: StudySet['items'][number], c?: StudyCorrection): strin
 async function submit() {
   busy.value = true
   try {
-    result.value = await actions.submitAttempt(props.set.id, { ...answers }, started.value)
+    if (local) {
+      const r = await local.submit({ ...answers })
+      result.value = { attempt: r, correction: r.correction }
+    } else result.value = await actions.submitAttempt(props.set.id, { ...answers }, started.value)
+  } catch (e) {
+    // Avec un compte, `api` a déjà dit l'erreur ; les réponses restent à l'écran dans les deux cas.
+    if (local) toast.error(t('portal.study.failed'))
+    else throw e
   } finally { busy.value = false }
 }
 function restart() {

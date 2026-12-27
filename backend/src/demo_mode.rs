@@ -42,7 +42,7 @@ fn api_unavailable(method: &str, seg: &[&str]) -> bool {
         ["workspaces", _, "invites"] => method == "POST",
         ["workspaces", _, "access", "members", "add"] => true,
         // Portails : composer et prévisualiser, jamais mettre en ligne (ADR 0028).
-        ["workspaces", _, "portals", _, "publish" | "resume"] => true,
+        ["workspaces", _, "portals", _, "publish" | "resume"] | ["workspaces", _, "portals", _, "versions", _, "restore"] => true,
         _ => false,
     }
 }

@@ -10,8 +10,10 @@ mod access;
 mod build;
 mod deck;
 mod draft;
+mod duplicate;
 mod files;
 mod html;
+mod search;
 pub mod site;
 pub(crate) mod store;
 #[cfg(test)]
@@ -52,13 +54,18 @@ pub fn workspace_routes() -> Router<AppState> {
         .route("/{id}/files", post(files::upload).layer(DefaultBodyLimit::max(files::MAX_REQUEST)))
         .route("/{id}/files/drive", post(files::from_drive))
         .route("/{id}/access", put(access::set))
+        .route("/{id}/duplicate", post(duplicate::duplicate))
+        .route("/{id}/versions", get(versions))
+        .route("/{id}/versions/{version}/restore", post(restore_version))
         .route("/{id}/cut", post(cut))
         .route("/{id}/resume", post(resume))
         .route("/{id}/address", post(renew_address))
         .route("/{id}/withdraw", post(withdraw))
         .route("/{id}/draft", get(draft::site))
         .route("/{id}/draft/logo", get(draft::logo))
+        .route("/{id}/draft/search", get(draft::search))
         .route("/{id}/draft/items/{key}", get(draft::item))
+        .route("/{id}/draft/items/{key}/check", post(draft::check))
         .route("/{id}/draft/items/{key}/files/{*name}", get(draft::file))
         .route("/{id}/logo", put(put_logo).delete(delete_logo).layer(DefaultBodyLimit::max(MAX_LOGO + 64 * 1024)))
         .route("/{id}/logo/{file}", get(get_logo))
@@ -98,7 +105,7 @@ pub struct Appearance {
     /// `left` : arborescence à gauche ; `top` : sections en haut.
     #[serde(default = "default_menu")]
     pub menu: String,
-    /// `first` : premier document du menu ; `page` : `home_page`.
+    /// `first` : premier document du menu ; `page` : `home_page` ; `tiles` : tuiles tirées des sections.
     #[serde(default = "default_home")]
     pub home: String,
     #[serde(default)]
@@ -120,8 +127,8 @@ impl Appearance {
     fn check(&self) -> ApiResult<()> {
         let ok = crate::theme::THEMES.contains(&self.theme.as_str())
             && crate::theme::ACCENTS.contains(&self.accent.as_str())
-            && matches!(self.menu.as_str(), "left")
-            && matches!(self.home.as_str(), "first" | "page")
+            && matches!(self.menu.as_str(), "left" | "top")
+            && matches!(self.home.as_str(), "first" | "page" | "tiles")
             && self.footer.chars().count() <= 500;
         if ok { Ok(()) } else { Err(ApiError::bad_request("invalid_value")) }
     }
@@ -254,7 +261,8 @@ async fn overview(State(state): State<AppState>, user: AuthUser, Path((ws, id)):
     let own: HashSet<Uuid> = space.below(id).into_iter().collect();
     let nodes = build::nodes_of(pool, id).await?;
     let files = files::of(pool, id).await?;
-    let out: Vec<Value> = nodes.iter().map(|n| node_json(n, &space, &own, &files)).collect();
+    let sets = build::studies_of(pool, user.id, ws, &nodes).await?;
+    let out: Vec<Value> = nodes.iter().map(|n| node_json(n, &space, &own, &files, &sets)).collect();
     let number: Option<i32> = match p.current_version {
         Some(v) => sqlx::query_scalar("SELECT number FROM portal_versions WHERE id = $1").bind(v).fetch_optional(pool).await?,
         None => None,
@@ -283,7 +291,7 @@ async fn overview(State(state): State<AppState>, user: AuthUser, Path((ws, id)):
 }
 
 /// Un élément de la structure, sans rien dire d'un document que la personne ne peut pas lire.
-fn node_json(n: &Node, space: &Space, own: &HashSet<Uuid>, files: &HashMap<Uuid, build::FileRef>) -> Value {
+fn node_json(n: &Node, space: &Space, own: &HashSet<Uuid>, files: &HashMap<Uuid, build::FileRef>, sets: &HashMap<Uuid, build::StudyRef>) -> Value {
     let mut v = json!({
         "id": n.id, "parent_id": n.parent_id, "position": n.position, "kind": n.kind, "title": n.title, "hidden": n.hidden,
         "with_subpages": n.with_subpages, "offer_sources": n.offer_sources, "icon": build::emoji(n.icon.as_deref()),
@@ -302,6 +310,15 @@ fn node_json(n: &Node, space: &Space, own: &HashSet<Uuid>, files: &HashMap<Uuid,
             if v["icon"].is_null() {
                 v["icon"] = json!(build::emoji(p.icon.as_deref()));
             }
+        }
+    }
+    if let ("study", Some(t)) = (n.kind.as_str(), n.target_id) {
+        let set = sets.get(&t).filter(|s| s.level >= level::READ);
+        v["readable"] = json!(set.is_some());
+        if let Some(s) = set {
+            v["target_id"] = json!(t);
+            v["source_title"] = json!(s.title);
+            v["can_edit"] = json!(s.level >= level::EDIT);
         }
     }
     if let Some(f) = n.target_id.filter(|_| n.kind == "file").and_then(|t| files.get(&t)) {
@@ -374,6 +391,15 @@ async fn add_node(State(state): State<AppState>, user: AuthUser, Path((ws, id)):
     match (b.kind.as_str(), b.target_id) {
         ("section", None) if title.is_some() => {}
         ("page", Some(t)) => check_link(&state, &user, ws, id, t).await?,
+        ("study", Some(t)) => {
+            let (set, _) = crate::study::load(pool, &user, t, crate::study::SetAccess::Edit).await?;
+            if set.workspace_id != ws {
+                return Err(ApiError::NotFound);
+            }
+            if set.private_to.is_some() {
+                return Err(ApiError::bad_request("portal_personal_item"));
+            }
+        }
         _ => return Err(ApiError::bad_request("invalid_value")),
     }
     let node: Option<Uuid> = sqlx::query_scalar(
@@ -748,6 +774,39 @@ async fn renew_address(State(state): State<AppState>, user: AuthUser, Path((ws, 
     changed(&state, ws, id).await;
     let title = row(&state.pool, id).await?.title;
     Ok(Json(json!({ "url": format!("{}{}", state.base_url.trim_end_matches('/'), address(&title, &code)) })))
+}
+
+/// Versions gardées, la plus récente d'abord. Un retrait en a déjà ôté les documents retirés.
+async fn versions(State(state): State<AppState>, user: AuthUser, Path((ws, id)): Path<(Uuid, Uuid)>) -> ApiResult<Json<Vec<Value>>> {
+    require_compose(&state.pool, &user, ws, id).await?;
+    let current = row(&state.pool, id).await?.current_version;
+    let rows: Vec<(Uuid, i32, DateTime<Utc>, Option<String>, i64)> = sqlx::query_as(
+        "SELECT v.id, v.number, v.created_at, u.name, (SELECT count(*) FROM portal_items i WHERE i.version_id = v.id)
+         FROM portal_versions v LEFT JOIN users u ON u.id = v.published_by WHERE v.portal_id = $1 ORDER BY v.number DESC",
+    )
+    .bind(id)
+    .fetch_all(&state.pool)
+    .await?;
+    Ok(Json(rows.into_iter().map(|(v, n, at, by, items)| json!({ "id": v, "number": n, "published_at": at, "published_by": by, "items": items, "current": Some(v) == current })).collect()))
+}
+
+/// Retour en arrière : une version gardée redevient celle que lisent les visiteurs. Rien ne change dans l'espace.
+async fn restore_version(State(state): State<AppState>, user: AuthUser, Path((ws, id, version)): Path<(Uuid, Uuid, Uuid)>) -> ApiResult<StatusCode> {
+    if state.demo {
+        return Err(ApiError::DemoUnavailable);
+    }
+    require_publish(&state.pool, &user, ws, id).await?;
+    // Coupé, il le reste : revenir en arrière ne rouvre pas un portail.
+    let done = sqlx::query("UPDATE portals SET current_version = $2, updated_at = NOW() WHERE page_id = $1 AND NOT must_publish AND EXISTS (SELECT 1 FROM portal_versions v WHERE v.id = $2 AND v.portal_id = $1)")
+        .bind(id)
+        .bind(version)
+        .execute(&state.pool)
+        .await?;
+    if done.rows_affected() == 0 {
+        return Err(if row(&state.pool, id).await?.must_publish { ApiError::Conflict("portal_must_publish".into()) } else { ApiError::NotFound });
+    }
+    changed(&state, ws, id).await;
+    Ok(StatusCode::NO_CONTENT)
 }
 
 #[derive(Deserialize)]
