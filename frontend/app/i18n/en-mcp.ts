@@ -17,7 +17,7 @@ export default {
     new: 'Connect a tool', none: 'No tool connected.',
     reads: 'Reads: {names}', withPersonal: 'personal items included',
     revokeTitle: 'Revoke “{name}”?', revokeMessage: 'The tool can no longer read or write anything, right away. What it has already written stays.',
-    waiting: 'Waiting for your answer', waitingWrite: '{client} asks to write in “{workspace}”', waitingPublish: '{client} suggests a text for “{page}”', answer: 'Answer',
+    waiting: 'Waiting for your answer', waitingWrite: '{client} asks to write in “{workspace}”', waitingPublish: '{client} suggests a text for “{page}”', waitingPortal: '{client} suggests publishing the portal “{page}”', answer: 'Answer',
     active: 'Can write right now', activeRow: '{client} in “{workspace}”', until: 'Until {time}', stop: 'Stop', stopped: 'Agreement stopped',
     form: {
       title: 'Connect a tool', name: 'Name of the tool', namePlaceholder: 'Claude', nameHint: 'Shown in the history: “{user}, via {client}”.',
@@ -42,7 +42,7 @@ export default {
     ask: {
       writeTitle: 'Let {client} write in “{workspace}”?',
       writeSub: 'Accept only if you have just asked {client} for something.',
-      can: 'During this time, it will be able to', canPages: 'create pages and add text at the end of a page', canTasks: 'create, change and move tasks', canEvents: 'create events',
+      can: 'During this time, it will be able to', canPages: 'create pages and add text at the end of a page', canTasks: 'create, change and move tasks', canEvents: 'create events', canPortals: 'prepare portals, without putting them online',
       cannot: 'It will never be able to delete, share or make anything public.',
       duration: 'How long', m15: '15 min', h1: '1 hour', h4: '4 hours', h24: '24 hours',
       accept: 'Allow', refuse: 'Refuse', anytime: 'You can stop it at any time in your settings.',
@@ -58,6 +58,8 @@ export default {
       preview: 'Preview', source: 'Exact text', view: 'Display',
       publish: 'Publish this text', add: 'Add this text', publishBy: 'Without an answer, the suggestion disappears {time}.',
       publishedTitle: 'Text added', publishedSub: 'The previous version is kept in the page’s history.', openPage: 'Open the page',
+      portalTitle: 'Publish the portal “{page}”?', portalSub: 'Asked by {client}. This is what visitors will read.', portalSee: 'See it as a visitor', portalPublish: 'Publish the portal', portalBy: 'Without an answer, the request disappears {time}.',
+      portalDone: 'Portal online', portalDoneSub: 'Visitors now read this version.', portalOpen: 'Open the portal', portalRefusedSub: 'Nothing was published.',
       publishRefusedSub: 'Nothing was added to the page.', settings: 'Manage my tools',
     },
     admin: { title: 'Claude and other tools', enabled: 'Let members connect an AI tool', enabledHint: 'Each person chooses what their tool reads, and agrees before it writes. Turning this off blocks every call; connections are kept.' },

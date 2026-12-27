@@ -39,6 +39,7 @@ export default {
       already: 'Already in the portal', noRight: 'You cannot edit it', submit: { one: 'Link 1 document', other: 'Link {count} documents' }, submitNone: 'Link', none: 'No document to link', noMatch: 'No document matches',
     },
     publishing: {
+      offline: 'This portal is offline: publishing puts it back online.',
       title: 'Publish the portal', checking: 'Checking what changes…', failed: 'The preview could not be prepared.', retry: 'Try again',
       who: { link: 'Anyone with the address can read these documents, without an account.', password: 'Anyone with the address and the password can read these documents, without an account.', accounts: 'Only signed-in people who are allowed can read these documents.' },
       first: { one: '1 document will go online.', other: '{count} documents will go online.' }, nothing: 'Nothing has changed since the last publication.',

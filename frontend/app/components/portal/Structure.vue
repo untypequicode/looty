@@ -3,7 +3,7 @@ import { ArrowDown, ArrowUp, Eye, EyeOff, FilePlus2, GripVertical, IndentDecreas
 import type { MenuItem } from '~/components/ui/Menu.vue'
 import type { PortalNode, PreviewEntry } from '~/composables/usePortal'
 import { computeMove } from '~/composables/treeMove'
-import { flatten, stepMove, type Placed, type Step } from '~/utils/portalTree'
+import { flattenPortal, stepMove, type Placed, type Step } from '~/utils/portalTree'
 import { PORTAL_ICONS } from './icons'
 import { links } from '~/composables/useWorkspace'
 import { promptDialog } from '~/composables/useConfirm'
@@ -21,7 +21,7 @@ const emit = defineEmits<{
 }>()
 const { t } = useI18n()
 type Row = Placed<PortalNode>
-const rows = computed<Row[]>(() => flatten(props.nodes))
+const rows = computed<Row[]>(() => flattenPortal(props.nodes))
 /** État de chaque élément à la prochaine publication. */
 const states = computed(() => {
   const out = new Map<string, PreviewEntry>()

@@ -50,6 +50,8 @@ You need the workspace's *share* right, and the right to edit each document. A d
 
 The last five versions are kept: the **Versions** tab puts one of them back online.
 
+Claude or another [connected AI tool](/docs/use/features/ai-tools/) can prepare a portal with your agreement. It can only ask to publish: you see this same list and decide.
+
 ## Who can open it
 
 In the **Access** tab, choose:

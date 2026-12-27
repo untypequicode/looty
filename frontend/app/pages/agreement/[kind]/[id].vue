@@ -5,12 +5,13 @@ import { links } from '~/composables/useWorkspace'
 import { useI18n } from '~/composables/useI18n'
 import { workspacePreamble } from '~/editor/mathScope'
 import { setDiagramStyleSettings, type DiagramStyleSettings } from '~/editor/diagramStyles'
+import type { Portal, PortalPreview } from '~/composables/usePortal'
 import type { Publication, WriteAgreement } from '~/composables/useMcp'
 
 /**
  * Page ouverte par le lien qu'un client MCP donne à la personne (ADR 0027) : `write`, accord d'écriture dans un
- * espace pour une durée ; `publish`, accord pour un texte précis sur une page publique. Souvent lue sur un
- * téléphone, par quelqu'un qui ne connaît que le nom de son outil.
+ * espace pour une durée ; `publish`, accord pour un texte précis sur une page publique, ou pour la publication d'un
+ * portail (ADR 0028), avec son aperçu de publication habituel. Souvent lue sur un téléphone, par quelqu'un qui ne connaît que le nom de son outil.
  */
 definePageMeta({ layout: 'default' })
 const route = useRoute()
@@ -20,6 +21,10 @@ const base = `/api/mcp/${publish ? 'publications' : 'agreements'}/${route.params
 
 const write = ref<WriteAgreement | null>(null)
 const text = ref<Publication | null>(null)
+/** Portail à publier : son état, et ce que l'aperçu montre (repris tel quel par la publication). */
+const portal = ref<Portal | null>(null)
+const shown = ref<{ exclude: string[]; digest: string } | null>(null)
+const body = useTemplateRef<{ refresh: () => Promise<void> }>('body')
 const missing = ref(false)
 const busy = ref<'accept' | 'refuse' | 'stop' | null>(null)
 const DURATIONS = [{ value: 15, label: 'm15' }, { value: 60, label: 'h1' }, { value: 240, label: 'h4' }, { value: 1440, label: 'h24' }] as const
@@ -30,11 +35,19 @@ const item = computed(() => (publish ? text.value : write.value))
 const status = computed(() => item.value?.status ?? null)
 const names = computed(() => ({ client: item.value?.client ?? '', workspace: item.value?.workspace ?? '', page: text.value?.title || t('docs.untitled') }))
 
+const portalBase = (p: Publication) => `/api/workspaces/${p.workspace_id}/portals/${p.target_id}`
+const previewPortal = (exclude: string[]) => api<PortalPreview>(`${portalBase(text.value!)}/preview`, { method: 'POST', body: { exclude }, silent: true })
+
 async function load() {
   if (!['write', 'publish'].includes(String(route.params.kind))) { missing.value = true; return }
   try {
     if (publish) {
       const p = await api<Publication>(base, { silent: true })
+      if (p.kind === 'portal') {
+        if (p.status === 'pending' || p.status === 'accepted') portal.value = await api<Portal>(portalBase(p), { silent: true })
+        text.value = p
+        return
+      }
       // Mêmes formules et diagrammes que dans la page : réglages de l'espace.
       const [latex, styles] = await Promise.all([
         api<{ preamble?: string }>(`/api/workspaces/${p.workspace_id}/latex`, { silent: true }).catch(() => null),
@@ -52,12 +65,17 @@ async function answer(action: 'accept' | 'refuse' | 'stop') {
   if (busy.value) return
   busy.value = action
   try {
-    const r = await api<any>(`${base}/${action}`, { method: 'POST', body: !publish && action === 'accept' ? { minutes: minutes.value } : {} })
-    if (publish) text.value = { ...text.value!, status: r.status }
+    const r = await api<any>(`${base}/${action}`, { method: 'POST', body: action !== 'accept' ? {} : !publish ? { minutes: minutes.value } : portal.value ? shown.value! : {} })
+    if (publish) {
+      // L'adresse et l'état en ligne sont ceux d'après la publication.
+      if (portal.value && r.status === 'accepted') portal.value = await api<Portal>(portalBase(text.value!), { silent: true }).catch(() => portal.value)
+      text.value = { ...text.value!, status: r.status }
+    }
     else write.value = r
   } catch {
     // `api` a montré l'erreur ; l'état affiché est relu (déjà répondu ailleurs, expiré…).
     await load()
+    await body.value?.refresh()
   } finally { busy.value = null }
 }
 // Accord en cours : la page dit « terminé » à l'heure, sans rechargement.
@@ -73,8 +91,8 @@ const done = computed(() => {
   const n = names.value
   switch (status.value) {
     case 'active': return { icon: CheckCircle2, ok: true, title: t('mcp.ask.activeTitle', n), sub: t('mcp.ask.activeSub', { ...n, time: formatDateTime(write.value?.expires_at) }) }
-    case 'accepted': return { icon: CheckCircle2, ok: true, title: t('mcp.ask.publishedTitle'), sub: t('mcp.ask.publishedSub') }
-    case 'refused': return { icon: CircleSlash, title: t('mcp.ask.refusedTitle'), sub: publish ? t('mcp.ask.publishRefusedSub') : t('mcp.ask.refusedSub', n) }
+    case 'accepted': return portal.value ? { icon: CheckCircle2, ok: true, title: t('mcp.ask.portalDone'), sub: t('mcp.ask.portalDoneSub') } : { icon: CheckCircle2, ok: true, title: t('mcp.ask.publishedTitle'), sub: t('mcp.ask.publishedSub') }
+    case 'refused': return { icon: CircleSlash, title: t('mcp.ask.refusedTitle'), sub: text.value?.kind === 'portal' ? t('mcp.ask.portalRefusedSub') : publish ? t('mcp.ask.publishRefusedSub') : t('mcp.ask.refusedSub', n) }
     case 'stopped': return { icon: CircleSlash, title: t('mcp.ask.stoppedTitle'), sub: t('mcp.ask.stoppedSub', n) }
     // Une demande restée sans réponse, ou un accord arrivé à sa fin.
     case 'expired': return write.value?.expires_at
@@ -83,7 +101,7 @@ const done = computed(() => {
     default: return null
   }
 })
-useHead({ title: () => (missing.value ? t('mcp.ask.missingTitle') : done.value?.title ?? (!item.value ? 'Looty' : publish ? t('mcp.ask.publishTitle', names.value) : t('mcp.ask.writeTitle', names.value))) })
+useHead({ title: () => (missing.value ? t('mcp.ask.missingTitle') : done.value?.title ?? (!item.value ? 'Looty' : publish ? t(portal.value ? 'mcp.ask.portalTitle' : 'mcp.ask.publishTitle', names.value) : t('mcp.ask.writeTitle', names.value))) })
 </script>
 
 <template>
@@ -102,7 +120,8 @@ useHead({ title: () => (missing.value ? t('mcp.ask.missingTitle') : done.value?.
       <h1 class="entry-title">{{ done.title }}</h1>
       <p class="entry-sub">{{ done.sub }}</p>
       <UiButton v-if="status === 'active'" size="lg" block :loading="busy === 'stop'" @click="answer('stop')">{{ t('mcp.ask.stopNow') }}</UiButton>
-      <UiButton v-if="publish && status === 'accepted'" variant="primary" size="lg" block :to="links.doc(item.workspace_id, text!.target_id)">{{ t('mcp.ask.openPage') }}</UiButton>
+      <UiButton v-if="portal && status === 'accepted' && portal.url" variant="primary" size="lg" block :to="portal.url" target="_blank" external>{{ t('mcp.ask.portalOpen') }}</UiButton>
+      <UiButton v-else-if="publish && status === 'accepted'" variant="primary" size="lg" block :to="links.doc(item.workspace_id, text!.target_id)">{{ t('mcp.ask.openPage') }}</UiButton>
       <UiButton class="ag-more" variant="ghost" size="lg" block :to="links.settings(item.workspace_id, 'mcp')">{{ t('mcp.ask.settings') }}</UiButton>
     </template>
 
@@ -116,7 +135,7 @@ useHead({ title: () => (missing.value ? t('mcp.ask.missingTitle') : done.value?.
       </fieldset>
       <p class="ag-lead">{{ t('mcp.ask.can') }}</p>
       <ul class="ag-list">
-        <li v-for="k in ['canPages', 'canTasks', 'canEvents']" :key="k"><Check :size="16" class="yes" aria-hidden="true" /> {{ t(`mcp.ask.${k}`) }}</li>
+        <li v-for="k in ['canPages', 'canTasks', 'canEvents', 'canPortals']" :key="k"><Check :size="16" class="yes" aria-hidden="true" /> {{ t(`mcp.ask.${k}`) }}</li>
       </ul>
       <p class="ag-never"><X :size="16" aria-hidden="true" /> {{ t('mcp.ask.cannot') }}</p>
       <div class="ag-actions">
@@ -124,6 +143,18 @@ useHead({ title: () => (missing.value ? t('mcp.ask.missingTitle') : done.value?.
         <UiButton size="lg" block :loading="busy === 'refuse'" :disabled="!!busy" @click="answer('refuse')">{{ t('mcp.ask.refuse') }}</UiButton>
       </div>
       <p class="ag-note">{{ t('mcp.ask.anytime') }}</p>
+    </template>
+
+    <template v-else-if="text && portal">
+      <h1 class="entry-title">{{ t('mcp.ask.portalTitle', names) }}</h1>
+      <p class="entry-sub">{{ t('mcp.ask.portalSub', names) }}
+        <NuxtLink class="ag-see" :to="`/w/${text.workspace_id}/portal/${text.target_id}`" target="_blank">{{ t('mcp.ask.portalSee') }}</NuxtLink></p>
+      <PortalPublishPreview ref="body" v-model:shown="shown" :portal="portal" :preview="previewPortal" />
+      <div class="ag-actions row">
+        <UiButton variant="primary" size="lg" block :loading="busy === 'accept'" :disabled="!!busy || !shown" data-testid="publish" @click="answer('accept')">{{ t('mcp.ask.portalPublish') }}</UiButton>
+        <UiButton size="lg" block :loading="busy === 'refuse'" :disabled="!!busy" @click="answer('refuse')">{{ t('mcp.ask.refuse') }}</UiButton>
+      </div>
+      <p class="ag-note">{{ t('mcp.ask.portalBy', { time: relativeTime(text.expires_at) }) }}</p>
     </template>
 
     <template v-else-if="text">
@@ -136,7 +167,7 @@ useHead({ title: () => (missing.value ? t('mcp.ask.missingTitle') : done.value?.
       </p>
       <UiSegmented v-model="view" size="md" class="ag-view" :aria-label="t('mcp.ask.view')" :options="[{ value: 'preview', label: t('mcp.ask.preview') }, { value: 'source', label: t('mcp.ask.source') }]" />
       <div class="ag-text" tabindex="0" data-testid="proposed-text">
-        <DocViewer v-if="view === 'preview'" :html="text.html" />
+        <DocViewer v-if="view === 'preview'" :html="text.html ?? null" />
         <pre v-else>{{ text.text }}</pre>
       </div>
       <div class="ag-actions row">
@@ -177,6 +208,7 @@ useHead({ title: () => (missing.value ? t('mcp.ask.missingTitle') : done.value?.
 .ag-public.warn { border-color: color-mix(in srgb, var(--orange) 60%, var(--border)); background: color-mix(in srgb, var(--orange) 10%, transparent); }
 .ag-public svg { flex: none; margin-top: 1px; }
 .ag-public a { white-space: nowrap; text-decoration: underline; text-underline-offset: 2px; }
+.ag-see { white-space: nowrap; color: var(--accent-text); text-decoration: underline; text-underline-offset: 2px; }
 .ag-view { align-self: flex-start; margin-bottom: 8px; }
 .ag-text { max-height: min(52dvh, 560px); overflow: auto; padding: 14px 16px; border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--bg); }
 .ag-text:focus-visible { outline: none; border-color: var(--border-focus); }

@@ -19,6 +19,7 @@ use crate::access::{level, member_perms, require_member_or_guest, require_page_r
 use crate::ai_pages::{self, Block, Inline};
 use crate::ai_tools;
 use crate::error::{ApiError, ApiResult};
+use crate::portals::client as portals;
 use crate::state::AppState;
 
 /// Texte accepté dans un appel (une page entière tient largement).
@@ -31,9 +32,8 @@ pub enum Level {
     /// Accord d'écriture en cours pour ce jeton et cet espace.
     Write,
     /// Rend un contenu visible hors de Looty : l'outil propose, la personne accepte, Looty publie ce qu'il a
-    /// montré. Aucun outil n'a encore ce niveau d'office (les portails l'auront, ADR 0028) ; un ajout à une page
-    /// publique y passe par `Tool::publishes`.
-    #[allow(dead_code)]
+    /// montré. Toujours vrai pour un portail (ADR 0028) ; un ajout à une page publique y passe par
+    /// `Tool::publishes`.
     Publish,
 }
 
@@ -47,6 +47,9 @@ enum Kind {
     Task,
     Event,
     Project,
+    Portal,
+    /// Élément de la structure d'un portail.
+    PortalItem,
 }
 
 struct Ref {
@@ -89,6 +92,8 @@ struct Publishes {
     when: Test,
     /// Garde la proposition et renvoie son identifiant (`agreements::propose`).
     propose: for<'a> fn(&'a Call<'a>) -> Fut<'a, Uuid>,
+    /// Ce que le client doit dire et faire ensuite ; `{url}` est remplacé par le lien à donner.
+    answer: &'static str,
 }
 
 pub struct Tool {
@@ -125,6 +130,9 @@ fn text(what: &str) -> Value {
 
 const DATE: &str = "RFC 3339 date and time with an offset (2027-01-15T14:00:00+01:00), or a day alone (2027-01-15)";
 
+const TEXT_PROPOSED: &str = "Not written yet: this page is public, so the exact text was put aside for the person to read. Give them this link: {url}\nLooty writes the text itself if they accept, within 24 hours. Do not send it again and do not say the page has changed; read the page to see whether they accepted.";
+const PORTAL_PROPOSED: &str = "Not published yet: only the person can put a portal online. Give them this link: {url}\nThey sign in to Looty, see exactly what visitors will read, untick what should wait, and publish or refuse within 24 hours. Do not say the portal is online; read_portal gives its published_version.";
+
 pub static TOOLS: &[Tool] = &[
     Tool {
         name: "list_workspaces",
@@ -153,7 +161,7 @@ pub static TOOLS: &[Tool] = &[
     Tool {
         name: "list_pages",
         title: "List pages",
-        description: "List the pages of a workspace (id, parent, title). `public` means the page has a public link: anyone with it can read the page.",
+        description: "List the pages of a workspace (id, parent, title). `public` means the page has a public link: anyone with it can read the page. `portal` marks a portal, a small website made from the workspace: see read_portal.",
         level: Level::Read,
         writes_page: false,
         schema: || object(json!({ "workspace_id": id("Workspace") }), &["workspace_id"]),
@@ -273,7 +281,7 @@ pub static TOOLS: &[Tool] = &[
     Tool {
         name: "create_page",
         title: "Create a page",
-        description: "Create a page in a workspace, at the root or under another page. Members of the workspace can see it; it has no public link.",
+        description: "Create a page in a workspace, at the root or under another page. Under a portal, it becomes one of the portal's own pages. Members of the workspace can see it; it has no public link.",
         level: Level::Write,
         writes_page: true,
         schema: || object(json!({ "workspace_id": id("Workspace"), "title": text("Title, without Markdown"), "markdown": text("Content of the page"), "parent_page_id": id("Create it under this page") }), &["workspace_id", "title", "markdown"]),
@@ -291,7 +299,7 @@ pub static TOOLS: &[Tool] = &[
         schema: || object(json!({ "page_id": id("Page"), "markdown": text("Text to add at the end") }), &["page_id", "markdown"]),
         refs: &[need("page_id", Kind::Page)],
         allowed: Some(f!(can_append)),
-        publishes: Some(Publishes { when: f!(is_public), propose: f!(propose_append) }),
+        publishes: Some(Publishes { when: f!(is_public), propose: f!(propose_append), answer: TEXT_PROPOSED }),
         run: f!(append_to_page),
     },
     Tool {
@@ -369,6 +377,101 @@ pub static TOOLS: &[Tool] = &[
         publishes: None,
         run: f!(create_event),
     },
+    Tool {
+        name: "read_portal",
+        title: "Read a portal",
+        description: "Read how a portal is arranged: its sections, its own pages and the pages linked from the workspace, in order, with whether it is online. Visitors only see the last published version, never this draft.",
+        level: Level::Read,
+        writes_page: false,
+        schema: || object(json!({ "portal_id": id("Portal (its page id, see list_pages)") }), &["portal_id"]),
+        refs: &[need("portal_id", Kind::Portal)],
+        allowed: None,
+        publishes: None,
+        run: f!(read_portal),
+    },
+    Tool {
+        name: "create_portal",
+        title: "Create a portal",
+        description: "Create an empty portal: a small website that gathers pages of a workspace for outside visitors. It stays offline. Then write its own pages with create_page (parent_page_id: the portal), and arrange it with add_portal_section, link_page_to_portal and arrange_portal_item.",
+        level: Level::Write,
+        writes_page: false,
+        schema: || object(json!({ "workspace_id": id("Workspace"), "title": text("Title"), "parent_page_id": id("Create it under this page") }), &["workspace_id", "title"]),
+        refs: &[need("workspace_id", Kind::Workspace), maybe("parent_page_id", Kind::Page)],
+        allowed: Some(f!(can_create_page)),
+        publishes: None,
+        run: f!(create_portal),
+    },
+    Tool {
+        name: "add_portal_section",
+        title: "Add a section to a portal",
+        description: "Add a section title to a portal, to group its pages. Nothing changes online.",
+        level: Level::Write,
+        writes_page: false,
+        schema: || object(json!({ "portal_id": id("Portal"), "title": text("Name of the section"), "inside_item_id": id("Put it at the end of this item (default: end of the portal)") }), &["portal_id", "title"]),
+        refs: &[need("portal_id", Kind::Portal), maybe("inside_item_id", Kind::PortalItem)],
+        allowed: Some(f!(can_compose_portal)),
+        publishes: None,
+        run: f!(add_portal_section),
+    },
+    Tool {
+        name: "link_page_to_portal",
+        title: "Link a page to a portal",
+        description: "Show an existing page of the workspace in a portal: a text page, a presentation, or the page of a LaTeX project or notebook. The page stays where it is, and the person must be able to edit it. Nothing changes online.",
+        level: Level::Write,
+        writes_page: false,
+        schema: || {
+            object(
+                json!({
+                    "portal_id": id("Portal"), "page_id": id("Page to show"),
+                    "title": text("Title in the portal (default: the page's)"),
+                    "inside_item_id": id("Put it at the end of this item (default: end of the portal)"),
+                    "with_subpages": { "type": "boolean", "description": "Also show the pages under it, now and later (default false)" }
+                }),
+                &["portal_id", "page_id"],
+            )
+        },
+        refs: &[need("portal_id", Kind::Portal), need("page_id", Kind::Page), maybe("inside_item_id", Kind::PortalItem)],
+        allowed: Some(f!(can_compose_portal)),
+        publishes: None,
+        run: f!(link_page_to_portal),
+    },
+    Tool {
+        name: "arrange_portal_item",
+        title: "Arrange a portal item",
+        description: "Move, rename or hide an item of a portal (item ids come from read_portal). Give at most one of inside_item_id, before_item_id and after_item_id. Items cannot be taken out of a portal here: hide them, or let the person do it in Looty. Nothing changes online.",
+        level: Level::Write,
+        writes_page: false,
+        schema: || {
+            object(
+                json!({
+                    "portal_id": id("Portal"), "item_id": id("Item to change"),
+                    "title": text("Title in the portal; empty: the page's own title"),
+                    "hidden": { "type": "boolean", "description": "true: left out of the next publication, with everything inside it" },
+                    "with_subpages": { "type": "boolean", "description": "Also show the pages under a linked page" },
+                    "inside_item_id": id("Put it at the end of this item"),
+                    "before_item_id": id("Put it just before this item"),
+                    "after_item_id": id("Put it just after this item")
+                }),
+                &["portal_id", "item_id"],
+            )
+        },
+        refs: &[need("portal_id", Kind::Portal), need("item_id", Kind::PortalItem), maybe("inside_item_id", Kind::PortalItem), maybe("before_item_id", Kind::PortalItem), maybe("after_item_id", Kind::PortalItem)],
+        allowed: Some(f!(can_compose_portal)),
+        publishes: None,
+        run: f!(arrange_portal_item),
+    },
+    Tool {
+        name: "propose_portal_publication",
+        title: "Ask to publish a portal",
+        description: "Ask the person to put the current content of a portal online. Nothing is published by this call: it returns a link where they see what visitors will read, and decide. Who can open the portal, its password and its address are only set in Looty.",
+        level: Level::Publish,
+        writes_page: false,
+        schema: || object(json!({ "portal_id": id("Portal") }), &["portal_id"]),
+        refs: &[need("portal_id", Kind::Portal)],
+        allowed: Some(f!(can_publish_portal)),
+        publishes: Some(Publishes { when: f!(always), propose: f!(propose_portal), answer: PORTAL_PROPOSED }),
+        run: f!(never_directly),
+    },
 ];
 
 const PRIORITIES: [&str; 5] = ["none", "urgent", "high", "medium", "low"];
@@ -391,10 +494,10 @@ impl Tool {
         if self.writes_page {
             description.push_str(&format!(" {} See page_writing_guide for the details.", ai_pages::SYNTAX_SUMMARY));
         }
-        if self.level != Level::Read {
+        if self.level == Level::Write {
             description.push_str(" Needs the person's agreement: without it, nothing is written and a link to give them is returned.");
         }
-        let hints = ToolAnnotations::with_title(self.title).read_only(self.level == Level::Read).destructive(self.name == "update_task").open_world(false);
+        let hints = ToolAnnotations::with_title(self.title).read_only(self.level == Level::Read).destructive(matches!(self.name, "update_task" | "arrange_portal_item")).open_world(false);
         Definition::new(self.name, description, schema).with_annotations(hints)
     }
 }
@@ -458,9 +561,7 @@ pub async fn call(state: &AppState, client: &Client, name: &str, args: Value) ->
             "Nothing was written. The person has to agree before this client can write in the workspace \"{}\". Give them this link: {}\nThey sign in to Looty, choose how long the agreement lasts and accept. Wait until they tell you it is done, then call this tool again with the same arguments.",
             a.workspace, a.url
         )),
-        Ok(Outcome::Proposed(url)) => Ok(format!(
-            "Not written yet: this page is public, so the exact text was put aside for the person to read. Give them this link: {url}\nLooty writes the text itself if they accept, within 24 hours. Do not send it again and do not say the page has changed; read the page to see whether they accepted."
-        )),
+        Ok(Outcome::Proposed(answer)) => Ok(answer),
         Err(e) => Err(explain(e)),
     }
 }
@@ -468,6 +569,7 @@ pub async fn call(state: &AppState, client: &Client, name: &str, args: Value) ->
 enum Outcome {
     Done(Value),
     NeedsAgreement(agreements::Asked),
+    /// Réponse complète, lien compris.
     Proposed(String),
 }
 
@@ -516,7 +618,7 @@ async fn run(state: &AppState, client: &Client, tool: &Tool, args: &Map<String, 
     }
     let publishes = tool.publishes.as_ref().ok_or_else(|| ApiError::Internal(format!("{}: cannot propose", tool.name)))?;
     let id = (publishes.propose)(&call).await?;
-    Ok(Outcome::Proposed(agreements::publication_url(state, id)))
+    Ok(Outcome::Proposed(publishes.answer.replace("{url}", &agreements::publication_url(state, id))))
 }
 
 /// Espace d'un élément si le jeton y a accès, sinon `NotFound` : un identifiant deviné ne dit pas s'il existe.
@@ -530,6 +632,8 @@ async fn within_reach(pool: &PgPool, client: &Client, kind: Kind, id: Uuid) -> A
         // L'événement du calendrier d'un tableau personnel l'est aussi.
         Kind::Event => "SELECT e.workspace_id, b.private_to FROM workspace_events e LEFT JOIN looty_calendars c ON c.id = e.calendar_id LEFT JOIN boards b ON b.id = c.board_id WHERE e.id = $1",
         Kind::Project => "SELECT p.workspace_id, COALESCE(p.private_to, pg.private_to) FROM projects p LEFT JOIN pages_all pg ON pg.project_id = p.id WHERE p.id = $1 AND pg.deleted_at IS NULL",
+        Kind::Portal => "SELECT p.workspace_id, p.private_to FROM portals r JOIN pages p ON p.id = r.page_id WHERE r.page_id = $1",
+        Kind::PortalItem => "SELECT p.workspace_id, p.private_to FROM portal_nodes n JOIN pages p ON p.id = n.portal_id WHERE n.id = $1",
     };
     let row: Option<(Uuid, Option<Uuid>)> = sqlx::query_as(sql).bind(id).fetch_optional(pool).await?;
     let (workspace, owner) = row.ok_or(ApiError::NotFound)?;
@@ -549,6 +653,16 @@ fn explain(e: ApiError) -> String {
             "github_linked" => "Refused: this task is linked to a GitHub issue. Changing or moving it would rename or close the issue in the person's name, so it can only be done in Looty.".into(),
             "use_toggle_validation" => "Refused: each person completes their own part of this task, in Looty.".into(),
             "page_is_a_presentation" => "Refused: this page is a presentation. Its slides can be read here, not changed.".into(),
+            "page_is_a_portal" => "Refused: this page is a portal, it has no text of its own. Create a page under it instead (create_page with parent_page_id), or see read_portal.".into(),
+            "portal_personal_item" => "Refused: this page is personal, so it cannot be shown in a portal.".into(),
+            "portal_unsupported" => "Refused: a portal cannot be shown inside a portal.".into(),
+            "portal_already_linked" => "Refused: this page is already in the portal (see read_portal).".into(),
+            "invalid_parent" => "Refused: this place does not exist in the portal, is inside the item itself, or is too deep.".into(),
+            "portal_nothing_to_publish" => "Nothing to publish: nothing has changed since the last publication.".into(),
+            "portal_empty" => "Refused: the portal has nothing to publish yet.".into(),
+            "portal_personal" => "Refused: this portal is personal. The person has to share it with the workspace in Looty first.".into(),
+            "portal_no_password" | "portal_accounts_required" => "Refused: the person first has to choose who can open the portal, in its Access tab in Looty.".into(),
+            "portal_quota" => "Refused: the space for the portals of this workspace is full. An administrator of the workspace can raise it in Looty.".into(),
             _ => format!("Refused: {m}"),
         },
         ApiError::Internal(m) => {
@@ -628,7 +742,7 @@ async fn list_pages(c: &Call<'_>) -> ApiResult<Value> {
             if let Some(p) = parent.filter(|p| visible.get(p).is_some_and(|a| *a != PageAccess::None)) {
                 v["parent_page_id"] = json!(p);
             }
-            for (key, on) in [("personal", personal), ("public", public), ("presentation", view == "slides")] {
+            for (key, on) in [("personal", personal), ("public", public), ("presentation", view == "slides"), ("portal", view == "portal")] {
                 if on {
                     v[key] = json!(true);
                 }
@@ -879,8 +993,10 @@ async fn can_append(c: &Call<'_>) -> ApiResult<()> {
     require_page_write(c.pool(), &c.client.user, page).await?;
     // Une présentation n'affiche pas le texte de sa page : l'ajout serait invisible.
     let view: String = sqlx::query_scalar("SELECT default_view FROM pages WHERE id = $1").bind(page).fetch_one(c.pool()).await?;
-    if view == "slides" {
-        return Err(ApiError::bad_request("page_is_a_presentation"));
+    match view.as_str() {
+        "slides" => return Err(ApiError::bad_request("page_is_a_presentation")),
+        "portal" => return Err(ApiError::bad_request("page_is_a_portal")),
+        _ => {}
     }
     c.markdown().map(|_| ())
 }
@@ -1078,6 +1194,77 @@ async fn create_event(c: &Call<'_>) -> ApiResult<Value> {
     Ok(json!({ "event_id": made["id"], "url": c.url(format!("/w/{ws}/calendar?event={}", made["id"].as_str().unwrap_or_default())) }))
 }
 
+// ---------------------------------------------------------------------------
+// Portails (ADR 0028)
+// ---------------------------------------------------------------------------
+
+async fn can_compose_portal(c: &Call<'_>) -> ApiResult<()> {
+    portals::may_compose(c.state, &c.client.user, c.workspace()?, c.need_id("portal_id")?).await
+}
+
+async fn can_publish_portal(c: &Call<'_>) -> ApiResult<()> {
+    portals::may_publish(c.state, &c.client.user, c.workspace()?, c.need_id("portal_id")?).await
+}
+
+async fn describe_portal(c: &Call<'_>, portal: Uuid) -> ApiResult<Value> {
+    let ws = c.workspace()?;
+    let mut v = portals::read(c.state, &c.client.user, ws, portal, c.client.sees_personal(ws)).await?;
+    v["url"] = json!(c.url(format!("/w/{ws}/doc/{portal}")));
+    Ok(v)
+}
+
+async fn read_portal(c: &Call<'_>) -> ApiResult<Value> {
+    describe_portal(c, c.need_id("portal_id")?).await
+}
+
+async fn create_portal(c: &Call<'_>) -> ApiResult<Value> {
+    let ws = c.workspace()?;
+    let page: crate::page::CreatePage = serde_json::from_value(json!({ "title": c.need_str("title")?, "parent_id": c.id("parent_page_id"), "default_view": "portal" })).map_err(|e| ApiError::Internal(e.to_string()))?;
+    let (_, Json(page)) = crate::page::create_page(State(c.state.clone()), c.client.user, Path(ws), Json(page)).await?;
+    describe_portal(c, page.id).await
+}
+
+async fn add_portal_section(c: &Call<'_>) -> ApiResult<Value> {
+    let portal = c.need_id("portal_id")?;
+    portals::add_section(c.state, &c.client.user, c.workspace()?, portal, c.need_str("title")?, c.id("inside_item_id")).await?;
+    describe_portal(c, portal).await
+}
+
+async fn link_page_to_portal(c: &Call<'_>) -> ApiResult<Value> {
+    let portal = c.need_id("portal_id")?;
+    let subpages = c.bool("with_subpages")?.unwrap_or(false);
+    portals::link_page(c.state, &c.client.user, c.workspace()?, portal, c.need_id("page_id")?, c.str("title")?, c.id("inside_item_id"), subpages).await?;
+    describe_portal(c, portal).await
+}
+
+async fn arrange_portal_item(c: &Call<'_>) -> ApiResult<Value> {
+    let portal = c.need_id("portal_id")?;
+    let mut spots = [c.id("inside_item_id").map(portals::Spot::Inside), c.id("before_item_id").map(portals::Spot::Before), c.id("after_item_id").map(portals::Spot::After)].into_iter().flatten();
+    let spot = spots.next();
+    if spots.next().is_some() {
+        return Err(ApiError::bad_request("give only one of inside_item_id, before_item_id and after_item_id"));
+    }
+    let change = portals::Change { title: c.str("title")?.map(str::to_string), hidden: c.bool("hidden")?, with_subpages: c.bool("with_subpages")?, spot };
+    portals::arrange(c.state, &c.client.user, c.workspace()?, portal, c.need_id("item_id")?, change).await?;
+    describe_portal(c, portal).await
+}
+
+async fn always(_: &Call<'_>) -> ApiResult<bool> {
+    Ok(true)
+}
+
+/// Rien à garder que la demande : la personne voit l'aperçu du moment, et son clic publie celui-là.
+async fn propose_portal(c: &Call<'_>) -> ApiResult<Uuid> {
+    let (ws, portal) = (c.workspace()?, c.need_id("portal_id")?);
+    portals::ready(c.state, &c.client.user, ws, portal).await?;
+    agreements::propose(c.state, c.client, ws, agreements::PORTAL, portal, "").await
+}
+
+/// Un outil de niveau `Publish` ne s'exécute jamais à la demande du client.
+async fn never_directly(_: &Call<'_>) -> ApiResult<Value> {
+    Err(ApiError::Internal("a publication is never run by a tool".into()))
+}
+
 #[cfg(test)]
 mod registry_tests {
     use super::*;
@@ -1112,7 +1299,7 @@ mod registry_tests {
     #[test]
     fn nothing_deletes_shares_or_administers() {
         for t in TOOLS {
-            for word in ["delete", "remove", "trash", "share", "permission", "admin", "mail", "moodle", "drive", "replace", "study"] {
+            for word in ["delete", "remove", "trash", "share", "permission", "admin", "mail", "moodle", "drive", "replace", "study", "password", "address", "withdraw", "restore", "cut"] {
                 assert!(!t.name.contains(word), "{}", t.name);
             }
         }

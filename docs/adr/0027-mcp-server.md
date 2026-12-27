@@ -32,7 +32,7 @@ A new token only reads. When a write tool is called without an agreement, the se
 ## Tools
 
 - Read: workspaces, search, pages (as Markdown), tasks, boards, events, projects.
-- Write: create a page or append to one; create, change and move a task; create an event.
+- Write: create a page or append to one; create, change and move a task; create an event; create a portal and arrange it (ADR 0028).
 - Never in this version: deletion, replacing a page, permissions, administration, mail, Moodle, Drive files, study sets.
 
 Appending goes through the Yjs state with a revision taken first, like the assistant (`apply_change`). The revision is subject to the usual pruning: all are kept for 7 days, then one per day, then one per week. The history, the activity and the revision show "Ethan, via Claude", using the token's name, which stays readable after the token is deleted.
@@ -45,7 +45,7 @@ An agreement to write never makes content visible outside Looty: once strangers 
 
 The first case is **appending to a page that has an active public link**. Nothing is written: Looty keeps the proposed text and returns a link. The person sees the page, a warning that it is public and the exact text, then accepts or refuses. **Looty writes the text it showed**, instead of letting the client try again, which could send something else. Accepting takes a revision first and checks the rights again, under the same rule as an agreement to write (the owner, from a browser session). A proposal not answered within 24 hours expires. No agreement to write is needed as well: this one is narrower. Whether the page is public is checked in the transaction that writes, so a link created meanwhile is not missed.
 
-The public mini-site in preparation (portal, [ADR 0028](0028-portals.md)) will extend this agreement to its own content: a client may prepare it with an agreement to write, but not put it online. What that agreement shows will be designed with the feature.
+The public mini-site in preparation (portal, [ADR 0028](0028-portals.md)) extends this agreement to its own content: a client may prepare it with an agreement to write, but not put it online. Its agreement shows the ordinary publication preview, and Looty publishes that one.
 
 Changing or moving a task linked to a GitHub issue would rename or close the issue in the person's name (ADR 0026). It is refused in this version, with the reason.
 

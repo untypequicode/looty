@@ -80,12 +80,19 @@ L’accord ne vaut que pour cet outil et cet espace. Quand il se termine, l’ou
 | Créer une page, ajouter du texte à la fin d’une page | Supprimer, ou remplacer le texte d’une page |
 | Créer, modifier et déplacer une tâche | Partager, changer les permissions, administrer |
 | Créer un événement | Mail, Moodle, fichiers du Drive, entraînements |
+| Préparer un [portail](/fr/docs/use/features/portals/) : le créer, ajouter des sections, relier des pages, les ranger | Mettre un portail en ligne, choisir qui l’ouvre, changer son adresse, retirer, couper |
 
 Il ne dépasse jamais vos droits : une page que vous pouvez seulement lire reste en lecture seule pour l’outil. Une tâche liée à une issue GitHub est refusée, car la modifier renommerait ou fermerait l’issue à votre nom.
 
 ### Pages avec un lien public
 
 Même pendant un accord, rien n’est écrit directement sur une page qui a un [lien public](/fr/docs/use/features/sharing/). Looty met le texte de côté et donne un lien à l’outil : vous lisez le texte exact, puis vous le publiez ou le refusez. Sans réponse, il disparaît au bout de 24 heures.
+
+### Portails
+
+L’outil prépare le portail, puis demande à le publier. Vous ouvrez le lien et voyez la même liste que dans le portail : ce qui change, ce que les visiteurs liront, ce qui est laissé de côté. Décochez ce qui doit attendre, puis publiez ou refusez. Looty publie **ce que cette page a montré** : si le portail change entre-temps, rien ne sort et la liste est refaite.
+
+L’outil peut masquer un élément, pas le retirer du portail. Il ne peut pas non plus y ajouter de fichiers ni d’entraînements : faites-le dans Looty.
 
 ## Ce qu’il laisse derrière lui
 

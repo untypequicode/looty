@@ -4,6 +4,27 @@
   "releases": [
     {
       "platform": "web",
+      "version": "0.111.0",
+      "date": "2026-12-27",
+      "title": {
+        "en": "Claude can prepare a portal",
+        "fr": "Claude peut préparer un portail"
+      },
+      "notes": {
+        "en": [
+          "**A connected AI tool can prepare a portal**: create it, write its own pages, link pages of the workspace, arrange sections. It needs your agreement to write, as for everything else.",
+          "**It can never put it online.** It asks; you see the usual list of what visitors will read, and publish or refuse. If the portal changes in the meantime, nothing goes out.",
+          "Who can open the portal, its password, its address, withdrawing, going back and taking offline stay in Looty only."
+        ],
+        "fr": [
+          "**Un outil d’IA relié peut préparer un portail** : le créer, écrire ses pages propres, relier des pages de l’espace, ranger les sections. Il lui faut votre accord pour écrire, comme pour le reste.",
+          "**Il ne peut jamais le mettre en ligne.** Il le demande ; vous voyez la liste habituelle de ce que les visiteurs liront, puis vous publiez ou refusez. Si le portail change entre-temps, rien ne sort.",
+          "Qui peut l’ouvrir, le mot de passe, l’adresse, le retrait, le retour en arrière et la coupure restent réservés à Looty."
+        ]
+      }
+    },
+    {
+      "platform": "web",
       "version": "0.110.0",
       "date": "2026-12-27",
       "title": {

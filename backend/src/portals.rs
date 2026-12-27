@@ -8,6 +8,7 @@
 
 mod access;
 mod build;
+pub(crate) mod client;
 mod deck;
 mod draft;
 mod duplicate;

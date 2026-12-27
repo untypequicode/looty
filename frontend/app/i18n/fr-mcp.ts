@@ -17,7 +17,7 @@ export default {
     new: 'Relier un outil', none: 'Aucun outil relié.',
     reads: 'Lit : {names}', withPersonal: 'éléments personnels compris',
     revokeTitle: 'Révoquer « {name} » ?', revokeMessage: 'L’outil ne pourra plus rien lire ni écrire, tout de suite. Ce qu’il a déjà écrit reste.',
-    waiting: 'Attend votre réponse', waitingWrite: '{client} demande à écrire dans « {workspace} »', waitingPublish: '{client} propose un texte pour « {page} »', answer: 'Répondre',
+    waiting: 'Attend votre réponse', waitingWrite: '{client} demande à écrire dans « {workspace} »', waitingPublish: '{client} propose un texte pour « {page} »', waitingPortal: '{client} propose de publier le portail « {page} »', answer: 'Répondre',
     active: 'Peut écrire en ce moment', activeRow: '{client} dans « {workspace} »', until: 'Jusqu’à {time}', stop: 'Arrêter', stopped: 'Accord arrêté',
     form: {
       title: 'Relier un outil', name: 'Nom de l’outil', namePlaceholder: 'Claude', nameHint: 'Il apparaîtra dans l’historique : « {user}, via {client} ».',
@@ -42,7 +42,7 @@ export default {
     ask: {
       writeTitle: 'Laisser {client} écrire dans « {workspace} » ?',
       writeSub: 'Acceptez seulement si vous venez de demander quelque chose à {client}.',
-      can: 'Pendant cette durée, il pourra', canPages: 'créer des pages et ajouter du texte à la fin d’une page', canTasks: 'créer, modifier et déplacer des tâches', canEvents: 'créer des événements',
+      can: 'Pendant cette durée, il pourra', canPages: 'créer des pages et ajouter du texte à la fin d’une page', canTasks: 'créer, modifier et déplacer des tâches', canEvents: 'créer des événements', canPortals: 'préparer des portails, sans les mettre en ligne',
       cannot: 'Il ne pourra jamais supprimer, partager ou rendre public.',
       duration: 'Durée de l’accord', m15: '15 min', h1: '1 heure', h4: '4 heures', h24: '24 heures',
       accept: 'Autoriser', refuse: 'Refuser', anytime: 'Vous pourrez l’arrêter à tout moment dans vos paramètres.',
@@ -58,6 +58,8 @@ export default {
       preview: 'Aperçu', source: 'Texte exact', view: 'Affichage',
       publish: 'Publier ce texte', add: 'Ajouter ce texte', publishBy: 'Sans réponse, la proposition disparaît {time}.',
       publishedTitle: 'Texte ajouté', publishedSub: 'La version d’avant est gardée dans l’historique de la page.', openPage: 'Ouvrir la page',
+      portalTitle: 'Publier le portail « {page} » ?', portalSub: 'Demandé par {client}. Voici ce que les visiteurs liront.', portalSee: 'Voir comme un visiteur', portalPublish: 'Publier le portail', portalBy: 'Sans réponse, la demande disparaît {time}.',
+      portalDone: 'Portail en ligne', portalDoneSub: 'Les visiteurs lisent maintenant cette version.', portalOpen: 'Ouvrir le portail', portalRefusedSub: 'Rien n’a été publié.',
       publishRefusedSub: 'Rien n’a été ajouté à la page.', settings: 'Gérer mes outils',
     },
     admin: { title: 'Claude et autres outils', enabled: 'Laisser les membres relier un outil d’IA', enabledHint: 'Chaque personne choisit ce que son outil lit et donne son accord avant qu’il écrive. Couper ceci bloque tous les appels ; les connexions sont gardées.' },

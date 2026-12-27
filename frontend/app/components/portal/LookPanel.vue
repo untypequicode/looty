@@ -4,7 +4,7 @@ import { useDebounceFn } from '@vueuse/core'
 import type { PortalLook, PortalNode } from '~/composables/usePortal'
 import { ACCENTS, ACCENT_SWATCH, AVAILABLE_THEMES } from '~/utils/appearance'
 import { THEME_PREVIEW, type PreviewColours } from '~/utils/themePreview'
-import { flatten } from '~/utils/portalTree'
+import { flattenPortal } from '~/utils/portalTree'
 import { useI18n } from '~/composables/useI18n'
 
 /** Apparence guidée du portail : thème, couleur, logo, page d'accueil, pied de page. */
@@ -20,7 +20,7 @@ const typing = ref(false)
 watch(() => props.look.footer, (v) => { if (!typing.value) footer.value = v })
 const saveFooter = useDebounceFn(() => { set({ footer: footer.value }) }, 600)
 
-const pages = computed(() => flatten(props.nodes).filter((n) => n.kind === 'page' && n.target_id && !n.hidden))
+const pages = computed(() => flattenPortal(props.nodes).filter((n) => n.kind === 'page' && n.target_id && !n.hidden))
 const home = computed({
   get: () => (props.look.home === 'page' && props.look.home_page ? props.look.home_page : props.look.home === 'tiles' ? 'tiles' : 'first'),
   set: (v) => set(v === 'first' || v === 'tiles' ? { home: v, home_page: null } : { home: 'page', home_page: v }),

@@ -7,7 +7,7 @@ export type Placed<T> = T & { depth: number; first: boolean; last: boolean; chil
 const siblingsOf = <T extends PortalPlace>(all: readonly T[], parent: string | null) => all.filter((n) => (n.parent_id ?? null) === parent).sort((a, b) => a.position - b.position)
 
 /** Lignes affichées, parents avant enfants. */
-export function flatten<T extends PortalPlace>(all: readonly T[]): Placed<T>[] {
+export function flattenPortal<T extends PortalPlace>(all: readonly T[]): Placed<T>[] {
   const out: Placed<T>[] = []
   const walk = (parent: string | null, depth: number) => {
     const list = siblingsOf(all, parent)

@@ -80,12 +80,19 @@ The agreement is worth for that tool and that workspace only. When it ends, the 
 | Create a page, add text at the end of a page | Delete, or replace the text of a page |
 | Create, change and move a task | Share, change permissions, administer |
 | Create an event | Mail, Moodle, Drive files, trainings |
+| Prepare a [portal](/docs/use/features/portals/): create it, add sections, link pages, arrange them | Put a portal online, choose who opens it, change its address, withdraw, take offline |
 
 It never goes beyond your own rights: a page you can only read stays read-only for the tool. A task linked to a GitHub issue is refused, because changing it would rename or close the issue in your name.
 
 ### Pages with a public link
 
 Even during an agreement, nothing is written directly on a page that has a [public link](/docs/use/features/sharing/). Looty puts the text aside and gives the tool a link: you read the exact text, then publish or refuse it. Without an answer, it disappears after 24 hours.
+
+### Portals
+
+The tool prepares the portal, then asks to publish it. You open the link and see the same list as in the portal itself: what changes, what visitors will read, what is left out. Untick what should wait, then publish or refuse. Looty publishes **what this page showed**: if the portal changes in the meantime, nothing goes online and the list is refreshed.
+
+The tool can hide an item, but not take it out of the portal. It cannot add files or trainings either: do that in Looty.
 
 ## What it leaves behind
 

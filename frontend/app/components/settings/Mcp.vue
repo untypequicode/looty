@@ -76,7 +76,7 @@ async function create() {
     <SettingsRow v-for="r in overview!.requests" :key="r.id" :label="t('mcp.waitingWrite', { client: r.client, workspace: r.workspace })" :hint="relativeTime(r.requested_at)">
       <UiButton size="sm" variant="primary" :to="`/agreement/write/${r.id}`">{{ t('mcp.answer') }}</UiButton>
     </SettingsRow>
-    <SettingsRow v-for="p in overview!.publications" :key="p.id" :label="t('mcp.waitingPublish', { client: p.client, page: p.title || t('docs.untitled') })" :hint="relativeTime(p.created_at)">
+    <SettingsRow v-for="p in overview!.publications" :key="p.id" :label="t(p.kind === 'portal' ? 'mcp.waitingPortal' : 'mcp.waitingPublish', { client: p.client, page: p.title || t('docs.untitled') })" :hint="relativeTime(p.created_at)">
       <UiButton size="sm" variant="primary" :to="`/agreement/publish/${p.id}`">{{ t('mcp.answer') }}</UiButton>
     </SettingsRow>
   </SettingsSection>

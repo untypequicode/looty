@@ -5,11 +5,6 @@
     "text": { "en": "Connect a storage you already use, such as Nextcloud, WebDAV or Google Drive.", "fr": "Relier un stockage que vous utilisez déjà : Nextcloud, WebDAV ou Google Drive." }
   },
   {
-    "issues": [600],
-    "title": { "en": "Portals: a mini-site to share", "fr": "Les portails : un mini-site à partager" },
-    "text": { "en": "Gather pages, projects, slides and files from a workspace into a tidy site, and share it by link, with a password or with chosen accounts.", "fr": "Réunir des pages, projets, présentations et fichiers d’un espace dans un site soigné, puis le partager par lien, avec un mot de passe ou avec des comptes choisis." }
-  },
-  {
     "issues": [169, 170],
     "title": { "en": "Desktop app on Flathub and winget", "fr": "L’application de bureau sur Flathub et winget" },
     "text": { "en": "Install and update Looty from the usual software catalogues on Linux and Windows.", "fr": "Installer et mettre à jour Looty depuis les catalogues habituels de Linux et de Windows." }

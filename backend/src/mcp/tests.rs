@@ -441,10 +441,22 @@ async fn personal_items_stay_out_unless_the_box_was_ticked(pool: PgPool) {
     }
 }
 
+/// Portail avec une page propre, et l'élément qui la porte.
+async fn portal(w: &World, author: Uuid, title: &str, private_to: Option<Uuid>) -> (Uuid, Uuid) {
+    let p = page(&w.pool, w.ws, author, title, "", private_to).await;
+    sqlx::query("UPDATE pages_all SET default_view = 'portal' WHERE id = $1").bind(p).execute(&w.pool).await.unwrap();
+    crate::portals::insert(&w.pool, p).await.unwrap();
+    let own = page(&w.pool, w.ws, author, "Accueil", "Bienvenue", private_to).await;
+    sqlx::query("UPDATE pages_all SET parent_id = $2 WHERE id = $1").bind(own).bind(p).execute(&w.pool).await.unwrap();
+    let item = sqlx::query_scalar("INSERT INTO portal_nodes (portal_id, kind, target_id, position) VALUES ($1, 'page', $2, 65536) RETURNING id").bind(p).bind(own).fetch_one(&w.pool).await.unwrap();
+    (p, item)
+}
+
 /// Un appel valable de chaque outil d'écriture.
 async fn writes(w: &World) -> Vec<(&'static str, Value)> {
     let t = task(&w.pool, w.todo, "Tâche", None).await;
     let p = page(&w.pool, w.ws, w.ana, "Page", "Départ", None).await;
+    let (portal, item) = portal(w, w.ana, "Portail", None).await;
     vec![
         ("create_page", json!({ "workspace_id": w.ws, "title": "Nouvelle", "markdown": "# Bonjour" })),
         ("append_to_page", json!({ "page_id": p, "markdown": "Ajout" })),
@@ -452,6 +464,10 @@ async fn writes(w: &World) -> Vec<(&'static str, Value)> {
         ("update_task", json!({ "task_id": t, "title": "Changée" })),
         ("move_task", json!({ "task_id": t, "column_id": w.done })),
         ("create_event", json!({ "workspace_id": w.ws, "title": "Réunion", "start": "2027-01-04T09:00:00+01:00", "end": "2027-01-04T10:00:00+01:00" })),
+        ("create_portal", json!({ "workspace_id": w.ws, "title": "Autre portail" })),
+        ("add_portal_section", json!({ "portal_id": portal, "title": "Semestre 1" })),
+        ("link_page_to_portal", json!({ "portal_id": portal, "page_id": p })),
+        ("arrange_portal_item", json!({ "portal_id": portal, "item_id": item, "hidden": true })),
     ]
 }
 
@@ -461,10 +477,12 @@ async fn every_write_waits_for_an_agreement_given_to_this_client_in_this_workspa
     let claude = token(&pool, w.ana, "Claude", "mcp", &[w.ws, w.other], false).await;
     let editor = token(&pool, w.ana, "Éditeur", "mcp", &[w.ws], false).await;
     let writes = writes(&w).await;
-    assert_eq!(writes.len(), tools::TOOLS.iter().filter(|t| t.definition().annotations.unwrap().read_only_hint == Some(false)).count(), "a write tool is not covered");
+    // `propose_portal_publication` n'écrit jamais, même pendant un accord : il a ses propres tests.
+    assert_eq!(writes.len() + 1, tools::TOOLS.iter().filter(|t| t.definition().annotations.unwrap().read_only_hint == Some(false)).count(), "a write tool is not covered");
     let snapshot = || async {
         let state: Vec<String> = sqlx::query_scalar(
-            "SELECT 't' || t::text FROM (SELECT id, title, column_id, updated_at FROM tasks_all ORDER BY id) t UNION ALL SELECT 'p' || p::text FROM (SELECT id, title, content, updated_at FROM pages_all ORDER BY id) p UNION ALL SELECT 'e' || e::text FROM (SELECT id FROM workspace_events ORDER BY id) e",
+            "SELECT 't' || t::text FROM (SELECT id, title, column_id, updated_at FROM tasks_all ORDER BY id) t UNION ALL SELECT 'p' || p::text FROM (SELECT id, title, content, updated_at FROM pages_all ORDER BY id) p UNION ALL SELECT 'e' || e::text FROM (SELECT id FROM workspace_events ORDER BY id) e
+             UNION ALL SELECT 'n' || n::text FROM (SELECT * FROM portal_nodes ORDER BY id) n",
         )
         .fetch_all(&pool)
         .await
@@ -805,4 +823,153 @@ async fn bad_arguments_are_explained_and_write_nothing(pool: PgPool) {
 async fn link_issue(pool: &PgPool, board: Uuid, column: Uuid, task: Uuid) {
     sqlx::query("INSERT INTO github_boards (board_id, repo_id, repo, private, open_column_id) VALUES ($1, 1, 'acme/app', false, $2)").bind(board).bind(column).execute(pool).await.unwrap();
     sqlx::query("INSERT INTO github_issues (board_id, repo_id, number, task_id, url, state, content_hash) VALUES ($1, 1, 7, $2, 'https://github.com/acme/app/issues/7', 'open', '')").bind(board).bind(task).execute(pool).await.unwrap();
+}
+
+/// Titres dans l'ordre du menu, avec leur profondeur.
+fn outline(v: &Value) -> Vec<String> {
+    let items = v["items"].as_array().unwrap();
+    let depth = |i: &Value| {
+        let (mut d, mut at) = (0, i["inside_item_id"].as_str());
+        while let Some(p) = at {
+            at = items.iter().find(|x| x["item_id"] == p).unwrap()["inside_item_id"].as_str();
+            d += 1;
+        }
+        d
+    };
+    items.iter().map(|i| format!("{}{}", "-".repeat(depth(i)), i["title"].as_str().unwrap_or("?"))).collect()
+}
+
+fn item(v: &Value, title: &str) -> String {
+    v["items"].as_array().unwrap().iter().find(|i| i["title"] == title).unwrap_or_else(|| panic!("{title}: {v}"))["item_id"].as_str().unwrap().to_string()
+}
+
+async fn online(pool: &PgPool, portal: Uuid) -> (bool, i64) {
+    sqlx::query_as("SELECT online, (SELECT count(*) FROM portal_versions v WHERE v.portal_id = page_id) FROM portals WHERE page_id = $1").bind(portal).fetch_one(pool).await.unwrap()
+}
+
+#[sqlx::test]
+async fn a_client_composes_a_portal_and_nothing_goes_online(pool: PgPool) {
+    let w = world(&pool).await;
+    let t = token(&pool, w.ana, "Claude", "mcp", &[w.ws, w.other], false).await;
+    w.agree(w.ana, &t, w.ws, 60).await;
+    let made = w.json(&t, "create_portal", json!({ "workspace_id": w.ws, "title": "Promo" })).await;
+    let id: Uuid = made["portal_id"].as_str().unwrap().parse().unwrap();
+    assert_eq!((made["online"].as_bool(), made["items"].as_array().unwrap().len()), (Some(false), 0));
+    w.json(&t, "create_page", json!({ "workspace_id": w.ws, "title": "Accueil", "markdown": "Bienvenue", "parent_page_id": id })).await;
+    w.json(&t, "add_portal_section", json!({ "portal_id": id, "title": "Semestre 1" })).await;
+    let course = page(&pool, w.ws, w.ana, "Analyse", "Cours", None).await;
+    let seen = w.json(&t, "link_page_to_portal", json!({ "portal_id": id, "page_id": course, "title": "Maths" })).await;
+    let section = item(&seen, "Semestre 1");
+    let seen = w.json(&t, "arrange_portal_item", json!({ "portal_id": id, "item_id": item(&seen, "Maths"), "inside_item_id": section })).await;
+    assert_eq!(outline(&seen), ["Accueil", "Semestre 1", "-Maths"]);
+    let seen = w.json(&t, "arrange_portal_item", json!({ "portal_id": id, "item_id": section, "before_item_id": item(&seen, "Accueil") })).await;
+    assert_eq!(outline(&seen), ["Semestre 1", "-Maths", "Accueil"]);
+    let seen = w.json(&t, "arrange_portal_item", json!({ "portal_id": id, "item_id": item(&seen, "Maths"), "after_item_id": section, "title": "", "hidden": true })).await;
+    assert_eq!(outline(&seen), ["Semestre 1", "Analyse", "Accueil"]);
+    assert_eq!(seen["items"][1]["hidden"], true);
+    assert_eq!(online(&pool, id).await, (false, 0));
+    // L'adresse secrète n'est jamais donnée au client.
+    let code: String = sqlx::query_scalar("SELECT code FROM portals WHERE page_id = $1").bind(id).fetch_one(&pool).await.unwrap();
+    assert!(!seen.to_string().contains(&code) && !seen.to_string().contains("/p/"));
+    // Places impossibles, documents refusés.
+    let (other, foreign) = portal(&w, w.ana, "Autre", None).await;
+    let bad = [
+        json!({ "portal_id": id, "item_id": section, "inside_item_id": section }),
+        json!({ "portal_id": id, "item_id": section, "after_item_id": foreign }),
+        json!({ "portal_id": id, "item_id": foreign, "hidden": false }),
+        json!({ "portal_id": id, "item_id": section, "before_item_id": item(&seen, "Accueil"), "after_item_id": item(&seen, "Analyse") }),
+    ];
+    for args in bad {
+        assert!(w.tool(&t, "arrange_portal_item", args.clone()).await.is_err(), "{args}");
+    }
+    assert!(w.tool(&t, "link_page_to_portal", json!({ "portal_id": id, "page_id": course })).await.unwrap_err().contains("already"));
+    assert!(w.tool(&t, "link_page_to_portal", json!({ "portal_id": id, "page_id": other })).await.is_err(), "a portal in a portal");
+    let elsewhere = page(&pool, w.other, w.ana, "Ailleurs", "x", None).await;
+    assert!(w.tool(&t, "link_page_to_portal", json!({ "portal_id": id, "page_id": elsewhere })).await.unwrap_err().contains("same workspace"));
+    assert!(w.tool(&t, "append_to_page", json!({ "page_id": id, "markdown": "x" })).await.unwrap_err().contains("is a portal"));
+    assert_eq!(outline(&w.json(&t, "read_portal", json!({ "portal_id": id })).await), ["Semestre 1", "Analyse", "Accueil"]);
+}
+
+#[sqlx::test]
+async fn a_client_reads_and_composes_a_portal_with_the_persons_rights_only(pool: PgPool) {
+    let w = world(&pool).await;
+    let t = token(&pool, w.ben, "Claude", "mcp", &[w.ws], false).await;
+    w.agree(w.ben, &t, w.ws, 60).await;
+    let (id, _) = portal(&w, w.ana, "Portail", None).await;
+    // Relié par Ana, illisible pour Ben : ni titre ni identifiant.
+    let hidden = page(&pool, w.ws, w.ana, "Secret", "x", None).await;
+    sqlx::query("INSERT INTO page_permissions (page_id, user_id, role, inherit) VALUES ($1, $2, 'deny', true)").bind(hidden).bind(w.ben).execute(&pool).await.unwrap();
+    sqlx::query("INSERT INTO portal_nodes (portal_id, kind, target_id, title, position) VALUES ($1, 'page', $2, 'Titre secret', 200000)").bind(id).bind(hidden).execute(&pool).await.unwrap();
+    let seen = w.tool(&t, "read_portal", json!({ "portal_id": id })).await.unwrap();
+    assert!(seen.contains("not_readable") && !seen.contains("ecret") && !seen.contains(&hidden.to_string()), "{seen}");
+    // Lire un document ne suffit pas pour le relier ; le lire sans pouvoir modifier le portail non plus.
+    let readonly = page(&pool, w.ws, w.ana, "Lecture", "x", None).await;
+    sqlx::query("INSERT INTO page_permissions (page_id, user_id, role, inherit) VALUES ($1, $2, 'read', true)").bind(readonly).bind(w.ben).execute(&pool).await.unwrap();
+    let forbidden = "Refused: the person does not have the right to do this in Looty.";
+    assert_eq!(w.tool(&t, "link_page_to_portal", json!({ "portal_id": id, "page_id": readonly })).await.unwrap_err(), forbidden);
+    sqlx::query("INSERT INTO page_permissions (page_id, user_id, role, inherit) VALUES ($1, $2, 'read', true)").bind(id).bind(w.ben).execute(&pool).await.unwrap();
+    for (name, args) in [("add_portal_section", json!({ "portal_id": id, "title": "x" })), ("propose_portal_publication", json!({ "portal_id": id }))] {
+        assert_eq!(w.tool(&t, name, args).await.unwrap_err(), forbidden, "{name}");
+    }
+    assert_eq!(w.count("mcp_publications").await, 0, "no request for what the person cannot do");
+    // Portail personnel : hors de portée d'un jeton qui ne lit pas les éléments personnels, y compris par ses éléments.
+    let (own, piece) = portal(&w, w.ben, "À moi", Some(w.ben)).await;
+    assert_eq!(w.tool(&t, "read_portal", json!({ "portal_id": own })).await.unwrap_err(), NOT_FOUND);
+    assert_eq!(w.tool(&t, "arrange_portal_item", json!({ "portal_id": id, "item_id": piece })).await.unwrap_err(), NOT_FOUND);
+    let all = token(&pool, w.ben, "Claude 2", "mcp", &[w.ws], true).await;
+    assert!(w.tool(&all, "read_portal", json!({ "portal_id": own })).await.is_ok());
+    assert!(w.tool(&all, "propose_portal_publication", json!({ "portal_id": own })).await.unwrap_err().contains("personal"));
+}
+
+#[sqlx::test]
+async fn a_portal_goes_online_only_by_the_persons_click_and_as_shown(pool: PgPool) {
+    let w = world(&pool).await;
+    let t = token(&pool, w.ana, "Claude", "mcp", &[w.ws], false).await;
+    let (id, _) = portal(&w, w.ana, "Portail", None).await;
+    let ask = || w.tool(&t, "propose_portal_publication", json!({ "portal_id": id }));
+    let own: Uuid = sqlx::query_scalar("SELECT target_id FROM portal_nodes WHERE portal_id = $1").bind(id).fetch_one(&pool).await.unwrap();
+    // Aucun accord d'écriture n'est demandé, et un accord en cours ne publie rien.
+    let answer = ask().await.unwrap();
+    assert!(answer.contains("Not published yet"), "{answer}");
+    assert_eq!(w.count("mcp_agreements").await, 0);
+    w.agree(w.ana, &t, w.ws, 60).await;
+    let request = link(&ask().await.unwrap(), "publish");
+    assert_eq!(request, link(&answer, "publish"), "the same request keeps its link");
+    assert_eq!(online(&pool, id).await, (false, 0));
+    let path = format!("/api/mcp/publications/{request}");
+    let (status, shown) = w.browser(w.ana, "GET", &path, Value::Null).await;
+    assert_eq!((status, shown["kind"].as_str(), shown["title"].as_str(), shown["target_id"].as_str()), (200, Some("portal"), Some("Portail"), Some(id.to_string().as_str())));
+    let preview = || w.browser(w.ana, "POST", format!("/api/workspaces/{}/portals/{id}/preview", w.ws).leak(), json!({ "exclude": [] }));
+    let digest = preview().await.1["digest"].clone();
+    // Ni sans empreinte, ni par un autre compte, ni par un jeton.
+    assert_eq!(w.browser(w.ana, "POST", &format!("{path}/accept"), json!({})).await.0, 400);
+    assert_eq!(w.browser(w.ben, "POST", &format!("{path}/accept"), json!({ "digest": digest })).await.0, 404);
+    let api = token(&pool, w.ana, "Script", "api", &[], false).await;
+    for raw in [&t, &api] {
+        assert_eq!(w.api(raw, "POST", &format!("{path}/accept"), json!({ "digest": digest })).await.0, 403);
+    }
+    assert_eq!(w.api(&t, "POST", &format!("/api/workspaces/{}/portals/{id}/publish", w.ws), json!({ "digest": digest })).await.0, 401, "an MCP token opens nothing else");
+    // Le client change la page après l'aperçu : rien ne sort, la demande reste ouverte.
+    w.tool(&t, "append_to_page", json!({ "page_id": own, "markdown": "Ajout glissé" })).await.unwrap();
+    let (status, body) = w.browser(w.ana, "POST", &format!("{path}/accept"), json!({ "digest": digest })).await;
+    assert_eq!((status, body["error"].as_str()), (409, Some("portal_changed")));
+    assert_eq!(online(&pool, id).await, (false, 0));
+    assert_eq!(w.browser(w.ana, "GET", &path, Value::Null).await.1["status"], "pending");
+    let digest = preview().await.1["digest"].clone();
+    let (status, done) = w.browser(w.ana, "POST", &format!("{path}/accept"), json!({ "digest": digest })).await;
+    assert_eq!((status, done["status"].as_str()), (200, Some("accepted")), "{done}");
+    assert_eq!(online(&pool, id).await, (true, 1));
+    assert_eq!(w.browser(w.ana, "POST", &format!("{path}/accept"), json!({ "digest": digest })).await.0, 409, "worth one time only");
+    assert!(ask().await.unwrap_err().contains("Nothing to publish"));
+    // Refusée : la version en ligne ne bouge pas.
+    w.tool(&t, "append_to_page", json!({ "page_id": own, "markdown": "Suite" })).await.unwrap();
+    let request = link(&ask().await.unwrap(), "publish");
+    assert_eq!(w.browser(w.ana, "POST", &format!("/api/mcp/publications/{request}/refuse"), json!({})).await.0, 200);
+    let digest = preview().await.1["digest"].clone();
+    assert_eq!(w.browser(w.ana, "POST", &format!("/api/mcp/publications/{request}/accept"), json!({ "digest": digest })).await.0, 409);
+    // Droit de publier perdu entre la demande et la réponse.
+    let request = link(&ask().await.unwrap(), "publish");
+    sqlx::query("UPDATE workspace_members SET role = 'viewer' WHERE workspace_id = $1 AND user_id = $2").bind(w.ws).bind(w.ana.to_string()).execute(&pool).await.unwrap();
+    assert_eq!(w.browser(w.ana, "POST", &format!("/api/mcp/publications/{request}/accept"), json!({ "digest": digest })).await.0, 403);
+    assert_eq!(online(&pool, id).await, (true, 1));
 }

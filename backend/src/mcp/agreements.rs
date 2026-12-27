@@ -29,6 +29,10 @@ use crate::state::AppState;
 /// Ajout de texte à une page qui a un lien public.
 pub const PAGE_APPEND: &str = "page_append";
 
+/// Publication d'un portail (ADR 0028) : rien n'est gardé avec la demande. La page d'accord montre l'aperçu de
+/// publication du moment, et la réponse porte son empreinte : si le portail a changé depuis, rien n'est publié.
+pub const PORTAL: &str = "portal";
+
 /// Durée d'un accord d'écriture, en minutes.
 const MINUTES: std::ops::RangeInclusive<i32> = 15..=24 * 60;
 /// Propositions en attente au plus par jeton.
@@ -270,6 +274,9 @@ async fn change(pool: &PgPool, sql: &'static str, user: &AuthUser, id: Uuid) -> 
 /// La page, le texte exact et son rendu : ce que la personne lit avant de répondre.
 async fn get_publication(State(state): State<AppState>, user: AuthUser, Path(id): Path<Uuid>) -> ApiResult<Json<serde_json::Value>> {
     let x = publication(&state.pool, &user, id).await?;
+    if x.kind == PORTAL {
+        return Ok(Json(serde_json::to_value(&x).map_err(|e| ApiError::Internal(e.to_string()))?));
+    }
     let payload: String = sqlx::query_scalar("SELECT payload FROM mcp_publications WHERE id = $1").bind(id).fetch_one(&state.pool).await?;
     let share_token: Option<Uuid> = sqlx::query_scalar("SELECT share_token FROM pages WHERE id = $1 AND is_public").bind(x.target_id).fetch_optional(&state.pool).await?.flatten();
     let (_, html) = crate::ai_tools::markdown_to_state(payload.clone()).await?;
@@ -280,9 +287,17 @@ async fn get_publication(State(state): State<AppState>, user: AuthUser, Path(id)
     Ok(Json(v))
 }
 
-/// Écrit le texte montré, une seule fois. Le droit de modifier la page est revérifié ; aucun accord d'écriture
+/// Aperçu accepté (portail) : ce qui était décoché, et l'empreinte de ce qui était montré.
+#[derive(Deserialize)]
+struct Shown {
+    #[serde(default)]
+    exclude: std::collections::HashSet<String>,
+    digest: Option<String>,
+}
+
+/// Écrit ou publie ce qui a été montré, une seule fois. Les droits sont revérifiés ; aucun accord d'écriture
 /// n'est nécessaire, celui-ci est plus étroit.
-async fn accept_publication(State(state): State<AppState>, user: AuthUser, Path(id): Path<Uuid>) -> ApiResult<Json<Publication>> {
+async fn accept_publication(State(state): State<AppState>, user: AuthUser, Path(id): Path<Uuid>, Json(shown): Json<Shown>) -> ApiResult<Json<Publication>> {
     let pool = &state.pool;
     let x = publication(pool, &user, id).await?;
     if x.status != "pending" {
@@ -290,6 +305,9 @@ async fn accept_publication(State(state): State<AppState>, user: AuthUser, Path(
     }
     let client = live_client(&state, x.token_id, x.workspace_id).await?;
     match x.kind.as_str() {
+        // Droit de publier et espace : revérifiés par la publication elle-même.
+        PORTAL if shown.digest.is_none() => return Err(ApiError::bad_request("invalid_value")),
+        PORTAL => {}
         PAGE_APPEND => {
             // La page a pu changer d'espace, devenir personnelle ou partir à la corbeille.
             let (ws, _) = require_page_write(pool, &user, x.target_id).await?;
@@ -309,6 +327,9 @@ async fn accept_publication(State(state): State<AppState>, user: AuthUser, Path(
     let payload = payload.ok_or_else(|| ApiError::Conflict("agreement_not_pending".into()))?;
     let written: ApiResult<()> = crate::activity::VIA
         .scope(client.name.clone(), async {
+            if x.kind == PORTAL {
+                return crate::portals::client::publish_shown(&state, &user, x.workspace_id, x.target_id, shown.exclude, shown.digest.unwrap_or_default()).await;
+            }
             crate::ai_tools::append_for_client(pool, &user, x.target_id, &payload, true).await?;
             crate::page::announce_edit(&state, x.target_id, user.id).await;
             Ok(())

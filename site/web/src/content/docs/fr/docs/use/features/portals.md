@@ -50,6 +50,8 @@ Il faut le droit *partager* de l’espace, et pouvoir modifier chaque document. 
 
 Les cinq dernières versions sont gardées : l’onglet **Versions** en remet une en ligne.
 
+Claude ou un autre [outil d’IA relié](/fr/docs/use/features/ai-tools/) peut préparer un portail avec votre accord. Il ne peut que demander la publication : vous voyez cette même liste et décidez.
+
 ## Qui peut l’ouvrir
 
 Dans l’onglet **Accès**, choisissez :

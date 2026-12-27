@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { codeOf, homeEntry, neighbours, readingOrder, trail, type PortalEntry } from '../app/utils/portalNav.ts'
-import { flatten, stepMove } from '../app/utils/portalTree.ts'
+import { flattenPortal, stepMove } from '../app/utils/portalTree.ts'
 
 const e = (key: string, children: PortalEntry[] = [], section = false): PortalEntry => ({ key, type: section ? 'section' : 'page', title: key, icon: null, path: section ? null : `/p/x/${key}`, children })
 const nav = [e('home'), e('s1', [e('a', [e('a1'), e('a2')]), e('b')], true), e('s2', [e('c')], true)]
@@ -30,13 +30,13 @@ const n = (id: string, parent_id: string | null, position: number) => ({ id, par
 const nodes = [n('s', null, 1), n('x', 's', 1), n('y', 's', 2), n('t', null, 2), n('z', null, 3)]
 
 test('structure rows come in display order with their depth', () => {
-  assert.deepEqual(flatten(nodes).map((r) => [r.id, r.depth, r.children]), [['s', 0, 2], ['x', 1, 0], ['y', 1, 0], ['t', 0, 0], ['z', 0, 0]])
+  assert.deepEqual(flattenPortal(nodes).map((r) => [r.id, r.depth, r.children]), [['s', 0, 2], ['x', 1, 0], ['y', 1, 0], ['t', 0, 0], ['z', 0, 0]])
 })
 
 test('keyboard steps move an item and refuse impossible moves', () => {
   const apply = (id: string, step: 'up' | 'down' | 'indent' | 'outdent') => {
     const m = stepMove(nodes, id, step)
-    return m && flatten(nodes.map((x) => (x.id === id ? { ...x, parent_id: m.parentId, position: m.position } : x))).map((r) => r.id).join('')
+    return m && flattenPortal(nodes.map((x) => (x.id === id ? { ...x, parent_id: m.parentId, position: m.position } : x))).map((r) => r.id).join('')
   }
   assert.equal(apply('z', 'up'), 'sxyzt')
   assert.equal(apply('x', 'down'), 'syxtz')

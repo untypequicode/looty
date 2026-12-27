@@ -39,6 +39,7 @@ export default {
       already: 'Déjà dans le portail', noRight: 'Vous ne pouvez pas le modifier', submit: { one: 'Relier 1 document', other: 'Relier {count} documents' }, submitNone: 'Relier', none: 'Aucun document à relier', noMatch: 'Aucun document ne correspond',
     },
     publishing: {
+      offline: 'Ce portail est hors ligne : publier le remet en ligne.',
       title: 'Publier le portail', checking: 'Vérification de ce qui change…', failed: 'L’aperçu n’a pas pu être préparé.', retry: 'Réessayer',
       who: { link: 'Toute personne qui a l’adresse pourra lire ces documents, sans compte.', password: 'Toute personne qui a l’adresse et le mot de passe pourra lire ces documents, sans compte.', accounts: 'Seules les personnes connectées et autorisées pourront lire ces documents.' },
       first: { one: '1 document sera mis en ligne.', other: '{count} documents seront mis en ligne.' }, nothing: 'Rien n’a changé depuis la dernière publication.',
