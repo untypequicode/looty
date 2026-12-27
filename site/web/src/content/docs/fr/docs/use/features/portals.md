@@ -1,7 +1,7 @@
 ---
 title: "Portails : un mini-site depuis votre espace"
 seoTitle: "Publier un mini-site depuis votre espace Looty"
-description: "Réunissez des pages, projets, présentations, entraînements et fichiers d’un espace Looty dans un site soigné, puis partagez-le par lien, avec un mot de passe ou avec des comptes choisis."
+description: "Réunissez des pages, projets, présentations et fichiers d’un espace Looty dans un site soigné, puis partagez-le par lien, avec un mot de passe ou avec des comptes."
 ---
 
 Un **portail** est un mini-site fait à partir d’un espace : une page d’accueil écrite pour lui, des documents qui existent déjà et des fichiers, dans l’ordre de votre choix. Par exemple, les cours de l’année passée transmis à la nouvelle promo, rangés par semestre et par matière.
