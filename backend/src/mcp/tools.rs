@@ -14,7 +14,7 @@ use serde_json::{json, Map, Value};
 use sqlx::PgPool;
 use uuid::Uuid;
 
-use super::{agreements, authoring, files, images, reading, Client};
+use super::{agreements, attachments, authoring, files, images, reading, Client};
 use crate::access::{level, member_perms, require_member_or_guest, require_page_read, require_page_write, require_perm, visible_pages, PageAccess};
 use crate::ai_pages::{self, Block, Inline, Op};
 use crate::ai_tools::{self, Change};
@@ -189,7 +189,7 @@ pub static TOOLS: &[Tool] = &[
     Tool {
         name: "read_page",
         title: "Read a page",
-        description: "Read a page as Markdown. `not_shown` lists what the page holds and Markdown cannot carry (images, embeds…); `images` numbers its images with their description and `type` (image/png, image/svg+xml…), see read_page_image. `latex_macros` gives the workspace's own LaTeX commands when the page uses them. A long page comes in parts: call again with `start` set to the returned `next_start`.",
+        description: "Read a page as Markdown. `not_shown` lists what the page holds and Markdown cannot carry (images, embeds…); `images` numbers its images with their description and `type` (image/png, image/svg+xml…), see read_page_image; one marked `outside_looty` is hosted on another site and cannot be fetched. `attachments` numbers the PDF and drawings placed in the page, see read_page_attachment. `latex_macros` gives the workspace's own LaTeX commands when the page uses them. A long page comes in parts: call again with `start` set to the returned `next_start`.",
         level: Level::Read,
         writes_page: false,
         schema: || object(json!({ "page_id": id("Page"), "start": { "type": "integer", "minimum": 0, "description": "Character to start from (default 0)" } }), &["page_id"]),
@@ -221,6 +221,18 @@ pub static TOOLS: &[Tool] = &[
         allowed: None,
         publishes: None,
         run: f!(reading::read_page_image),
+    },
+    Tool {
+        name: "read_page_attachment",
+        title: "Read a PDF or drawing of a page",
+        description: "Read a PDF or a drawing placed in a page, by its number in the `attachments` of read_page. A PDF gives its text page by page (a scan without a text layer cannot be read); a drawing gives the texts of its shapes and the arrows between them. A long text comes in parts: call again with `start` set to the returned `next_start`.",
+        level: Level::Read,
+        writes_page: false,
+        schema: || object(json!({ "page_id": id("Page"), "number": { "type": "integer", "minimum": 1, "description": "Which attachment (default 1)" }, "start": { "type": "integer", "minimum": 0, "description": "Character to start from (default 0)" } }), &["page_id"]),
+        refs: &[need("page_id", Kind::Page)],
+        allowed: None,
+        publishes: None,
+        run: f!(attachments::read),
     },
     Tool {
         name: "page_writing_guide",
@@ -333,10 +345,10 @@ pub static TOOLS: &[Tool] = &[
     Tool {
         name: "read_project_file",
         title: "Read a project file",
-        description: "Read a text file of a project, by its path (see read_project). A notebook (.ipynb) comes as a list of cells without their outputs. A long file comes in parts: call again with `start` set to the returned `next_start`.",
+        description: "Read a text file of a project, by its path (see read_project). A notebook (.ipynb) comes as a list of cells without their outputs. A long file comes in parts of 60,000 characters, or `length`: call again with `start` set to the returned `next_start`; `total_chars` gives the whole size.",
         level: Level::Read,
         writes_page: false,
-        schema: || object(json!({ "project_id": id("Project"), "path": text("Path of the file, like main.tex or data/results.csv"), "start": { "type": "integer", "minimum": 0, "description": "Character to start from (default 0)" } }), &["project_id", "path"]),
+        schema: || object(json!({ "project_id": id("Project"), "path": text("Path of the file, like main.tex or data/results.csv"), "start": { "type": "integer", "minimum": 0, "description": "Character to start from (default 0)" }, "length": { "type": "integer", "minimum": 1000, "maximum": 60000, "description": "Characters to return at most (default 60000)" } }), &["project_id", "path"]),
         refs: &[need("project_id", Kind::Project)],
         allowed: None,
         publishes: None,

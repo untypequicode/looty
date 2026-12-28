@@ -1473,3 +1473,43 @@ async fn pages_are_created_straight_into_a_section_of_a_portal(pool: PgPool) {
     let (_, hidden) = portal(&w, w.ana, "Perso", Some(w.ana)).await;
     assert_eq!(w.tool(&t, "create_page", json!({ "workspace_id": w.ws, "title": "x", "markdown": "x", "inside_item_id": hidden })).await.unwrap_err(), NOT_FOUND);
 }
+
+/// Retour d'usage du 2026-12-28 (#621) : un énoncé de TD qui n'est qu'un PDF, un graphe dessiné, un fichier trop long.
+#[sqlx::test]
+async fn a_pdf_and_a_drawing_of_a_page_are_read_as_text(pool: PgPool) {
+    let w = world(&pool).await;
+    let t = token(&pool, w.ana, "Claude", "mcp", &[w.ws], false).await;
+    let p = page(&pool, w.ws, w.ana, "TD 3", "", None).await;
+    let pdf = image(&w, w.ws, Some(p), w.ana, &crate::extract::fixtures::pdf(&["Exercice 1 sur les graphes", "Exercice 2 sur les arbres"])).await;
+    let pdf_name = pdf.replace(".png", ".pdf");
+    std::fs::rename(std::path::Path::new(crate::upload::UPLOAD_DIR).join(&pdf), std::path::Path::new(crate::upload::UPLOAD_DIR).join(&pdf_name)).unwrap();
+    sqlx::query("UPDATE upload_files SET name = $2 WHERE name = $1").bind(&pdf).bind(&pdf_name).execute(&pool).await.unwrap();
+    let hidden = image(&w, w.other, None, w.ana, b"%PDF-").await;
+    let scene = r#"{"elements":[{"id":"a","type":"ellipse","x":0,"y":0},{"id":"ta","type":"text","containerId":"a","text":"s","x":0,"y":0},{"id":"b","type":"ellipse","x":9,"y":0},{"id":"tb","type":"text","containerId":"b","text":"t","x":9,"y":0},{"id":"e","type":"arrow","x":0,"y":0,"startBinding":{"elementId":"a"},"endBinding":{"elementId":"b"},"endArrowhead":"arrow"}]}"#;
+    let html = format!(r#"<p>Énoncé</p><div data-type="pdf" data-src="/uploads/{pdf_name}" data-name="td3.pdf"></div><div data-type="excalidraw" data-scene='{scene}'></div><div data-type="pdf" data-src="/uploads/{hidden}" data-name="x.pdf"></div><div data-type="pdf" data-src="https://example.org/a.pdf" data-name="loin.pdf"></div><img src="https://example.org/a.png">"#);
+    sqlx::query("UPDATE pages_all SET yjs_state = NULL, content = $2 WHERE id = $1").bind(p).bind(html).execute(&pool).await.unwrap();
+    let read = w.json(&t, "read_page", json!({ "page_id": p })).await;
+    assert_eq!(read["attachments"], json!([
+        { "number": 1, "type": "pdf", "name": "td3.pdf" }, { "number": 2, "type": "drawing", "name": "" },
+        { "number": 3, "type": "pdf", "name": "x.pdf" }, { "number": 4, "type": "pdf", "name": "loin.pdf", "outside_looty": true },
+    ]));
+    assert_eq!(read["images"][0]["outside_looty"], true);
+    let one = w.json(&t, "read_page_attachment", json!({ "page_id": p })).await;
+    assert!(one["text"].as_str().unwrap().contains("--- page 2 ---\nExercice 2 sur les arbres"), "{one}");
+    let two = w.json(&t, "read_page_attachment", json!({ "page_id": p, "number": 2 })).await;
+    assert!(two["text"].as_str().unwrap().contains("- s → t"), "{two}");
+    assert_eq!(w.tool(&t, "read_page_attachment", json!({ "page_id": p, "number": 3 })).await.unwrap_err(), NOT_FOUND);
+    assert!(w.tool(&t, "read_page_attachment", json!({ "page_id": p, "number": 4 })).await.unwrap_err().contains("outside Looty"));
+    assert!(w.tool(&t, "read_page_attachment", json!({ "page_id": p, "number": 5 })).await.unwrap_err().contains("4 PDF"));
+    // La même page, lue seule ou avec d'autres : le même texte, retours à la ligne compris.
+    let matrix = page(&pool, w.ws, w.ana, "Matrice", "$$\n\\begin{pmatrix}\n1 & 0 \\\\\n0 & 1\n\\end{pmatrix}\n$$\n\n**Cas $n=0$.**", None).await;
+    let alone = w.json(&t, "read_page", json!({ "page_id": matrix })).await["markdown"].clone();
+    assert_eq!(w.json(&t, "read_pages", json!({ "page_ids": [p, matrix] })).await["pages"][1]["markdown"], alone);
+    assert_eq!(alone, "$$\n\\begin{pmatrix}\n1 & 0 \\\\\n0 & 1\n\\end{pmatrix}\n$$\n\n**Cas $n=0$.**");
+    // Fichier de projet par morceaux de la taille demandée.
+    let (_, project) = project(&w, "site", None).await;
+    sqlx::query("UPDATE project_files SET content = $2 WHERE project_id = $1").bind(project).bind("é".repeat(2500)).execute(&pool).await.unwrap();
+    let part = w.json(&t, "read_project_file", json!({ "project_id": project, "path": "notes.txt", "length": 1000, "start": 2000 })).await;
+    assert_eq!((part["content"].as_str().unwrap().chars().count(), &part["total_chars"], part.get("next_start")), (500, &json!(2500), None));
+    assert_eq!(w.json(&t, "read_project_file", json!({ "project_id": project, "path": "notes.txt", "length": 1000 })).await["next_start"], 1000);
+}

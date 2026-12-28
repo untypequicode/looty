@@ -4,6 +4,27 @@
   "releases": [
     {
       "platform": "web",
+      "version": "0.121.0",
+      "date": "2026-12-28",
+      "title": {
+        "en": "Claude reads the PDFs and drawings of a page",
+        "fr": "Claude lit les PDF et les dessins d’une page"
+      },
+      "notes": {
+        "en": [
+          "**A connected AI tool reads the PDFs placed in a page** (not a scan without text), and what a drawing says: the texts of its shapes and the arrows between them.",
+          "**A callout keeps its title** (`:::tip Theorem`), shown in bold at its top, and its colour.",
+          "Bold or a link around a formula reads back exactly as it was written. The tool is told that a formula in the text of a link is not clickable."
+        ],
+        "fr": [
+          "**Un outil d’IA relié lit les PDF posés dans une page** (pas un scan sans texte), et ce que dit un dessin : les textes de ses formes et les flèches entre elles.",
+          "**Un encadré garde son titre** (`:::tip Théorème`), en gras en haut, et sa couleur.",
+          "Un gras ou un lien autour d’une formule se relit tel qu’il a été écrit. L’outil est prévenu qu’une formule dans le texte d’un lien n’est pas cliquable."
+        ]
+      }
+    },
+    {
+      "platform": "web",
       "version": "0.120.0",
       "date": "2026-12-28",
       "title": {

@@ -119,8 +119,17 @@ async fn one(c: &Call<'_>, page: Uuid, start: usize, budget: usize) -> ApiResult
         if !images.is_empty() {
             v["images"] = json!(images.iter().enumerate().map(|(i, (src, alt))| {
                     let kind = mime_guess::from_path(src.split(['?', '#']).next().unwrap_or("")).first_or_octet_stream();
-                    json!({ "number": i + 1, "description": alt, "type": kind.essence_str() })
+                    let mut x = json!({ "number": i + 1, "description": alt, "type": kind.essence_str() });
+                    // Une image d'un autre site n'est pas chargée par Looty : inutile de la demander.
+                    if !src.starts_with("/uploads/") {
+                        x["outside_looty"] = json!(true);
+                    }
+                    x
                 }).collect::<Vec<_>>());
+        }
+        let files = super::attachments::of(c, page).await?;
+        if !files.is_empty() {
+            v["attachments"] = json!(super::attachments::listed(&files));
         }
     }
     if start.saturating_add(budget) < md.chars().count() {
@@ -173,17 +182,9 @@ async fn images_of(c: &Call<'_>, page: Uuid) -> ApiResult<Vec<(String, String)>>
     }
 }
 
-/// Une image d'une page. Le fichier doit être à la portée du jeton par lui-même : une page peut citer l'image d'un
-/// autre espace, ou d'une page personnelle, que ce client n'a pas le droit de lire.
-pub(super) async fn read_page_image(c: &Call<'_>) -> ApiResult<Value> {
-    let (page, ws) = (c.need_id("page_id")?, c.workspace()?);
-    require_page_read(c.pool(), &c.client.user, page).await?;
-    let n = number(c, "number")?.unwrap_or(1);
-    let images = images_of(c, page).await?;
-    let (src, alt) = n.checked_sub(1).and_then(|i| images.get(i)).ok_or_else(|| ApiError::bad_request(format!("this page has {} image(s), numbered from 1", images.len())))?;
-    let Some(name) = src.strip_prefix("/uploads/").map(|s| s.split(['?', '#']).next().unwrap_or(s)) else {
-        return Err(ApiError::bad_request("this image is hosted outside Looty, which does not fetch it"));
-    };
+/// Un fichier envoyé, cité par une page, doit être à la portée du jeton par lui-même : une page peut citer le
+/// fichier d'un autre espace, ou d'une page personnelle, que ce client n'a pas le droit de lire.
+pub(super) async fn upload_in_reach(c: &Call<'_>, page: Uuid, ws: Uuid, name: &str) -> ApiResult<()> {
     let from: Option<(Option<Uuid>, Option<Uuid>)> = sqlx::query_as("SELECT workspace_id, page_id FROM upload_files WHERE name = $1").bind(name).fetch_optional(c.pool()).await?;
     if let Some((space, holder)) = from {
         if space.is_some_and(|s| s != ws) {
@@ -198,6 +199,20 @@ pub(super) async fn read_page_image(c: &Call<'_>) -> ApiResult<Value> {
     if crate::file_access::decide(c.pool(), Some(&user), name, None, None).await? == crate::file_access::Decision::Denied {
         return Err(ApiError::NotFound);
     }
+    Ok(())
+}
+
+/// Une image d'une page.
+pub(super) async fn read_page_image(c: &Call<'_>) -> ApiResult<Value> {
+    let (page, ws) = (c.need_id("page_id")?, c.workspace()?);
+    require_page_read(c.pool(), &c.client.user, page).await?;
+    let n = number(c, "number")?.unwrap_or(1);
+    let images = images_of(c, page).await?;
+    let (src, alt) = n.checked_sub(1).and_then(|i| images.get(i)).ok_or_else(|| ApiError::bad_request(format!("this page has {} image(s), numbered from 1", images.len())))?;
+    let Some(name) = src.strip_prefix("/uploads/").map(|s| s.split(['?', '#']).next().unwrap_or(s)) else {
+        return Err(ApiError::bad_request("this image is hosted outside Looty, which does not fetch it"));
+    };
+    upload_in_reach(c, page, ws, name).await?;
     let path = PathBuf::from(crate::upload::UPLOAD_DIR).join(name);
     let mime = mime_guess::from_path(&path).first_or_octet_stream().essence_str().to_string();
     if mime == "image/svg+xml" {
@@ -216,7 +231,31 @@ pub(super) async fn read_page_image(c: &Call<'_>) -> ApiResult<Value> {
         return Err(ApiError::bad_request("this image is over 4 MB, too large to send here"));
     }
     let bytes = tokio::fs::read(&path).await.map_err(|_| ApiError::NotFound)?;
+    if mime == "image/png" && transparent(&bytes) {
+        return Ok(json!({ "page_id": page, "number": n, "description": alt, "note": "Transparent background: lines drawn in black can look missing if the background is shown dark. Read it as dark lines on white.", IMAGE: { "mime": mime, "data": base64::engine::general_purpose::STANDARD.encode(bytes) } }));
+    }
     Ok(json!({ "page_id": page, "number": n, "description": alt, IMAGE: { "mime": mime, "data": base64::engine::general_purpose::STANDARD.encode(bytes) } }))
+}
+
+/// Une image PNG avec un canal de transparence, ou une couleur transparente (`tRNS`) : un dessin au trait exporté
+/// sur fond transparent, souvent montré sur fond noir au modèle, où ses traits noirs disparaissent.
+fn transparent(png: &[u8]) -> bool {
+    if png.len() < 33 || &png[..8] != b"\x89PNG\r\n\x1a\n" {
+        return false;
+    }
+    if matches!(png[25], 4 | 6) {
+        return true;
+    }
+    let mut at = 8;
+    while at + 8 <= png.len() {
+        let len = u32::from_be_bytes([png[at], png[at + 1], png[at + 2], png[at + 3]]) as usize;
+        match &png[at + 4..at + 8] {
+            b"tRNS" => return true,
+            b"IDAT" | b"IEND" => return false,
+            _ => at = at.saturating_add(12).saturating_add(len),
+        }
+    }
+    false
 }
 
 /// Source d'un SVG, que le modèle lit comme du texte : exacte, et rien n'est chargé ni exécuté. Les polices et images
@@ -244,7 +283,13 @@ fn drawing(svg: &str) -> (String, bool) {
 
 #[cfg(test)]
 mod tests {
-    use super::{drawing, macros};
+    use super::{drawing, macros, transparent};
+
+    #[test]
+    fn a_transparent_png_is_noticed() {
+        let png = |color: u8, chunk: &[u8; 4]| [b"\x89PNG\r\n\x1a\n".as_slice(), &[0, 0, 0, 13], b"IHDR", &[0, 0, 0, 1, 0, 0, 0, 1, 8, color, 0, 0, 0], &[0; 4], &[0, 0, 0, 0], chunk, &[0; 4]].concat();
+        assert!(transparent(&png(6, b"IDAT")) && transparent(&png(2, b"tRNS")) && !transparent(&png(2, b"IDAT")) && !transparent(b"GIF89a"));
+    }
 
     #[test]
     fn a_drawing_is_read_without_its_fonts_and_pictures() {

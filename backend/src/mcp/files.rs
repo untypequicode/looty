@@ -102,12 +102,16 @@ pub(super) async fn read(c: &Call<'_>) -> ApiResult<Value> {
         Some(v) => v.as_u64().ok_or_else(|| ApiError::bad_request("start must be a positive integer"))? as usize,
     };
     let total = text.chars().count();
-    let mut v = json!({ "path": path, "content": text.chars().skip(start).take(MAX_READ_CHARS).collect::<String>() });
+    let size = match c.args.get("length") {
+        None | Some(Value::Null) => MAX_READ_CHARS,
+        Some(v) => v.as_u64().map(|n| (n as usize).clamp(1000, MAX_READ_CHARS)).ok_or_else(|| ApiError::bad_request("length must be a positive integer"))?,
+    };
+    let mut v = json!({ "path": path, "total_chars": total, "content": text.chars().skip(start).take(size).collect::<String>() });
     if is_notebook(&path) {
         v["format"] = json!("JSON list of cells, without outputs");
     }
-    if start.saturating_add(MAX_READ_CHARS) < total {
-        v["next_start"] = json!(start + MAX_READ_CHARS);
+    if start.saturating_add(size) < total {
+        v["next_start"] = json!(start + size);
     }
     Ok(v)
 }

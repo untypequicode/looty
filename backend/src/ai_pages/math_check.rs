@@ -228,6 +228,8 @@ fn structure(md: &str, out: &mut Vec<String>) {
             if !["info", "success", "warning", "tip", "details", "details-open"].contains(&word) {
                 out.push(format!("line {n}: unknown block :::{word}, shown as an information callout"));
             }
+        } else if t.match_indices("](").any(|(i, _)| t[..i].rfind('[').is_some_and(|o| t[o..i].contains('$'))) {
+            out.push(format!("line {n}: a formula in the text of a link is not part of the link, only the text around it is clickable: put it after the link"));
         } else if t.contains("![") && t.contains("](") {
             out.push(format!("line {n}: an image cannot be written in the text, see add_image_to_page"));
         } else if t.starts_with('<') && t[1..].trim_start_matches('/').starts_with(|c: char| c.is_ascii_alphabetic()) && t.contains('>') {
