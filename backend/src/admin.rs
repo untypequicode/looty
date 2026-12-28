@@ -327,6 +327,9 @@ pub struct GlobalSettings {
     /// Portails (ADR 0028) ouverts sans compte : lien secret ou mot de passe.
     #[serde(default = "yes")]
     pub portals_without_account: bool,
+    /// Feuille de style libre dans les portails (ADR 0028) : elle peut imiter un autre écran, donc refusée d'origine.
+    #[serde(default)]
+    pub portals_custom_css: bool,
     /// Serveur MCP (ADR 0027) : coupé, tous les appels sont refusés, les jetons sont gardés.
     #[serde(default = "yes")]
     pub mcp_enabled: bool,
@@ -337,7 +340,7 @@ fn yes() -> bool {
 }
 
 const SETTINGS_SELECT: &str =
-    "SELECT app_name, favicon_url, allow_public_signups, umami_website_id, umami_script_url, default_locale, default_timezone, calls_enabled, calls_max_participants, calls_video, calls_screen_share, tunnels_enabled, tunnels_max_per_user, tunnels_max_token_days, tunnels_max_streams, tunnels_max_kbps, tunnels_kinds, tunnels_audit_days, latex_install_enabled, portals_without_account, mcp_enabled FROM global_settings WHERE id = 1";
+    "SELECT app_name, favicon_url, allow_public_signups, umami_website_id, umami_script_url, default_locale, default_timezone, calls_enabled, calls_max_participants, calls_video, calls_screen_share, tunnels_enabled, tunnels_max_per_user, tunnels_max_token_days, tunnels_max_streams, tunnels_max_kbps, tunnels_kinds, tunnels_audit_days, latex_install_enabled, portals_without_account, mcp_enabled, portals_custom_css FROM global_settings WHERE id = 1";
 
 /// Réglages d'appel de l'instance (lus par `calls.rs`).
 pub async fn call_settings(pool: &PgPool) -> ApiResult<GlobalSettings> {
@@ -347,6 +350,11 @@ pub async fn call_settings(pool: &PgPool) -> ApiResult<GlobalSettings> {
 /// Portails sans compte permis sur l'instance (lu sans cache : une interdiction vaut tout de suite partout).
 pub async fn portals_without_account(pool: &PgPool) -> ApiResult<bool> {
     Ok(sqlx::query_scalar("SELECT portals_without_account FROM global_settings WHERE id = 1").fetch_optional(pool).await?.unwrap_or(true))
+}
+
+/// Feuille de style libre permise dans les portails (sans cache : une interdiction vaut tout de suite).
+pub async fn portals_custom_css(pool: &PgPool) -> ApiResult<bool> {
+    Ok(sqlx::query_scalar("SELECT portals_custom_css FROM global_settings WHERE id = 1").fetch_optional(pool).await?.unwrap_or(false))
 }
 
 /// Le serveur MCP est-il ouvert sur cette instance ?
@@ -409,6 +417,7 @@ async fn load_settings_uncached(pool: &PgPool) -> ApiResult<GlobalSettings> {
         tunnels_audit_days: None,
         latex_install_enabled: true,
         portals_without_account: true,
+        portals_custom_css: false,
         mcp_enabled: true,
     });
     s.calls_max_participants = Some(s.calls_max_participants.unwrap_or_else(|| crate::calls::max_participants() as i32));
@@ -456,13 +465,13 @@ async fn update_settings(
     sqlx::query(
         "INSERT INTO global_settings (id, app_name, favicon_url, allow_public_signups, umami_website_id, umami_script_url, default_locale, default_timezone,
             calls_enabled, calls_max_participants, calls_video, calls_screen_share,
-            tunnels_enabled, tunnels_max_per_user, tunnels_max_token_days, tunnels_max_streams, tunnels_max_kbps, tunnels_kinds, tunnels_audit_days, latex_install_enabled, portals_without_account, mcp_enabled, updated_at)
-         VALUES (1, $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, NOW())
+            tunnels_enabled, tunnels_max_per_user, tunnels_max_token_days, tunnels_max_streams, tunnels_max_kbps, tunnels_kinds, tunnels_audit_days, latex_install_enabled, portals_without_account, mcp_enabled, portals_custom_css, updated_at)
+         VALUES (1, $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, NOW())
          ON CONFLICT (id) DO UPDATE SET app_name = $1, favicon_url = $2, allow_public_signups = $3,
             umami_website_id = $4, umami_script_url = $5, default_locale = $6, default_timezone = $7,
             calls_enabled = $8, calls_max_participants = $9, calls_video = $10, calls_screen_share = $11,
             tunnels_enabled = $12, tunnels_max_per_user = $13, tunnels_max_token_days = $14, tunnels_max_streams = $15,
-            tunnels_max_kbps = $16, tunnels_kinds = $17, tunnels_audit_days = $18, latex_install_enabled = $19, portals_without_account = $20, mcp_enabled = $21, updated_at = NOW()",
+            tunnels_max_kbps = $16, tunnels_kinds = $17, tunnels_audit_days = $18, latex_install_enabled = $19, portals_without_account = $20, mcp_enabled = $21, portals_custom_css = $22, updated_at = NOW()",
     )
     .bind(name)
     .bind(check_url(&p.favicon_url, true)?)
@@ -485,6 +494,7 @@ async fn update_settings(
     .bind(p.latex_install_enabled)
     .bind(p.portals_without_account)
     .bind(p.mcp_enabled)
+    .bind(p.portals_custom_css)
     .execute(&pool)
     .await?;
     invalidate_settings();

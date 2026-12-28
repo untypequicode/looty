@@ -1084,3 +1084,48 @@ async fn a_notebook_shares_its_other_files_only_when_visitors_may_run_it(pool: P
     assert_eq!(names, ["data/data/mesures.csv", "data/outils.py"]);
     assert_eq!(w.visit(None, &format!("/items/{key}/files/data/outils.py")).await.raw, b"x = 1");
 }
+
+// ---------------------------------------------------------------------------
+// Référencement et feuille de style libre
+// ---------------------------------------------------------------------------
+
+#[sqlx::test]
+async fn only_a_portal_open_to_anyone_can_be_indexed(pool: PgPool) {
+    let w = World::new(pool).await;
+    w.page("Accueil", "<p>x</p>", Some(w.portal)).await;
+    w.publish(w.ana).await;
+    assert_eq!(w.visit(None, "").await.body["indexed"], false, "hidden by default");
+    let index = async |who, on: bool| w.call(Some(who), "PUT", &w.url("/options"), Some(json!({ "indexed": on }))).await;
+    assert_eq!(index(w.vic, true).await.status, 403);
+    assert_eq!(index(w.ana, true).await.status, 204);
+    assert_eq!(w.visit(None, "").await.body["indexed"], true);
+    // Refermé : le choix tombe, et rouvrir ne le ramène pas.
+    assert_eq!(w.access(w.ana, json!({ "mode": "password", "password": "promo-2026" })).await.status, 204);
+    assert_eq!(index(w.ana, true).await.body["error"], "portal_index_link_only");
+    assert_eq!(w.access(w.ana, json!({ "mode": "link" })).await.status, 204);
+    assert_eq!(w.visit(None, "").await.body["indexed"], false);
+}
+
+#[sqlx::test]
+async fn free_css_needs_the_instance_and_loads_nothing_from_elsewhere(pool: PgPool) {
+    let w = World::new(pool).await;
+    w.page("Accueil", "<p>x</p>", Some(w.portal)).await;
+    let look = async |css: &str| w.call(Some(w.ana), "PATCH", &w.url(""), Some(json!({ "appearance": { "css": css } }))).await;
+    for bad in ["@IMPORT 'https://x.fr/a.css';", "a { background: URL( 'https://x.fr/p.png') }", "a { background: u\\72l(//x.fr) }", "a { background: image-set('https://x.fr/p' 1x) }", "</style><script>", "a { background: url(data:image/png;base64,AA) url(//x.fr) }"] {
+        assert_eq!(look(bad).await.body["error"], "portal_css", "{bad}");
+    }
+    let css = ".psite-head h1 { color: red; background: url(\"data:image/png;base64,AA\") }";
+    assert_eq!(look(css).await.status, 204);
+    w.publish(w.ana).await;
+    assert!(w.visit(None, "").await.body["css"].is_null(), "not allowed by default");
+    let allow = async |on: bool| {
+        let mut s = w.call(Some(w.root), "GET", "/api/admin/settings", None).await.body;
+        s["portals_custom_css"] = json!(on);
+        assert_eq!(w.call(Some(w.root), "PUT", "/api/admin/settings", Some(s)).await.status, 200);
+    };
+    allow(true).await;
+    w.publish(w.ana).await;
+    assert_eq!(w.visit(None, "").await.body["css"], css);
+    allow(false).await;
+    assert!(w.visit(None, "").await.body["css"].is_null(), "withdrawn at once");
+}

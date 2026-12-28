@@ -173,10 +173,19 @@ watch(drawer, async (v) => {
 })
 watch(() => route.fullPath, () => { drawer.value = false })
 
+/** Première phrase du document, pour les moteurs de recherche. */
+const summary = computed(() => {
+  if (!site.value?.indexed || !doc.value?.html) return ''
+  return (new DOMParser().parseFromString(doc.value.html, 'text/html').querySelector('p')?.textContent ?? '').replace(/\s+/g, ' ').trim().slice(0, 160)
+})
+const indexed = computed(() => !!site.value?.indexed && !site.value.draft && !failed.value)
 useHead(() => ({
   title: site.value ? [doc.value?.title || entry.value?.title, site.value.title].filter((x, i, a) => x && a.indexOf(x) === i).join(' · ') : t('portal.site.portal'),
   titleTemplate: (x?: string) => x ?? '',
-  meta: [{ name: 'robots', content: 'noindex, nofollow' }, { name: 'referrer', content: 'same-origin' }],
+  meta: [{ name: 'robots', content: indexed.value ? 'index, follow' : 'noindex, nofollow' }, { name: 'referrer', content: 'same-origin' }, ...(summary.value ? [{ name: 'description', content: summary.value }] : [])],
+  link: indexed.value ? [{ rel: 'canonical', href: location.origin + (entry.value?.path && !tiles.value ? entry.value.path : site.value!.path) }] : [],
+  // Jamais sur l'écran d'entrée : une feuille de style pourrait en faire autre chose.
+  style: site.value?.css && !refusal.value ? [{ key: 'portal-css', innerHTML: site.value.css }] : [],
 }))
 </script>
 

@@ -51,6 +51,8 @@ Choisissez un des dix [thèmes](/fr/docs/use/features/themes/), une couleur, un 
 
 **Aperçu** montre le portail tel que les visiteurs le verraient, avant de publier.
 
+Si les administrateurs de l’instance l’autorisent, un champ **Feuille de style** ajoute votre propre CSS au thème. Il ne peut rien charger d’un autre site, et ne s’applique jamais à l’écran de mot de passe ou de connexion. Par exemple, `.psite { --accent: teal; }` change la couleur principale.
+
 ## Publier
 
 **Publier** liste d’abord ce qui change, ce qui sera montré, et ce qui est laissé de côté avec la raison. Décochez un document pour garder sa version en ligne telle quelle. Rien n’est mis en ligne avant votre confirmation.
@@ -69,7 +71,11 @@ Dans l’onglet **Accès**, choisissez :
 - **L’adresse et un mot de passe**, le même pour tous. Le changer le redemande à tout le monde.
 - **Des personnes qui ont un compte** sur votre instance : toutes, ou des personnes et des groupes choisis.
 
-Le changement est immédiat, sans nouvelle publication. Les membres de l’espace qui voient le portail peuvent toujours l’ouvrir. Les moteurs de recherche sont priés de ne pas indexer les portails.
+Le changement est immédiat, sans nouvelle publication. Les membres de l’espace qui voient le portail peuvent toujours l’ouvrir.
+
+### Moteurs de recherche
+
+Les moteurs de recherche sont priés d’ignorer les portails. Quand toute personne qui a l’adresse peut ouvrir le vôtre, l’onglet **Accès** permet de les laisser l’indexer : tout le monde peut alors le trouver en cherchant. Choisir ensuite un mot de passe ou des comptes désactive ce réglage, mais les résultats peuvent mettre des semaines à disparaître.
 
 ## Laisser les visiteurs garder une copie
 
@@ -103,4 +109,5 @@ Les visiteurs répondent aux QCM et révisent les fiches sans compte. Leurs rép
 - Les portails d’un espace se partagent **1 Go**, à part du Drive. Cette place compte les fichiers envoyés et les copies des versions gardées. Les administrateurs de l’espace changent la limite en bas de l’onglet *Contenu* d’un portail.
 - Les portails en ligne sont listés avec les liens publics, dans les paramètres de l’espace et de l’instance. Les administrateurs peuvent les y couper.
 - **Administration > Instance** peut interdire les portails ouverts sans compte. Ceux qui sont concernés sont coupés aussitôt.
+- La même page peut autoriser les **feuilles de style libres**, désactivées au départ. Une feuille de style peut imiter un autre écran : à n’activer que si vous faites confiance aux personnes qui composent des portails.
 - Dans la démo, composer et prévisualiser fonctionnent, publier non.

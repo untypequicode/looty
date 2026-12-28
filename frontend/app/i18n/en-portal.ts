@@ -1,5 +1,6 @@
 export default {
   errors: {
+    portal_css: 'This style sheet is refused: it is too long, loads something from outside (@import, url) or contains a backslash', portal_index_link_only: 'Only a portal open to anyone with the address can appear in search engines',
     portal_end_past: 'Choose a time in the future', portal_ended: 'The end date has passed: change it in the Access tab',
     portal_already_linked: 'This document is already in the portal', portal_personal_item: 'A personal document cannot be linked', portal_unsupported: 'This document cannot be shown in a portal',
     portal_own_page: 'This page belongs to the portal: hide it, or delete it like any page', portal_changed: 'The portal changed since the preview: check again before publishing', portal_too_many_items: 'This portal holds too many documents',
@@ -67,9 +68,11 @@ export default {
     look: {
       theme: 'Theme and colour', themeHint: 'Visitors only choose between light and dark.', logo: 'Logo', logoHint: 'PNG, JPEG, WebP, GIF or SVG, 2 MB at most.', logoAdd: 'Choose an image', logoChange: 'Change', logoRemove: 'Remove',
       home: 'Home page', homeHint: 'What visitors see first.', homeFirst: 'The first document of the menu', homeTiles: 'Tiles, one per section', menu: 'Menu', menuHint: 'On a phone, the menu always opens as a drawer.', menus: { left: 'Tree on the left', top: 'Sections at the top' }, footer: 'Footer', footerHint: 'A contact, a notice, a year. 500 characters at most.', footerPlaceholder: 'E.g. Courses of the class of 2026', credit: 'Show “Made with Looty”',
+      css: 'Style sheet', cssHint: 'CSS added to the theme, on the portal’s pages only. It cannot load anything from another site. Check the preview in light, in dark and on a phone, then publish.',
     },
     access: {
       end: 'End date', endHint: 'Optional. After that time the portal stops answering, with nothing for you to do.', endPassed: 'This portal stopped answering on {date}. Choose another date, or remove it, to open it again.', endSaved: 'End date saved', endRemoved: 'End date removed', endRemove: 'Remove the date',
+      index: 'Search engines', indexHint: 'Off, search engines are asked to ignore this portal. On, anyone can find it by searching.', indexClosed: 'Only possible when anyone with the address can open the portal.', indexLabel: 'Let search engines index it', indexTitle: 'Let anyone find this portal?', indexMessage: 'Its address will no longer be secret. If you change your mind, it can stay in results and in the engines’ copies for weeks.', indexDo: 'Let anyone find it',
       copies: 'Visitor copies', copiesHint: 'Visitors can download the whole portal, or keep it in their browser to read without a connection. Taking the portal offline erases copies kept in a browser as soon as it reconnects; a downloaded archive cannot be taken back.', copiesLabel: 'Let visitors keep a copy',
       who: 'Who can open this portal', whoHint: 'A change takes effect at once. Workspace members who can see the portal can always open it.', saved: 'Access updated',
       modes: { link: 'Anyone with the address', password: 'The address and a password', accounts: 'People with an account' }, modeHints: { link: 'No account, no password. The address contains a secret code.', password: 'A single password, shared by all visitors.', accounts: 'The whole instance, or chosen people and groups.' },
@@ -84,7 +87,7 @@ export default {
       withdrawMessage: 'It disappears from the portal at once, and from every version kept. The document itself is not touched.', withdrawn: 'Document withdrawn from the portal',
     },
     external: { load: 'Load {name}', hint: 'This content comes from {host}.', image: 'Show the image from {host}' },
-    admin: { title: 'Portals without accounts', hint: 'Allow portals opened with a secret address or a password. Turning this off takes those online down at once.' },
+    admin: { title: 'Portals without accounts', hint: 'Allow portals opened with a secret address or a password. Turning this off takes those online down at once.', css: 'Free style sheets', cssHint: 'Let people who compose a portal add their own CSS. A style sheet can hide or imitate parts of a page: turn this on only if you trust them. Turning it off removes them at once.' },
     links: { title: 'Portals online', hint: 'Small websites published from the workspaces.', none: 'No portal online', published: 'published {time} by {name}', cut: 'Take offline', mode: { link: 'Secret link', password: 'Password', accounts: 'Accounts' } },
     gate: {
       password: 'This portal is protected', passwordHint: 'Enter the password given with the address.', label: 'Password', enter: 'Enter', wrong: 'This password is not the right one.', wait: 'Too many attempts. Try again in fifteen minutes.', error: 'The check failed. Try again.',

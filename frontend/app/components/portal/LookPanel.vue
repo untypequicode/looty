@@ -8,7 +8,7 @@ import { flattenPortal } from '~/utils/portalTree'
 import { useI18n } from '~/composables/useI18n'
 
 /** Apparence guidée du portail : thème, couleur, logo, page d'accueil, pied de page. */
-const props = defineProps<{ look: PortalLook; nodes: PortalNode[]; canEdit: boolean; logoUrl: string | null }>()
+const props = defineProps<{ look: PortalLook; nodes: PortalNode[]; canEdit: boolean; logoUrl: string | null; cssAllowed: boolean; saveCss: (css: string) => Promise<unknown> }>()
 const emit = defineEmits<{ change: [look: PortalLook]; logo: [file: File]; removeLogo: [] }>()
 const { t } = useI18n()
 const vars = (c: PreviewColours) => ({ '--p-bg': c[0], '--p-side': c[1], '--p-card': c[2], '--p-text': c[3], '--p-accent': c[4] })
@@ -19,6 +19,15 @@ const footer = ref(props.look.footer)
 const typing = ref(false)
 watch(() => props.look.footer, (v) => { if (!typing.value) footer.value = v })
 const saveFooter = useDebounceFn(() => { set({ footer: footer.value }) }, 600)
+
+// Feuille de style : enregistrée à la demande, car le serveur peut la refuser.
+const css = ref(props.look.css)
+const savingCss = ref(false)
+watch(() => props.look.css, (v, old) => { if (css.value === old) css.value = v })
+async function onCss() {
+  savingCss.value = true
+  try { await props.saveCss(css.value) } catch { /* le message du serveur est déjà affiché */ } finally { savingCss.value = false }
+}
 
 const pages = computed(() => flattenPortal(props.nodes).filter((n) => n.kind === 'page' && n.target_id && !n.hidden))
 const home = computed({
@@ -82,6 +91,12 @@ function onFile(e: Event) {
       <textarea id="pz-foot" v-model="footer" class="lk-area" rows="3" maxlength="500" :disabled="!canEdit" :placeholder="t('portal.look.footerPlaceholder')" @focus="typing = true" @blur="typing = false" @input="saveFooter" />
       <label class="lk-line"><UiSwitch :model-value="look.credit" :disabled="!canEdit" :label="t('portal.look.credit')" @update:model-value="(v: boolean) => set({ credit: v })" />{{ t('portal.look.credit') }}</label>
     </section>
+    <section v-if="cssAllowed">
+      <h2><label for="pz-css">{{ t('portal.look.css') }}</label></h2>
+      <p>{{ t('portal.look.cssHint') }}</p>
+      <textarea id="pz-css" v-model="css" class="lk-area lk-code" rows="8" maxlength="20000" spellcheck="false" autocapitalize="off" autocomplete="off" :disabled="!canEdit" placeholder=".psite { --accent: teal; }&#10;.psite-head h1 { text-transform: uppercase; }" data-testid="portal-css" />
+      <UiButton v-if="canEdit" class="lk-save" :disabled="css === look.css" :loading="savingCss" @click="onCss">{{ t('common.save') }}</UiButton>
+    </section>
   </div>
 </template>
 
@@ -114,6 +129,8 @@ function onFile(e: Event) {
 .lk-select { height: 36px; padding: 0 10px; }
 .lk-area { display: block; padding: 9px 11px; line-height: 1.5; resize: vertical; }
 .lk-select:focus-visible, .lk-area:focus-visible { outline: none; border-color: var(--border-focus); box-shadow: 0 0 0 3px var(--accent-soft); }
+.lk-area.lk-code { max-width: 640px; font-family: var(--font-mono, monospace); font-size: var(--fs-md); white-space: pre; overflow-x: auto; }
+.lk-save { margin-top: 10px; }
 .lk-line { display: flex; align-items: center; gap: 10px; margin-top: 14px; width: fit-content; }
 @media (pointer: coarse) { .lk-select { height: 44px; font-size: 16px; } .lk-area { font-size: 16px; } .lk-acc { min-height: 40px; } }
 </style>

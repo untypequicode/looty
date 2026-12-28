@@ -51,6 +51,8 @@ Choose one of the ten [themes](/docs/use/features/themes/), a colour, a logo, a 
 
 **Preview** shows the portal as visitors would see it, before publishing.
 
+If the instance's administrators allow it, a **Style sheet** field adds your own CSS to the theme. It cannot load anything from another site, and it never applies to the password or sign-in screen. For example, `.psite { --accent: teal; }` changes the accent colour.
+
 ## Publish
 
 **Publish** first lists what changes, what will be shown, and what is left out and why. Untick a document to keep its online version as it is. Nothing goes online before you confirm.
@@ -69,7 +71,11 @@ In the **Access** tab, choose:
 - **The address and a password**, the same for everyone. Changing it asks everyone again.
 - **People with an account** on your instance: all of them, or chosen people and groups.
 
-A change takes effect at once, without publishing again. Workspace members who can see the portal can always open it. Search engines are asked not to index portals.
+A change takes effect at once, without publishing again. Workspace members who can see the portal can always open it.
+
+### Search engines
+
+Search engines are asked to ignore portals. When anyone with the address can open yours, the **Access** tab can let them index it: anyone can then find it by searching. Choosing a password or accounts later turns this off, but results can take weeks to disappear.
 
 ## Let visitors keep a copy
 
@@ -103,4 +109,5 @@ Visitors answer quizzes and review cards without an account. Their answers and p
 - The portals of a workspace share **1 GB**, separate from the Drive. It covers uploaded files and the copies in the versions kept. Workspace administrators change the limit at the bottom of a portal's *Content* tab.
 - Portals online are listed with the public links, in the workspace and instance settings. Administrators can take them offline there.
 - **Administration > Instance** can forbid portals open without an account. Those concerned are taken offline at once.
+- The same page can allow **free style sheets**, off at first. A style sheet can imitate another screen: turn it on only if you trust the people who compose portals.
 - In the demo, composing and previewing work, publishing does not.

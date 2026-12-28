@@ -8,7 +8,7 @@ import { toast } from '~/composables/useToast'
 import { useI18n } from '~/composables/useI18n'
 
 /** Qui peut ouvrir le portail : un mode, son adresse, et la coupure immédiate. */
-const props = defineProps<{ portal: Portal; renew: () => Promise<unknown>; cut: () => Promise<unknown>; resume: () => Promise<unknown>; setAccess: (a: AccessChange) => Promise<unknown>; setOptions: (o: { closes_at?: string | null; copies?: boolean }) => Promise<unknown> }>()
+const props = defineProps<{ portal: Portal; renew: () => Promise<unknown>; cut: () => Promise<unknown>; resume: () => Promise<unknown>; setAccess: (a: AccessChange) => Promise<unknown>; setOptions: (o: { closes_at?: string | null; copies?: boolean; indexed?: boolean }) => Promise<unknown> }>()
 const { t, formatDateTime } = useI18n()
 const busy = ref<string | null>(null)
 async function run(name: string, f: () => Promise<unknown>, done: string) {
@@ -21,6 +21,10 @@ async function onRenew() {
 }
 async function onCut() {
   if (await confirmDialog({ title: t('portal.access.cutTitle'), message: t('portal.access.cutMessage'), confirmLabel: t('portal.access.cut'), danger: true })) await run('cut', props.cut, 'portal.access.cutDone')
+}
+async function onIndex(v: boolean) {
+  if (v && !(await confirmDialog({ title: t('portal.access.indexTitle'), message: t('portal.access.indexMessage'), confirmLabel: t('portal.access.indexDo') }))) return
+  await run('index', () => props.setOptions({ indexed: v }), 'portal.access.saved')
 }
 const canResume = computed(() => !props.portal.online && !props.portal.ended && props.portal.version !== null && !props.portal.must_publish && !props.portal.personal)
 
@@ -136,6 +140,11 @@ const drop = (id: string) => save(people.value.map((p) => p.id).filter((x) => x 
       <h2>{{ t('portal.access.copies') }}</h2>
       <p>{{ t('portal.access.copiesHint') }}</p>
       <label class="ac-line"><UiSwitch :model-value="portal.copies" :disabled="!portal.can_publish || busy === 'copies'" :label="t('portal.access.copiesLabel')" data-testid="portal-copies" @update:model-value="(v: boolean) => run('copies', () => setOptions({ copies: v }), 'portal.access.saved')" />{{ t('portal.access.copiesLabel') }}</label>
+    </section>
+    <section>
+      <h2>{{ t('portal.access.index') }}</h2>
+      <p>{{ t(portal.access.mode === 'link' ? 'portal.access.indexHint' : 'portal.access.indexClosed') }}</p>
+      <label class="ac-line"><UiSwitch :model-value="portal.indexed" :disabled="!portal.can_publish || portal.access.mode !== 'link' || busy === 'index'" :label="t('portal.access.indexLabel')" data-testid="portal-indexed" @update:model-value="onIndex" />{{ t('portal.access.indexLabel') }}</label>
     </section>
     <section v-if="portal.online && portal.can_cut">
       <h2>{{ t('portal.access.cut') }}</h2>

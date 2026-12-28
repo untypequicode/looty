@@ -1,5 +1,6 @@
 export default {
   errors: {
+    portal_css: 'Cette feuille de style est refusée : elle est trop longue, ou elle charge quelque chose d’extérieur (@import, url) ou contient une barre oblique inversée', portal_index_link_only: 'Seul un portail ouvert à toute personne qui a l’adresse peut apparaître dans les moteurs de recherche',
     portal_end_past: 'Choisissez un moment à venir', portal_ended: 'La date de fin est passée : changez-la dans l’onglet Accès',
     portal_already_linked: 'Ce document est déjà dans le portail', portal_personal_item: 'Un document personnel ne peut pas être relié', portal_unsupported: 'Ce document ne peut pas être montré dans un portail',
     portal_own_page: 'Cette page appartient au portail : masquez-la, ou supprimez-la comme une page', portal_changed: 'Le portail a changé depuis l’aperçu : vérifiez de nouveau avant de publier', portal_too_many_items: 'Ce portail contient trop de documents',
@@ -67,10 +68,12 @@ export default {
     look: {
       theme: 'Thème et couleur', themeHint: 'Le visiteur choisit seulement entre clair et sombre.', logo: 'Logo', logoHint: 'PNG, JPEG, WebP, GIF ou SVG, 2 Mo au plus.', logoAdd: 'Choisir une image', logoChange: 'Changer', logoRemove: 'Retirer',
       home: 'Page d’accueil', homeHint: 'Ce que le visiteur voit en arrivant.', homeFirst: 'Le premier document du menu', homeTiles: 'Des tuiles, une par section', menu: 'Menu', menuHint: 'Sur téléphone, le menu s’ouvre toujours en tiroir.', menus: { left: 'Arborescence à gauche', top: 'Sections en haut' }, footer: 'Pied de page', footerHint: 'Un contact, une mention, une année. 500 caractères au plus.', footerPlaceholder: 'Ex. Cours de la promo 2026', credit: 'Afficher « Fait avec Looty »',
+      css: 'Feuille de style', cssHint: 'Du CSS ajouté au thème, sur les pages du portail seulement. Rien ne peut y être chargé d’un autre site. Vérifiez l’aperçu en clair, en sombre et sur téléphone, puis publiez.',
     },
     access: {
       end: 'Date de fin', endHint: 'Facultative. Passé ce moment, le portail ne répond plus, sans que vous ayez rien à faire.', endPassed: 'Ce portail ne répond plus depuis le {date}. Choisissez une autre date, ou retirez-la, pour le rouvrir.', endSaved: 'Date de fin enregistrée', endRemoved: 'Date de fin retirée', endRemove: 'Retirer la date',
       copies: 'Copies des visiteurs', copiesHint: 'Les visiteurs peuvent télécharger tout le portail, ou le garder dans leur navigateur pour le lire sans connexion. Couper le portail efface les copies gardées dans un navigateur dès qu’il se reconnecte ; une archive téléchargée ne peut pas être reprise.', copiesLabel: 'Laisser les visiteurs garder une copie',
+      index: 'Moteurs de recherche', indexHint: 'Désactivé, les moteurs de recherche sont priés d’ignorer ce portail. Activé, toute personne peut le trouver en cherchant.', indexClosed: 'Possible seulement quand toute personne qui a l’adresse peut ouvrir le portail.', indexLabel: 'Laisser les moteurs de recherche l’indexer', indexTitle: 'Rendre ce portail trouvable par tous ?', indexMessage: 'Son adresse ne sera plus secrète. Si vous changez d’avis, il peut rester des semaines dans les résultats et dans les copies des moteurs.', indexDo: 'Rendre trouvable',
       who: 'Qui peut ouvrir ce portail', whoHint: 'Le changement prend effet tout de suite. Les membres de l’espace qui voient le portail peuvent toujours l’ouvrir.', saved: 'Accès mis à jour',
       modes: { link: 'Toute personne qui a l’adresse', password: 'L’adresse et un mot de passe', accounts: 'Des personnes qui ont un compte' }, modeHints: { link: 'Sans compte ni mot de passe. L’adresse contient un code secret.', password: 'Un seul mot de passe, commun à tous les visiteurs.', accounts: 'Toute l’instance, ou des personnes et des groupes choisis.' },
       forbidden: 'Désactivé par l’administrateur de cette instance.', choosePassword: 'Mot de passe', newPassword: 'Nouveau mot de passe', passwordMin: '6 caractères au moins', choosePasswordHint: 'Le portail sera protégé dès que vous l’enregistrez. Notez-le : il ne sera plus affiché.', newPasswordHint: 'Le changer redemande le mot de passe à tout le monde.', passwordSaved: 'Mot de passe enregistré',
@@ -84,7 +87,7 @@ export default {
       withdrawMessage: 'Il disparaît aussitôt du portail, et de toutes ses versions gardées. Le document lui-même n’est pas touché.', withdrawn: 'Document retiré du portail',
     },
     external: { load: 'Charger {name}', hint: 'Le contenu vient de {host}.', image: 'Afficher l’image de {host}' },
-    admin: { title: 'Portails sans compte', hint: 'Autoriser les portails ouverts par une adresse secrète ou un mot de passe. Désactiver coupe aussitôt ceux qui sont en ligne.' },
+    admin: { title: 'Portails sans compte', hint: 'Autoriser les portails ouverts par une adresse secrète ou un mot de passe. Désactiver coupe aussitôt ceux qui sont en ligne.', css: 'Feuilles de style libres', cssHint: 'Laisser qui compose un portail y ajouter son propre CSS. Une feuille de style peut cacher ou imiter des parties d’une page : à n’activer que si vous faites confiance à ces personnes. Désactiver les retire aussitôt.' },
     links: { title: 'Portails en ligne', hint: 'Mini-sites publiés depuis les espaces.', none: 'Aucun portail en ligne', published: 'publié {time} par {name}', cut: 'Couper', mode: { link: 'Lien secret', password: 'Mot de passe', accounts: 'Comptes' } },
     gate: {
       password: 'Ce portail est protégé', passwordHint: 'Saisissez le mot de passe donné avec l’adresse.', label: 'Mot de passe', enter: 'Entrer', wrong: 'Ce mot de passe n’est pas le bon.', wait: 'Trop d’essais. Réessayez dans un quart d’heure.', error: 'La vérification a échoué. Réessayez.',

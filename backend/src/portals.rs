@@ -43,6 +43,7 @@ use build::{Node, Space, Status};
 /// Versions publiées gardées.
 const KEEP_VERSIONS: i64 = 5;
 const MAX_NODES: i64 = 1000;
+const MAX_CSS: usize = 20_000;
 const MAX_LOGO: usize = 2 * 1024 * 1024;
 
 pub fn workspace_routes() -> Router<AppState> {
@@ -122,6 +123,18 @@ pub struct Appearance {
     pub credit: bool,
     #[serde(default)]
     pub logo: Option<Uuid>,
+    /// Feuille de style libre : gardée ici, publiée et servie seulement si l'instance l'admet.
+    #[serde(default)]
+    pub css: String,
+}
+
+/// Feuille de style libre : rien n'y est chargé d'ailleurs (un visiteur ne contacte aucun autre site sans l'avoir
+/// voulu). Les échappements sont refusés avec : ils cacheraient un `url(`.
+fn css_ok(css: &str) -> bool {
+    let c = css.to_ascii_lowercase();
+    css.len() <= MAX_CSS
+        && !["\\", "</", "@import", "image-set(", "image(", "src("].iter().any(|x| c.contains(x))
+        && c.split("url(").skip(1).all(|u| u.trim_start().trim_start_matches(['"', '\'']).starts_with("data:image/"))
 }
 
 impl Appearance {
@@ -130,6 +143,9 @@ impl Appearance {
     }
 
     fn check(&self) -> ApiResult<()> {
+        if !css_ok(&self.css) {
+            return Err(ApiError::bad_request("portal_css"));
+        }
         let ok = crate::theme::THEMES.contains(&self.theme.as_str())
             && crate::theme::ACCENTS.contains(&self.accent.as_str())
             && matches!(self.menu.as_str(), "left" | "top")
@@ -181,6 +197,7 @@ struct PortalRow {
     ended: bool,
     closes_at: Option<DateTime<Utc>>,
     copies: bool,
+    indexed: bool,
     must_publish: bool,
     current_version: Option<Uuid>,
     access_mode: String,
@@ -192,7 +209,7 @@ struct PortalRow {
 
 async fn row(pool: &PgPool, id: Uuid) -> ApiResult<PortalRow> {
     sqlx::query_as(
-        "SELECT p.title, p.private_to, r.code, portal_open(r) AS online, r.online AND NOT portal_open(r) AS ended, r.closes_at, r.copies, r.must_publish, r.current_version, r.access_mode, r.appearance, r.published_at, r.cut_at,
+        "SELECT p.title, p.private_to, r.code, portal_open(r) AS online, r.online AND NOT portal_open(r) AS ended, r.closes_at, r.copies, r.indexed, r.must_publish, r.current_version, r.access_mode, r.appearance, r.published_at, r.cut_at,
                 (SELECT name FROM users u WHERE u.id = r.published_by) AS published_by
          FROM portals r JOIN pages p ON p.id = r.page_id WHERE r.page_id = $1",
     )
@@ -289,6 +306,8 @@ async fn overview(State(state): State<AppState>, user: AuthUser, Path((ws, id)):
         "ended": p.ended,
         "closes_at": p.closes_at,
         "copies": p.copies,
+        "indexed": p.indexed,
+        "css_allowed": crate::admin::portals_custom_css(pool).await?,
         "must_publish": p.must_publish,
         "version": number,
         "published_at": p.published_at,
@@ -545,19 +564,25 @@ struct OptionsReq {
     #[serde(default, deserialize_with = "double_option")]
     closes_at: Option<Option<DateTime<Utc>>>,
     copies: Option<bool>,
+    /// Les moteurs de recherche peuvent l'indexer (portail ouvert à qui a l'adresse seulement).
+    indexed: Option<bool>,
 }
 
-/// Date de fin et copies des visiteurs : effet immédiat, sans nouvelle publication.
+/// Date de fin, copies des visiteurs, référencement : effet immédiat, sans nouvelle publication.
 async fn put_options(State(state): State<AppState>, user: AuthUser, Path((ws, id)): Path<(Uuid, Uuid)>, Json(b): Json<OptionsReq>) -> ApiResult<StatusCode> {
     require_publish(&state.pool, &user, ws, id).await?;
     if b.closes_at.flatten().is_some_and(|c| c <= Utc::now()) {
         return Err(ApiError::bad_request("portal_end_past"));
     }
-    sqlx::query("UPDATE portals SET closes_at = CASE WHEN $2 THEN $3 ELSE closes_at END, copies = COALESCE($4, copies), updated_at = NOW() WHERE page_id = $1")
+    if b.indexed == Some(true) && row(&state.pool, id).await?.access_mode != "link" {
+        return Err(ApiError::bad_request("portal_index_link_only"));
+    }
+    sqlx::query("UPDATE portals SET closes_at = CASE WHEN $2 THEN $3 ELSE closes_at END, copies = COALESCE($4, copies), indexed = COALESCE($5, indexed), updated_at = NOW() WHERE page_id = $1")
         .bind(id)
         .bind(b.closes_at.is_some())
         .bind(b.closes_at.flatten())
         .bind(b.copies)
+        .bind(b.indexed)
         .execute(&state.pool)
         .await?;
     changed(&state, ws, id).await;

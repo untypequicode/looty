@@ -25,6 +25,10 @@ export interface PortalSite {
   closes_at?: string | null
   /** Le visiteur peut le télécharger et le garder hors ligne. */
   copies?: boolean
+  /** Les moteurs de recherche peuvent l'indexer. */
+  indexed?: boolean
+  /** Feuille de style libre. */
+  css?: string | null
   /** Change avec le contenu en ligne. */
   stamp?: string
   draft?: boolean

@@ -87,7 +87,8 @@ pub async fn set(State(state): State<AppState>, user: AuthUser, Path((ws, id)): 
     let mut tx = pool.begin().await?;
     sqlx::query(
         "UPDATE portals SET access_mode = $2, accounts_scope = COALESCE($3, accounts_scope), password_hash = COALESCE($4, password_hash),
-            password_rev = password_rev + CASE WHEN $4 IS NULL THEN 0 ELSE 1 END, updated_at = NOW() WHERE page_id = $1",
+            password_rev = password_rev + CASE WHEN $4 IS NULL THEN 0 ELSE 1 END,
+            indexed = indexed AND $2 = 'link', updated_at = NOW() WHERE page_id = $1",
     )
     .bind(id)
     .bind(&b.mode)

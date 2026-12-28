@@ -3,6 +3,25 @@
   "site": "https://looty.untypequicode.fr",
   "releases": [
     {
+      "platform": "web",
+      "version": "0.115.0",
+      "date": "2026-12-28",
+      "title": {
+        "en": "Portals: search engines and your own CSS",
+        "fr": "Portails : moteurs de recherche et CSS libre"
+      },
+      "notes": {
+        "en": [
+          "**Search engines can index a portal**, if you choose it in the *Access* tab. It is off by default, and only possible when anyone with the address can open the portal.",
+          "**Your own CSS** can be added to a portal's theme, once an administrator allows it for the instance. It cannot load anything from another site."
+        ],
+        "fr": [
+          "**Les moteurs de recherche peuvent indexer un portail**, si vous le choisissez dans l’onglet *Accès*. C’est désactivé par défaut, et possible seulement quand toute personne qui a l’adresse peut l’ouvrir.",
+          "**Votre propre CSS** peut s’ajouter au thème d’un portail, une fois qu’un administrateur l’a autorisé pour l’instance. Il ne peut rien charger d’un autre site."
+        ]
+      }
+    },
+    {
       "platform": "android",
       "version": "0.39.0",
       "date": "2026-12-28",

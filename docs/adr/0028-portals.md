@@ -50,7 +50,7 @@ Cutting a portal, or moving it to the trash, closes all its addresses at once. R
 - Workspace members who can see the portal can always open its published version.
 - The address is a readable name followed by a secret code (`/p/l2-info-x7Kd9…`). Only the code counts. Renewing it kills the old address.
 - The password is stored hashed, with limited attempts. Changing it asks everyone again.
-- Portals are not indexed (`noindex`) in the first version.
+- Portals are not indexed (`noindex`) unless someone chooses it, see below.
 - **Every request is checked**: page, image, file and training alike go through one check of the portal's state and access mode, and are served only if they belong to the online version. Knowing an identifier or a file name gives nothing.
 - Instance administrators see online portals with the public links, can cut them, and can forbid portals without accounts on the whole instance (allowed by default). Forbidding cuts the ones concerned at once.
 - In the demo, composing and previewing work, publishing is refused by the server.
@@ -110,10 +110,12 @@ This extends ADR 0027 without changing its protocol or its tokens.
 - **HTML websites** (#613, `portals/sites.rs`): files are frozen and served with a CSP `sandbox` that gives them no origin, so their code reaches neither the session nor Looty's answers. Such a frame sends no cookies, so its address carries a signed pass (6 hours) that only says who asks: the account, or the revision of the password already given. The ordinary gate (`admit`) runs again on every file, so a cut, a new password or a removed person takes effect at once.
 - **Running notebooks** (#614): one option per notebook, off by default, frozen at publication like the rest because it makes the project's other files readable. Python runs in a Worker inside a frame without an origin (`utils/isolatedWorker.ts`): in an ordinary Worker, someone else's code could act with the account of a signed-in visitor. Only the Python files of the interface allow other origins (CORS).
 - **Android** (#617): the app lists and creates portals, and opens the web composition, as it does for presentations.
+- **Search engines** (#618, decided by the owner): one option per portal, off by default, only while the mode is "secret link". Leaving that mode clears it, so coming back never exposes the portal again. Only the page's own `robots` tag changes: the API's answers stay `noindex`.
+- **Free CSS** (#618): refused unless an instance administrator allows it, because a style sheet can hide or imitate parts of the interface. It is frozen in the version, but read against the setting on every visit, so turning it off removes it at once. It cannot load anything (`@import`, `url()` other than an embedded image, escapes that would hide one), which keeps the rule that external content waits for a click. The password and sign-in screens never receive it, nor does the downloaded archive.
 
 ## Second version
 
 Wanted by the owner, but not in the first version. Nothing above should make these impossible.
 
 - **Extensions of the same model**: a domain per portal, documents from several workspaces.
-- **Need their own decision first**, because they change a rule set here: public indexing (portals are `noindex`), free CSS (it can hide or imitate parts of the interface), visitor comments and contributions without an account (visitors only read, so moderation and abuse must be settled).
+- **Decided, to build** (#618): visitor comments, shown once someone who composes the portal approves them; contributions without an account (a file or a message), visible only to those people until approved.

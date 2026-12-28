@@ -29,7 +29,7 @@ export interface PortalNode {
   /** Fichier du portail : sa taille. */
   size?: number
 }
-export interface PortalLook { theme: string; accent: string; menu: 'left' | 'top'; home: 'first' | 'page' | 'tiles'; home_page: string | null; footer: string; credit: boolean; logo: string | null }
+export interface PortalLook { theme: string; accent: string; menu: 'left' | 'top'; home: 'first' | 'page' | 'tiles'; home_page: string | null; footer: string; credit: boolean; logo: string | null; css: string }
 export interface Portal {
   id: string
   title: string
@@ -43,6 +43,10 @@ export interface Portal {
   closes_at: string | null
   /** Les visiteurs peuvent en garder une copie. */
   copies: boolean
+  /** Les moteurs de recherche peuvent l'indexer. */
+  indexed: boolean
+  /** L'instance admet une feuille de style libre. */
+  css_allowed: boolean
   must_publish: boolean
   version: number | null
   published_at: string | null
@@ -137,7 +141,7 @@ export function usePortal(ws: Ref<string>, id: Ref<string>) {
     },
     copyFromDrive: (file: string, parent: string | null) => call('/files/drive', 'POST', { file_id: file, parent_id: parent }),
     setAccess: (a: AccessChange) => call('/access', 'PUT', a),
-    setOptions: (o: { closes_at?: string | null; copies?: boolean }) => call('/options', 'PUT', o),
+    setOptions: (o: { closes_at?: string | null; copies?: boolean; indexed?: boolean }) => call('/options', 'PUT', o),
     setQuota: async (mb: number) => { await api(`/api/workspaces/${ws.value}/portals/settings`, { method: 'PUT', body: { quota_mb: mb } }); await refresh() },
     restore: (version: string) => call(`/versions/${version}/restore`, 'POST'),
     duplicate: (title: string) => api<{ id: string }>(`${base.value}/duplicate`, { method: 'POST', body: { title } }),

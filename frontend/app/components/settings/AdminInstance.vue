@@ -6,13 +6,13 @@ import { useI18n } from '~/composables/useI18n'
 import { toast } from '~/composables/useToast'
 import { confirmDialog } from '~/composables/useConfirm'
 
-interface Settings { app_name: string; favicon_url?: string | null; allow_public_signups: boolean; umami_website_id?: string | null; umami_script_url?: string | null; default_locale?: 'fr' | 'en' | null; default_timezone?: string | null; calls_enabled: boolean; calls_max_participants: number; calls_video: boolean; calls_screen_share: boolean; tunnels_enabled: boolean; tunnels_max_per_user: number; tunnels_max_token_days: number; tunnels_max_streams: number; tunnels_max_kbps: number; tunnels_kinds: string[]; tunnels_audit_days: number; latex_install_enabled: boolean; portals_without_account: boolean; mcp_enabled: boolean }
+interface Settings { app_name: string; favicon_url?: string | null; allow_public_signups: boolean; umami_website_id?: string | null; umami_script_url?: string | null; default_locale?: 'fr' | 'en' | null; default_timezone?: string | null; calls_enabled: boolean; calls_max_participants: number; calls_video: boolean; calls_screen_share: boolean; tunnels_enabled: boolean; tunnels_max_per_user: number; tunnels_max_token_days: number; tunnels_max_streams: number; tunnels_max_kbps: number; tunnels_kinds: string[]; tunnels_audit_days: number; latex_install_enabled: boolean; portals_without_account: boolean; portals_custom_css: boolean; mcp_enabled: boolean }
 // Assistant de premier lancement : les mises à jour y ont leur propre étape.
 defineProps<{ setup?: boolean }>()
 const { t } = useI18n()
 const qc = useQueryClient()
 const { data } = useQuery({ queryKey: ['admin', 'settings'], queryFn: () => api<Settings>('/api/admin/settings') })
-const form = reactive<Settings>({ app_name: 'Looty', favicon_url: null, allow_public_signups: true, umami_website_id: '', umami_script_url: '', default_locale: null, default_timezone: null, calls_enabled: true, calls_max_participants: 6, calls_video: true, calls_screen_share: true, tunnels_enabled: false, tunnels_max_per_user: 20, tunnels_max_token_days: 365, tunnels_max_streams: 16, tunnels_max_kbps: 0, tunnels_kinds: ['jupyter', 'latex', 'http'], tunnels_audit_days: 90, latex_install_enabled: true, portals_without_account: true, mcp_enabled: true })
+const form = reactive<Settings>({ app_name: 'Looty', favicon_url: null, allow_public_signups: true, umami_website_id: '', umami_script_url: '', default_locale: null, default_timezone: null, calls_enabled: true, calls_max_participants: 6, calls_video: true, calls_screen_share: true, tunnels_enabled: false, tunnels_max_per_user: 20, tunnels_max_token_days: 365, tunnels_max_streams: 16, tunnels_max_kbps: 0, tunnels_kinds: ['jupyter', 'latex', 'http'], tunnels_audit_days: 90, latex_install_enabled: true, portals_without_account: true, portals_custom_css: false, mcp_enabled: true })
 const num = (k: 'tunnels_max_per_user' | 'tunnels_max_token_days' | 'tunnels_max_streams' | 'tunnels_max_kbps' | 'tunnels_audit_days') => (v: string | number | null | undefined) => { form[k] = Number(v) }
 const kinds = ['jupyter', 'latex', 'http']
 function toggleKind(k: string, on: boolean) { form.tunnels_kinds = on ? [...new Set([...form.tunnels_kinds, k])] : form.tunnels_kinds.filter((x) => x !== k) }
@@ -119,6 +119,9 @@ async function save() {
   <SettingsSection :title="t('portal.links.title')">
     <SettingsRow :label="t('portal.admin.title')" :hint="t('portal.admin.hint')">
       <UiSwitch v-model="form.portals_without_account" data-testid="portals-without-account" />
+    </SettingsRow>
+    <SettingsRow :label="t('portal.admin.css')" :hint="t('portal.admin.cssHint')">
+      <UiSwitch v-model="form.portals_custom_css" data-testid="portals-custom-css" />
     </SettingsRow>
   </SettingsSection>
   <SettingsSection :title="t('settings.instance.latex')" :description="t('settings.instance.latexHint')">

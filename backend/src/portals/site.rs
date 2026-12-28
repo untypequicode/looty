@@ -150,7 +150,7 @@ async fn gate(State(state): State<AppState>, user: Option<AuthUser>, Path(params
         Err(Refusal::Internal(e)) => e.into_response(),
     };
     let h = res.headers_mut();
-    // Jamais indexé, jamais gardé par un cache partagé ; l'accès est revérifié à chaque requête.
+    // Ces réponses ne sont jamais indexées (la page d'un portail peut l'être, s'il le demande), ni gardées par un cache partagé ; l'accès est revérifié à chaque requête.
     h.insert("x-robots-tag", HeaderValue::from_static("noindex, nofollow"));
     if !h.contains_key(header::CACHE_CONTROL) {
         h.insert(header::CACHE_CONTROL, HeaderValue::from_static("private, no-store"));
@@ -206,8 +206,8 @@ pub(super) fn live_nav(nav: &Value, paths: &HashMap<String, String>) -> Vec<Valu
 
 /// Titre, menu et apparence de la version en ligne.
 async fn site(State(state): State<AppState>, Extension(v): Extension<Visit>) -> ApiResult<Json<Value>> {
-    type Row = (Value, chrono::DateTime<chrono::Utc>, bool, Option<chrono::DateTime<chrono::Utc>>, i64);
-    let (mut site, at, copies, closes, rev): Row = sqlx::query_as("SELECT v.site, v.created_at, r.copies, r.closes_at, r.withdraw_rev FROM portal_versions v JOIN portals r ON r.page_id = v.portal_id WHERE v.id = $1")
+    type Row = (Value, chrono::DateTime<chrono::Utc>, bool, Option<chrono::DateTime<chrono::Utc>>, i64, bool);
+    let (mut site, at, copies, closes, rev, indexed): Row = sqlx::query_as("SELECT v.site, v.created_at, r.copies, r.closes_at, r.withdraw_rev, r.indexed AND r.access_mode = 'link' FROM portal_versions v JOIN portals r ON r.page_id = v.portal_id WHERE v.id = $1")
         .bind(v.version)
         .fetch_one(&state.pool)
         .await?;
@@ -224,6 +224,10 @@ async fn site(State(state): State<AppState>, Extension(v): Extension<Visit>) -> 
     site["published_at"] = json!(at);
     site["closes_at"] = json!(closes);
     site["copies"] = json!(copies);
+    site["indexed"] = json!(indexed);
+    if site["css"].is_string() && !crate::admin::portals_custom_css(&state.pool).await? {
+        site["css"] = Value::Null;
+    }
     // Change avec tout ce que lit un visiteur : une copie gardée sait si elle est à jour.
     site["stamp"] = json!(format!("{}-{rev}", v.version.simple()));
     v.count(&state.pool, "").await;

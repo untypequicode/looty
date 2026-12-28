@@ -373,7 +373,7 @@ pub async fn prepare(state: &AppState, user: &AuthUser, portal: Uuid, exclude: &
         None => None,
     };
     let preamble: String = sqlx::query_scalar("SELECT latex_preamble FROM workspaces WHERE id = $1").bind(row.workspace_id).fetch_one(pool).await?;
-    let site = json!({
+    let mut site = json!({
         "title": row.title.trim(),
         "icon": emoji(row.icon.as_deref()),
         "nav": nav(&entries),
@@ -387,6 +387,10 @@ pub async fn prepare(state: &AppState, user: &AuthUser, portal: Uuid, exclude: &
         "latex_preamble": preamble,
         "diagram_styles": crate::diagram_styles::load(pool, row.workspace_id).await?,
     });
+    // Clé absente sans feuille de style : une version d'avant reste identique.
+    if !look.css.trim().is_empty() && crate::admin::portals_custom_css(pool).await? {
+        site["css"] = json!(look.css);
+    }
     let before: Option<Value> = match row.current_version {
         Some(v) => sqlx::query_scalar("SELECT site FROM portal_versions WHERE id = $1").bind(v).fetch_optional(pool).await?,
         None => None,
