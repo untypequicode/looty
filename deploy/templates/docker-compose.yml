@@ -281,8 +281,10 @@ services:
   # ne passe par lui qu'en dernier recours. Sur le réseau de l'hôte (pas de redirection de plages de ports) :
   # ouvrez 3478 (UDP et TCP) et 49160-49200 (UDP) sur le pare-feu. Si le serveur est derrière un NAT (cloud),
   # TURN_EXTERNAL_IP=adresse publique dans .env. Le secret partagé avec Looty est TURN_SECRET.
+  # Image et options vont ensemble : --no-dtls n'existe plus et empêcherait coturn de démarrer ; DTLS et
+  # l'interface de commande sont désactivés d'origine depuis la 4.17.
   coturn:
-    image: coturn/coturn:4.6.3-alpine
+    image: coturn/coturn:4.19.2-alpine
     network_mode: host
     entrypoint: ["sh", "-c"]
     command:
@@ -290,7 +292,7 @@ services:
         # Adresse des relais : celle de l'hôte. Sans elle, coturn en prend une au hasard parmi toutes ses interfaces, dont les
         # réseaux internes de Docker : personne ne peut les joindre et l'appel reste sur « Connexion… ».
         RELAY_IP="$$(ip -4 route get 1.1.1.1 | sed -n 's/.* src \([0-9.]*\).*/\1/p')"
-        exec turnserver --no-cli --no-tls --no-dtls --fingerprint --use-auth-secret \
+        exec turnserver --no-tls --fingerprint --use-auth-secret \
           --static-auth-secret="$$TURN_SECRET" --realm="$$TURN_REALM" --listening-port=3478 \
           --min-port=$$TURN_MIN_PORT --max-port=$$TURN_MAX_PORT --no-multicast-peers --log-file=stdout --simple-log \
           --denied-peer-ip=0.0.0.0-0.255.255.255 --denied-peer-ip=10.0.0.0-10.255.255.255 --denied-peer-ip=127.0.0.0-127.255.255.255 \
