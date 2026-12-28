@@ -4,6 +4,66 @@
   "releases": [
     {
       "platform": "web",
+      "version": "0.119.0",
+      "date": "2026-12-28",
+      "title": {
+        "en": "GitHub issues at a glance, and a safer server",
+        "fr": "Les issues GitHub d’un coup d’œil, et un serveur mieux protégé"
+      },
+      "notes": {
+        "en": [
+          "**GitHub issues are easier to follow**: the same marker in lists, boards and tasks, a banner that leads to the issue, and `B` copies a branch name.",
+          "**New tasks can become issues**: an administrator can choose a repository per board. It is off by default, and each person can untick it.",
+          "**Security**: LaTeX documents are compiled by a user without rights, the addresses Looty connects to are checked at connection time, and the interface can no longer be shown inside another site.",
+          "**If you run the server**: the first LaTeX compilation closes `backend/uploads` and `backend/backups` to the machine's other users. A script that copies them must run as root. Projects no longer read `latexmkrc` settings."
+        ],
+        "fr": [
+          "**Les issues GitHub se suivent mieux** : le même repère dans les listes, les tableaux et les tâches, un bandeau qui mène à l’issue, et `B` copie un nom de branche.",
+          "**Les nouvelles tâches peuvent devenir des issues** : un administrateur peut choisir un dépôt par tableau. C’est désactivé par défaut, et chacun peut décocher la case.",
+          "**Sécurité** : les documents LaTeX sont compilés par un utilisateur sans droits, les adresses auxquelles Looty se connecte sont vérifiées au moment de la connexion, et l’interface ne peut plus être affichée dans un autre site.",
+          "**Si vous gérez le serveur** : la première compilation LaTeX ferme `backend/uploads` et `backend/backups` aux autres utilisateurs de la machine. Un script qui les copie doit tourner en root. Les projets ne lisent plus les réglages `latexmkrc`."
+        ]
+      },
+      "contributors": [{ "login": "sduperret", "prs": [609] }]
+    },
+    {
+      "platform": "android",
+      "version": "0.40.0",
+      "date": "2026-12-28",
+      "title": {
+        "en": "GitHub issues at a glance",
+        "fr": "Les issues GitHub d’un coup d’œil"
+      },
+      "notes": {
+        "en": [
+          "The GitHub issue of a task shows in the boards and at the top of the task, and leads to GitHub in one tap. Its description is edited there (server 0.119 or later)."
+        ],
+        "fr": [
+          "L’issue GitHub d’une tâche s’affiche dans les tableaux et en haut de la tâche, et mène à GitHub d’un appui. Sa description se modifie là-bas (serveur 0.119 ou plus récent)."
+        ]
+      },
+      "contributors": [{ "login": "sduperret", "prs": [609] }]
+    },
+    {
+      "platform": "desktop",
+      "version": "0.10.1",
+      "date": "2026-12-28",
+      "title": {
+        "en": "Safer LaTeX compilation on your PC",
+        "fr": "Compilation LaTeX plus sûre sur votre PC"
+      },
+      "notes": {
+        "en": [
+          "A LaTeX project compiled on your PC can no longer run commands through its own settings: `latexmkrc` files are not read any more. Bibliographies and indexes are made as before."
+        ],
+        "fr": [
+          "Un projet LaTeX compilé sur votre PC ne peut plus lancer de commandes par ses propres réglages : les fichiers `latexmkrc` ne sont plus lus. Les bibliographies et les index se font comme avant."
+        ]
+      },
+      "contributors": [{ "login": "sduperret", "prs": [609] }]
+    },
+    {
+      "platform": "web",
       "version": "0.118.0",
       "date": "2026-12-28",
       "title": {

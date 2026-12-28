@@ -114,7 +114,7 @@ Bump the version, add the notes (English and French) to `backend/releases.json` 
 Looty is maintained by [@untypequicode](https://github.com/untypequicode). Thank you to everyone who sends code, ideas and bug reports; each release names the people behind it, and the [roadmap](https://looty.untypequicode.fr/roadmap/) shows them all.
 
 <!-- contributors:start (scripts/contributors.mjs) -->
-- [@sduperret](https://github.com/sduperret): 13 pull requests, 3 ideas or reports
+- [@sduperret](https://github.com/sduperret): 14 pull requests, 3 ideas or reports
 <!-- contributors:end -->
 
 ## License

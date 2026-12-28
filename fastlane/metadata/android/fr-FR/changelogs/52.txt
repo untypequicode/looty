@@ -1,0 +1,1 @@
+• L’issue GitHub d’une tâche s’affiche dans les tableaux et en haut de la tâche, et mène à GitHub d’un appui. Sa description se modifie là-bas (serveur 0.119 ou plus récent).

@@ -59,7 +59,7 @@ This page is generated from `docs/env-vars.json` and checked in CI against the c
 | `LOOTY_TUNNELS` | backend | Initial value of the PC tunnels switch in Administration > Instance > Tunnels (set to on): people can connect their own computer to a project, as a Jupyter server for instance, with an outgoing connection and no open port. Off by default. | `off` | no | `on` | 0.57.0 | yes |
 | `AI_ALLOW_PRIVATE` | backend | Allow AI providers on a private network or over http (for example Ollama on the same machine). Also allowed when CALDAV_ALLOW_PRIVATE is true. | `false` | no | `true` | 0.34.1 | no |
 | `PUSH_ALLOW_PRIVATE` | backend | Tests only: accept a local push service (http, private network). | `false` | no | `false` | 0.1.0 | no |
-| `LATEX_UID` | backend | System user (number) the TeX tools run as when the server runs as root, so that a document cannot read the server's secrets. Set by the Docker image. | `10002 in the Docker image` | no | `10002` | 0.112.0 | no |
+| `LATEX_UID` | backend | System user (number) the TeX tools run as when the server runs as root, so that a document cannot read the server's secrets. Set by the Docker image. | `10002 in the Docker image` | no | `10002` | 0.119.0 | no |
 | `LOOTY_METRICS_TOKEN` | backend | Turns on the Prometheus endpoint /metrics (also /api/metrics), read with the header Authorization: Bearer <token>. At least 16 characters; without it the endpoint does not exist. | – | no | `a-long-random-secret` | 0.43.0 | no |
 | `WEBHOOKS_ALLOW_PRIVATE` | backend | Lets workspace webhooks call private network addresses (localhost, 10.x, 192.168.x…) and plain http, for example an n8n on the same network. By default webhooks only reach public https addresses. | `false` | no | `true` | 0.44.0 | no |
 
