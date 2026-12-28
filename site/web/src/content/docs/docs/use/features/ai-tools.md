@@ -77,12 +77,13 @@ The agreement is worth for that tool and that workspace only. When it ends, the 
 
 | With your agreement | Never |
 | --- | --- |
+| Create a training: quiz, questions or flashcards | See or change your answers |
 | Create, extend, correct, rewrite or rename a page | Delete for good |
 | Move a page to the trash, where you can restore it | Empty the trash |
 | Create a notebook, a LaTeX project or a website, write its files, compile a LaTeX project | Publish a website, remove a folder or an uploaded file |
 | Create, change and move a task | Share, change permissions, administer |
 | Create an event | Mail, Moodle, Drive files, trainings |
-| Prepare a [portal](/docs/use/features/portals/): create it, add sections, link pages, arrange them | Put a portal online, choose who opens it, change its address, withdraw, take offline |
+| Prepare a [portal](/docs/use/features/portals/): create it, add sections, link pages and trainings, arrange them, take them out, choose its look and home page | Put a portal online, choose who opens it, change its address, withdraw, take offline |
 
 To read, it can list one branch of a large workspace, take up to twenty pages at once, and see the images of a page (4 MB at most each). It also receives your workspace's LaTeX commands when a page uses them.
 

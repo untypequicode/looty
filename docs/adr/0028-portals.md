@@ -100,7 +100,7 @@ This extends ADR 0027 without changing its protocol or its tokens.
 - A portal moved to another workspace loses its versions: their documents came from the former one.
 - A withdrawn linked document also leaves the structure; an own page stays there, hidden.
 
-- **MCP** (`portals/client.rs`, tools in `mcp/tools.rs`): the tools call the interface's own functions, so its rights apply. The request to publish stores no content. The agreement page asks for the publication preview of the moment, and the answer carries its fingerprint, so an edit slipped in after the person looked is refused. The secret address is never returned to a client. Items can be hidden but not removed, and files and trainings are not offered: ADR 0027 keeps deletion, the Drive and study sets out of the tools.
+- **MCP** (`portals/client.rs`, tools in `mcp/tools.rs`): the tools call the interface's own functions, so its rights apply. The request to publish stores no content. The agreement page asks for the publication preview of the moment, and the answer carries its fingerprint, so an edit slipped in after the person looked is refused. The secret address is never returned to a client. Since #621, a client can also link a training, choose the look (not the free CSS nor the logo), read the publication preview, and take out a section or a linked document, which stays in the workspace. An own page or an uploaded file can only be hidden: taking it out would lose it.
 
 ## Added after the first version
 

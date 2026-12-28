@@ -4,6 +4,27 @@
   "releases": [
     {
       "platform": "web",
+      "version": "0.118.0",
+      "date": "2026-12-28",
+      "title": {
+        "en": "Claude creates quizzes, cards and whole sets of pages",
+        "fr": "Claude crée des QCM, des fiches et des ensembles de pages"
+      },
+      "notes": {
+        "en": [
+          "**A connected AI tool can create a training**: quiz, questions or flashcards. It can also link one to a portal.",
+          "**It creates up to thirty pages at once**, already arranged under one another.",
+          "**In a portal**, it can choose the look and the home page, take out a section or a linked document, and see what the next publication would show. Publishing is still your decision."
+        ],
+        "fr": [
+          "**Un outil d’IA relié peut créer un entraînement** : QCM, questions ou fiches de révision. Il peut aussi le relier à un portail.",
+          "**Il crée jusqu’à trente pages à la fois**, déjà rangées les unes sous les autres.",
+          "**Dans un portail**, il peut choisir l’apparence et l’accueil, sortir une section ou un document relié, et voir ce que montrerait la prochaine publication. Publier reste votre décision."
+        ]
+      }
+    },
+    {
+      "platform": "web",
       "version": "0.117.0",
       "date": "2026-12-28",
       "title": {

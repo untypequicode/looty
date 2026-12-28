@@ -77,12 +77,13 @@ L’accord ne vaut que pour cet outil et cet espace. Quand il se termine, l’ou
 
 | Avec votre accord | Jamais |
 | --- | --- |
+| Créer un entraînement : QCM, questions ou fiches | Voir ou changer vos réponses |
 | Créer, compléter, corriger, récrire ou renommer une page | Supprimer définitivement |
 | Mettre une page à la corbeille, d’où vous pouvez la restaurer | Vider la corbeille |
 | Créer un notebook, un projet LaTeX ou un site, écrire ses fichiers, compiler un projet LaTeX | Publier un site, retirer un dossier ou un fichier envoyé |
 | Créer, modifier et déplacer une tâche | Partager, changer les permissions, administrer |
 | Créer un événement | Mail, Moodle, fichiers du Drive, entraînements |
-| Préparer un [portail](/fr/docs/use/features/portals/) : le créer, ajouter des sections, relier des pages, les ranger | Mettre un portail en ligne, choisir qui l’ouvre, changer son adresse, retirer, couper |
+| Préparer un [portail](/fr/docs/use/features/portals/) : le créer, ajouter des sections, relier des pages et des entraînements, les ranger, les sortir, choisir son apparence et son accueil | Mettre un portail en ligne, choisir qui l’ouvre, changer son adresse, retirer, couper |
 
 Pour lire, il peut lister une seule branche d’un grand espace, prendre jusqu’à vingt pages à la fois, et voir les images d’une page (4 Mo au plus chacune). Il reçoit aussi les commandes LaTeX de l’espace quand une page s’en sert.
 

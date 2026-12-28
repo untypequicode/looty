@@ -14,7 +14,7 @@ use serde_json::{json, Map, Value};
 use sqlx::PgPool;
 use uuid::Uuid;
 
-use super::{agreements, files, reading, Client};
+use super::{agreements, authoring, files, reading, Client};
 use crate::access::{level, member_perms, require_member_or_guest, require_page_read, require_page_write, require_perm, visible_pages, PageAccess};
 use crate::ai_pages::{self, Block, Inline, Op};
 use crate::ai_tools::{self, Change};
@@ -50,6 +50,8 @@ pub(super) enum Kind {
     Portal,
     /// Élément de la structure d'un portail.
     PortalItem,
+    /// Entraînement : QCM, questionnaire, fiches ou synthèse.
+    Training,
 }
 
 struct Ref {
@@ -341,6 +343,18 @@ pub static TOOLS: &[Tool] = &[
         run: f!(create_page),
     },
     Tool {
+        name: "create_pages",
+        title: "Create several pages",
+        description: "Create up to 30 pages at once, with their hierarchy: `under` puts a page under an earlier page of the same list, by its number counted from 1. Without `under`, a page goes under parent_page_id, or at the root.",
+        level: Level::Write,
+        writes_page: true,
+        schema: || object(json!({ "workspace_id": id("Workspace"), "parent_page_id": id("Create them under this page"), "pages": { "type": "array", "minItems": 1, "maxItems": authoring::MAX_PAGES, "items": object(json!({ "title": text("Title, without Markdown"), "markdown": text("Content of the page; empty for a page that only groups others"), "under": { "type": "integer", "minimum": 1, "description": "Number of an earlier page of this list" } }), &["title"]) } }), &["workspace_id", "pages"]),
+        refs: &[need("workspace_id", Kind::Workspace), maybe("parent_page_id", Kind::Page)],
+        allowed: Some(f!(can_create_pages)),
+        publishes: None,
+        run: f!(authoring::create_pages),
+    },
+    Tool {
         name: "append_to_page",
         title: "Add text to a page",
         description: "Add text at the end of a page; what is already there stays as it is. If the page has a public link, the text is only proposed: the person reads it in Looty and accepts or refuses.",
@@ -556,6 +570,30 @@ pub static TOOLS: &[Tool] = &[
         run: f!(create_event),
     },
     Tool {
+        name: "list_trainings",
+        title: "List trainings",
+        description: "List the trainings of a workspace: quizzes, question sets, flashcards and summaries.",
+        level: Level::Read,
+        writes_page: false,
+        schema: || object(json!({ "workspace_id": id("Workspace") }), &["workspace_id"]),
+        refs: &[need("workspace_id", Kind::Workspace)],
+        allowed: None,
+        publishes: None,
+        run: f!(authoring::list_trainings),
+    },
+    Tool {
+        name: "create_training",
+        title: "Create a training",
+        description: "Create a training in a workspace, which its members can then use: qcm (questions with choices), questionnaire (also typed answers), flashcards or summary (cards). Only from material the person gave or asked for; right answers must be right, so check them. link_training_to_portal then offers it to the visitors of a portal.",
+        level: Level::Write,
+        writes_page: false,
+        schema: || object(json!({ "workspace_id": id("Workspace"), "parent_page_id": id("Put it under this page"), "title": text("Title"), "kind": { "type": "string", "enum": crate::study::KINDS }, "items": authoring::items_schema() }), &["workspace_id", "title", "kind", "items"]),
+        refs: &[need("workspace_id", Kind::Workspace), maybe("parent_page_id", Kind::Page)],
+        allowed: Some(f!(authoring::check_training)),
+        publishes: None,
+        run: f!(authoring::create_training),
+    },
+    Tool {
         name: "read_portal",
         title: "Read a portal",
         description: "Read how a portal is arranged: its sections, its own pages and the pages linked from the workspace, in order, with whether it is online. Visitors only see the last published version, never this draft.",
@@ -616,7 +654,7 @@ pub static TOOLS: &[Tool] = &[
     Tool {
         name: "arrange_portal_item",
         title: "Arrange a portal item",
-        description: "Move, rename or hide an item of a portal (item ids come from read_portal). Give at most one of inside_item_id, before_item_id and after_item_id. Items cannot be taken out of a portal here: hide them, or let the person do it in Looty. Nothing changes online.",
+        description: "Move, rename or hide an item of a portal (item ids come from read_portal). Give at most one of inside_item_id, before_item_id and after_item_id. Nothing changes online.",
         level: Level::Write,
         writes_page: false,
         schema: || {
@@ -637,6 +675,54 @@ pub static TOOLS: &[Tool] = &[
         allowed: Some(f!(can_compose_portal)),
         publishes: None,
         run: f!(arrange_portal_item),
+    },
+    Tool {
+        name: "link_training_to_portal",
+        title: "Link a training to a portal",
+        description: "Show a training in a portal. Visitors use it without an account, and their answers stay in their browser. Nothing changes online.",
+        level: Level::Write,
+        writes_page: false,
+        schema: || object(json!({ "portal_id": id("Portal"), "training_id": id("Training, see list_trainings"), "title": text("Title in the portal (default: its own)"), "inside_item_id": id("Put it at the end of this item (default: end of the portal)") }), &["portal_id", "training_id"]),
+        refs: &[need("portal_id", Kind::Portal), need("training_id", Kind::Training), maybe("inside_item_id", Kind::PortalItem)],
+        allowed: Some(f!(can_compose_portal)),
+        publishes: None,
+        run: f!(authoring::link_training),
+    },
+    Tool {
+        name: "unlink_portal_item",
+        title: "Take an item out of a portal",
+        description: "Take a section, or a page or training linked from the workspace, out of a portal. The document itself is not touched, and what the item held moves up one level. Nothing changes online.",
+        level: Level::Write,
+        writes_page: false,
+        schema: || object(json!({ "portal_id": id("Portal"), "item_id": id("Item to take out") }), &["portal_id", "item_id"]),
+        refs: &[need("portal_id", Kind::Portal), need("item_id", Kind::PortalItem)],
+        allowed: Some(f!(can_compose_portal)),
+        publishes: None,
+        run: f!(authoring::unlink_item),
+    },
+    Tool {
+        name: "set_portal_look",
+        title: "Set the look of a portal",
+        description: "Choose the home page, the menu, the theme, the colour and the footer of a portal. Only what is given changes. Nothing changes online.",
+        level: Level::Write,
+        writes_page: false,
+        schema: || object(json!({ "portal_id": id("Portal"), "theme": { "type": "string", "enum": crate::theme::THEMES }, "accent": { "type": "string", "enum": crate::theme::ACCENTS, "description": "theme: the theme's own colour" }, "menu": { "type": "string", "enum": ["left", "top"], "description": "left: a tree; top: the sections in a bar" }, "home": { "type": "string", "enum": ["first", "tiles"], "description": "first: the first document; tiles: one tile per section" }, "home_page_id": id("Or this page of the portal as home"), "footer": text("Text at the bottom of every page, 500 characters at most") }), &["portal_id"]),
+        refs: &[need("portal_id", Kind::Portal), maybe("home_page_id", Kind::Page)],
+        allowed: Some(f!(can_compose_portal)),
+        publishes: None,
+        run: f!(authoring::set_look),
+    },
+    Tool {
+        name: "preview_portal",
+        title: "Preview a portal",
+        description: "See what the next publication of a portal would show: each document with its status (new, changed, unchanged, kept, left_out), why one is left out, what is removed from it (boards, links to missing documents…), and what prevents publishing. `preview_url` opens the visual preview, for the person only.",
+        level: Level::Read,
+        writes_page: false,
+        schema: || object(json!({ "portal_id": id("Portal") }), &["portal_id"]),
+        refs: &[need("portal_id", Kind::Portal)],
+        allowed: None,
+        publishes: None,
+        run: f!(authoring::preview),
     },
     Tool {
         name: "propose_portal_publication",
@@ -675,7 +761,7 @@ impl Tool {
         if self.level == Level::Write {
             description.push_str(" Needs the person's agreement: without it, nothing is written and a link to give them is returned.");
         }
-        let hints = ToolAnnotations::with_title(self.title).read_only(self.level == Level::Read).destructive(!self.name.starts_with("create_") && !matches!(self.name, "append_to_page" | "move_task" | "add_portal_section" | "link_page_to_portal" | "compile_latex") && self.level == Level::Write).open_world(false);
+        let hints = ToolAnnotations::with_title(self.title).read_only(self.level == Level::Read).destructive(!self.name.starts_with("create_") && !matches!(self.name, "append_to_page" | "move_task" | "add_portal_section" | "link_page_to_portal" | "link_training_to_portal" | "set_portal_look" | "unlink_portal_item" | "compile_latex") && self.level == Level::Write).open_world(false);
         Definition::new(self.name, description, schema).with_annotations(hints)
     }
 }
@@ -846,6 +932,7 @@ pub(super) async fn within_reach(pool: &PgPool, client: &Client, kind: Kind, id:
         Kind::Event => "SELECT e.workspace_id, b.private_to FROM workspace_events e LEFT JOIN looty_calendars c ON c.id = e.calendar_id LEFT JOIN boards b ON b.id = c.board_id WHERE e.id = $1",
         Kind::Project => "SELECT p.workspace_id, COALESCE(p.private_to, pg.private_to) FROM projects p LEFT JOIN pages_all pg ON pg.project_id = p.id WHERE p.id = $1 AND pg.deleted_at IS NULL",
         Kind::Portal => "SELECT p.workspace_id, p.private_to FROM portals r JOIN pages p ON p.id = r.page_id WHERE r.page_id = $1",
+        Kind::Training => "SELECT workspace_id, private_to FROM study_sets WHERE id = $1 AND deleted_at IS NULL",
         Kind::PortalItem => "SELECT p.workspace_id, p.private_to FROM portal_nodes n JOIN pages p ON p.id = n.portal_id WHERE n.id = $1",
     };
     let row: Option<(Uuid, Option<Uuid>)> = sqlx::query_as(sql).bind(id).fetch_optional(pool).await?;
@@ -888,6 +975,9 @@ fn explain(e: ApiError) -> String {
             "invalid_parent" => "Refused: this place does not exist in the portal, is inside the item itself, or is too deep.".into(),
             "portal_nothing_to_publish" => "Nothing to publish: nothing has changed since the last publication.".into(),
             "portal_empty" => "Refused: the portal has nothing to publish yet.".into(),
+            "portal_file_kept" => "Refused: this item is a file kept only in the portal, so taking it out would delete it. Hide it instead (arrange_portal_item), or let the person remove it in Looty.".into(),
+            "portal_own_page" => "Refused: this page was written for the portal and has no other place. Hide it instead (arrange_portal_item), or move it to the trash with trash_page.".into(),
+            "portal_home_not_inside" => "Refused: the home page must be a page of the portal, see read_portal.".into(),
             "portal_personal" => "Refused: this portal is personal. The person has to share it with the workspace in Looty first.".into(),
             "portal_no_password" | "portal_accounts_required" => "Refused: the person first has to choose who can open the portal, in its Access tab in Looty.".into(),
             "portal_quota" => "Refused: the space for the portals of this workspace is full. An administrator of the workspace can raise it in Looty.".into(),
@@ -1160,6 +1250,11 @@ async fn can_create_page(c: &Call<'_>) -> ApiResult<()> {
 }
 
 /// Page dont la personne peut changer le texte.
+async fn can_create_pages(c: &Call<'_>) -> ApiResult<()> {
+    can_create_page(c).await?;
+    authoring::check_pages(c)
+}
+
 async fn can_write_text(c: &Call<'_>) -> ApiResult<()> {
     let page = c.need_id("page_id")?;
     require_page_write(c.pool(), &c.client.user, page).await?;
@@ -1470,7 +1565,7 @@ async fn can_publish_portal(c: &Call<'_>) -> ApiResult<()> {
     portals::may_publish(c.state, &c.client.user, c.workspace()?, c.need_id("portal_id")?).await
 }
 
-async fn describe_portal(c: &Call<'_>, portal: Uuid) -> ApiResult<Value> {
+pub(super) async fn describe_portal(c: &Call<'_>, portal: Uuid) -> ApiResult<Value> {
     let ws = c.workspace()?;
     let mut v = portals::read(c.state, &c.client.user, ws, portal, c.client.sees_personal(ws)).await?;
     v["url"] = json!(c.url(format!("/w/{ws}/doc/{portal}")));

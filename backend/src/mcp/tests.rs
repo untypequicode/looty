@@ -467,8 +467,12 @@ async fn writes(w: &World) -> Vec<(&'static str, Value)> {
     let p = page(&w.pool, w.ws, w.ana, "Page", "Départ", None).await;
     let (portal, item) = portal(w, w.ana, "Portail", None).await;
     let project = project(w, "latex", None).await.1;
+    let section: Uuid = sqlx::query_scalar("INSERT INTO portal_nodes (portal_id, kind, title, position) VALUES ($1, 'section', 'À sortir', 131072) RETURNING id").bind(portal).fetch_one(&w.pool).await.unwrap();
+    let set: Uuid = sqlx::query_scalar("INSERT INTO study_sets (owner_id, workspace_id, position, title, kind) VALUES ($1, $2, 1, 'QCM', 'qcm') RETURNING id").bind(w.ana).bind(w.ws).fetch_one(&w.pool).await.unwrap();
     vec![
         ("create_page", json!({ "workspace_id": w.ws, "title": "Nouvelle", "markdown": "# Bonjour" })),
+        ("create_pages", json!({ "workspace_id": w.ws, "pages": [{ "title": "Une" }, { "title": "Deux", "under": 1 }] })),
+        ("create_training", json!({ "workspace_id": w.ws, "title": "Fiches", "kind": "flashcards", "items": [{ "type": "flashcard", "prompt": "a", "answer": { "back": "b" } }] })),
         ("append_to_page", json!({ "page_id": p, "markdown": "Ajout" })),
         ("edit_page", json!({ "page_id": p, "old_text": "Départ", "new_text": "Arrivée" })),
         ("rename_page", json!({ "page_id": p, "title": "Autre nom" })),
@@ -488,6 +492,9 @@ async fn writes(w: &World) -> Vec<(&'static str, Value)> {
         ("add_portal_section", json!({ "portal_id": portal, "title": "Semestre 1" })),
         ("link_page_to_portal", json!({ "portal_id": portal, "page_id": p })),
         ("arrange_portal_item", json!({ "portal_id": portal, "item_id": item, "hidden": true })),
+        ("link_training_to_portal", json!({ "portal_id": portal, "training_id": set })),
+        ("set_portal_look", json!({ "portal_id": portal, "theme": "sumi" })),
+        ("unlink_portal_item", json!({ "portal_id": portal, "item_id": section })),
     ]
 }
 
@@ -502,7 +509,7 @@ async fn every_write_waits_for_an_agreement_given_to_this_client_in_this_workspa
     let snapshot = || async {
         let state: Vec<String> = sqlx::query_scalar(
             "SELECT 't' || t::text FROM (SELECT id, title, column_id, updated_at FROM tasks_all ORDER BY id) t UNION ALL SELECT 'p' || p::text FROM (SELECT id, title, content, updated_at FROM pages_all ORDER BY id) p UNION ALL SELECT 'e' || e::text FROM (SELECT id FROM workspace_events ORDER BY id) e
-             UNION ALL SELECT 'n' || n::text FROM (SELECT * FROM portal_nodes ORDER BY id) n",
+             UNION ALL SELECT 'n' || n::text FROM (SELECT * FROM portal_nodes ORDER BY id) n UNION ALL SELECT 'r' || r::text FROM (SELECT * FROM portals ORDER BY page_id) r UNION ALL SELECT 's' || s::text FROM (SELECT * FROM study_sets ORDER BY id) s",
         )
         .fetch_all(&pool)
         .await
@@ -1256,4 +1263,76 @@ async fn an_image_is_shown_only_if_the_token_reaches_the_file_itself(pool: PgPoo
     for n in [0, 5] {
         assert!(w.tool(&t, "read_page_image", json!({ "page_id": p, "number": n })).await.unwrap_err().contains("4 image"));
     }
+}
+
+#[sqlx::test]
+async fn several_pages_are_created_with_their_hierarchy_or_none(pool: PgPool) {
+    let w = world(&pool).await;
+    let t = token(&pool, w.ana, "Claude", "mcp", &[w.ws], false).await;
+    let pages = json!([{ "title": "L2" }, { "title": "Algèbre", "markdown": "# Plan\n\n$x$", "under": 1 }, { "title": "Groupes", "under": 2 }, { "title": "À part" }]);
+    let args = json!({ "workspace_id": w.ws, "pages": pages });
+    // Sans accord, rien.
+    assert!(w.tool(&t, "create_pages", args.clone()).await.unwrap_err().contains("/agreement/"));
+    w.agree(w.ana, &t, w.ws, 60).await;
+    let count = async || sqlx::query_scalar::<_, i64>("SELECT count(*) FROM pages").fetch_one(&pool).await.unwrap();
+    // Une erreur dans la liste, et aucune page n'est créée.
+    for (bad, why) in [
+        (json!([{ "title": "A" }, { "title": "B", "under": 2 }]), "page 2"),
+        (json!([{ "title": "A" }, { "title": " " }]), "page 2"),
+        (json!([]), "1 to 30"),
+        (json!([{ "title": "A", "parent_page_id": Uuid::new_v4() }]), "unknown field"),
+        (json!((0..31).map(|_| json!({ "title": "A" })).collect::<Vec<_>>()), "1 to 30"),
+    ] {
+        let e = w.tool(&t, "create_pages", json!({ "workspace_id": w.ws, "pages": bad })).await.unwrap_err();
+        assert!(e.contains(why), "{e}");
+    }
+    assert_eq!(count().await, 0);
+    let r = w.json(&t, "create_pages", args).await;
+    let id = |n: usize| r["pages"][n]["page_id"].as_str().unwrap().to_string();
+    assert!(r.get("not_created").is_none());
+    let parents: Vec<(String, Option<String>)> = sqlx::query_as("SELECT id::text, parent_id::text FROM pages ORDER BY created_at").fetch_all(&pool).await.unwrap();
+    assert_eq!(parents, vec![(id(0), None), (id(1), Some(id(0))), (id(2), Some(id(1))), (id(3), None)]);
+    assert_eq!(w.json(&t, "read_page", json!({ "page_id": id(1) })).await["markdown"], "# Plan\n\n$x$");
+}
+
+#[sqlx::test]
+async fn a_training_is_checked_item_by_item_and_shared_with_the_workspace(pool: PgPool) {
+    let w = world(&pool).await;
+    let t = token(&pool, w.ana, "Claude", "mcp", &[w.ws], false).await;
+    w.agree(w.ana, &t, w.ws, 60).await;
+    let good = json!({ "type": "single", "prompt": "Ordre de $S_3$ ?", "choices": [{ "id": "a", "text": "6" }, { "id": "b", "text": "3" }], "answer": { "choice": "a" }, "explanation": "$3!$" });
+    let make = async |kind: &str, items: Value| w.tool(&t, "create_training", json!({ "workspace_id": w.ws, "title": "Groupes", "kind": kind, "items": items })).await;
+    let mut wrong = good.clone();
+    wrong["answer"] = json!({ "choice": "z" });
+    assert!(make("qcm", json!([good, wrong])).await.unwrap_err().contains("item 2: the answer"));
+    assert!(make("flashcards", json!([good])).await.unwrap_err().contains("allowed: flashcard"));
+    assert!(make("qcm", json!([])).await.is_err());
+    let set = serde_json::from_str::<Value>(&make("qcm", json!([good])).await.unwrap()).unwrap()["training_id"].as_str().unwrap().to_string();
+    let private: Option<Uuid> = sqlx::query_scalar("SELECT private_to FROM study_sets WHERE id::text = $1").bind(&set).fetch_one(&pool).await.unwrap();
+    assert_eq!(private, None);
+    // Un entraînement personnel n'existe pas pour ce jeton.
+    let perso: Uuid = sqlx::query_scalar("INSERT INTO study_sets (owner_id, workspace_id, private_to, position, title, kind) VALUES ($1, $2, $1, 1, 'Perso', 'qcm') RETURNING id").bind(w.ana).bind(w.ws).fetch_one(&pool).await.unwrap();
+    let list = w.json(&t, "list_trainings", json!({ "workspace_id": w.ws })).await;
+    assert_eq!((list["trainings"].as_array().unwrap().len(), &list["trainings"][0]["training_id"]), (1, &json!(set)));
+
+    // Dans un portail : relié, aperçu, puis sorti.
+    let portal = w.json(&t, "create_portal", json!({ "workspace_id": w.ws, "title": "L2" })).await["portal_id"].clone();
+    assert_eq!(w.tool(&t, "link_training_to_portal", json!({ "portal_id": portal, "training_id": perso })).await.unwrap_err(), NOT_FOUND);
+    let home = w.json(&t, "create_page", json!({ "workspace_id": w.ws, "parent_page_id": portal, "title": "Accueil", "markdown": "Bonjour" })).await["page_id"].clone();
+    let p = w.json(&t, "link_training_to_portal", json!({ "portal_id": portal, "training_id": set })).await;
+    let item = |p: &Value, kind: &str| p["items"].as_array().unwrap().iter().find(|i| i["kind"] == kind).map(|i| i["item_id"].clone());
+    let see = w.json(&t, "preview_portal", json!({ "portal_id": portal })).await;
+    assert_eq!((see["items"].as_array().unwrap().len(), &see["items"][0]["status"], &see["changes"]), (2, &json!("new"), &json!(true)));
+    // L'accueil doit être dans le portail ; ni le logo ni le CSS ne se règlent d'ici.
+    let outside = page(&pool, w.ws, w.ana, "Dehors", "", None).await;
+    assert!(w.tool(&t, "set_portal_look", json!({ "portal_id": portal, "home_page_id": outside })).await.unwrap_err().contains("page of the portal"));
+    assert!(w.tool(&t, "set_portal_look", json!({ "portal_id": portal, "css": "x" })).await.unwrap_err().contains("unknown argument"));
+    let look = w.json(&t, "set_portal_look", json!({ "portal_id": portal, "home_page_id": home, "theme": "sumi", "menu": "top" })).await["look"].clone();
+    assert_eq!((&look["home"], &look["theme"], &look["menu"], &look["footer"]), (&json!("page"), &json!("sumi"), &json!("top"), &json!("")));
+    // Une page écrite pour le portail n'a pas d'autre place : elle ne se détache pas.
+    assert!(w.tool(&t, "unlink_portal_item", json!({ "portal_id": portal, "item_id": item(&p, "page").unwrap() })).await.unwrap_err().contains("Hide it"));
+    let p = w.json(&t, "unlink_portal_item", json!({ "portal_id": portal, "item_id": item(&p, "study").unwrap() })).await;
+    assert!(item(&p, "study").is_none());
+    let kept: bool = sqlx::query_scalar("SELECT EXISTS(SELECT 1 FROM study_sets WHERE id::text = $1 AND deleted_at IS NULL)").bind(&set).fetch_one(&pool).await.unwrap();
+    assert!(kept, "the training itself stays");
 }

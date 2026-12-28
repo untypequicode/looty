@@ -12,6 +12,7 @@
 //! La démo est refusée par `demo_mode.rs`, les autres jetons par `token_guard.rs`.
 
 mod agreements;
+mod authoring;
 mod files;
 mod reading;
 #[cfg(test)]

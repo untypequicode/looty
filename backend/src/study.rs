@@ -492,6 +492,17 @@ async fn create_set(State(state): State<AppState>, user: AuthUser, Json(req): Js
     Ok((StatusCode::CREATED, Json(json!(set))))
 }
 
+/// Créer un entraînement partagé ici, pour un client MCP : même règle que l'interface.
+pub async fn can_create(pool: &PgPool, user: &AuthUser, ws: Uuid, parent: Option<Uuid>) -> ApiResult<()> {
+    creation_place(pool, user, ws, parent, false).await.map(|_| ())
+}
+
+pub async fn create_for(state: &AppState, user: &AuthUser, ws: Uuid, parent: Option<Uuid>, title: &str, kind: &str, items: Vec<ItemIn>) -> ApiResult<Uuid> {
+    let req = CreateReq { title: title.into(), kind: kind.into(), workspace_id: ws, parent_id: parent, personal: false, items };
+    let (_, Json(set)) = create_set(State(state.clone()), *user, Json(req)).await?;
+    set["id"].as_str().and_then(|s| Uuid::parse_str(s).ok()).ok_or_else(|| ApiError::Internal("study set without an id".into()))
+}
+
 /// Prévient les autres onglets de l'espace (listes et arbre rechargés). Un entraînement
 /// personnel n'est annoncé qu'à son propriétaire côté client (la liste est refiltrée).
 async fn emit(state: &AppState, set: &SetRow, kind: &str) {

@@ -87,6 +87,68 @@ pub(crate) async fn link_page(state: &AppState, user: &AuthUser, ws: Uuid, id: U
     Ok(add_node(State(state.clone()), *user, Path((ws, id)), Json(b)).await?.1 .0)
 }
 
+pub(crate) async fn link_training(state: &AppState, user: &AuthUser, ws: Uuid, id: Uuid, set: Uuid, title: Option<&str>, inside: Option<Uuid>) -> ApiResult<()> {
+    place_own_pages(state, user, ws, id).await?;
+    let b = AddNode { kind: "study".into(), target_id: Some(set), title: title.map(str::to_string), parent_id: inside, with_subpages: false };
+    add_node(State(state.clone()), *user, Path((ws, id)), Json(b)).await.map(|_| ())
+}
+
+/// Sort une section ou un document relié du portail ; ce qu'il portait remonte d'un cran. Un fichier déposé
+/// n'existe nulle part ailleurs : le sortir le supprimerait, donc seule la personne le fait.
+pub(crate) async fn unlink(state: &AppState, user: &AuthUser, ws: Uuid, id: Uuid, item: Uuid) -> ApiResult<()> {
+    if node_of(&state.pool, id, item).await?.kind == "file" {
+        return Err(ApiError::bad_request("portal_file_kept"));
+    }
+    remove_node(State(state.clone()), *user, Path((ws, id, item))).await.map(|_| ())
+}
+
+/// Change l'apparence, champ par champ. La feuille de style libre et le logo restent à la personne.
+pub(crate) async fn set_look(state: &AppState, user: &AuthUser, ws: Uuid, id: Uuid, change: serde_json::Map<String, Value>) -> ApiResult<Value> {
+    require_compose(&state.pool, user, ws, id).await?;
+    if let Some(p) = change.get("home_page").and_then(Value::as_str) {
+        let known = build::nodes_of(&state.pool, id).await?.iter().any(|n| n.kind == "page" && n.target_id.is_some_and(|t| t.to_string() == p));
+        if !known {
+            return Err(ApiError::bad_request("portal_home_not_inside"));
+        }
+    }
+    let mut look = json!(Appearance::read(&row(&state.pool, id).await?.appearance));
+    look.as_object_mut().expect("an appearance is an object").extend(change);
+    let appearance: Appearance = serde_json::from_value(look.clone()).map_err(|e| ApiError::bad_request(e.to_string()))?;
+    update(State(state.clone()), *user, Path((ws, id)), Json(UpdateReq { appearance: Some(appearance) })).await?;
+    for k in ["css", "logo", "credit"] {
+        look.as_object_mut().expect("an appearance is an object").remove(k);
+    }
+    Ok(look)
+}
+
+/// Ce que la prochaine publication montrerait, ce qu'elle laisserait de côté et pourquoi.
+pub(crate) async fn preview_for(state: &AppState, user: &AuthUser, ws: Uuid, id: Uuid, personal: bool) -> ApiResult<Value> {
+    place_own_pages(state, user, ws, id).await?;
+    let Json(p) = preview(State(state.clone()), *user, Path((ws, id)), Json(PreviewReq::default())).await?;
+    fn walk(entries: &Value, personal: bool, inside: Option<&str>, out: &mut Vec<Value>) {
+        for e in entries.as_array().into_iter().flatten() {
+            // Le titre d'un élément personnel ne sort pas vers un jeton qui ne les voit pas.
+            let title = if !personal && e["reason"] == "personal" { "(personal)" } else { e["title"].as_str().unwrap_or("") };
+            let mut v = json!({ "title": title, "kind": e["type"], "status": e["status"] });
+            if let Some(i) = inside {
+                v["inside"] = json!(i);
+            }
+            if !e["reason"].is_null() {
+                v["reason"] = e["reason"].clone();
+            }
+            let notes: serde_json::Map<String, Value> = e["notes"].as_object().into_iter().flatten().filter(|(_, n)| **n != json!(0)).map(|(k, n)| (k.clone(), n.clone())).collect();
+            if !notes.is_empty() {
+                v["notes"] = json!(notes);
+            }
+            out.push(v);
+            walk(&e["children"], personal, Some(title), out);
+        }
+    }
+    let mut items = Vec::new();
+    walk(&p["entries"], personal, None, &mut items);
+    Ok(json!({ "portal_id": id, "changes": p["changes"], "blockers": p["blockers"], "items": items, "removed": p["removed"].as_array().map_or(0, Vec::len) }))
+}
+
 /// Où ranger un élément : à la fin d'un autre, ou juste avant ou après lui.
 #[derive(Clone, Copy)]
 pub(crate) enum Spot {
