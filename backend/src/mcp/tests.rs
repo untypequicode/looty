@@ -473,6 +473,7 @@ async fn writes(w: &World) -> Vec<(&'static str, Value)> {
         ("create_page", json!({ "workspace_id": w.ws, "title": "Nouvelle", "markdown": "# Bonjour" })),
         ("create_pages", json!({ "workspace_id": w.ws, "pages": [{ "title": "Une" }, { "title": "Deux", "under": 1 }] })),
         ("create_training", json!({ "workspace_id": w.ws, "title": "Fiches", "kind": "flashcards", "items": [{ "type": "flashcard", "prompt": "a", "answer": { "back": "b" } }] })),
+        ("add_image_to_page", json!({ "page_id": p, "description": "Un point", "image_base64": "iVBORw0KGgo=" })),
         ("append_to_page", json!({ "page_id": p, "markdown": "Ajout" })),
         ("edit_page", json!({ "page_id": p, "old_text": "Départ", "new_text": "Arrivée" })),
         ("rename_page", json!({ "page_id": p, "title": "Autre nom" })),
@@ -887,13 +888,17 @@ async fn a_client_composes_a_portal_and_nothing_goes_online(pool: PgPool) {
     w.json(&t, "create_page", json!({ "workspace_id": w.ws, "title": "Accueil", "markdown": "Bienvenue", "parent_page_id": id })).await;
     w.json(&t, "add_portal_section", json!({ "portal_id": id, "title": "Semestre 1" })).await;
     let course = page(&pool, w.ws, w.ana, "Analyse", "Cours", None).await;
-    let seen = w.json(&t, "link_page_to_portal", json!({ "portal_id": id, "page_id": course, "title": "Maths" })).await;
+    w.json(&t, "link_page_to_portal", json!({ "portal_id": id, "page_id": course, "title": "Maths" })).await;
+    let seen = w.json(&t, "read_portal", json!({ "portal_id": id })).await;
     let section = item(&seen, "Semestre 1");
-    let seen = w.json(&t, "arrange_portal_item", json!({ "portal_id": id, "item_id": item(&seen, "Maths"), "inside_item_id": section })).await;
+    w.json(&t, "arrange_portal_item", json!({ "portal_id": id, "item_id": item(&seen, "Maths"), "inside_item_id": section })).await;
+    let seen = w.json(&t, "read_portal", json!({ "portal_id": id })).await;
     assert_eq!(outline(&seen), ["Accueil", "Semestre 1", "-Maths"]);
-    let seen = w.json(&t, "arrange_portal_item", json!({ "portal_id": id, "item_id": section, "before_item_id": item(&seen, "Accueil") })).await;
+    w.json(&t, "arrange_portal_item", json!({ "portal_id": id, "item_id": section, "before_item_id": item(&seen, "Accueil") })).await;
+    let seen = w.json(&t, "read_portal", json!({ "portal_id": id })).await;
     assert_eq!(outline(&seen), ["Semestre 1", "-Maths", "Accueil"]);
-    let seen = w.json(&t, "arrange_portal_item", json!({ "portal_id": id, "item_id": item(&seen, "Maths"), "after_item_id": section, "title": "", "hidden": true })).await;
+    w.json(&t, "arrange_portal_item", json!({ "portal_id": id, "item_id": item(&seen, "Maths"), "after_item_id": section, "title": "", "hidden": true })).await;
+    let seen = w.json(&t, "read_portal", json!({ "portal_id": id })).await;
     assert_eq!(outline(&seen), ["Semestre 1", "Analyse", "Accueil"]);
     assert_eq!(seen["items"][1]["hidden"], true);
     assert_eq!(online(&pool, id).await, (false, 0));
@@ -917,6 +922,21 @@ async fn a_client_composes_a_portal_and_nothing_goes_online(pool: PgPool) {
     assert!(w.tool(&t, "link_page_to_portal", json!({ "portal_id": id, "page_id": elsewhere })).await.unwrap_err().contains("same workspace"));
     assert!(w.tool(&t, "append_to_page", json!({ "page_id": id, "markdown": "x" })).await.unwrap_err().contains("is a portal"));
     assert_eq!(outline(&w.json(&t, "read_portal", json!({ "portal_id": id })).await), ["Semestre 1", "Analyse", "Accueil"]);
+    // Plusieurs rangements en un appel : une réponse courte par élément touché.
+    let (accueil, analyse) = (item(&seen, "Accueil"), item(&seen, "Analyse"));
+    let many = w.json(&t, "arrange_portal_item", json!({ "portal_id": id, "item_id": accueil, "before_item_id": section, "moves": [{ "item_id": analyse, "inside_item_id": section, "hidden": false }] })).await;
+    assert_eq!((many["items"].as_array().unwrap().len(), many["item_count"].as_i64()), (2, Some(3)), "{many}");
+    assert!(many.get("children").is_none() && !many.to_string().contains("Bienvenue"));
+    assert_eq!(outline(&w.json(&t, "read_portal", json!({ "portal_id": id })).await), ["Accueil", "Semestre 1", "-Analyse"]);
+    // Un rangement refusé : ceux d'avant restent, la réponse dit lequel.
+    let e = w.tool(&t, "arrange_portal_item", json!({ "portal_id": id, "item_id": analyse, "after_item_id": section, "moves": [{ "item_id": foreign, "hidden": true }] })).await.unwrap_err();
+    assert!(e.contains("moves[0]") && e.contains("the 1 before"), "{e}");
+    assert_eq!(outline(&w.json(&t, "read_portal", json!({ "portal_id": id })).await), ["Accueil", "Semestre 1", "Analyse"]);
+    for bad in [json!([{ "hidden": true }]), json!([{ "item_id": analyse, "page_id": analyse }]), json!("x")] {
+        assert!(w.tool(&t, "arrange_portal_item", json!({ "portal_id": id, "item_id": accueil, "moves": bad })).await.is_err(), "{bad}");
+    }
+    let gone = w.json(&t, "unlink_portal_item", json!({ "portal_id": id, "item_id": section })).await;
+    assert_eq!((gone["removed_item_id"].as_str(), gone["item_count"].as_i64()), (Some(section.as_str()), Some(2)));
 }
 
 #[sqlx::test]
@@ -1319,7 +1339,8 @@ async fn a_training_is_checked_item_by_item_and_shared_with_the_workspace(pool: 
     let portal = w.json(&t, "create_portal", json!({ "workspace_id": w.ws, "title": "L2" })).await["portal_id"].clone();
     assert_eq!(w.tool(&t, "link_training_to_portal", json!({ "portal_id": portal, "training_id": perso })).await.unwrap_err(), NOT_FOUND);
     let home = w.json(&t, "create_page", json!({ "workspace_id": w.ws, "parent_page_id": portal, "title": "Accueil", "markdown": "Bonjour" })).await["page_id"].clone();
-    let p = w.json(&t, "link_training_to_portal", json!({ "portal_id": portal, "training_id": set })).await;
+    w.json(&t, "link_training_to_portal", json!({ "portal_id": portal, "training_id": set })).await;
+    let p = w.json(&t, "read_portal", json!({ "portal_id": portal })).await;
     let item = |p: &Value, kind: &str| p["items"].as_array().unwrap().iter().find(|i| i["kind"] == kind).map(|i| i["item_id"].clone());
     let see = w.json(&t, "preview_portal", json!({ "portal_id": portal })).await;
     assert_eq!((see["items"].as_array().unwrap().len(), &see["items"][0]["status"], &see["changes"]), (2, &json!("new"), &json!(true)));
@@ -1331,8 +1352,124 @@ async fn a_training_is_checked_item_by_item_and_shared_with_the_workspace(pool: 
     assert_eq!((&look["home"], &look["theme"], &look["menu"], &look["footer"]), (&json!("page"), &json!("sumi"), &json!("top"), &json!("")));
     // Une page écrite pour le portail n'a pas d'autre place : elle ne se détache pas.
     assert!(w.tool(&t, "unlink_portal_item", json!({ "portal_id": portal, "item_id": item(&p, "page").unwrap() })).await.unwrap_err().contains("Hide it"));
-    let p = w.json(&t, "unlink_portal_item", json!({ "portal_id": portal, "item_id": item(&p, "study").unwrap() })).await;
+    w.json(&t, "unlink_portal_item", json!({ "portal_id": portal, "item_id": item(&p, "study").unwrap() })).await;
+    let p = w.json(&t, "read_portal", json!({ "portal_id": portal })).await;
     assert!(item(&p, "study").is_none());
     let kept: bool = sqlx::query_scalar("SELECT EXISTS(SELECT 1 FROM study_sets WHERE id::text = $1 AND deleted_at IS NULL)").bind(&set).fetch_one(&pool).await.unwrap();
     assert!(kept, "the training itself stays");
+}
+
+#[sqlx::test]
+async fn faulty_formulas_are_reported_before_and_after_writing(pool: PgPool) {
+    let w = world(&pool).await;
+    let t = token(&pool, w.ana, "Claude", "mcp", &[w.ws], false).await;
+    sqlx::query("UPDATE workspaces SET latex_preamble = $2 WHERE id = $1").bind(w.ws).bind("\\newcommand{\\ien}{[1,n]}").execute(&pool).await.unwrap();
+    let p = page(&pool, w.ws, w.ana, "Page", "$\\def\\al{a} \\al$\n\nFin", None).await;
+    let check = async |md: &str, on: Option<Uuid>| w.json(&t, "check_page_text", json!({ "workspace_id": w.ws, "markdown": md, "page_id": on })).await["problems"].as_array().unwrap().len();
+    assert_eq!((check("$\\ien$ et $\\al$", None).await, check("$\\ien$ et $\\al$", Some(p)).await), (1, 0), "the page's macros count");
+    let far = page(&pool, w.other, w.ana, "Loin", "", None).await;
+    assert_eq!(w.tool(&t, "check_page_text", json!({ "workspace_id": w.ws, "markdown": "x", "page_id": far })).await.unwrap_err(), NOT_FOUND);
+    w.agree(w.ana, &t, w.ws, 60).await;
+    let r = w.json(&t, "append_to_page", json!({ "page_id": p, "markdown": "$\\al$ puis $\\frac{1$" })).await;
+    assert_eq!(r["changed"], true, "a warning, not a refusal");
+    assert!(r["problems"][0].as_str().unwrap().contains("never closed") && r["problems"].as_array().unwrap().len() == 1, "{r}");
+    assert!(w.json(&t, "edit_page", json!({ "page_id": p, "old_text": "Fin", "new_text": "$\\al$" })).await.get("problems").is_none());
+    let r = w.json(&t, "create_pages", json!({ "workspace_id": w.ws, "pages": [{ "title": "A" }, { "title": "B", "markdown": "$\\zz$" }] })).await;
+    assert!(r["problems"][0].as_str().unwrap().starts_with("page 2, formula"), "{r}");
+}
+
+const PNG: &[u8] = &[0x89, b'P', b'N', b'G', 0x0D, 0x0A, 0x1A, 0x0A, 1, 2, 3];
+
+#[sqlx::test]
+async fn an_image_goes_where_asked_by_content_or_by_a_one_time_address(pool: PgPool) {
+    use base64::Engine;
+    let w = world(&pool).await;
+    let t = token(&pool, w.ana, "Claude", "mcp", &[w.ws], false).await;
+    let agreement = w.agree(w.ana, &t, w.ws, 60).await;
+    let _ = agreement;
+    let p = page(&pool, w.ws, w.ana, "Schémas", "Un\n\nDeux", None).await;
+    let b64 = base64::engine::general_purpose::STANDARD.encode(PNG);
+    w.json(&t, "add_image_to_page", json!({ "page_id": p, "description": "Noyau", "after_text": "Un", "image_base64": b64 })).await;
+    let read = w.json(&t, "read_page", json!({ "page_id": p })).await;
+    assert_eq!((&read["markdown"], &read["images"][0]), (&json!("Un\n\n[bloc non textuel : image]\n\nDeux"), &json!({ "number": 1, "description": "Noyau", "type": "image/png" })));
+    let auth = format!("Bearer {t}");
+    let (_, body) = w.rpc(&[("authorization", &auth)], "tools/call", json!({ "name": "read_page_image", "arguments": { "page_id": p } })).await;
+    assert_eq!(body["result"]["content"][1]["data"], json!(b64), "sent, then seen");
+    // Refus dits avant tout : passage absent, contenu qui n'est pas une image, page publique.
+    for (args, why) in [
+        (json!({ "page_id": p, "description": "x", "after_text": "Trois", "image_base64": b64 }), "old_text"),
+        (json!({ "page_id": p, "description": "x", "image_base64": "PHN2Zz4=" }), "only PNG"),
+        (json!({ "page_id": p, "description": " ", "image_base64": b64 }), "description is required"),
+    ] {
+        let e = w.tool(&t, "add_image_to_page", args).await.unwrap_err();
+        assert!(e.contains(why), "{e}");
+    }
+    // Fichier déposé à part, une seule fois.
+    let put = async |url: &str, bytes: &'static [u8]| {
+        let path = url.strip_prefix("http://localhost:3000").unwrap().to_string();
+        w.send(HttpRequest::builder().method("PUT").uri(path).body(Body::from(bytes)).unwrap()).await.0
+    };
+    let ask = async || w.json(&t, "add_image_to_page", json!({ "page_id": p, "description": "Fin" })).await["upload_url"].as_str().unwrap().to_string();
+    let url = ask().await;
+    assert_eq!(put(&url, b"<svg/>").await, 400, "not an image: the address still works");
+    assert_eq!((put(&url, PNG).await, put(&url, PNG).await), (201, 404));
+    assert_eq!(put("http://localhost:3000/api/mcp/images/devine", PNG).await, 404);
+    assert_eq!(w.json(&t, "read_page", json!({ "page_id": p })).await["images"].as_array().unwrap().len(), 2);
+    let signed: bool = sqlx::query_scalar("SELECT EXISTS(SELECT 1 FROM page_revisions WHERE page_id = $1)").bind(p).fetch_one(&pool).await.unwrap();
+    assert!(signed);
+    // L'accord a pris fin entre la demande et le dépôt, ou la page est devenue publique : rien n'entre.
+    let url = ask().await;
+    sqlx::query("UPDATE pages_all SET is_public = TRUE, share_token = gen_random_uuid() WHERE id = $1").bind(p).execute(&pool).await.unwrap();
+    assert_eq!(put(&url, PNG).await, 409);
+    assert!(w.tool(&t, "add_image_to_page", json!({ "page_id": p, "description": "x", "image_base64": b64 })).await.unwrap_err().contains("public link"));
+    sqlx::query("UPDATE pages_all SET is_public = FALSE WHERE id = $1").bind(p).execute(&pool).await.unwrap();
+    let url = ask().await;
+    sqlx::query("UPDATE mcp_agreements SET expires_at = NOW() - interval '1 minute'").execute(&pool).await.unwrap();
+    assert_eq!(put(&url, PNG).await, 409);
+    let left: i64 = sqlx::query_scalar("SELECT count(*) FROM upload_files WHERE page_id = $1").bind(p).fetch_one(&pool).await.unwrap();
+    assert_eq!(left, 2, "nothing left of the refused ones");
+}
+
+#[sqlx::test]
+async fn a_drawing_in_svg_is_read_as_its_source(pool: PgPool) {
+    let w = world(&pool).await;
+    let t = token(&pool, w.ana, "Claude", "mcp", &[w.ws], false).await;
+    let p = page(&pool, w.ws, w.ana, "Schéma", "", None).await;
+    let png = image(&w, w.ws, Some(p), w.ana, b"<svg><text>Noyau</text></svg>").await;
+    let svg = png.replace(".png", ".svg");
+    let dir = std::path::Path::new(crate::upload::UPLOAD_DIR);
+    tokio::fs::rename(dir.join(&png), dir.join(&svg)).await.unwrap();
+    sqlx::query("UPDATE upload_files SET name = $2 WHERE name = $1").bind(&png).bind(&svg).execute(&pool).await.unwrap();
+    sqlx::query("UPDATE pages_all SET yjs_state = NULL, content = $2 WHERE id = $1").bind(p).bind(format!(r#"<img src="/uploads/{svg}">"#)).execute(&pool).await.unwrap();
+    assert_eq!(w.json(&t, "read_page", json!({ "page_id": p })).await["images"][0]["type"], "image/svg+xml");
+    assert_eq!(w.json(&t, "read_page_image", json!({ "page_id": p })).await["svg"], "<svg><text>Noyau</text></svg>");
+}
+
+#[sqlx::test]
+async fn pages_are_created_straight_into_a_section_of_a_portal(pool: PgPool) {
+    let w = world(&pool).await;
+    let t = token(&pool, w.ana, "Claude", "mcp", &[w.ws], false).await;
+    w.agree(w.ana, &t, w.ws, 60).await;
+    let (site, _) = portal(&w, w.ana, "L2", None).await;
+    let made = w.json(&t, "add_portal_section", json!({ "portal_id": site, "title": "Semestre 1" })).await;
+    // Seul l'élément touché revient.
+    assert_eq!((&made["item"]["title"], &made["item_count"]), (&json!("Semestre 1"), &json!(2)));
+    assert!(made.get("items").is_none());
+    let section = made["item"]["item_id"].clone();
+    let one = w.json(&t, "create_page", json!({ "workspace_id": w.ws, "title": "Cours", "markdown": "x", "inside_item_id": section })).await;
+    let many = w.json(&t, "create_pages", json!({ "workspace_id": w.ws, "inside_item_id": section, "pages": [{ "title": "TD" }, { "title": "TD 1", "under": 1 }, { "title": "Annales" }] })).await;
+    let tp = w.json(&t, "create_project", json!({ "workspace_id": w.ws, "kind": "notebook", "title": "TP", "inside_item_id": section })).await;
+    assert_eq!(many["item_ids"].as_array().unwrap().len(), 2);
+    let items = w.json(&t, "read_portal", json!({ "portal_id": site })).await["items"].clone();
+    let tree: Vec<(String, Value)> = items.as_array().unwrap().iter().map(|i| (i["title"].as_str().unwrap().to_string(), i["inside_item_id"].clone())).collect();
+    let td = many["item_ids"][0].clone();
+    assert_eq!(tree, vec![("Accueil".into(), Value::Null), ("Semestre 1".into(), Value::Null), ("Cours".into(), section.clone()), ("TD".into(), section.clone()), ("TD 1".into(), td), ("Annales".into(), section.clone()), ("TP".into(), section.clone())]);
+    let own: bool = sqlx::query_scalar("SELECT parent_id = $2 FROM pages WHERE id::text = $1").bind(one["page_id"].as_str()).bind(site).fetch_one(&pool).await.unwrap();
+    assert!(own, "a page of the portal");
+    let moved = w.json(&t, "arrange_portal_item", json!({ "portal_id": site, "item_id": tp["item_id"], "after_item_id": one["item_id"] })).await;
+    assert_eq!((&moved["item"]["title"], moved.get("items")), (&json!("TP"), None));
+    assert!(w.tool(&t, "create_page", json!({ "workspace_id": w.ws, "title": "x", "markdown": "x", "inside_item_id": section, "parent_page_id": site })).await.unwrap_err().contains("either"));
+    // L'élément d'un portail hors de portée n'existe pas.
+    let (_, hidden) = portal(&w, w.ana, "Perso", Some(w.ana)).await;
+    assert_eq!(w.tool(&t, "create_page", json!({ "workspace_id": w.ws, "title": "x", "markdown": "x", "inside_item_id": hidden })).await.unwrap_err(), NOT_FOUND);
 }

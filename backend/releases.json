@@ -4,6 +4,27 @@
   "releases": [
     {
       "platform": "web",
+      "version": "0.120.0",
+      "date": "2026-12-28",
+      "title": {
+        "en": "Claude adds images and checks its formulas",
+        "fr": "Claude ajoute des images et vérifie ses formules"
+      },
+      "notes": {
+        "en": [
+          "**A connected AI tool can add an image to a page**, where you want it, and read SVG drawings.",
+          "**It is told when a formula would show as an error**, before or after writing, and can correct it by itself.",
+          "**In a portal**, it creates a page straight into the right section, and gets shorter answers when it arranges many documents."
+        ],
+        "fr": [
+          "**Un outil d’IA relié peut ajouter une image dans une page**, à l’endroit voulu, et lire les dessins SVG.",
+          "**Il est prévenu quand une formule s’afficherait en erreur**, avant ou après l’écriture, et peut la corriger seul.",
+          "**Dans un portail**, il crée une page directement dans la bonne section, et reçoit des réponses plus courtes quand il range beaucoup de documents."
+        ]
+      }
+    },
+    {
+      "platform": "web",
       "version": "0.119.0",
       "date": "2026-12-28",
       "title": {

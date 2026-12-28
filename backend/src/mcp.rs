@@ -14,16 +14,17 @@
 mod agreements;
 mod authoring;
 mod files;
+mod images;
 mod reading;
 #[cfg(test)]
 mod tests;
 mod tools;
 
 use axum::{
-    extract::{Request, State},
+    extract::{DefaultBodyLimit, Request, State},
     http::{header, HeaderMap, StatusCode},
     response::{IntoResponse, Response},
-    routing::any,
+    routing::{any, put},
     Json, Router,
 };
 use futures::FutureExt;
@@ -39,7 +40,7 @@ use crate::error::ApiResult;
 use crate::state::AppState;
 
 pub fn routes() -> Router<AppState> {
-    Router::new().route("/", any(endpoint)).merge(agreements::routes())
+    Router::new().route("/", any(endpoint)).route("/images/{secret}", put(images::receive).layer(DefaultBodyLimit::max(images::MAX + 1024))).merge(agreements::routes())
 }
 
 /// Le client qui appelle : son jeton et la personne pour qui il agit.

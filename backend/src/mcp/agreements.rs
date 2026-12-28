@@ -102,16 +102,20 @@ pub struct Asked {
     pub url: String,
 }
 
+/// Ce client peut-il écrire dans cet espace en ce moment ?
+pub async fn active(pool: &PgPool, client: &Client, workspace: Uuid) -> ApiResult<bool> {
+    Ok(sqlx::query_scalar("SELECT EXISTS(SELECT 1 FROM mcp_agreements WHERE token_id = $1 AND workspace_id = $2 AND status = 'active' AND expires_at > NOW())")
+        .bind(client.token)
+        .bind(workspace)
+        .fetch_one(pool)
+        .await?)
+}
+
 /// `None` : un accord est en cours pour ce jeton et cet espace. Sinon la demande en attente, créée au besoin :
 /// une demande répétée garde le même lien.
 pub async fn require(state: &AppState, client: &Client, workspace: Uuid) -> ApiResult<Option<Asked>> {
     let pool = &state.pool;
-    let active: bool = sqlx::query_scalar("SELECT EXISTS(SELECT 1 FROM mcp_agreements WHERE token_id = $1 AND workspace_id = $2 AND status = 'active' AND expires_at > NOW())")
-        .bind(client.token)
-        .bind(workspace)
-        .fetch_one(pool)
-        .await?;
-    if active {
+    if active(pool, client, workspace).await? {
         return Ok(None);
     }
     forget_old(pool, client.token).await?;
@@ -302,6 +306,8 @@ async fn get_publication(State(state): State<AppState>, user: AuthUser, Path(id)
     let (removed, payload) = match change_of(&x.kind, &payload, &mut passage)? {
         Change::Text(_, md) => (None, md.to_string()),
         Change::Passage { old, new } => (Some(old.to_string()), new.to_string()),
+        // Une image n'est jamais proposée : l'outil refuse une page publique.
+        Change::Image { .. } => return Err(ApiError::Internal("an image is never a publication".into())),
     };
     let (_, html) = crate::ai_tools::markdown_to_state(payload.clone()).await?;
     let mut v = serde_json::to_value(&x).map_err(|e| ApiError::Internal(e.to_string()))?;

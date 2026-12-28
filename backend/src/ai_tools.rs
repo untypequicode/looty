@@ -462,6 +462,8 @@ pub enum Change<'a> {
     Text(Op, &'a str),
     /// Remplace un passage, qui doit s'y trouver une seule fois.
     Passage { old: &'a str, new: &'a str },
+    /// Ajoute une image, après le bloc qui contient ce passage ou à la fin.
+    Image { src: &'a str, alt: &'a str, after: Option<&'a str> },
 }
 
 /// Refus de `change_for_client` : la page est lisible hors de Looty.
@@ -496,7 +498,12 @@ fn changed_state(old: &[u8], change: Change<'_>) -> ApiResult<Vec<u8>> {
             }
             ai_pages::apply_markdown(old, op, md).map_err(yjs)
         }
-        Change::Passage { old: was, new } => ai_pages::edit_passage(old, was, new).map_err(|e| match e {
+        Change::Passage { .. } | Change::Image { .. } => match change {
+            Change::Image { src, alt, after } => ai_pages::insert_image(old, src, alt, after),
+            Change::Passage { old: was, new } => ai_pages::edit_passage(old, was, new),
+            Change::Text(..) => unreachable!("handled above"),
+        }
+        .map_err(|e| match e {
             EditError::NotFound => ApiError::Conflict("passage_not_found".into()),
             EditError::Several(n) => ApiError::Conflict(format!("passage_found_{n}_times")),
             EditError::NotText => ApiError::Conflict("passage_not_text".into()),

@@ -60,10 +60,12 @@ pub(super) async fn create(c: &Call<'_>) -> ApiResult<Value> {
         k @ ("notebook" | "latex") => k,
         _ => return Err(ApiError::bad_request("kind must be notebook, latex or website")),
     };
-    let page: crate::page::CreatePage = serde_json::from_value(json!({ "title": c.need_str("title")?, "parent_id": c.id("parent_page_id"), "project": { "kind": kind, "template": "blank" } })).map_err(|e| ApiError::Internal(e.to_string()))?;
+    let page: crate::page::CreatePage = serde_json::from_value(json!({ "title": c.need_str("title")?, "parent_id": super::tools::parent_of(c).await?, "project": { "kind": kind, "template": "blank" } })).map_err(|e| ApiError::Internal(e.to_string()))?;
     let (_, Json(page)) = crate::page::create_page(State(c.state.clone()), c.client.user, Path(ws), Json(page)).await?;
     let project = page.project_id.ok_or_else(|| ApiError::Internal("the page has no project".into()))?;
-    Ok(json!({ "project_id": project, "page_id": page.id, "title": page.title, "files": list(c.pool(), project).await?, "url": c.url(format!("/w/{ws}/doc/{}", page.id)) }))
+    let mut v = json!({ "project_id": project, "page_id": page.id, "title": page.title, "files": list(c.pool(), project).await?, "url": c.url(format!("/w/{ws}/doc/{}", page.id)) });
+    super::tools::place_in_portal(c, &[page.id], &mut v).await?;
+    Ok(v)
 }
 
 fn cells_of(raw: &str) -> ApiResult<Value> {

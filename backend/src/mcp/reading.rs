@@ -19,6 +19,7 @@ pub(super) const MANY: usize = 20;
 /// Une image part en base64 dans la réponse : au-delà, les clients la refusent.
 const MAX_IMAGE: u64 = 4 * 1024 * 1024;
 const MAX_MACROS: usize = 6000;
+const MAX_SVG: usize = 60_000;
 
 fn number(c: &Call<'_>, arg: &str) -> ApiResult<Option<usize>> {
     match c.args.get(arg) {
@@ -116,7 +117,10 @@ async fn one(c: &Call<'_>, page: Uuid, start: usize, budget: usize) -> ApiResult
         }
         let images = images_of(c, page).await?;
         if !images.is_empty() {
-            v["images"] = json!(images.iter().enumerate().map(|(i, (_, alt))| json!({ "number": i + 1, "description": alt })).collect::<Vec<_>>());
+            v["images"] = json!(images.iter().enumerate().map(|(i, (src, alt))| {
+                    let kind = mime_guess::from_path(src.split(['?', '#']).next().unwrap_or("")).first_or_octet_stream();
+                    json!({ "number": i + 1, "description": alt, "type": kind.essence_str() })
+                }).collect::<Vec<_>>());
         }
     }
     if start.saturating_add(budget) < md.chars().count() {
@@ -196,6 +200,15 @@ pub(super) async fn read_page_image(c: &Call<'_>) -> ApiResult<Value> {
     }
     let path = PathBuf::from(crate::upload::UPLOAD_DIR).join(name);
     let mime = mime_guess::from_path(&path).first_or_octet_stream().essence_str().to_string();
+    if mime == "image/svg+xml" {
+        let svg = tokio::fs::read_to_string(&path).await.map_err(|_| ApiError::NotFound)?;
+        let (svg, cut) = drawing(&svg);
+        let mut v = json!({ "page_id": page, "number": n, "description": alt, "svg": svg });
+        if cut {
+            v["note"] = json!("Embedded fonts and pictures were left out, and a very long drawing is cut.");
+        }
+        return Ok(v);
+    }
     if !matches!(mime.as_str(), "image/png" | "image/jpeg" | "image/gif" | "image/webp") {
         return Err(ApiError::bad_request(format!("an image of type {mime} cannot be sent here")));
     }
@@ -206,9 +219,41 @@ pub(super) async fn read_page_image(c: &Call<'_>) -> ApiResult<Value> {
     Ok(json!({ "page_id": page, "number": n, "description": alt, IMAGE: { "mime": mime, "data": base64::engine::general_purpose::STANDARD.encode(bytes) } }))
 }
 
+/// Source d'un SVG, que le modèle lit comme du texte : exacte, et rien n'est chargé ni exécuté. Les polices et images
+/// embarquées (`data:`), énormes et illisibles, sont remplacées par un repère.
+fn drawing(svg: &str) -> (String, bool) {
+    let (mut out, mut rest, mut cut) = (String::new(), svg, false);
+    while let Some(i) = rest.find("data:") {
+        out.push_str(&rest[..i]);
+        let end = rest[i..].find(['"', '\'', ')', '<']).map_or(rest.len(), |e| i + e);
+        if end - i > 200 {
+            out.push_str("data:(left out)");
+            cut = true;
+        } else {
+            out.push_str(&rest[i..end]);
+        }
+        rest = &rest[end..];
+    }
+    out.push_str(rest);
+    if out.chars().count() > MAX_SVG {
+        (out.chars().take(MAX_SVG).collect(), true)
+    } else {
+        (out, cut)
+    }
+}
+
 #[cfg(test)]
 mod tests {
-    use super::macros;
+    use super::{drawing, macros};
+
+    #[test]
+    fn a_drawing_is_read_without_its_fonts_and_pictures() {
+        let font = "A".repeat(5000);
+        let (s, cut) = drawing(&format!("<svg><style>@font-face {{ src: url(data:font/woff2;base64,{font}) }}</style><image href=\"data:image/png;base64,{font}\"/><text>Noyau é</text></svg>"));
+        assert!(cut && s.len() < 250 && s.contains("<text>Noyau é</text>") && s.contains("url(data:(left out))"), "{s}");
+        assert_eq!(drawing("<svg><text>a</text></svg>"), ("<svg><text>a</text></svg>".into(), false));
+        assert!(drawing(&"é".repeat(super::MAX_SVG + 5)).1);
+    }
 
     #[test]
     fn macros_come_only_with_a_text_that_uses_them() {

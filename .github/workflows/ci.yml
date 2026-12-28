@@ -123,6 +123,8 @@ jobs:
         run: node scripts/fastlane-metadata.mjs --check
       - working-directory: frontend
         run: npm ci --no-audit --no-fund
+      - name: KaTeX commands known to the server (backend/src/ai_pages/katex_commands.txt)
+        run: node scripts/katex-commands.mjs --check
       - name: Type check
         working-directory: frontend
         env:

@@ -14,7 +14,7 @@ use serde_json::{json, Map, Value};
 use sqlx::PgPool;
 use uuid::Uuid;
 
-use super::{agreements, authoring, files, reading, Client};
+use super::{agreements, authoring, files, images, reading, Client};
 use crate::access::{level, member_perms, require_member_or_guest, require_page_read, require_page_write, require_perm, visible_pages, PageAccess};
 use crate::ai_pages::{self, Block, Inline, Op};
 use crate::ai_tools::{self, Change};
@@ -189,7 +189,7 @@ pub static TOOLS: &[Tool] = &[
     Tool {
         name: "read_page",
         title: "Read a page",
-        description: "Read a page as Markdown. `not_shown` lists what the page holds and Markdown cannot carry (images, embeds…); `images` numbers its images, see read_page_image. `latex_macros` gives the workspace's own LaTeX commands when the page uses them. A long page comes in parts: call again with `start` set to the returned `next_start`.",
+        description: "Read a page as Markdown. `not_shown` lists what the page holds and Markdown cannot carry (images, embeds…); `images` numbers its images with their description and `type` (image/png, image/svg+xml…), see read_page_image. `latex_macros` gives the workspace's own LaTeX commands when the page uses them. A long page comes in parts: call again with `start` set to the returned `next_start`.",
         level: Level::Read,
         writes_page: false,
         schema: || object(json!({ "page_id": id("Page"), "start": { "type": "integer", "minimum": 0, "description": "Character to start from (default 0)" } }), &["page_id"]),
@@ -213,7 +213,7 @@ pub static TOOLS: &[Tool] = &[
     Tool {
         name: "read_page_image",
         title: "See an image of a page",
-        description: "Get an image of a page (PNG, JPEG, GIF or WebP, 4 MB at most), by its number in the `images` of read_page. In the text, images appear in the same order as `[bloc non textuel : image]`.",
+        description: "Get an image of a page (PNG, JPEG, GIF or WebP, 4 MB at most; an SVG drawing comes as its source, in `svg`), by its number in the `images` of read_page. In the text, images appear in the same order as `[bloc non textuel : image]`.",
         level: Level::Read,
         writes_page: false,
         schema: || object(json!({ "page_id": id("Page"), "number": { "type": "integer", "minimum": 1, "description": "Which image (default 1)" } }), &["page_id"]),
@@ -233,6 +233,18 @@ pub static TOOLS: &[Tool] = &[
         allowed: None,
         publishes: None,
         run: f!(page_writing_guide),
+    },
+    Tool {
+        name: "check_page_text",
+        title: "Check a text before writing it",
+        description: "Check Markdown without writing anything: LaTeX that would show as an error (unknown command, unclosed brace or environment…), blocks never closed or unknown, images and HTML a page does not take. Common mistakes only. With `page_id`, macros defined in that page count. The tools that write a page give the same list in `problems`, after writing.",
+        level: Level::Read,
+        writes_page: false,
+        schema: || object(json!({ "workspace_id": id("Workspace, for its LaTeX macros"), "markdown": text("Text to check"), "page_id": id("Page it would be added to") }), &["workspace_id", "markdown"]),
+        refs: &[need("workspace_id", Kind::Workspace), maybe("page_id", Kind::Page)],
+        allowed: None,
+        publishes: None,
+        run: f!(check_text),
     },
     Tool {
         name: "list_boards",
@@ -336,8 +348,8 @@ pub static TOOLS: &[Tool] = &[
         description: "Create a page in a workspace, at the root or under another page. Under a portal, it becomes one of the portal's own pages. Members of the workspace can see it; it has no public link.",
         level: Level::Write,
         writes_page: true,
-        schema: || object(json!({ "workspace_id": id("Workspace"), "title": text("Title, without Markdown"), "markdown": text("Content of the page"), "parent_page_id": id("Create it under this page") }), &["workspace_id", "title", "markdown"]),
-        refs: &[need("workspace_id", Kind::Workspace), maybe("parent_page_id", Kind::Page)],
+        schema: || object(json!({ "workspace_id": id("Workspace"), "title": text("Title, without Markdown"), "markdown": text("Content of the page"), "inside_item_id": id("Put it at the end of this item of a portal, a section for example; it becomes one of the portal's own pages. Instead of parent_page_id"), "parent_page_id": id("Create it under this page") }), &["workspace_id", "title", "markdown"]),
+        refs: &[need("workspace_id", Kind::Workspace), maybe("parent_page_id", Kind::Page), maybe("inside_item_id", Kind::PortalItem)],
         allowed: Some(f!(can_create_page)),
         publishes: None,
         run: f!(create_page),
@@ -348,8 +360,8 @@ pub static TOOLS: &[Tool] = &[
         description: "Create up to 30 pages at once, with their hierarchy: `under` puts a page under an earlier page of the same list, by its number counted from 1. Without `under`, a page goes under parent_page_id, or at the root.",
         level: Level::Write,
         writes_page: true,
-        schema: || object(json!({ "workspace_id": id("Workspace"), "parent_page_id": id("Create them under this page"), "pages": { "type": "array", "minItems": 1, "maxItems": authoring::MAX_PAGES, "items": object(json!({ "title": text("Title, without Markdown"), "markdown": text("Content of the page; empty for a page that only groups others"), "under": { "type": "integer", "minimum": 1, "description": "Number of an earlier page of this list" } }), &["title"]) } }), &["workspace_id", "pages"]),
-        refs: &[need("workspace_id", Kind::Workspace), maybe("parent_page_id", Kind::Page)],
+        schema: || object(json!({ "workspace_id": id("Workspace"), "inside_item_id": id("Put it at the end of this item of a portal, a section for example; it becomes one of the portal's own pages. Instead of parent_page_id"), "parent_page_id": id("Create them under this page"), "pages": { "type": "array", "minItems": 1, "maxItems": authoring::MAX_PAGES, "items": object(json!({ "title": text("Title, without Markdown"), "markdown": text("Content of the page; empty for a page that only groups others"), "under": { "type": "integer", "minimum": 1, "description": "Number of an earlier page of this list" } }), &["title"]) } }), &["workspace_id", "pages"]),
+        refs: &[need("workspace_id", Kind::Workspace), maybe("parent_page_id", Kind::Page), maybe("inside_item_id", Kind::PortalItem)],
         allowed: Some(f!(can_create_pages)),
         publishes: None,
         run: f!(authoring::create_pages),
@@ -365,6 +377,18 @@ pub static TOOLS: &[Tool] = &[
         allowed: Some(f!(can_append)),
         publishes: Some(Publishes { when: f!(is_public), propose: f!(propose_append), answer: TEXT_PROPOSED }),
         run: f!(append_to_page),
+    },
+    Tool {
+        name: "add_image_to_page",
+        title: "Add an image to a page",
+        description: "Add an image (PNG, JPEG, GIF or WebP, 10 MB at most) to a page, at the end or after the block that holds `after_text`. For a file, leave image_base64 out: the answer gives a one-time `upload_url` to send it to, and how. Give image_base64 only for a very small image. Refused on a page with a public link.",
+        level: Level::Write,
+        writes_page: false,
+        schema: || object(json!({ "page_id": id("Page"), "description": text("What the image shows, for people who cannot see it"), "after_text": text("Exact text of the page, found once: the image goes just after its block (default: end of the page)"), "image_base64": text("The image itself, in base64") }), &["page_id", "description"]),
+        refs: &[need("page_id", Kind::Page)],
+        allowed: Some(f!(can_add_image)),
+        publishes: None,
+        run: f!(images::add),
     },
     Tool {
         name: "edit_page",
@@ -420,8 +444,8 @@ pub static TOOLS: &[Tool] = &[
         description: "Create a page that carries a project: a Python notebook, a LaTeX document or a small website. It starts almost empty; then use write_notebook for a notebook, or write_project_file for the others (main.tex, index.html). Under a portal, it becomes one of the portal's own pages.",
         level: Level::Write,
         writes_page: false,
-        schema: || object(json!({ "workspace_id": id("Workspace"), "kind": { "type": "string", "enum": ["notebook", "latex", "website"] }, "title": text("Title"), "parent_page_id": id("Create it under this page") }), &["workspace_id", "kind", "title"]),
-        refs: &[need("workspace_id", Kind::Workspace), maybe("parent_page_id", Kind::Page)],
+        schema: || object(json!({ "workspace_id": id("Workspace"), "kind": { "type": "string", "enum": ["notebook", "latex", "website"] }, "title": text("Title"), "inside_item_id": id("Put it at the end of this item of a portal, a section for example; it becomes one of the portal's own pages. Instead of parent_page_id"), "parent_page_id": id("Create it under this page") }), &["workspace_id", "kind", "title"]),
+        refs: &[need("workspace_id", Kind::Workspace), maybe("parent_page_id", Kind::Page), maybe("inside_item_id", Kind::PortalItem)],
         allowed: Some(f!(can_create_page)),
         publishes: None,
         run: f!(files::create),
@@ -654,7 +678,7 @@ pub static TOOLS: &[Tool] = &[
     Tool {
         name: "arrange_portal_item",
         title: "Arrange a portal item",
-        description: "Move, rename or hide an item of a portal (item ids come from read_portal). Give at most one of inside_item_id, before_item_id and after_item_id. Nothing changes online.",
+        description: "Move, rename or hide an item of a portal (item ids come from read_portal). Give at most one of inside_item_id, before_item_id and after_item_id. To arrange more items in the same call, add them in `moves`, applied in order after item_id; the answer then lists each item touched. Nothing changes online.",
         level: Level::Write,
         writes_page: false,
         schema: || {
@@ -666,7 +690,14 @@ pub static TOOLS: &[Tool] = &[
                     "with_subpages": { "type": "boolean", "description": "Also show the pages under a linked page" },
                     "inside_item_id": id("Put it at the end of this item"),
                     "before_item_id": id("Put it just before this item"),
-                    "after_item_id": id("Put it just after this item")
+                    "after_item_id": id("Put it just after this item"),
+                    "moves": {
+                        "type": "array", "maxItems": MAX_MOVES, "description": "More items to arrange after item_id, in this order",
+                        "items": object(json!({
+                            "item_id": id("Item to change"), "title": text("Title in the portal; empty: the page's own title"), "hidden": { "type": "boolean" }, "with_subpages": { "type": "boolean" },
+                            "inside_item_id": id("Put it at the end of this item"), "before_item_id": id("Put it just before this item"), "after_item_id": id("Put it just after this item")
+                        }), &["item_id"])
+                    }
                 }),
                 &["portal_id", "item_id"],
             )
@@ -761,7 +792,7 @@ impl Tool {
         if self.level == Level::Write {
             description.push_str(" Needs the person's agreement: without it, nothing is written and a link to give them is returned.");
         }
-        let hints = ToolAnnotations::with_title(self.title).read_only(self.level == Level::Read).destructive(!self.name.starts_with("create_") && !matches!(self.name, "append_to_page" | "move_task" | "add_portal_section" | "link_page_to_portal" | "link_training_to_portal" | "set_portal_look" | "unlink_portal_item" | "compile_latex") && self.level == Level::Write).open_world(false);
+        let hints = ToolAnnotations::with_title(self.title).read_only(self.level == Level::Read).destructive(!self.name.starts_with("create_") && !matches!(self.name, "append_to_page" | "add_image_to_page" | "move_task" | "add_portal_section" | "link_page_to_portal" | "link_training_to_portal" | "set_portal_look" | "unlink_portal_item" | "compile_latex") && self.level == Level::Write).open_world(false);
         Definition::new(self.name, description, schema).with_annotations(hints)
     }
 }
@@ -1233,6 +1264,12 @@ async fn can_create_page(c: &Call<'_>) -> ApiResult<()> {
     let ws = c.workspace()?;
     let user = &c.client.user;
     let (_, perms) = member_perms(c.pool(), user.id, ws).await?.ok_or(ApiError::NotFound)?;
+    if let Some(item) = c.id("inside_item_id") {
+        if c.id("parent_page_id").is_some() {
+            return Err(ApiError::bad_request("give either parent_page_id or inside_item_id"));
+        }
+        return portals::may_compose(c.state, user, ws, portals::portal_of(c.pool(), item).await?).await;
+    }
     let Some(parent) = c.id("parent_page_id") else {
         return if perms.docs >= level::EDIT { Ok(()) } else { Err(ApiError::Forbidden) };
     };
@@ -1351,11 +1388,72 @@ async fn can_edit_calendar(c: &Call<'_>) -> ApiResult<()> {
 async fn create_page(c: &Call<'_>) -> ApiResult<Value> {
     let ws = c.workspace()?;
     let (state, html) = ai_tools::markdown_to_state(c.markdown()?.to_string()).await?;
-    let mut page: crate::page::CreatePage = serde_json::from_value(json!({ "title": c.need_str("title")?, "parent_id": c.id("parent_page_id") })).map_err(|e| ApiError::Internal(e.to_string()))?;
+    let mut page: crate::page::CreatePage = serde_json::from_value(json!({ "title": c.need_str("title")?, "parent_id": parent_of(c).await? })).map_err(|e| ApiError::Internal(e.to_string()))?;
     page.content = html;
     page.yjs_state = Some(state);
     let (_, Json(page)) = crate::page::create_page(State(c.state.clone()), c.client.user, Path(ws), Json(page)).await?;
-    Ok(json!({ "page_id": page.id, "title": page.title, "url": c.url(format!("/w/{ws}/doc/{}", page.id)) }))
+    let mut v = json!({ "page_id": page.id, "title": page.title, "url": c.url(format!("/w/{ws}/doc/{}", page.id)) });
+    place_in_portal(c, &[page.id], &mut v).await?;
+    add_problems(c, ws, c.markdown()?, "", &mut v).await?;
+    Ok(v)
+}
+
+/// Page sous laquelle créer : celle qui est donnée, ou le portail de l'élément donné.
+pub(super) async fn parent_of(c: &Call<'_>) -> ApiResult<Option<Uuid>> {
+    match c.id("inside_item_id") {
+        Some(item) => Ok(Some(portals::portal_of(c.pool(), item).await?)),
+        None => Ok(c.id("parent_page_id")),
+    }
+}
+
+/// Range des pages neuves dans l'élément demandé du portail, dans l'ordre.
+pub(super) async fn place_in_portal(c: &Call<'_>, pages: &[Uuid], v: &mut Value) -> ApiResult<()> {
+    let Some(inside) = c.id("inside_item_id") else { return Ok(()) };
+    let portal = portals::portal_of(c.pool(), inside).await?;
+    let items = portals::place(c.state, &c.client.user, c.workspace()?, portal, pages, inside).await?;
+    v["portal_id"] = json!(portal);
+    if let [one] = items.as_slice() {
+        v["item_id"] = json!(one);
+    } else {
+        v["item_ids"] = json!(items);
+    }
+    Ok(())
+}
+
+/// Ce qui s'afficherait en erreur dans le texte écrit : le client le corrige sans attendre que la personne le voie.
+pub(super) async fn add_problems(c: &Call<'_>, ws: Uuid, md: &str, before: &str, v: &mut Value) -> ApiResult<()> {
+    let preamble: String = sqlx::query_scalar("SELECT latex_preamble FROM workspaces WHERE id = $1").bind(ws).fetch_one(c.pool()).await?;
+    let (md, before) = (md.to_string(), before.to_string());
+    let found = tokio::task::spawn_blocking(move || ai_pages::problems(&md, &before, &preamble)).await.map_err(|e| ApiError::Internal(e.to_string()))?;
+    if !found.is_empty() {
+        v["problems"] = json!(found);
+    }
+    Ok(())
+}
+
+async fn check_text(c: &Call<'_>) -> ApiResult<Value> {
+    let ws = c.workspace()?;
+    let before = match c.id("page_id") {
+        Some(p) => {
+            require_page_read(c.pool(), &c.client.user, p).await?;
+            ai_tools::page_markdown(c.pool(), p).await?.1
+        }
+        None => String::new(),
+    };
+    let mut v = json!({});
+    add_problems(c, ws, c.markdown()?, &before, &mut v).await?;
+    if v.get("problems").is_none() {
+        v["problems"] = json!([]);
+    }
+    Ok(v)
+}
+
+async fn can_add_image(c: &Call<'_>) -> ApiResult<()> {
+    can_write_text(c).await?;
+    if is_public(c).await? {
+        return Err(ApiError::Conflict(ai_tools::PAGE_IS_PUBLIC.into()));
+    }
+    images::allowed(c).await
 }
 
 async fn is_public(c: &Call<'_>) -> ApiResult<bool> {
@@ -1372,9 +1470,19 @@ async fn append_to_page(c: &Call<'_>) -> ApiResult<Value> {
 }
 
 async fn change_page(c: &Call<'_>, page: Uuid, change: Change<'_>) -> ApiResult<Value> {
+    // Les formules écrites plus haut dans la page y définissent peut-être des macros.
+    let written = match change {
+        Change::Text(op, md) => Some((md.to_string(), if op == Op::Append { ai_tools::page_markdown(c.pool(), page).await?.1 } else { String::new() })),
+        Change::Passage { new, .. } => Some((new.to_string(), ai_tools::page_markdown(c.pool(), page).await?.1)),
+        Change::Image { .. } => None,
+    };
     ai_tools::change_for_client(c.pool(), &c.client.user, page, change, false).await?;
     crate::page::announce_edit(c.state, page, c.client.user.id).await;
-    Ok(json!({ "page_id": page, "changed": true, "url": c.url(format!("/w/{}/doc/{page}", c.workspace()?)), "note": "The previous version is kept in the page's history." }))
+    let mut v = json!({ "page_id": page, "changed": true, "url": c.url(format!("/w/{}/doc/{page}", c.workspace()?)), "note": "The previous version is kept in the page's history." });
+    if let Some((md, before)) = written {
+        add_problems(c, c.workspace()?, &md, &before, &mut v).await?;
+    }
+    Ok(v)
 }
 
 async fn edit_page(c: &Call<'_>) -> ApiResult<Value> {
@@ -1572,6 +1680,13 @@ pub(super) async fn describe_portal(c: &Call<'_>, portal: Uuid) -> ApiResult<Val
     Ok(v)
 }
 
+/// L'élément touché seulement : rangés un par un, dix documents renverraient dix fois tout le portail.
+pub(super) async fn describe_item(c: &Call<'_>, portal: Uuid, item: &Value) -> ApiResult<Value> {
+    let p = describe_portal(c, portal).await?;
+    let found = p["items"].as_array().into_iter().flatten().find(|i| i["item_id"] == *item).cloned();
+    Ok(json!({ "portal_id": portal, "url": p["url"], "item": found, "item_count": p["items"].as_array().map_or(0, Vec::len) }))
+}
+
 async fn read_portal(c: &Call<'_>) -> ApiResult<Value> {
     describe_portal(c, c.need_id("portal_id")?).await
 }
@@ -1585,27 +1700,84 @@ async fn create_portal(c: &Call<'_>) -> ApiResult<Value> {
 
 async fn add_portal_section(c: &Call<'_>) -> ApiResult<Value> {
     let portal = c.need_id("portal_id")?;
-    portals::add_section(c.state, &c.client.user, c.workspace()?, portal, c.need_str("title")?, c.id("inside_item_id")).await?;
-    describe_portal(c, portal).await
+    let made = portals::add_section(c.state, &c.client.user, c.workspace()?, portal, c.need_str("title")?, c.id("inside_item_id")).await?;
+    describe_item(c, portal, &made["id"]).await
 }
 
 async fn link_page_to_portal(c: &Call<'_>) -> ApiResult<Value> {
     let portal = c.need_id("portal_id")?;
     let subpages = c.bool("with_subpages")?.unwrap_or(false);
-    portals::link_page(c.state, &c.client.user, c.workspace()?, portal, c.need_id("page_id")?, c.str("title")?, c.id("inside_item_id"), subpages).await?;
-    describe_portal(c, portal).await
+    let made = portals::link_page(c.state, &c.client.user, c.workspace()?, portal, c.need_id("page_id")?, c.str("title")?, c.id("inside_item_id"), subpages).await?;
+    describe_item(c, portal, &made["id"]).await
 }
 
-async fn arrange_portal_item(c: &Call<'_>) -> ApiResult<Value> {
-    let portal = c.need_id("portal_id")?;
-    let mut spots = [c.id("inside_item_id").map(portals::Spot::Inside), c.id("before_item_id").map(portals::Spot::Before), c.id("after_item_id").map(portals::Spot::After)].into_iter().flatten();
+/// Rangements d'un appel au plus, en plus du premier.
+const MAX_MOVES: usize = 100;
+
+/// Un rangement : l'élément et ce qui change. Les identifiants de `moves` ne sont pas des références déclarées : chacun
+/// est cherché dans ce portail seulement (`portals::arrange`), déjà vérifié pour ce jeton.
+fn move_of(m: &Map<String, Value>, item: Uuid) -> ApiResult<(Uuid, portals::Change)> {
+    let get_id = |k: &str| -> ApiResult<Option<Uuid>> {
+        match m.get(k) {
+            None | Some(Value::Null) => Ok(None),
+            Some(v) => v.as_str().and_then(|s| Uuid::parse_str(s.trim()).ok()).map(Some).ok_or_else(|| ApiError::bad_request(format!("{k} must be a UUID"))),
+        }
+    };
+    let flag = |k: &str| -> ApiResult<Option<bool>> {
+        match m.get(k) {
+            None | Some(Value::Null) => Ok(None),
+            Some(v) => v.as_bool().map(Some).ok_or_else(|| ApiError::bad_request(format!("{k} must be true or false"))),
+        }
+    };
+    let mut spots = [get_id("inside_item_id")?.map(portals::Spot::Inside), get_id("before_item_id")?.map(portals::Spot::Before), get_id("after_item_id")?.map(portals::Spot::After)].into_iter().flatten();
     let spot = spots.next();
     if spots.next().is_some() {
         return Err(ApiError::bad_request("give only one of inside_item_id, before_item_id and after_item_id"));
     }
-    let change = portals::Change { title: c.str("title")?.map(str::to_string), hidden: c.bool("hidden")?, with_subpages: c.bool("with_subpages")?, spot };
-    portals::arrange(c.state, &c.client.user, c.workspace()?, portal, c.need_id("item_id")?, change).await?;
-    describe_portal(c, portal).await
+    let title = match m.get("title") {
+        None | Some(Value::Null) => None,
+        Some(Value::String(s)) => Some(s.clone()),
+        Some(_) => return Err(ApiError::bad_request("title must be a string")),
+    };
+    Ok((item, portals::Change { title, hidden: flag("hidden")?, with_subpages: flag("with_subpages")?, spot }))
+}
+
+async fn arrange_portal_item(c: &Call<'_>) -> ApiResult<Value> {
+    let portal = c.need_id("portal_id")?;
+    let mut all = vec![move_of(c.args, c.need_id("item_id")?)?];
+    let moves = match c.args.get("moves") {
+        None | Some(Value::Null) => None,
+        Some(Value::Array(l)) if l.len() <= MAX_MOVES => Some(l),
+        Some(Value::Array(_)) => return Err(ApiError::bad_request(format!("moves: at most {MAX_MOVES} per call"))),
+        Some(_) => return Err(ApiError::bad_request("moves must be a list")),
+    };
+    for (i, m) in moves.into_iter().flatten().enumerate() {
+        let m = m.as_object().ok_or_else(|| ApiError::bad_request("each move is an object"))?;
+        if let Some(k) = m.keys().find(|k| !matches!(k.as_str(), "item_id" | "title" | "hidden" | "with_subpages" | "inside_item_id" | "before_item_id" | "after_item_id")) {
+            return Err(ApiError::bad_request(format!("moves[{i}]: unknown argument {k}")));
+        }
+        let item = m.get("item_id").and_then(Value::as_str).and_then(|s| Uuid::parse_str(s.trim()).ok()).ok_or_else(|| ApiError::bad_request(format!("moves[{i}]: item_id must be a UUID")))?;
+        all.push(move_of(m, item)?);
+    }
+    let ws = c.workspace()?;
+    let mut done = Vec::new();
+    for (i, (item, change)) in all.into_iter().enumerate() {
+        // Les rangements déjà faits restent : la réponse dit lequel a échoué.
+        if let Err(e) = portals::arrange(c.state, &c.client.user, ws, portal, item, change).await {
+            if i == 0 {
+                return Err(e);
+            }
+            return Err(ApiError::bad_request(format!("moves[{}] ({item}) not done, the {i} before it are: {}", i - 1, explain(e))));
+        }
+        done.push(item);
+    }
+    if moves.is_none() {
+        return describe_item(c, portal, &json!(done[0])).await;
+    }
+    let p = describe_portal(c, portal).await?;
+    let list = p["items"].as_array().cloned().unwrap_or_default();
+    let items: Vec<Value> = done.iter().filter_map(|d| list.iter().find(|x| x["item_id"] == json!(d)).cloned()).collect();
+    Ok(json!({ "portal_id": portal, "url": p["url"], "items": items, "item_count": list.len() }))
 }
 
 async fn always(_: &Call<'_>) -> ApiResult<bool> {

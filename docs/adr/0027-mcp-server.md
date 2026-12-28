@@ -32,7 +32,7 @@ A new token only reads. When a write tool is called without an agreement, the se
 ## Tools
 
 - Read: workspaces, search, pages (as Markdown, one or twenty at a time, with their images), tasks, boards, events, projects.
-- Write: create a page or a hierarchy of pages, append to it, correct or rewrite it, rename it, move it to the trash; create a project, write its files, compile a LaTeX project; create, change and move a task; create an event; create a portal, arrange it and choose its look (ADR 0028); create a training.
+- Write: create a page or a hierarchy of pages, append to it, correct or rewrite it, add an image to it, rename it, move it to the trash; create a project, write its files, compile a LaTeX project; create, change and move a task; create an event; create a portal, arrange it and choose its look (ADR 0028); create a training.
 - Never: deleting for good, permissions, administration, mail, Moodle, Drive files, someone's answers to a training.
 
 **Correcting and trashing were added at the owner's request (#620).** The first version could only append, which made a client unable to fix its own mistakes. What protects the person is that everything can be undone:
@@ -47,6 +47,10 @@ Writing to a page goes through the Yjs state with a revision taken first, like t
 **Every tool declares its level: read, write or publish.** A tool without a level cannot be registered, and the level decides which check runs. Later features add tools without touching the token or the agreement.
 
 **Trainings were added at the owner's request (#621).** The first version left study sets out. A client can now list them, create one and link it to a portal, under the ordinary agreement to write. It cannot change or delete one: people's answers and review history hang from its items. Each item is checked before anything is written, and the refusal names the faulty one.
+
+**An image is sent apart** (`mcp/images.rs`, #621). A model cannot copy a large file character by character, so `add_image_to_page` answers with a one-time address (15 minutes, kept in memory) that takes the file itself. The address alone allows nothing: when the file arrives, the token, the instance switch, the reach, the agreement and the rights are checked again. Looty never fetches an image from an address the client gives: that would let a trapped page make the server call out. A page with a public link is refused.
+
+**Faulty text is reported, not refused.** KaTeX only runs in the browser, so `ai_pages/math_check.rs` looks for the common mistakes with the list of commands KaTeX accepts (`scripts/katex-commands.mjs`, checked by CI). It can miss some, so it only warns.
 
 **A list of identifiers is a declared reference like a single one** (`need_all`): each is checked against the token, and one out of reach refuses the whole call. An image is checked by its own file as well: a page can show an image that belongs to another workspace or to a personal page, which the person can see but this token cannot.
 

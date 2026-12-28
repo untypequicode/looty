@@ -18,8 +18,10 @@ use yrs::{Any, Doc, Options, OffsetKind, ReadTxn, StateVector, Text, Transact, U
 
 mod html;
 mod legacy;
+mod math_check;
 mod rich_md;
 pub use legacy::readable;
+pub use math_check::problems;
 pub use html::{blocks_to_state, html_to_blocks, state_to_html};
 pub use rich_md::{html_to_markdown, markdown_for_github, mentioned_logins};
 
@@ -939,6 +941,54 @@ pub enum EditError {
     Yjs(String),
 }
 
+/// Blocs du document que touche un passage, présent une seule fois : (premier, dernier, leur Markdown, place du
+/// passage dedans).
+fn locate<T: ReadTxn>(txn: &T, frag: &yrs::XmlFragmentRef, old: &str) -> Result<(u32, u32, String, usize), EditError> {
+    let mut md = String::new();
+    // Rang et étendue de chaque bloc dans le Markdown rendu (mêmes règles que `render_children`).
+    let mut spans: Vec<(u32, usize, usize)> = Vec::new();
+    for (i, child) in (0u32..).zip(frag.children(txn)) {
+        let XmlOut::Element(e) = child else { continue };
+        let text = render_block(txn, &e);
+        if text.trim().is_empty() {
+            continue;
+        }
+        if !md.is_empty() {
+            md.push_str("\n\n");
+        }
+        let start = md.len();
+        md.push_str(&text);
+        spans.push((i, start, md.len()));
+    }
+    let found: Vec<usize> = if old.trim().is_empty() { vec![] } else { md.match_indices(old).map(|(i, _)| i).collect() };
+    let start = match found.as_slice() {
+        [] => return Err(EditError::NotFound),
+        [one] => *one,
+        more => return Err(EditError::Several(more.len())),
+    };
+    let touched: Vec<&(u32, usize, usize)> = spans.iter().filter(|(_, a, b)| *a < start + old.len() && start < *b).collect();
+    let (Some(first), Some(last)) = (touched.first(), touched.last()) else { return Err(EditError::NotFound) };
+    Ok((first.0, last.0, md[first.1..last.2].to_string(), start - first.1))
+}
+
+/// Ajoute une image, après le bloc qui contient `after` ou à la fin. Aucun autre bloc n'est récrit.
+pub fn insert_image(state: &[u8], src: &str, alt: &str, after: Option<&str>) -> Result<Vec<u8>, EditError> {
+    let doc = load(state).map_err(EditError::Yjs)?;
+    let frag = doc.get_or_insert_xml_fragment(FRAGMENT);
+    let at = {
+        let txn = doc.transact();
+        match after {
+            Some(t) => locate(&txn, &frag, t.trim_matches('\n'))?.1 + 1,
+            None => frag.len(&txn),
+        }
+    };
+    let mut txn = doc.transact_mut();
+    let el = frag.insert(&mut txn, at, XmlElementPrelim::empty("image"));
+    el.insert_attribute(&mut txn, "src", src);
+    el.insert_attribute(&mut txn, "alt", alt);
+    Ok(txn.encode_state_as_update_v1(&StateVector::default()))
+}
+
 /// Remplace un passage du Markdown d'une page (celui de `state_to_markdown`), une seule fois. Seuls les blocs que le passage
 /// touche sont réécrits : images, tableaux de tâches ou commentaires du reste de la page ne bougent pas.
 pub fn edit_passage(state: &[u8], old: &str, new: &str) -> Result<Vec<u8>, EditError> {
@@ -947,35 +997,12 @@ pub fn edit_passage(state: &[u8], old: &str, new: &str) -> Result<Vec<u8>, EditE
     let old = old.trim_matches('\n');
     let (first, last, segment, at) = {
         let txn = doc.transact();
-        let mut md = String::new();
-        // Rang et étendue de chaque bloc dans le Markdown rendu (mêmes règles que `render_children`).
-        let mut spans: Vec<(u32, usize, usize)> = Vec::new();
-        for (i, child) in (0u32..).zip(frag.children(&txn)) {
-            let XmlOut::Element(e) = child else { continue };
-            let text = render_block(&txn, &e);
-            if text.trim().is_empty() {
-                continue;
-            }
-            if !md.is_empty() {
-                md.push_str("\n\n");
-            }
-            let start = md.len();
-            md.push_str(&text);
-            spans.push((i, start, md.len()));
-        }
-        let found: Vec<usize> = if old.trim().is_empty() { vec![] } else { md.match_indices(old).map(|(i, _)| i).collect() };
-        let start = match found.as_slice() {
-            [] => return Err(EditError::NotFound),
-            [one] => *one,
-            more => return Err(EditError::Several(more.len())),
-        };
-        let touched: Vec<&(u32, usize, usize)> = spans.iter().filter(|(_, a, b)| *a < start + old.len() && start < *b).collect();
-        let (Some(first), Some(last)) = (touched.first(), touched.last()) else { return Err(EditError::NotFound) };
-        let faithful = (first.0..=last.0).filter_map(|i| frag.get(&txn, i)).all(|n| matches!(n, XmlOut::Element(e) if html::writable(&txn, &e)));
+        let (first, last, segment, at) = locate(&txn, &frag, old)?;
+        let faithful = (first..=last).filter_map(|i| frag.get(&txn, i)).all(|n| matches!(n, XmlOut::Element(e) if html::writable(&txn, &e)));
         if !faithful {
             return Err(EditError::NotText);
         }
-        (first.0, last.0, md[first.1..last.2].to_string(), start - first.1)
+        (first, last, segment, at)
     };
     let text = format!("{}{new}{}", &segment[..at], &segment[at + old.len()..]);
     let blocks = parse_markdown(&text);
@@ -1064,7 +1091,7 @@ Page content is Markdown. Supported syntax (anything else is plain text):
 - Links to another page: `[title](/w/<workspace id>/doc/<page id>)`. In a published portal such a link leads to the page if it is in the portal too, otherwise only its text stays.
 - Maths in LaTeX: inline `$x^2$` (no space after the opening or before the closing `$`), block `$$` on its own lines, or a ```math fence. Never put maths in code spans.
 - Diagrams: a ```mermaid fence (flowcharts, sequence, Gantt...) or a ```looty-graph fence for weighted/undirected graphs, one line per node or edge: `s : Source`, `s -> t : 3/5`, `a -- b : 2`, a trailing `*` highlights; positions are optional (`s : Source @ 0 100`).
-- Not supported from here: images, embeds, boards, comments. Existing ones appear as `[bloc non textuel : ...]` when reading: never rewrite them, prefer `append`.";
+- Not supported in the text: images (an MCP client has add_image_to_page), embeds, boards, comments. Existing ones appear as `[bloc non textuel : ...]` when reading: never rewrite them, prefer `append`.";
 
 #[cfg(test)]
 pub(crate) mod tests {

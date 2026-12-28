@@ -87,10 +87,27 @@ pub(crate) async fn link_page(state: &AppState, user: &AuthUser, ws: Uuid, id: U
     Ok(add_node(State(state.clone()), *user, Path((ws, id)), Json(b)).await?.1 .0)
 }
 
-pub(crate) async fn link_training(state: &AppState, user: &AuthUser, ws: Uuid, id: Uuid, set: Uuid, title: Option<&str>, inside: Option<Uuid>) -> ApiResult<()> {
+pub(crate) async fn link_training(state: &AppState, user: &AuthUser, ws: Uuid, id: Uuid, set: Uuid, title: Option<&str>, inside: Option<Uuid>) -> ApiResult<Value> {
     place_own_pages(state, user, ws, id).await?;
     let b = AddNode { kind: "study".into(), target_id: Some(set), title: title.map(str::to_string), parent_id: inside, with_subpages: false };
-    add_node(State(state.clone()), *user, Path((ws, id)), Json(b)).await.map(|_| ())
+    Ok(add_node(State(state.clone()), *user, Path((ws, id)), Json(b)).await?.1 .0)
+}
+
+/// Portail d'un élément de sa structure.
+pub(crate) async fn portal_of(pool: &PgPool, item: Uuid) -> ApiResult<Uuid> {
+    sqlx::query_scalar("SELECT portal_id FROM portal_nodes WHERE id = $1").bind(item).fetch_optional(pool).await?.ok_or(ApiError::NotFound)
+}
+
+/// Range des pages propres du portail, tout juste créées, à la fin d'un élément. Rend leurs éléments.
+pub(crate) async fn place(state: &AppState, user: &AuthUser, ws: Uuid, id: Uuid, pages: &[Uuid], inside: Uuid) -> ApiResult<Vec<Uuid>> {
+    place_own_pages(state, user, ws, id).await?;
+    let mut out = Vec::new();
+    for p in pages {
+        let item = build::nodes_of(&state.pool, id).await?.into_iter().find(|n| n.kind == "page" && n.target_id == Some(*p)).ok_or(ApiError::NotFound)?.id;
+        arrange(state, user, ws, id, item, Change { spot: Some(Spot::Inside(inside)), ..Change::default() }).await?;
+        out.push(item);
+    }
+    Ok(out)
 }
 
 /// Sort une section ou un document relié du portail ; ce qu'il portait remonte d'un cran. Un fichier déposé

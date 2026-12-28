@@ -6,7 +6,7 @@ use serde::Deserialize;
 use serde_json::{json, Value};
 use uuid::Uuid;
 
-use super::tools::Call;
+use super::tools::{add_problems, describe_item, parent_of, place_in_portal, Call};
 use crate::ai_tools;
 use crate::error::{ApiError, ApiResult};
 use crate::portals::client as portals;
@@ -52,9 +52,17 @@ pub(super) fn check_pages(c: &Call<'_>) -> ApiResult<()> {
 }
 
 pub(super) async fn create_pages(c: &Call<'_>) -> ApiResult<Value> {
-    let (ws, root) = (c.workspace()?, c.id("parent_page_id"));
+    let (ws, root) = (c.workspace()?, parent_of(c).await?);
     let mut made: Vec<(Uuid, String)> = Vec::new();
-    for p in new_pages(c)? {
+    let pages = new_pages(c)?;
+    let top: Vec<bool> = pages.iter().map(|p| p.under.is_none()).collect();
+    let mut wrong: Vec<Value> = Vec::new();
+    for (i, p) in pages.into_iter().enumerate() {
+        let mut check = json!({});
+        add_problems(c, ws, &p.markdown, "", &mut check).await?;
+        if let Some(l) = check["problems"].as_array() {
+            wrong.extend(l.iter().map(|x| json!(format!("page {}, {}", i + 1, x.as_str().unwrap_or("")))));
+        }
         let parent = p.under.map(|u| made[u - 1].0).or(root);
         let one = async {
             let mut page: crate::page::CreatePage = serde_json::from_value(json!({ "title": p.title.trim(), "parent_id": parent })).map_err(|e| ApiError::Internal(e.to_string()))?;
@@ -74,8 +82,13 @@ pub(super) async fn create_pages(c: &Call<'_>) -> ApiResult<Value> {
             }
         }
     }
+    let roots: Vec<Uuid> = made.iter().zip(&top).filter(|(_, t)| **t).map(|(m, _)| m.0).collect();
     let total = c.args["pages"].as_array().map_or(0, Vec::len);
     let mut v = json!({ "pages": made.iter().enumerate().map(|(i, (id, title))| json!({ "number": i + 1, "page_id": id, "title": title, "url": c.url(format!("/w/{ws}/doc/{id}")) })).collect::<Vec<_>>() });
+    place_in_portal(c, &roots, &mut v).await?;
+    if !wrong.is_empty() {
+        v["problems"] = json!(wrong);
+    }
     if made.len() < total {
         v["not_created"] = json!(((made.len() + 1)..=total).collect::<Vec<_>>());
         v["note"] = json!("Creation stopped on an error. The pages listed exist: only send the others again.");
@@ -169,14 +182,16 @@ pub(super) async fn list_trainings(c: &Call<'_>) -> ApiResult<Value> {
 
 pub(super) async fn link_training(c: &Call<'_>) -> ApiResult<Value> {
     let portal = c.need_id("portal_id")?;
-    portals::link_training(c.state, &c.client.user, c.workspace()?, portal, c.need_id("training_id")?, c.str("title")?, c.id("inside_item_id")).await?;
-    super::tools::describe_portal(c, portal).await
+    let made = portals::link_training(c.state, &c.client.user, c.workspace()?, portal, c.need_id("training_id")?, c.str("title")?, c.id("inside_item_id")).await?;
+    describe_item(c, portal, &made["id"]).await
 }
 
 pub(super) async fn unlink_item(c: &Call<'_>) -> ApiResult<Value> {
     let portal = c.need_id("portal_id")?;
-    portals::unlink(c.state, &c.client.user, c.workspace()?, portal, c.need_id("item_id")?).await?;
-    super::tools::describe_portal(c, portal).await
+    let item = c.need_id("item_id")?;
+    portals::unlink(c.state, &c.client.user, c.workspace()?, portal, item).await?;
+    let count: i64 = sqlx::query_scalar("SELECT count(*) FROM portal_nodes WHERE portal_id = $1").bind(portal).fetch_one(c.pool()).await?;
+    Ok(json!({ "portal_id": portal, "taken_out": item, "removed_item_id": item, "item_count": count }))
 }
 
 pub(super) async fn set_look(c: &Call<'_>) -> ApiResult<Value> {
