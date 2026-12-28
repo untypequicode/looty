@@ -13,6 +13,7 @@
 
 mod agreements;
 mod files;
+mod reading;
 #[cfg(test)]
 mod tests;
 mod tools;
@@ -161,7 +162,7 @@ impl ServerHandler for Server {
             Err("Internal error. Nothing more is known; try something simpler.".into())
         });
         Ok(match reply {
-            Ok(text) => CallToolResult::success(vec![ContentBlock::text(text)]),
+            Ok(r) => CallToolResult::success(std::iter::once(ContentBlock::text(r.text)).chain(r.image.map(|(mime, data)| ContentBlock::image(data, mime))).collect()),
             Err(text) => CallToolResult::error(vec![ContentBlock::text(text)]),
         }
         .into())

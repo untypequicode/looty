@@ -31,7 +31,7 @@ A new token only reads. When a write tool is called without an agreement, the se
 
 ## Tools
 
-- Read: workspaces, search, pages (as Markdown), tasks, boards, events, projects.
+- Read: workspaces, search, pages (as Markdown, one or twenty at a time, with their images), tasks, boards, events, projects.
 - Write: create a page, append to it, correct or rewrite it, rename it, move it to the trash; create a project, write its files, compile a LaTeX project; create, change and move a task; create an event; create a portal and arrange it (ADR 0028).
 - Never: deleting for good, permissions, administration, mail, Moodle, Drive files, study sets.
 
@@ -45,6 +45,8 @@ A new token only reads. When a write tool is called without an agreement, the se
 Writing to a page goes through the Yjs state with a revision taken first, like the assistant (`apply_change`). The revision is subject to the usual pruning: all are kept for 7 days, then one per day, then one per week. The history, the activity and the revision show "Ethan, via Claude", using the token's name, which stays readable after the token is deleted.
 
 **Every tool declares its level: read, write or publish.** A tool without a level cannot be registered, and the level decides which check runs. Later features add tools without touching the token or the agreement.
+
+**A list of identifiers is a declared reference like a single one** (`need_all`): each is checked against the token, and one out of reach refuses the whole call. An image is checked by its own file as well: a page can show an image that belongs to another workspace or to a personal page, which the person can see but this token cannot.
 
 ## Publishing is a separate agreement
 

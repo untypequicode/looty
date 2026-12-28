@@ -1,0 +1,222 @@
+//! Lecture des pages par un client MCP (#621) : une page, plusieurs, leurs images, et la liste filtrée d'un espace.
+
+use base64::Engine;
+use chrono::{DateTime, Utc};
+use serde_json::{json, Value};
+use std::collections::HashMap;
+use std::path::PathBuf;
+use uuid::Uuid;
+
+use super::tools::{within_reach, Call, Kind, IMAGE};
+use crate::access::{require_member_or_guest, require_page_read, visible_pages, AuthUser, PageAccess};
+use crate::ai_pages::{self, MAX_READ_CHARS};
+use crate::ai_tools;
+use crate::error::{ApiError, ApiResult};
+
+/// Pages par réponse de `list_pages` : au-delà, le client ne lit pas la réponse entière.
+const LIST: usize = 250;
+pub(super) const MANY: usize = 20;
+/// Une image part en base64 dans la réponse : au-delà, les clients la refusent.
+const MAX_IMAGE: u64 = 4 * 1024 * 1024;
+const MAX_MACROS: usize = 6000;
+
+fn number(c: &Call<'_>, arg: &str) -> ApiResult<Option<usize>> {
+    match c.args.get(arg) {
+        None | Some(Value::Null) => Ok(None),
+        Some(v) => v.as_u64().map(|n| Some(n as usize)).ok_or_else(|| ApiError::bad_request(format!("{arg} must be a positive integer"))),
+    }
+}
+
+type Row = (Uuid, Option<Uuid>, String, bool, bool, String, DateTime<Utc>, i32);
+
+pub(super) async fn list_pages(c: &Call<'_>) -> ApiResult<Value> {
+    let ws = c.workspace()?;
+    let role = require_member_or_guest(c.pool(), &c.client.user, ws).await?;
+    let visible = visible_pages(c.pool(), &c.client.user, ws, role).await?;
+    // Longueur lisible : sans les balises, mais avec la source des formules, qui est dans un attribut.
+    let rows: Vec<Row> = sqlx::query_as(
+        r#"SELECT id, parent_id, title, private_to IS NOT NULL, COALESCE(is_public, FALSE) AND share_token IS NOT NULL, default_view, updated_at,
+                  length(btrim(regexp_replace(regexp_replace(COALESCE(content, ''), 'latex="([^"]*)"', '>\1<', 'g'), '<[^>]*>', '', 'g')))
+           FROM pages WHERE workspace_id = $1 ORDER BY position, created_at"#,
+    )
+    .bind(ws)
+    .fetch_all(c.pool())
+    .await?;
+    let own = c.client.sees_personal(ws);
+    let seen = |id: &Uuid| visible.get(id).is_some_and(|a| *a != PageAccess::None);
+    let rows: Vec<Row> = rows.into_iter().filter(|r| (own || !r.3) && seen(&r.0)).collect();
+    // Profondeur sous la page demandée (1 : ses sous-pages directes), ou sous la racine de l'espace.
+    let parents: HashMap<Uuid, Option<Uuid>> = rows.iter().map(|r| (r.0, r.1)).collect();
+    let (under, max) = (c.id("parent_page_id"), number(c, "depth")?.unwrap_or(usize::MAX));
+    let depth = |id: Uuid| -> Option<usize> {
+        let mut at = id;
+        for n in 1..=parents.len() + 1 {
+            // Une page parente que la personne ne voit pas n'est pas citée : la page est alors à la racine.
+            match parents.get(&at).copied().flatten().filter(|p| parents.contains_key(p)) {
+                Some(p) if Some(p) == under => return Some(n),
+                Some(p) => at = p,
+                None => return under.is_none().then_some(n),
+            }
+        }
+        None
+    };
+    let kept: Vec<&Row> = rows.iter().filter(|r| depth(r.0).is_some_and(|d| d <= max)).collect();
+    let start = number(c, "start")?.unwrap_or(0);
+    let pages: Vec<Value> = kept
+        .iter()
+        .skip(start)
+        .take(LIST)
+        .map(|(id, parent, title, personal, public, view, updated, size)| {
+            let mut v = json!({ "page_id": id, "title": title, "characters": size, "updated_at": updated.to_rfc3339_opts(chrono::SecondsFormat::Secs, true), "person_can_edit": visible.get(id) == Some(&PageAccess::Write) });
+            if let Some(p) = parent.filter(|p| parents.contains_key(p)) {
+                v["parent_page_id"] = json!(p);
+            }
+            for (key, on) in [("personal", *personal), ("public", *public), ("presentation", view == "slides"), ("portal", view == "portal")] {
+                if on {
+                    v[key] = json!(true);
+                }
+            }
+            v
+        })
+        .collect();
+    let mut out = json!({ "total": kept.len(), "pages": pages });
+    if start.saturating_add(LIST) < kept.len() {
+        out["next_start"] = json!(start + LIST);
+    }
+    Ok(out)
+}
+
+/// Macros LaTeX de l'espace dont ce texte se sert : sans elles, `\ien` ne veut rien dire pour qui lit la source.
+fn macros(preamble: &str, text: &str) -> Option<String> {
+    let used = preamble.match_indices('\\').any(|(i, _)| {
+        let before = preamble[..i].trim_end();
+        let defined = ["\\def", "\\let", "\\newcommand", "\\newcommand{", "\\newcommand*{", "\\renewcommand", "\\renewcommand{", "\\renewcommand*{", "\\providecommand{", "\\DeclareMathOperator{", "\\DeclareMathOperator*{"].iter().any(|d| before.ends_with(d));
+        let name: String = preamble[i + 1..].chars().take_while(char::is_ascii_alphabetic).collect();
+        defined && !name.is_empty() && text.match_indices(&format!("\\{name}")).any(|(at, m)| !text[at + m.len()..].starts_with(|c: char| c.is_ascii_alphabetic()))
+    });
+    used.then(|| preamble.trim().chars().take(MAX_MACROS).collect())
+}
+
+/// Une page lue à partir de `start`, sur `budget` caractères au plus ; et le texte rendu.
+async fn one(c: &Call<'_>, page: Uuid, start: usize, budget: usize) -> ApiResult<(Value, String)> {
+    let (ws, _, access) = require_page_read(c.pool(), &c.client.user, page).await?;
+    let (view, slides): (String, Option<String>) = sqlx::query_as("SELECT default_view, slides_markdown FROM pages WHERE id = $1").bind(page).fetch_one(c.pool()).await?;
+    let (title, text, lost) = ai_tools::page_reading(c.pool(), page).await?;
+    let md = if view == "slides" { slides.unwrap_or_default() } else { text };
+    let part: String = md.chars().skip(start).take(budget).collect();
+    let mut v = json!({
+        "page_id": page, "workspace_id": ws, "title": title, "url": c.url(format!("/w/{ws}/doc/{page}")),
+        "person_can_edit": access == PageAccess::Write, "markdown": part,
+    });
+    if view == "slides" {
+        v["presentation"] = json!(true);
+    } else {
+        if !lost.is_empty() {
+            v["not_shown"] = json!(lost);
+        }
+        let images = images_of(c, page).await?;
+        if !images.is_empty() {
+            v["images"] = json!(images.iter().enumerate().map(|(i, (_, alt))| json!({ "number": i + 1, "description": alt })).collect::<Vec<_>>());
+        }
+    }
+    if start.saturating_add(budget) < md.chars().count() {
+        v["next_start"] = json!(start + budget);
+    }
+    Ok((v, part))
+}
+
+async fn add_macros(c: &Call<'_>, ws: Uuid, text: &str, v: &mut Value) -> ApiResult<()> {
+    let preamble: String = sqlx::query_scalar("SELECT latex_preamble FROM workspaces WHERE id = $1").bind(ws).fetch_one(c.pool()).await?;
+    if let Some(m) = macros(&preamble, text) {
+        v["latex_macros"] = json!(m);
+    }
+    Ok(())
+}
+
+pub(super) async fn read_page(c: &Call<'_>) -> ApiResult<Value> {
+    let start = number(c, "start")?.unwrap_or(0);
+    let (mut v, text) = one(c, c.need_id("page_id")?, start, MAX_READ_CHARS).await?;
+    add_macros(c, c.workspace()?, &text, &mut v).await?;
+    Ok(v)
+}
+
+/// Plusieurs pages d'un même espace, tant que la réponse tient ; celles qui n'y tiennent pas sont nommées.
+pub(super) async fn read_pages(c: &Call<'_>) -> ApiResult<Value> {
+    let (mut left, mut pages, mut later, mut all) = (MAX_READ_CHARS, Vec::new(), Vec::new(), String::new());
+    for id in c.ids("page_ids") {
+        if left == 0 {
+            later.push(id);
+            continue;
+        }
+        let (v, text) = one(c, id, 0, left).await?;
+        left -= text.chars().count();
+        all.push_str(&text);
+        pages.push(v);
+    }
+    let mut v = json!({ "pages": pages });
+    if !later.is_empty() {
+        v["not_read"] = json!(later);
+    }
+    add_macros(c, c.workspace()?, &all, &mut v).await?;
+    Ok(v)
+}
+
+async fn images_of(c: &Call<'_>, page: Uuid) -> ApiResult<Vec<(String, String)>> {
+    let (state, html): (Option<Vec<u8>>, Option<String>) = sqlx::query_as("SELECT yjs_state, content FROM pages WHERE id = $1").bind(page).fetch_one(c.pool()).await?;
+    match state.filter(|s| !s.is_empty()) {
+        Some(s) => ai_pages::images(&s).map_err(|e| ApiError::Internal(format!("yjs decode: {e}"))),
+        None => Ok(ai_pages::html_images(html.as_deref().unwrap_or(""))),
+    }
+}
+
+/// Une image d'une page. Le fichier doit être à la portée du jeton par lui-même : une page peut citer l'image d'un
+/// autre espace, ou d'une page personnelle, que ce client n'a pas le droit de lire.
+pub(super) async fn read_page_image(c: &Call<'_>) -> ApiResult<Value> {
+    let (page, ws) = (c.need_id("page_id")?, c.workspace()?);
+    require_page_read(c.pool(), &c.client.user, page).await?;
+    let n = number(c, "number")?.unwrap_or(1);
+    let images = images_of(c, page).await?;
+    let (src, alt) = n.checked_sub(1).and_then(|i| images.get(i)).ok_or_else(|| ApiError::bad_request(format!("this page has {} image(s), numbered from 1", images.len())))?;
+    let Some(name) = src.strip_prefix("/uploads/").map(|s| s.split(['?', '#']).next().unwrap_or(s)) else {
+        return Err(ApiError::bad_request("this image is hosted outside Looty, which does not fetch it"));
+    };
+    let from: Option<(Option<Uuid>, Option<Uuid>)> = sqlx::query_as("SELECT workspace_id, page_id FROM upload_files WHERE name = $1").bind(name).fetch_optional(c.pool()).await?;
+    if let Some((space, holder)) = from {
+        if space.is_some_and(|s| s != ws) {
+            return Err(ApiError::NotFound);
+        }
+        if let Some(p) = holder.filter(|p| *p != page) {
+            within_reach(c.pool(), c.client, Kind::Page, p).await?;
+        }
+    }
+    // Droits de la personne, sans le passe-droit d'un administrateur de l'instance.
+    let user = AuthUser { is_super_admin: false, ..c.client.user };
+    if crate::file_access::decide(c.pool(), Some(&user), name, None, None).await? == crate::file_access::Decision::Denied {
+        return Err(ApiError::NotFound);
+    }
+    let path = PathBuf::from(crate::upload::UPLOAD_DIR).join(name);
+    let mime = mime_guess::from_path(&path).first_or_octet_stream().essence_str().to_string();
+    if !matches!(mime.as_str(), "image/png" | "image/jpeg" | "image/gif" | "image/webp") {
+        return Err(ApiError::bad_request(format!("an image of type {mime} cannot be sent here")));
+    }
+    if tokio::fs::metadata(&path).await.map_err(|_| ApiError::NotFound)?.len() > MAX_IMAGE {
+        return Err(ApiError::bad_request("this image is over 4 MB, too large to send here"));
+    }
+    let bytes = tokio::fs::read(&path).await.map_err(|_| ApiError::NotFound)?;
+    Ok(json!({ "page_id": page, "number": n, "description": alt, IMAGE: { "mime": mime, "data": base64::engine::general_purpose::STANDARD.encode(bytes) } }))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::macros;
+
+    #[test]
+    fn macros_come_only_with_a_text_that_uses_them() {
+        let p = "\\newcommand{\\ien}{[\\![1, n]\\!]}\n\\def\\al{\\alpha}\n\\DeclareMathOperator{\\Ker}{Ker}";
+        assert_eq!(macros(p, "Soit $i \\in \\ien$").as_deref(), Some(p));
+        assert!(macros(p, "$\\al$").is_some() && macros(p, "$\\Ker f$").is_some());
+        // `\alpha` n'est pas `\al`, et n'est pas défini ici.
+        assert_eq!(macros(p, "$\\alpha + \\ienne$"), None);
+        assert_eq!(macros("", "$x$"), None);
+    }
+}

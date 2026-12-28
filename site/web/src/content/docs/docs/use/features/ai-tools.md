@@ -84,6 +84,10 @@ The agreement is worth for that tool and that workspace only. When it ends, the 
 | Create an event | Mail, Moodle, Drive files, trainings |
 | Prepare a [portal](/docs/use/features/portals/): create it, add sections, link pages, arrange them | Put a portal online, choose who opens it, change its address, withdraw, take offline |
 
+To read, it can list one branch of a large workspace, take up to twenty pages at once, and see the images of a page (4 MB at most each). It also receives your workspace's LaTeX commands when a page uses them.
+
+In the pages it writes, it can fold a part, such as the answer of an exercise, and link to your other pages.
+
 It never goes beyond your own rights: a page you can only read stays read-only for the tool. A task linked to a GitHub issue is refused, because changing it would rename or close the issue in your name.
 
 ### Correct without losing anything

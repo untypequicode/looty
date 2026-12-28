@@ -99,6 +99,17 @@ fn html_block<T: ReadTxn>(txn: &T, e: &yrs::XmlElementRef) -> String {
             let kind = esc(&attr_str(txn, e, "type").unwrap_or_else(|| "info".into()));
             format!("<blockquote data-notice-type=\"{kind}\" data-type=\"notice\" class=\"callout callout-{kind}\">{}</blockquote>", html_children(txn, e))
         }
+        "toggle" => {
+            let open = if attr_str(txn, e, "open").as_deref() == Some("false") { "" } else { " open=\"\"" };
+            let inner: String = e
+                .children(txn)
+                .filter_map(|c| {
+                    let XmlOut::Element(c) = c else { return None };
+                    Some(if c.tag().as_ref() == "toggleSummary" { format!("<summary>{}</summary>", html_inline(txn, &c)) } else { format!("<div data-type=\"toggle-content\">{}</div>", html_children(txn, &c)) })
+                })
+                .collect();
+            format!("<details{open} data-type=\"toggle\">{inner}</details>")
+        }
         "codeBlock" => {
             let class = attr_str(txn, e, "language").filter(|l| !l.is_empty()).map(|l| format!(" class=\"language-{}\"", esc(&l))).unwrap_or_default();
             format!("<pre><code{class}>{}</code></pre>", esc(&plain(txn, e)))
@@ -394,6 +405,18 @@ impl HtmlParser {
         Err(format!("unclosed <{name}>"))
     }
 
+    /// Consomme l'ouverture attendue.
+    fn open(&mut self, name: &str, kind: Option<&str>) -> Result<(), String> {
+        self.skip_ws();
+        match self.toks.get(self.pos) {
+            Some(Tok::Open(n, a)) if n == name && kind.is_none_or(|k| attr(a, "data-type") == Some(k)) => {
+                self.pos += 1;
+                Ok(())
+            }
+            _ => Err(format!("<{name}> expected")),
+        }
+    }
+
     /// Blocs jusqu'à la fermeture non ouverte ici (non consommée) ou la fin.
     fn blocks(&mut self) -> Result<Vec<Block>, String> {
         let mut out = vec![];
@@ -466,6 +489,17 @@ impl HtmlParser {
                     let inner = self.blocks()?;
                     self.close("blockquote")?;
                     out.push(if kind == "notice" { Block::Notice(attr(&attrs, "data-notice-type").unwrap_or("info").to_string(), inner) } else { Block::Quote(inner) });
+                }
+                "details" if kind == "toggle" => {
+                    self.pos += 1;
+                    self.open("summary", None)?;
+                    let title = self.inlines()?;
+                    self.close("summary")?;
+                    self.open("div", Some("toggle-content"))?;
+                    let inner = self.blocks()?;
+                    self.close("div")?;
+                    self.close("details")?;
+                    out.push(Block::Toggle(attr(&attrs, "open").is_some(), title, inner));
                 }
                 "pre" => {
                     self.pos += 1;

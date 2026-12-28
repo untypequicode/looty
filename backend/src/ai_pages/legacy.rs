@@ -147,6 +147,12 @@ impl Reader {
             ("blockquote", _) => indent(&self.blocks(children, depth).join("\n\n"), "> "),
             ("ul" | "ol", _) => self.list(name, children, depth),
             ("table", _) => self.table(children, depth),
+            ("details", _) => {
+                let (head, rest): (Vec<&Node>, Vec<&Node>) = children.iter().partition(|c| matches!(c, Node::El(n, _, _) if n == "summary"));
+                let title = head.iter().map(|n| if let Node::El(_, _, c) = n { self.inline(c, depth) } else { String::new() }).collect::<String>();
+                let inner: Vec<String> = rest.into_iter().flat_map(|n| self.blocks(std::slice::from_ref(n), depth)).collect();
+                format!("{}\n{}\n:::", format!(":::details {}", title.trim()).trim_end(), inner.join("\n\n"))
+            }
             ("summary", _) => format!("**{}**", self.inline(children, depth).trim()),
             _ => self.blocks(children, depth).join("\n\n"),
         }
@@ -225,7 +231,7 @@ b = 2</code></pre><img src="/uploads/a.png" alt="Schéma"><details><summary>Corr
         let (md, lost) = readable(html);
         assert_eq!(
             md,
-            "## Morphismes\n\nSoit $\\varphi : G \\to H$ un **morphisme** & son noyau.\n\n$$\n\\ker \\varphi = \\{x\\}\n$$\n\n| Groupe | Ordre |\n| --- | --- |\n| $S_3$ | 6 |\n\n- un\n  - deux\n\n- [x] fait\n\n```python\na = 1\nb = 2\n```\n\n[bloc non textuel : image] Schéma\n\n**Correction**\n\nOui"
+            "## Morphismes\n\nSoit $\\varphi : G \\to H$ un **morphisme** & son noyau.\n\n$$\n\\ker \\varphi = \\{x\\}\n$$\n\n| Groupe | Ordre |\n| --- | --- |\n| $S_3$ | 6 |\n\n- un\n  - deux\n\n- [x] fait\n\n```python\na = 1\nb = 2\n```\n\n[bloc non textuel : image] Schéma\n\n:::details Correction\nOui\n:::"
         );
         assert_eq!(lost, ["image"]);
     }

@@ -1169,3 +1169,91 @@ async fn an_old_page_is_read_whole_and_not_rewritten_from_a_partial_reading(pool
     let kept: String = sqlx::query_scalar("SELECT content FROM pages WHERE id = $1").bind(p).fetch_one(&pool).await.unwrap();
     assert_eq!(kept, html);
 }
+
+/// Un fichier envoyé, rattaché comme le ferait l'interface.
+async fn image(w: &World, ws: Uuid, holder: Option<Uuid>, by: Uuid, bytes: &[u8]) -> String {
+    let name = format!("{}.png", Uuid::new_v4());
+    tokio::fs::create_dir_all(crate::upload::UPLOAD_DIR).await.unwrap();
+    tokio::fs::write(std::path::Path::new(crate::upload::UPLOAD_DIR).join(&name), bytes).await.unwrap();
+    sqlx::query("INSERT INTO upload_files (name, uploader_id, workspace_id, page_id) VALUES ($1, $2, $3, $4)").bind(&name).bind(by).bind(ws).bind(holder).execute(&w.pool).await.unwrap();
+    name
+}
+
+#[sqlx::test]
+async fn pages_are_listed_by_branch_with_their_size_and_date(pool: PgPool) {
+    let w = world(&pool).await;
+    let t = token(&pool, w.ana, "Claude", "mcp", &[w.ws], false).await;
+    let under = async |title: &str, md: &str, parent: Option<Uuid>| {
+        let p = page(&pool, w.ws, w.ana, title, md, None).await;
+        sqlx::query("UPDATE pages_all SET parent_id = $2 WHERE id = $1").bind(p).bind(parent).execute(&pool).await.unwrap();
+        p
+    };
+    let l2 = under("L2", "", None).await;
+    let algebra = under("Algèbre", "abc $xy$", Some(l2)).await;
+    let ch1 = under("Chapitre 1", "", Some(algebra)).await;
+    under("Ailleurs", "x", None).await;
+    let ids = |v: &Value| v["pages"].as_array().unwrap().iter().map(|p| p["page_id"].as_str().unwrap().to_string()).collect::<Vec<_>>();
+    assert_eq!(w.json(&t, "list_pages", json!({ "workspace_id": w.ws })).await["total"], 4);
+    assert_eq!(w.json(&t, "list_pages", json!({ "workspace_id": w.ws, "depth": 1 })).await["total"], 2);
+    let branch = w.json(&t, "list_pages", json!({ "workspace_id": w.ws, "parent_page_id": l2 })).await;
+    assert_eq!(ids(&branch).into_iter().collect::<std::collections::HashSet<_>>(), [algebra.to_string(), ch1.to_string()].into());
+    let direct = w.json(&t, "list_pages", json!({ "workspace_id": w.ws, "parent_page_id": l2, "depth": 1 })).await;
+    assert_eq!((ids(&direct), &direct["pages"][0]["characters"]), (vec![algebra.to_string()], &json!(6)), "a formula counts");
+    assert!(direct["pages"][0]["updated_at"].as_str().unwrap().ends_with('Z'));
+    // Une page d'un autre espace ne sert pas de filtre, et n'existe pas si le jeton ne l'a pas.
+    let far = page(&pool, w.other, w.ana, "Loin", "", None).await;
+    assert_eq!(w.tool(&t, "list_pages", json!({ "workspace_id": w.ws, "parent_page_id": far })).await.unwrap_err(), NOT_FOUND);
+}
+
+#[sqlx::test]
+async fn several_pages_are_read_at_once_each_within_reach(pool: PgPool) {
+    let w = world(&pool).await;
+    let t = token(&pool, w.ana, "Claude", "mcp", &[w.ws], false).await;
+    sqlx::query("UPDATE workspaces SET latex_preamble = $2 WHERE id = $1").bind(w.ws).bind("\\newcommand{\\ien}{[1,n]}").execute(&pool).await.unwrap();
+    let a = page(&pool, w.ws, w.ana, "A", "Pour $i \\in \\ien$", None).await;
+    let b = page(&pool, w.ws, w.ana, "B", &"é".repeat(59_990), None).await;
+    let c = page(&pool, w.ws, w.ana, "C", "fin", None).await;
+    let r = w.json(&t, "read_pages", json!({ "page_ids": [a, b, c] })).await;
+    assert_eq!((r["pages"].as_array().unwrap().len(), &r["not_read"]), (2, &json!([c])));
+    assert!(r["pages"][1]["next_start"].is_number() && r["latex_macros"].as_str().unwrap().contains("ien"));
+    assert!(w.json(&t, "read_page", json!({ "page_id": c })).await.get("latex_macros").is_none());
+    // Un seul identifiant hors de portée, et rien n'est lu.
+    let secret = page(&pool, w.ws, w.ana, "Perso", "secret", Some(w.ana)).await;
+    let far = page(&pool, w.other, w.ana, "Loin", "secret", None).await;
+    for bad in [secret, far, Uuid::new_v4()] {
+        assert_eq!(w.tool(&t, "read_pages", json!({ "page_ids": [a, bad] })).await.unwrap_err(), NOT_FOUND);
+    }
+    let both = token(&pool, w.ana, "Deux", "mcp", &[w.ws, w.other], false).await;
+    assert!(w.tool(&both, "read_pages", json!({ "page_ids": [a, far] })).await.unwrap_err().contains("same workspace"));
+    for bad in [json!([]), json!(a), json!([1]), json!(vec![a; 21])] {
+        assert!(w.tool(&t, "read_pages", json!({ "page_ids": bad })).await.is_err());
+    }
+}
+
+#[sqlx::test]
+async fn an_image_is_shown_only_if_the_token_reaches_the_file_itself(pool: PgPool) {
+    let w = world(&pool).await;
+    let t = token(&pool, w.ana, "Claude", "mcp", &[w.ws], false).await;
+    let p = page(&pool, w.ws, w.ana, "Schémas", "", None).await;
+    let perso = page(&pool, w.ws, w.ana, "Perso", "", Some(w.ana)).await;
+    let ok = image(&w, w.ws, Some(p), w.ana, b"PNG").await;
+    let elsewhere = image(&w, w.other, None, w.ana, b"AUTRE").await;
+    let hidden = image(&w, w.ws, Some(perso), w.ana, b"PERSO").await;
+    let html = format!(r#"<p>x</p><img src="/uploads/{ok}" alt="Un graphe"><img src="/uploads/{elsewhere}"><img src="/uploads/{hidden}"><img src="https://example.org/a.png">"#);
+    sqlx::query("UPDATE pages_all SET yjs_state = NULL, content = $2 WHERE id = $1").bind(p).bind(html).execute(&pool).await.unwrap();
+    let read = w.json(&t, "read_page", json!({ "page_id": p })).await;
+    assert_eq!((read["images"].as_array().unwrap().len(), &read["images"][0]["description"]), (4, &json!("Un graphe")));
+    let auth = format!("Bearer {t}");
+    let (_, body) = w.rpc(&[("authorization", &auth)], "tools/call", json!({ "name": "read_page_image", "arguments": { "page_id": p, "number": 1 } })).await;
+    let content = &body["result"]["content"];
+    assert_eq!((&content[1]["type"], &content[1]["mimeType"], &content[1]["data"]), (&json!("image"), &json!("image/png"), &json!("UE5H")));
+    assert!(!content[0]["text"].as_str().unwrap().contains("UE5H"), "not twice");
+    // Le fichier d'un autre espace, puis celui d'une page personnelle : la personne les lit, pas ce jeton.
+    for n in [2, 3] {
+        assert_eq!(w.tool(&t, "read_page_image", json!({ "page_id": p, "number": n })).await.unwrap_err(), NOT_FOUND);
+    }
+    assert!(w.tool(&t, "read_page_image", json!({ "page_id": p, "number": 4 })).await.unwrap_err().contains("outside Looty"));
+    for n in [0, 5] {
+        assert!(w.tool(&t, "read_page_image", json!({ "page_id": p, "number": n })).await.unwrap_err().contains("4 image"));
+    }
+}

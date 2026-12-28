@@ -84,6 +84,10 @@ L’accord ne vaut que pour cet outil et cet espace. Quand il se termine, l’ou
 | Créer un événement | Mail, Moodle, fichiers du Drive, entraînements |
 | Préparer un [portail](/fr/docs/use/features/portals/) : le créer, ajouter des sections, relier des pages, les ranger | Mettre un portail en ligne, choisir qui l’ouvre, changer son adresse, retirer, couper |
 
+Pour lire, il peut lister une seule branche d’un grand espace, prendre jusqu’à vingt pages à la fois, et voir les images d’une page (4 Mo au plus chacune). Il reçoit aussi les commandes LaTeX de l’espace quand une page s’en sert.
+
+Dans les pages qu’il écrit, il peut replier une partie, comme la correction d’un exercice, et faire des liens vers vos autres pages.
+
 Il ne dépasse jamais vos droits : une page que vous pouvez seulement lire reste en lecture seule pour l’outil. Une tâche liée à une issue GitHub est refusée, car la modifier renommerait ou fermerait l’issue à votre nom.
 
 ### Corriger sans rien perdre

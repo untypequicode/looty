@@ -4,6 +4,27 @@
   "releases": [
     {
       "platform": "web",
+      "version": "0.117.0",
+      "date": "2026-12-28",
+      "title": {
+        "en": "Claude reads whole courses, images included",
+        "fr": "Claude lit des cours entiers, images comprises"
+      },
+      "notes": {
+        "en": [
+          "**A connected AI tool sees the images of a page**, reads up to twenty pages at once, and can list one branch of a large workspace.",
+          "**It can fold a part of a page**, such as the answer of an exercise, and link to your other pages.",
+          "It now receives your workspace's own LaTeX commands with the pages that use them."
+        ],
+        "fr": [
+          "**Un outil d’IA relié voit les images d’une page**, lit jusqu’à vingt pages à la fois, et peut lister une seule branche d’un grand espace.",
+          "**Il peut replier une partie d’une page**, comme la correction d’un exercice, et faire des liens vers vos autres pages.",
+          "Il reçoit maintenant les commandes LaTeX de votre espace avec les pages qui s’en servent."
+        ]
+      }
+    },
+    {
+      "platform": "web",
       "version": "0.116.0",
       "date": "2026-12-28",
       "title": {

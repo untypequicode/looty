@@ -14,7 +14,7 @@ use serde_json::{json, Map, Value};
 use sqlx::PgPool;
 use uuid::Uuid;
 
-use super::{agreements, files, Client};
+use super::{agreements, files, reading, Client};
 use crate::access::{level, member_perms, require_member_or_guest, require_page_read, require_page_write, require_perm, visible_pages, PageAccess};
 use crate::ai_pages::{self, Block, Inline, Op};
 use crate::ai_tools::{self, Change};
@@ -39,7 +39,7 @@ pub enum Level {
 
 /// Ce que désigne un argument.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum Kind {
+pub(super) enum Kind {
     Workspace,
     Page,
     Board,
@@ -56,13 +56,18 @@ struct Ref {
     arg: &'static str,
     kind: Kind,
     required: bool,
+    /// Plus d'un : l'argument est une liste, dont chaque identifiant est vérifié comme les autres.
+    max: usize,
 }
 
 const fn need(arg: &'static str, kind: Kind) -> Ref {
-    Ref { arg, kind, required: true }
+    Ref { arg, kind, required: true, max: 1 }
+}
+const fn need_all(arg: &'static str, kind: Kind, max: usize) -> Ref {
+    Ref { arg, kind, required: true, max }
 }
 const fn maybe(arg: &'static str, kind: Kind) -> Ref {
-    Ref { arg, kind, required: false }
+    Ref { arg, kind, required: false, max: 1 }
 }
 
 /// Élément désigné par un argument, déjà vérifié : il est dans un espace du jeton et n'est pas un élément
@@ -161,26 +166,59 @@ pub static TOOLS: &[Tool] = &[
     Tool {
         name: "list_pages",
         title: "List pages",
-        description: "List the pages of a workspace (id, parent, title). `public` means the page has a public link: anyone with it can read the page. `portal` marks a portal, a small website made from the workspace: see read_portal.",
+        description: "List the pages of a workspace (id, parent, title, length, last change), 250 at a time: call again with `start` set to the returned `next_start`. In a large workspace, list a branch with `parent_page_id` and `depth`. `public` means the page has a public link: anyone with it can read the page. `portal` marks a portal, a small website made from the workspace: see read_portal.",
         level: Level::Read,
         writes_page: false,
-        schema: || object(json!({ "workspace_id": id("Workspace") }), &["workspace_id"]),
-        refs: &[need("workspace_id", Kind::Workspace)],
+        schema: || {
+            object(
+                json!({
+                    "workspace_id": id("Workspace"), "parent_page_id": id("Only the pages under this one"),
+                    "depth": { "type": "integer", "minimum": 1, "description": "Levels to go down: 1 lists only the direct sub-pages (default: all)" },
+                    "start": { "type": "integer", "minimum": 0, "description": "Page to start from (default 0)" }
+                }),
+                &["workspace_id"],
+            )
+        },
+        refs: &[need("workspace_id", Kind::Workspace), maybe("parent_page_id", Kind::Page)],
         allowed: None,
         publishes: None,
-        run: f!(list_pages),
+        run: f!(reading::list_pages),
     },
     Tool {
         name: "read_page",
         title: "Read a page",
-        description: "Read a page as Markdown. `not_shown` lists what the page holds and Markdown cannot carry (images, embeds…). A long page comes in parts: call again with `start` set to the returned `next_start`.",
+        description: "Read a page as Markdown. `not_shown` lists what the page holds and Markdown cannot carry (images, embeds…); `images` numbers its images, see read_page_image. `latex_macros` gives the workspace's own LaTeX commands when the page uses them. A long page comes in parts: call again with `start` set to the returned `next_start`.",
         level: Level::Read,
         writes_page: false,
         schema: || object(json!({ "page_id": id("Page"), "start": { "type": "integer", "minimum": 0, "description": "Character to start from (default 0)" } }), &["page_id"]),
         refs: &[need("page_id", Kind::Page)],
         allowed: None,
         publishes: None,
-        run: f!(read_page),
+        run: f!(reading::read_page),
+    },
+    Tool {
+        name: "read_pages",
+        title: "Read several pages",
+        description: "Read up to 20 pages of one workspace in a single call, as read_page does. Pages that do not fit in the answer are listed in `not_read`, and the last one read may have a `next_start` for read_page.",
+        level: Level::Read,
+        writes_page: false,
+        schema: || object(json!({ "page_ids": { "type": "array", "items": { "type": "string", "format": "uuid" }, "minItems": 1, "maxItems": reading::MANY, "description": "Pages, in the order to read them" } }), &["page_ids"]),
+        refs: &[need_all("page_ids", Kind::Page, reading::MANY)],
+        allowed: None,
+        publishes: None,
+        run: f!(reading::read_pages),
+    },
+    Tool {
+        name: "read_page_image",
+        title: "See an image of a page",
+        description: "Get an image of a page (PNG, JPEG, GIF or WebP, 4 MB at most), by its number in the `images` of read_page. In the text, images appear in the same order as `[bloc non textuel : image]`.",
+        level: Level::Read,
+        writes_page: false,
+        schema: || object(json!({ "page_id": id("Page"), "number": { "type": "integer", "minimum": 1, "description": "Which image (default 1)" } }), &["page_id"]),
+        refs: &[need("page_id", Kind::Page)],
+        allowed: None,
+        publishes: None,
+        run: f!(reading::read_page_image),
     },
     Tool {
         name: "page_writing_guide",
@@ -650,6 +688,10 @@ impl Call<'_> {
     pub(super) fn id(&self, arg: &str) -> Option<Uuid> {
         self.places.iter().find(|p| p.arg == arg).map(|p| p.id)
     }
+    /// Tous ceux d'un argument qui est une liste.
+    pub(super) fn ids(&self, arg: &str) -> Vec<Uuid> {
+        self.places.iter().filter(|p| p.arg == arg).map(|p| p.id).collect()
+    }
     pub(super) fn need_id(&self, arg: &str) -> ApiResult<Uuid> {
         self.id(arg).ok_or_else(|| ApiError::Internal(format!("{arg} is not a declared reference")))
     }
@@ -685,8 +727,24 @@ impl Call<'_> {
     }
 }
 
+/// Clé d'un résultat qui porte une image (`{ mime, data }`, base64) : elle part à part du texte.
+pub(super) const IMAGE: &str = "$image";
+
+pub struct Reply {
+    pub text: String,
+    /// (type, base64)
+    pub image: Option<(String, String)>,
+}
+
+impl From<Value> for Reply {
+    fn from(mut v: Value) -> Reply {
+        let image = v.as_object_mut().and_then(|o| o.remove(IMAGE)).and_then(|i| Some((i["mime"].as_str()?.to_string(), i["data"].as_str()?.to_string())));
+        Reply { text: if let Value::String(s) = v { s } else { v.to_string() }, image }
+    }
+}
+
 /// Exécute un outil. `Err` : texte d'un refus, que le modèle doit lire (ce n'est pas une erreur du protocole).
-pub async fn call(state: &AppState, client: &Client, name: &str, args: Value) -> Result<String, String> {
+pub async fn call(state: &AppState, client: &Client, name: &str, args: Value) -> Result<Reply, String> {
     let Some(tool) = TOOLS.iter().find(|t| t.name == name) else {
         return Err(format!("Unknown tool {name}."));
     };
@@ -695,13 +753,12 @@ pub async fn call(state: &AppState, client: &Client, name: &str, args: Value) ->
         _ => Map::new(),
     };
     match run(state, client, tool, &args).await {
-        Ok(Outcome::Done(Value::String(s))) => Ok(s),
-        Ok(Outcome::Done(v)) => Ok(v.to_string()),
+        Ok(Outcome::Done(v)) => Ok(v.into()),
         Ok(Outcome::NeedsAgreement(a)) => Err(format!(
             "Nothing was written. The person has to agree before this client can write in the workspace \"{}\". Give them this link: {}\nThey sign in to Looty, choose how long the agreement lasts and accept. Wait until they tell you it is done, then call this tool again with the same arguments.",
             a.workspace, a.url
         )),
-        Ok(Outcome::Proposed(answer)) => Ok(answer),
+        Ok(Outcome::Proposed(answer)) => Ok(Value::String(answer).into()),
         Err(e) => Err(explain(e)),
     }
 }
@@ -721,22 +778,38 @@ async fn run(state: &AppState, client: &Client, tool: &Tool, args: &Map<String, 
     }
     let mut call = Call { state, client, args, places: Vec::new() };
     for r in tool.refs {
-        let Some(raw) = call.str(r.arg)? else {
-            if r.required {
-                return Err(ApiError::bad_request(format!("{} is required", r.arg)));
+        let raw: Vec<&str> = match args.get(r.arg) {
+            Some(Value::Array(list)) if r.max > 1 => {
+                if list.len() > r.max {
+                    return Err(ApiError::bad_request(format!("{}: at most {} per call", r.arg, r.max)));
+                }
+                list.iter().map(|v| v.as_str().ok_or_else(|| ApiError::bad_request(format!("{} must be a list of UUIDs", r.arg)))).collect::<ApiResult<_>>()?
             }
-            continue;
+            Some(v) if r.max > 1 && !v.is_null() => return Err(ApiError::bad_request(format!("{} must be a list of UUIDs", r.arg))),
+            v => {
+                call.str(r.arg)?;
+                v.and_then(Value::as_str).into_iter().collect()
+            }
         };
-        let id = Uuid::parse_str(raw.trim()).map_err(|_| ApiError::bad_request(format!("{} must be a UUID", r.arg)))?;
-        let workspace = within_reach(&state.pool, client, r.kind, id).await?;
-        call.places.push(Place { arg: r.arg, id, workspace });
+        if raw.is_empty() && r.required {
+            return Err(ApiError::bad_request(format!("{} is required", r.arg)));
+        }
+        for raw in raw {
+            let id = Uuid::parse_str(raw.trim()).map_err(|_| ApiError::bad_request(format!("{} must be a UUID", r.arg)))?;
+            let workspace = within_reach(&state.pool, client, r.kind, id).await?;
+            call.places.push(Place { arg: r.arg, id, workspace });
+        }
     }
+    let several = || call.places.iter().any(|p| Some(p.workspace) != call.places.first().map(|p| p.workspace));
     if tool.level == Level::Read {
+        if several() {
+            return Err(ApiError::bad_request("everything in one call must be in the same workspace"));
+        }
         return Ok(Outcome::Done((tool.run)(&call).await?));
     }
     // Un accord vaut pour un espace : un appel n'en touche jamais deux.
     let workspace = call.workspace()?;
-    if call.places.iter().any(|p| p.workspace != workspace) {
+    if several() {
         return Err(ApiError::bad_request("everything in one call must be in the same workspace"));
     }
     let allowed = tool.allowed.ok_or_else(|| ApiError::Internal(format!("{}: no rights check", tool.name)))?;
@@ -762,7 +835,7 @@ async fn run(state: &AppState, client: &Client, tool: &Tool, args: &Map<String, 
 }
 
 /// Espace d'un élément si le jeton y a accès, sinon `NotFound` : un identifiant deviné ne dit pas s'il existe.
-async fn within_reach(pool: &PgPool, client: &Client, kind: Kind, id: Uuid) -> ApiResult<Uuid> {
+pub(super) async fn within_reach(pool: &PgPool, client: &Client, kind: Kind, id: Uuid) -> ApiResult<Uuid> {
     let sql = match kind {
         Kind::Workspace => "SELECT id, NULL::uuid FROM workspaces WHERE id = $1",
         Kind::Page => "SELECT workspace_id, private_to FROM pages WHERE id = $1",
@@ -874,69 +947,6 @@ async fn search(c: &Call<'_>) -> ApiResult<Value> {
         }
     }
     Ok(json!({ "results": out }))
-}
-
-async fn list_pages(c: &Call<'_>) -> ApiResult<Value> {
-    let ws = c.workspace()?;
-    let role = require_member_or_guest(c.pool(), &c.client.user, ws).await?;
-    let visible = visible_pages(c.pool(), &c.client.user, ws, role).await?;
-    let rows: Vec<(Uuid, Option<Uuid>, String, bool, bool, String)> = sqlx::query_as(
-        "SELECT id, parent_id, title, private_to IS NOT NULL, COALESCE(is_public, FALSE) AND share_token IS NOT NULL, default_view FROM pages WHERE workspace_id = $1 ORDER BY position, created_at",
-    )
-    .bind(ws)
-    .fetch_all(c.pool())
-    .await?;
-    let own = c.client.sees_personal(ws);
-    let pages: Vec<Value> = rows
-        .into_iter()
-        .filter(|(_, _, _, personal, _, _)| own || !personal)
-        .filter_map(|(id, parent, title, personal, public, view)| {
-            let access = visible.get(&id).filter(|a| **a != PageAccess::None)?;
-            let mut v = json!({ "page_id": id, "title": title, "person_can_edit": *access == PageAccess::Write });
-            // Une page parente que la personne ne voit pas n'est pas citée.
-            if let Some(p) = parent.filter(|p| visible.get(p).is_some_and(|a| *a != PageAccess::None)) {
-                v["parent_page_id"] = json!(p);
-            }
-            for (key, on) in [("personal", personal), ("public", public), ("presentation", view == "slides"), ("portal", view == "portal")] {
-                if on {
-                    v[key] = json!(true);
-                }
-            }
-            Some(v)
-        })
-        .collect();
-    let total = pages.len();
-    let shown: Vec<Value> = pages.into_iter().take(1000).collect();
-    Ok(json!({ "total": total, "truncated": shown.len() < total, "pages": shown }))
-}
-
-async fn read_page(c: &Call<'_>) -> ApiResult<Value> {
-    let page = c.need_id("page_id")?;
-    let (ws, _, access) = require_page_read(c.pool(), &c.client.user, page).await?;
-    let (view, slides): (String, Option<String>) = sqlx::query_as("SELECT default_view, slides_markdown FROM pages WHERE id = $1").bind(page).fetch_one(c.pool()).await?;
-    let (title, text, lost) = ai_tools::page_reading(c.pool(), page).await?;
-    let md = if view == "slides" { slides.unwrap_or_default() } else { text };
-    let start = match c.args.get("start") {
-        None | Some(Value::Null) => 0,
-        Some(v) => v.as_u64().ok_or_else(|| ApiError::bad_request("start must be a positive integer"))? as usize,
-    };
-    let total = md.chars().count();
-    let part: String = md.chars().skip(start).take(ai_pages::MAX_READ_CHARS).collect();
-    let end = start.saturating_add(ai_pages::MAX_READ_CHARS);
-    let mut v = json!({
-        "page_id": page, "workspace_id": ws, "title": title, "url": c.url(format!("/w/{ws}/doc/{page}")),
-        "person_can_edit": access == PageAccess::Write, "markdown": part,
-    });
-    if !lost.is_empty() && view != "slides" {
-        v["not_shown"] = json!(lost);
-    }
-    if view == "slides" {
-        v["presentation"] = json!(true);
-    }
-    if end < total {
-        v["next_start"] = json!(end);
-    }
-    Ok(v)
 }
 
 async fn page_writing_guide(_: &Call<'_>) -> ApiResult<Value> {
@@ -1359,6 +1369,7 @@ fn description_html(md: &str) -> ApiResult<Option<String>> {
                 Block::Ordered(i) => vec![Block::Ordered(i.into_iter().map(simple).collect())],
                 Block::Tasks(i) => vec![Block::Tasks(i.into_iter().map(|(d, b)| (d, simple(b))).collect())],
                 Block::Quote(b) | Block::Notice(_, b) => vec![Block::Quote(simple(b))],
+                Block::Toggle(_, title, b) => std::iter::once(Block::Para(plain(title))).chain(simple(b)).collect(),
                 Block::Math(s) | Block::Mermaid(s) | Block::Graph(s) => vec![Block::Code(None, s)],
                 Block::Table(rows) => rows
                     .into_iter()
@@ -1532,7 +1543,7 @@ mod registry_tests {
             let props = schema["properties"].as_object().unwrap();
             // Un identifiant oublié dans `refs` contournerait la portée du jeton.
             for key in props.keys().filter(|k| k.ends_with("_id") || k.ends_with("_ids")) {
-                assert!(t.refs.iter().any(|r| r.arg == key), "{}: {key} is not a declared reference", t.name);
+                assert!(t.refs.iter().any(|r| r.arg == key && (r.max > 1) == key.ends_with("_ids")), "{}: {key} is not a declared reference", t.name);
             }
             let required: Vec<&str> = schema["required"].as_array().unwrap().iter().map(|v| v.as_str().unwrap()).collect();
             for r in t.refs {
