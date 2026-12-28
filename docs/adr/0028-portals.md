@@ -112,10 +112,10 @@ This extends ADR 0027 without changing its protocol or its tokens.
 - **Android** (#617): the app lists and creates portals, and opens the web composition, as it does for presentations.
 - **Search engines** (#618, decided by the owner): one option per portal, off by default, only while the mode is "secret link". Leaving that mode clears it, so coming back never exposes the portal again. Only the page's own `robots` tag changes: the API's answers stay `noindex`.
 - **Free CSS** (#618): refused unless an instance administrator allows it, because a style sheet can hide or imitate parts of the interface. It is frozen in the version, but read against the setting on every visit, so turning it off removes it at once. It cannot load anything (`@import`, `url()` other than an embedded image, escapes that would hide one), which keeps the rule that external content waits for a click. The password and sign-in screens never receive it, nor does the downloaded archive.
+- **Comments and contributions** (#618, `portals/messages.rs`): two options, off by default, in effect without publishing. A comment is tied to a document's public key and shows once someone who composes the portal approves it. A contribution (message, or a file of 20 MB at most) is read by those people only; an accepted file joins the structure and follows the ordinary publication. Of the visitor, only the name they typed is kept. Their address limits sending (5 per quarter of an hour) and is forgotten within a day. A portal stops receiving at 200 waiting messages, and files count in the portal storage.
 
 ## Second version
 
 Wanted by the owner, but not in the first version. Nothing above should make these impossible.
 
 - **Extensions of the same model**: a domain per portal, documents from several workspaces.
-- **Decided, to build** (#618): visitor comments, shown once someone who composes the portal approves them; contributions without an account (a file or a message), visible only to those people until approved.

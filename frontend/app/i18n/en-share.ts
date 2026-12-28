@@ -3,12 +3,12 @@ export default {
     group_name_taken: 'A group already has this name.', invalid_target: 'Pick one person or one group.', invalid_decision: 'Unknown decision.',
     already_decided: 'Someone already answered this request.', invalid_scope: 'Unknown directory setting.',
   },
-  inbox: { kinds: { share: '{name} shared a page with you', access_request: '{name} is asking for access', access_denied: '{name} declined your access request' } },
+  inbox: { kinds: { share: '{name} shared a page with you', access_request: '{name} is asking for access', portal_message: 'A visitor of your portal left a message', access_denied: '{name} declined your access request' } },
   settings: {
     nav: { sharing: 'Sharing' },
     notify: {
-      ev: { page_shared: 'A page is shared with me', access_request: 'Someone asks for access to my page' },
-      evHint: { page_shared: 'Someone gives you access to a page, or one of your groups does.', access_request: 'Someone opens a link to a page you manage and asks for access.' },
+      ev: { portal_message: 'A visitor writes on my portal', page_shared: 'A page is shared with me', access_request: 'Someone asks for access to my page' },
+      evHint: { portal_message: 'A comment or a contribution is waiting for you. One notice until you have dealt with them.', page_shared: 'Someone gives you access to a page, or one of your groups does.', access_request: 'Someone opens a link to a page you manage and asks for access.' },
     },
   },
   sharing: {

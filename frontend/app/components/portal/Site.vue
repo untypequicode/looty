@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ArrowLeft, ArrowRight, CloudOff, Download, FileQuestion, Menu, Moon, Search, RefreshCw, Sun, X } from 'lucide-vue-next'
+import { ArrowLeft, ArrowRight, CloudOff, Download, FileQuestion, Menu, MessageSquareText, Moon, Search, RefreshCw, Sun, X } from 'lucide-vue-next'
 import { usePortalSite, type PortalItem } from '~/composables/usePortalSite'
 import { forceAppearance, usePortalMode } from '~/composables/useTheme'
 import { externalOnClick } from '~/editor/visitorMode'
@@ -161,6 +161,7 @@ useEventListener('keydown', onKey)
 const drawer = ref(false)
 /** Copie : proposée par le portail, sauf dans l'aperçu de qui compose. */
 const copying = ref(false)
+const contributing = ref(false)
 /** Petit écran : le tiroir montre toujours tout le menu. */
 const narrow = useMediaQuery('(max-width: 899px)')
 const drawerEl = ref<HTMLElement | null>(null)
@@ -206,6 +207,7 @@ useHead(() => ({
         <NuxtLink :to="site.path" class="psite-name"><img v-if="site.logo" :src="site.logo" alt="" class="psite-logo" /><span v-else-if="site.icon" aria-hidden="true">{{ site.icon }}</span><span>{{ site.title }}</span></NuxtLink>
         <nav class="psite-tabs" :aria-label="t('portal.site.sections')"><NuxtLink v-for="e in nav" :key="e.key" :to="tabPath(e)" :class="{ on: branch?.key === e.key }" :aria-current="branch?.key === e.key ? 'true' : undefined">{{ e.title || t('docs.untitled') }}</NuxtLink></nav>
         <button type="button" class="psite-find" @click="searching = true"><Search :size="15" aria-hidden="true" /> {{ t('common.search') }} <UiKbd :keys="['mod', 'K']" /></button>
+        <button v-if="site.contributions && !offline" type="button" class="psite-icbtn" :aria-label="t('portal.form.contribute')" @click="contributing = true"><MessageSquareText :size="17" /></button>
         <button v-if="site.copies" type="button" class="psite-icbtn" :aria-label="t('portal.keep.open')" @click="copying = true"><Download :size="17" /></button>
         <button type="button" class="psite-icbtn" :aria-label="t(dark ? 'portal.site.light' : 'portal.site.dark')" @click="toggleMode"><component :is="dark ? Sun : Moon" :size="17" /></button>
       </header>
@@ -221,7 +223,8 @@ useHead(() => ({
           <PortalSiteTree v-if="site" :entries="narrow ? nav : sideEntries" :current="entry?.key ?? null" :open="open" @toggle="fold" @go="drawer = false" />
           <template v-else><div v-for="n in 6" :key="n" class="skeleton" :style="{ height: '16px', width: `${50 + (n * 17) % 40}%`, margin: '14px 10px' }" /></template>
         </nav>
-        <div class="psite-side-foot" :class="{ copies: site?.copies }">
+        <div class="psite-side-foot" :class="{ copies: site?.copies || site?.contributions }">
+          <button v-if="site?.contributions && !offline" type="button" class="psite-mode" data-testid="portal-contribute" @click="drawer = false; contributing = true"><MessageSquareText :size="15" /> {{ t('portal.form.contribute') }}</button>
           <button v-if="site?.copies" type="button" class="psite-mode" data-testid="portal-copy" @click="drawer = false; copying = true"><Download :size="15" /> {{ t('portal.keep.open') }}</button>
           <button type="button" class="psite-mode psite-light" @click="toggleMode"><component :is="dark ? Sun : Moon" :size="15" /> {{ t(dark ? 'portal.site.light' : 'portal.site.dark') }}</button>
         </div>
@@ -250,6 +253,7 @@ useHead(() => ({
                 <a v-for="h in headings" :key="h.id" :href="`#${h.id}`" :style="{ paddingLeft: `${h.level * 14}px` }" @click.prevent.stop="jump(h.id)">{{ h.text }}</a>
               </details>
               <PortalSiteContent :item="doc" :base="base" :offline="offline" class="psite-body" />
+              <PortalSiteComments v-if="site?.comments && !offline" :key="doc.key" :base="base" :item-key="doc.key" />
               <nav v-if="around.prev || around.next" class="psite-around" :aria-label="t('portal.site.around')">
                 <NuxtLink v-if="around.prev" :to="around.prev.path!" class="psite-step"><ArrowLeft :size="16" aria-hidden="true" /><span><small>{{ t('reader.previous') }}</small>{{ around.prev.title || t('docs.untitled') }}</span></NuxtLink>
                 <NuxtLink v-if="around.next" :to="around.next.path!" class="psite-step next"><span><small>{{ t('reader.next') }}</small>{{ around.next.title || t('docs.untitled') }}</span><ArrowRight :size="16" aria-hidden="true" /></NuxtLink>
@@ -271,6 +275,7 @@ useHead(() => ({
         </div>
       </main>
       <PortalSiteCopy v-if="site && !site.draft && !offline" v-model:open="copying" :site="site" :base="base" />
+      <UiDialog v-if="site?.contributions" v-model:open="contributing" :title="t('portal.form.contribute')" :width="520"><PortalSiteForm kind="contribution" :url="`${base}/contributions`" /></UiDialog>
       <PortalSiteSearch v-model:open="searching" :search="search" />
     </template>
   </div>

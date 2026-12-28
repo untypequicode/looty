@@ -86,6 +86,15 @@ Dans l’onglet **Accès**, *Copies des visiteurs* est désactivé au départ. U
 
 Une archive téléchargée ne peut pas être reprise.
 
+## Commentaires et contributions
+
+Les deux sont désactivés au départ, dans l’onglet **Messages**. Les visiteurs n’ont pas besoin de compte :
+
+- **Commentaires** : les visiteurs peuvent commenter chaque document. Un commentaire s’affiche seulement après votre accord. Vous pouvez le supprimer à tout moment.
+- **Contributions** : un bouton **Envoyer un message** permet aux visiteurs de vous écrire, avec un fichier de 20 Mo au plus. Seules les personnes qui peuvent modifier le portail le lisent. *Ajouter au portail* range le fichier dans son contenu ; il est mis en ligne à la publication suivante.
+
+Vous êtes prévenu quand un premier message arrive. Le nom est celui que le visiteur a saisi : rien ne prouve qui a écrit. Les fichiers viennent d’inconnus : ouvrez-les avec prudence. Ils comptent dans la place des portails de l’espace.
+
 ## Visites
 
 L’onglet **Visites** montre les visites par jour et les documents les plus ouverts. Looty ne garde que des nombres, douze mois au plus : ni adresse, ni compte, ni appareil. On ne peut donc pas savoir combien de personnes différentes sont venues. Les visites des personnes qui peuvent modifier le portail ne comptent pas.

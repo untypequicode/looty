@@ -45,6 +45,10 @@ export interface Portal {
   copies: boolean
   /** Les moteurs de recherche peuvent l'indexer. */
   indexed: boolean
+  /** Messages des visiteurs : commentaires validés, contributions ; combien attendent. */
+  comments: boolean
+  contributions: boolean
+  messages_pending: number
   /** L'instance admet une feuille de style libre. */
   css_allowed: boolean
   must_publish: boolean
@@ -69,6 +73,7 @@ export interface Portal {
 }
 
 export interface PortalVisits { days: { day: string; visits: number; reads: number }[]; visits: number; reads: number; top: { key: string; count: number; title: string | null }[] }
+export interface PortalMessage { id: string; kind: 'comment' | 'contribution'; author: string; body: string; at: string; approved: boolean; file: { name: string; size: number } | null; document: string | null }
 export interface PortalVersion { id: string; number: number; published_at: string; published_by: string | null; items: number; current: boolean }
 export interface AccessChange { mode: 'link' | 'password' | 'accounts'; password?: string; scope?: 'instance' | 'chosen'; users?: string[]; groups?: string[] }
 
@@ -143,10 +148,12 @@ export function usePortal(ws: Ref<string>, id: Ref<string>) {
     },
     copyFromDrive: (file: string, parent: string | null) => call('/files/drive', 'POST', { file_id: file, parent_id: parent }),
     setAccess: (a: AccessChange) => call('/access', 'PUT', a),
-    setOptions: (o: { closes_at?: string | null; copies?: boolean; indexed?: boolean }) => call('/options', 'PUT', o),
+    setOptions: (o: { closes_at?: string | null; copies?: boolean; indexed?: boolean; comments?: boolean; contributions?: boolean }) => call('/options', 'PUT', o),
     setQuota: async (mb: number) => { await api(`/api/workspaces/${ws.value}/portals/settings`, { method: 'PUT', body: { quota_mb: mb } }); await refresh() },
     restore: (version: string) => call(`/versions/${version}/restore`, 'POST'),
     duplicate: (title: string) => api<{ id: string }>(`${base.value}/duplicate`, { method: 'POST', body: { title } }),
+    approveMessage: (m: string) => call(`/messages/${m}/approve`, 'POST'),
+    removeMessage: (m: string) => call(`/messages/${m}`, 'DELETE'),
     cut: () => call('/cut', 'POST'),
     resume: () => call('/resume', 'POST'),
     renewAddress: () => call<{ url: string }>('/address', 'POST'),

@@ -34,6 +34,8 @@ pub const EVENTS: &[(&str, bool, bool)] = &[
     // Partage d'une page (l'e-mail du premier partage à une personne extérieure part à part) et demandes d'accès.
     ("page_shared", false, true),
     ("access_request", true, true),
+    // Commentaire ou contribution d'un visiteur de portail, en attente (ADR 0028).
+    ("portal_message", true, true),
     // Nouvelle version de Looty : super-administrateurs seulement (voir updates.rs).
     ("app_update", true, true),
 ];
@@ -51,6 +53,7 @@ pub fn event_of(kind: &str, target: &str) -> &'static str {
         "announcement" => "announcement",
         "share" => "page_shared",
         "access_request" => "access_request",
+        "portal_message" => "portal_message",
         "app_update" => "app_update",
         _ => "other",
     }
@@ -378,7 +381,7 @@ async fn message(state: &AppState, p: &Pending) -> Rendered {
             if let Ok(pid) = Uuid::parse_str(id) {
                 title = sqlx::query_scalar::<_, String>("SELECT title FROM pages WHERE id = $1").bind(pid).fetch_optional(&state.pool).await.ok().flatten().unwrap_or_default();
             }
-            format!("/w/{}/doc/{}", p.workspace_id, id)
+            format!("/w/{}/doc/{}{}", p.workspace_id, id, if p.kind == "portal_message" { "?tab=messages" } else { "" })
         }
         "board" => format!("/w/{}/board/{}", p.workspace_id, id),
         "mail" => format!("/w/{}/mail?account={}", p.workspace_id, id),
@@ -424,6 +427,8 @@ async fn message(state: &AppState, p: &Pending) -> Rendered {
         ("page_shared", true) => format!("{actor} a partagé {} avec vous", q(&title)),
         ("access_request", false) => format!("{actor} is asking for access to {}", q(&title)),
         ("access_request", true) => format!("{actor} demande l’accès à {}", q(&title)),
+        ("portal_message", false) => format!("A visitor of {} left a message", q(&title)),
+        ("portal_message", true) => format!("Un visiteur de {} a laissé un message", q(&title)),
         ("announcement", false) => format!("{actor} posted an announcement: {}", q(&title)),
         ("announcement", true) => format!("{actor} a publié une annonce : {}", q(&title)),
         ("app_update", false) => format!("{title} is available"),

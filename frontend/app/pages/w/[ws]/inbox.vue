@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Inbox, CheckCheck, AtSign, UserPlus, MessageSquare, Circle, Bell, BellRing, CalendarClock, CircleCheck, Mail, CalendarHeart, GraduationCap, Megaphone, Share2, LockKeyhole, Check, X, PackageCheck } from 'lucide-vue-next'
+import { Inbox, CheckCheck, AtSign, UserPlus, MessageSquare, MessageSquareText, Circle, Bell, BellRing, CalendarClock, CircleCheck, Mail, CalendarHeart, GraduationCap, Megaphone, Share2, LockKeyhole, Check, X, PackageCheck } from 'lucide-vue-next'
 import type { Notification } from '~/types'
 import { useNotifications } from '~/composables/useNotifications'
 import { useWorkspace, links } from '~/composables/useWorkspace'
@@ -29,12 +29,13 @@ async function decide(n: Notification, decision: 'approve' | 'deny') {
   }
 }
 const list = computed(() => (notifications.value ?? []).filter((n) => filter.value === 'all' || !n.read_at))
-const icons: Record<string, any> = { mention: AtSign, assigned: UserPlus, comment: MessageSquare, due_soon: CalendarClock, completed: CircleCheck, mail: Mail, moodle: GraduationCap, event_tag: CalendarHeart, announcement: Megaphone, share: Share2, access_request: LockKeyhole, access_denied: LockKeyhole, app_update: PackageCheck }
+const icons: Record<string, any> = { mention: AtSign, assigned: UserPlus, comment: MessageSquare, due_soon: CalendarClock, completed: CircleCheck, mail: Mail, moodle: GraduationCap, event_tag: CalendarHeart, announcement: Megaphone, share: Share2, access_request: LockKeyhole, access_denied: LockKeyhole, portal_message: MessageSquareText, app_update: PackageCheck }
 
 function targetLink(n: Notification): string {
   const [kind, id = ''] = n.target.split(':')
   if (kind === 'task' && n.data?.board_id) return links.task(wsId.value, n.data.board_id, id)
   if (kind === 'task') return links.taskById(wsId.value, id)
+  if (n.kind === 'portal_message') return `${links.doc(wsId.value, id)}?tab=messages`
   if (kind === 'page') return links.doc(wsId.value, id) + (n.data?.comment_id ? `?comment=${n.data.comment_id}` : '')
   if (kind === 'event') return `${links.calendar(wsId.value)}?event=${id}`
   if (kind === 'board') return links.board(wsId.value, id)

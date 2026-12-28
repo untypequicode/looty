@@ -94,6 +94,10 @@ _Avoid_: instantané, brouillon, révision (réservé à l'historique d'une page
 Écran montré avant de publier un *portail* : ce qui a changé, ce qui sera exposé et ce qui sera laissé de côté. On peut y exclure un document, qui garde alors sa version en ligne.
 _Avoid_: brouillon, prévisualisation
 
+**Contribution** (d'un visiteur) :
+Message ou fichier envoyé depuis un *portail* sans compte, lu seulement par les personnes qui le composent. Un fichier accepté devient un *fichier du portail*. Un commentaire, lui, s'affiche sous un document une fois validé.
+_Avoid_: soumission, dépôt
+
 **Fichier du portail**:
 Fichier proposé en téléchargement dans un *portail*, envoyé directement ou copié depuis le Drive. Il n'expire pas et disparaît avec le portail.
 _Avoid_: fichier du Drive, pièce jointe

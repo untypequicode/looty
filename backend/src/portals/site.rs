@@ -4,7 +4,7 @@
 //! lu dans l'espace, même avec un identifiant ou un nom de fichier deviné.
 
 use axum::{
-    extract::{Path, Query, Request, State},
+    extract::{DefaultBodyLimit, Path, Query, Request, State},
     http::{header, HeaderMap, HeaderValue, StatusCode},
     middleware::Next,
     response::{IntoResponse, Response},
@@ -16,7 +16,7 @@ use sqlx::PgPool;
 use std::collections::{HashMap, HashSet};
 use uuid::Uuid;
 
-use super::{html, sites, store, visits};
+use super::{html, messages, sites, store, visits};
 use crate::access::{level, AuthUser};
 use crate::error::{ApiError, ApiResult};
 use crate::state::AppState;
@@ -45,6 +45,8 @@ pub fn routes(state: AppState) -> Router<AppState> {
         .route("/{code}/items/{key}", get(item))
         .route("/{code}/items/{key}/check", post(check))
         .route("/{code}/items/{key}/files/{*name}", get(file))
+        .route("/{code}/items/{key}/comments", get(messages::comments).post(messages::comment))
+        .route("/{code}/contributions", post(messages::contribute).layer(DefaultBodyLimit::max(messages::MAX_FILE + 256 * 1024)))
         .route_layer(axum::middleware::from_fn_with_state(state, gate))
         // Site figé : bac à sable sans cookies, qui passe par `admit` avec son laissez-passer.
         .route("/{code}/sites/{key}/{pass}/{*path}", get(sites::serve))
@@ -206,8 +208,8 @@ pub(super) fn live_nav(nav: &Value, paths: &HashMap<String, String>) -> Vec<Valu
 
 /// Titre, menu et apparence de la version en ligne.
 async fn site(State(state): State<AppState>, Extension(v): Extension<Visit>) -> ApiResult<Json<Value>> {
-    type Row = (Value, chrono::DateTime<chrono::Utc>, bool, Option<chrono::DateTime<chrono::Utc>>, i64, bool);
-    let (mut site, at, copies, closes, rev, indexed): Row = sqlx::query_as("SELECT v.site, v.created_at, r.copies, r.closes_at, r.withdraw_rev, r.indexed AND r.access_mode = 'link' FROM portal_versions v JOIN portals r ON r.page_id = v.portal_id WHERE v.id = $1")
+    type Row = (Value, chrono::DateTime<chrono::Utc>, bool, Option<chrono::DateTime<chrono::Utc>>, i64, bool, bool, bool);
+    let (mut site, at, copies, closes, rev, indexed, comments, contributions): Row = sqlx::query_as("SELECT v.site, v.created_at, r.copies, r.closes_at, r.withdraw_rev, r.indexed AND r.access_mode = 'link', r.comments, r.contributions FROM portal_versions v JOIN portals r ON r.page_id = v.portal_id WHERE v.id = $1")
         .bind(v.version)
         .fetch_one(&state.pool)
         .await?;
@@ -225,6 +227,8 @@ async fn site(State(state): State<AppState>, Extension(v): Extension<Visit>) -> 
     site["closes_at"] = json!(closes);
     site["copies"] = json!(copies);
     site["indexed"] = json!(indexed);
+    site["comments"] = json!(comments);
+    site["contributions"] = json!(contributions);
     if site["css"].is_string() && !crate::admin::portals_custom_css(&state.pool).await? {
         site["css"] = Value::Null;
     }

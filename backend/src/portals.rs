@@ -14,6 +14,7 @@ mod draft;
 mod duplicate;
 mod files;
 mod html;
+mod messages;
 mod search;
 pub mod site;
 mod sites;
@@ -60,6 +61,10 @@ pub fn workspace_routes() -> Router<AppState> {
         .route("/{id}/access", put(access::set))
         .route("/{id}/options", put(put_options))
         .route("/{id}/visits", get(visits::show))
+        .route("/{id}/messages", get(messages::list))
+        .route("/{id}/messages/{message}", axum::routing::delete(messages::remove))
+        .route("/{id}/messages/{message}/approve", post(messages::approve))
+        .route("/{id}/messages/{message}/file", get(messages::file))
         .route("/{id}/duplicate", post(duplicate::duplicate))
         .route("/{id}/versions", get(versions))
         .route("/{id}/versions/{version}/restore", post(restore_version))
@@ -198,6 +203,8 @@ struct PortalRow {
     closes_at: Option<DateTime<Utc>>,
     copies: bool,
     indexed: bool,
+    comments: bool,
+    contributions: bool,
     must_publish: bool,
     current_version: Option<Uuid>,
     access_mode: String,
@@ -209,7 +216,7 @@ struct PortalRow {
 
 async fn row(pool: &PgPool, id: Uuid) -> ApiResult<PortalRow> {
     sqlx::query_as(
-        "SELECT p.title, p.private_to, r.code, portal_open(r) AS online, r.online AND NOT portal_open(r) AS ended, r.closes_at, r.copies, r.indexed, r.must_publish, r.current_version, r.access_mode, r.appearance, r.published_at, r.cut_at,
+        "SELECT p.title, p.private_to, r.code, portal_open(r) AS online, r.online AND NOT portal_open(r) AS ended, r.closes_at, r.copies, r.indexed, r.comments, r.contributions, r.must_publish, r.current_version, r.access_mode, r.appearance, r.published_at, r.cut_at,
                 (SELECT name FROM users u WHERE u.id = r.published_by) AS published_by
          FROM portals r JOIN pages p ON p.id = r.page_id WHERE r.page_id = $1",
     )
@@ -307,6 +314,9 @@ async fn overview(State(state): State<AppState>, user: AuthUser, Path((ws, id)):
         "closes_at": p.closes_at,
         "copies": p.copies,
         "indexed": p.indexed,
+        "comments": p.comments,
+        "contributions": p.contributions,
+        "messages_pending": if r.compose { messages::pending(pool, id).await? } else { 0 },
         "css_allowed": crate::admin::portals_custom_css(pool).await?,
         "must_publish": p.must_publish,
         "version": number,
@@ -566,9 +576,12 @@ struct OptionsReq {
     copies: Option<bool>,
     /// Les moteurs de recherche peuvent l'indexer (portail ouvert à qui a l'adresse seulement).
     indexed: Option<bool>,
+    /// Commentaires des visiteurs, affichés après validation ; dépôt de messages et de fichiers.
+    comments: Option<bool>,
+    contributions: Option<bool>,
 }
 
-/// Date de fin, copies des visiteurs, référencement : effet immédiat, sans nouvelle publication.
+/// Date de fin, copies, référencement et messages des visiteurs : effet immédiat, sans nouvelle publication.
 async fn put_options(State(state): State<AppState>, user: AuthUser, Path((ws, id)): Path<(Uuid, Uuid)>, Json(b): Json<OptionsReq>) -> ApiResult<StatusCode> {
     require_publish(&state.pool, &user, ws, id).await?;
     if b.closes_at.flatten().is_some_and(|c| c <= Utc::now()) {
@@ -577,12 +590,14 @@ async fn put_options(State(state): State<AppState>, user: AuthUser, Path((ws, id
     if b.indexed == Some(true) && row(&state.pool, id).await?.access_mode != "link" {
         return Err(ApiError::bad_request("portal_index_link_only"));
     }
-    sqlx::query("UPDATE portals SET closes_at = CASE WHEN $2 THEN $3 ELSE closes_at END, copies = COALESCE($4, copies), indexed = COALESCE($5, indexed), updated_at = NOW() WHERE page_id = $1")
+    sqlx::query("UPDATE portals SET closes_at = CASE WHEN $2 THEN $3 ELSE closes_at END, copies = COALESCE($4, copies), indexed = COALESCE($5, indexed), comments = COALESCE($6, comments), contributions = COALESCE($7, contributions), updated_at = NOW() WHERE page_id = $1")
         .bind(id)
         .bind(b.closes_at.is_some())
         .bind(b.closes_at.flatten())
         .bind(b.copies)
         .bind(b.indexed)
+        .bind(b.comments)
+        .bind(b.contributions)
         .execute(&state.pool)
         .await?;
     changed(&state, ws, id).await;

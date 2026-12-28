@@ -27,6 +27,9 @@ export interface PortalSite {
   copies?: boolean
   /** Les moteurs de recherche peuvent l'indexer. */
   indexed?: boolean
+  /** Les visiteurs peuvent commenter un document, ou envoyer un message ou un fichier. */
+  comments?: boolean
+  contributions?: boolean
   /** Feuille de style libre. */
   css?: string | null
   /** Change avec le contenu en ligne. */

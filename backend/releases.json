@@ -4,6 +4,27 @@
   "releases": [
     {
       "platform": "web",
+      "version": "0.116.0",
+      "date": "2026-12-28",
+      "title": {
+        "en": "Portals: visitors can write to you",
+        "fr": "Portails : les visiteurs peuvent vous écrire"
+      },
+      "notes": {
+        "en": [
+          "**Comments**: visitors can comment on a portal's documents without an account. Nothing shows before you approve it.",
+          "**Contributions**: they can send you a message or a file, which only the people who compose the portal can read. You can add the file to the portal in one click.",
+          "Both are off at first, in the portal's new *Messages* tab."
+        ],
+        "fr": [
+          "**Commentaires** : les visiteurs peuvent commenter les documents d’un portail sans compte. Rien ne s’affiche avant votre accord.",
+          "**Contributions** : ils peuvent vous envoyer un message ou un fichier, que seules les personnes qui composent le portail peuvent lire. Vous ajoutez le fichier au portail en un clic.",
+          "Les deux sont désactivés au départ, dans le nouvel onglet *Messages* du portail."
+        ]
+      }
+    },
+    {
+      "platform": "web",
       "version": "0.115.0",
       "date": "2026-12-28",
       "title": {

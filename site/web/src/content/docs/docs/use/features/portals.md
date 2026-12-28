@@ -86,6 +86,15 @@ In the **Access** tab, *Visitor copies* is off at first. Once turned on, a **Kee
 
 A downloaded archive cannot be taken back.
 
+## Comments and contributions
+
+Both are off at first, in the **Messages** tab. Visitors need no account:
+
+- **Comments**: visitors can comment on each document. A comment only shows after you approve it. You can delete it at any time.
+- **Contributions**: a **Send a message** button lets visitors send you a message, with a file of 20 MB at most. Only people who can edit the portal can read it. *Add to the portal* puts the file in its content; it goes online at the next publication.
+
+You are told when a first message arrives. The name is whatever the visitor typed: nothing proves who wrote. Files come from strangers, so open them with care. They count in the workspace's portal storage.
+
 ## Visits
 
 The **Visits** tab shows visits per day and the most opened documents. Looty only keeps numbers, for twelve months at most: no address, account or device. So there is no way to know how many different people came. Visits by people who can edit the portal do not count.

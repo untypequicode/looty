@@ -3,12 +3,12 @@ export default {
     group_name_taken: 'Un groupe porte déjà ce nom.', invalid_target: 'Choisissez une personne ou un groupe.', invalid_decision: 'Décision inconnue.',
     already_decided: 'Quelqu’un a déjà répondu à cette demande.', invalid_scope: 'Réglage d’annuaire inconnu.',
   },
-  inbox: { kinds: { share: '{name} a partagé une page avec vous', access_request: '{name} demande l’accès', access_denied: '{name} a refusé votre demande d’accès' } },
+  inbox: { kinds: { share: '{name} a partagé une page avec vous', access_request: '{name} demande l’accès', portal_message: 'Un visiteur de votre portail a laissé un message', access_denied: '{name} a refusé votre demande d’accès' } },
   settings: {
     nav: { sharing: 'Partage' },
     notify: {
-      ev: { page_shared: 'Une page est partagée avec moi', access_request: 'Quelqu’un demande l’accès à ma page' },
-      evHint: { page_shared: 'Quelqu’un vous donne accès à une page, ou l’un de vos groupes.', access_request: 'Quelqu’un ouvre le lien d’une page que vous gérez et en demande l’accès.' },
+      ev: { portal_message: 'Un visiteur écrit sur mon portail', page_shared: 'Une page est partagée avec moi', access_request: 'Quelqu’un demande l’accès à ma page' },
+      evHint: { portal_message: 'Un commentaire ou une contribution attend votre réponse. Un seul avis tant que vous ne les avez pas traités.', page_shared: 'Quelqu’un vous donne accès à une page, ou l’un de vos groupes.', access_request: 'Quelqu’un ouvre le lien d’une page que vous gérez et en demande l’accès.' },
     },
   },
   sharing: {

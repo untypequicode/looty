@@ -1,5 +1,6 @@
 export default {
   errors: {
+    portal_message_empty: 'Write something, or attach a file', portal_message_length: 'This text is too long', portal_file_too_big: 'The file must not exceed 20 MB',
     portal_css: 'This style sheet is refused: it is too long, loads something from outside (@import, url) or contains a backslash', portal_index_link_only: 'Only a portal open to anyone with the address can appear in search engines',
     portal_end_past: 'Choose a time in the future', portal_ended: 'The end date has passed: change it in the Access tab',
     portal_already_linked: 'This document is already in the portal', portal_personal_item: 'A personal document cannot be linked', portal_unsupported: 'This document cannot be shown in a portal',
@@ -12,7 +13,7 @@ export default {
   portal: {
     new: 'Portal', newTitle: 'New portal', untitled: 'Untitled portal', loadError: 'This portal could not be loaded.',
     draftBanner: 'Preview: visitors only see these changes once you publish.', backToCompose: 'Back to editing',
-    tabs: { content: 'Content', look: 'Appearance', access: 'Access', versions: 'Versions', visits: 'Visits' },
+    tabs: { content: 'Content', look: 'Appearance', access: 'Access', versions: 'Versions', messages: 'Messages', visits: 'Visits' },
     versions: { hint: 'The last five published versions are kept. Going back to one changes what visitors read, not your documents. A withdrawn document never comes back.', name: 'Version {n}', docs: { one: '1 document', other: '{count} documents' }, online: 'Online', last: 'Last online', restore: 'Go back to this version', confirmTitle: 'Go back to version {n}?', confirmMessage: 'Visitors will read it at once. Your documents and the portal being prepared do not change.', restored: 'The portal shows version {n} again', none: 'Nothing has been published yet.' },
     study: { private: 'Your progress stays in this browser. Nobody else sees it.', last: 'Last result: {score} out of {max}, {time}.', failed: 'The correction could not be loaded. Your answers are still here, try again.' },
     state: {
@@ -65,6 +66,8 @@ export default {
         empty: 'There is no document to put online.', quota: 'The space set aside for this workspace’s portals is full. A workspace administrator can raise it.',
       },
     },
+    messages: { comments: 'Comments', commentsHint: 'Visitors can comment on each document. A comment only shows after you approve it.', contributions: 'Contributions', contributionsHint: 'Visitors can send you a message or a file (20 MB at most), readable only by the people who compose this portal.', waiting: 'Waiting', shown: 'Shown', anonymous: 'No name', on: 'on “{title}”', sent: 'wrote to you', approve: 'Show', approved: 'Comment shown', add: 'Add to the portal', added: 'File added to the content. Publish to put it online.', deleteTitle: 'Delete this message?', deleteMessage: 'It disappears for everyone. Its author is not told.', deleteFile: 'The file is deleted with it. Its author is not told.', none: 'No messages', noneHint: 'What visitors send arrives here.', failed: 'The messages could not be loaded.', care: 'These files come from strangers: open them with care.' },
+    form: { comments: 'Comments', count: { one: '1 comment', other: '{count} comments' }, write: 'Write a comment', contribute: 'Send a message', name: 'Your name (optional)', body: { comment: 'Your comment', contribution: 'Your message' }, addFile: 'Attach a file', dropFile: 'Remove the file', send: 'Send', again: 'Send another', note: { comment: 'It will show if the people who run this portal accept it.', contribution: 'Only the people who run this portal will read it. Leave a way to reach you if you expect an answer.' }, sent: { comment: 'Thank you. Your comment will show if it is accepted.', contribution: 'Thank you, your message has arrived.' }, errors: { tooMany: 'Too many messages sent from here. Try again in fifteen minutes.', full: 'This portal cannot receive messages for now.', tooBig: 'The file must not exceed 20 MB.', closed: 'This portal no longer accepts messages.', failed: 'Sending failed. Try again.' } },
     look: {
       theme: 'Theme and colour', themeHint: 'Visitors only choose between light and dark.', logo: 'Logo', logoHint: 'PNG, JPEG, WebP, GIF or SVG, 2 MB at most.', logoAdd: 'Choose an image', logoChange: 'Change', logoRemove: 'Remove',
       home: 'Home page', homeHint: 'What visitors see first.', homeFirst: 'The first document of the menu', homeTiles: 'Tiles, one per section', menu: 'Menu', menuHint: 'On a phone, the menu always opens as a drawer.', menus: { left: 'Tree on the left', top: 'Sections at the top' }, footer: 'Footer', footerHint: 'A contact, a notice, a year. 500 characters at most.', footerPlaceholder: 'E.g. Courses of the class of 2026', credit: 'Show “Made with Looty”',
