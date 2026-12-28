@@ -85,7 +85,7 @@ L’accord ne vaut que pour cet outil et cet espace. Quand il se termine, l’ou
 | Créer un événement | Mail, Moodle, fichiers du Drive, entraînements |
 | Préparer un [portail](/fr/docs/use/features/portals/) : le créer, ajouter des sections, relier des pages et des entraînements, les ranger, les sortir, choisir son apparence et son accueil | Mettre un portail en ligne, choisir qui l’ouvre, changer son adresse, retirer, couper |
 
-Pour lire, il peut lister une seule branche d’un grand espace, prendre jusqu’à vingt pages à la fois, et voir les images d’une page (4 Mo au plus chacune), dessins SVG compris. Il lit le texte des PDF posés dans une page (pas celui d’un scan) et ce que dit un dessin : les textes de ses formes et les flèches entre elles. Il reçoit aussi les commandes LaTeX de l’espace quand une page s’en sert.
+Pour lire, il peut lister une seule branche d’un grand espace, prendre jusqu’à vingt pages à la fois, et voir les images d’une page (4 Mo au plus chacune), dessins SVG compris. Il voit aussi les images d’un projet, lit une seule branche d’un grand portail, et lit le texte des PDF posés dans une page (pas celui d’un scan) et ce que dit un dessin : les textes de ses formes et les flèches entre elles. Il reçoit aussi les commandes LaTeX de l’espace quand une page s’en sert.
 
 Dans les pages qu’il écrit, il peut replier une partie, comme la correction d’un exercice, faire des liens vers vos autres pages et ajouter une image (10 Mo au plus). Il est prévenu quand une formule s’afficherait en erreur, pour la corriger.
 

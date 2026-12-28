@@ -213,10 +213,10 @@ pub static TOOLS: &[Tool] = &[
     Tool {
         name: "read_page_image",
         title: "See an image of a page",
-        description: "Get an image of a page (PNG, JPEG, GIF or WebP, 4 MB at most; an SVG drawing comes as its source, in `svg`), by its number in the `images` of read_page. In the text, images appear in the same order as `[bloc non textuel : image]`.",
+        description: "Get an image of a page (PNG, JPEG, GIF or WebP, 4 MB at most; an SVG drawing comes as its source, in `svg`, in parts of 60,000 characters: call again with `start` set to the returned `next_start`), by its number in the `images` of read_page. In the text, images appear in the same order as `[bloc non textuel : image]`.",
         level: Level::Read,
         writes_page: false,
-        schema: || object(json!({ "page_id": id("Page"), "number": { "type": "integer", "minimum": 1, "description": "Which image (default 1)" } }), &["page_id"]),
+        schema: || object(json!({ "page_id": id("Page"), "number": { "type": "integer", "minimum": 1, "description": "Which image (default 1)" }, "start": { "type": "integer", "minimum": 0, "description": "SVG only: character to start from (default 0)" } }), &["page_id"]),
         refs: &[need("page_id", Kind::Page)],
         allowed: None,
         publishes: None,
@@ -345,7 +345,7 @@ pub static TOOLS: &[Tool] = &[
     Tool {
         name: "read_project_file",
         title: "Read a project file",
-        description: "Read a text file of a project, by its path (see read_project). A notebook (.ipynb) comes as a list of cells without their outputs. A long file comes in parts of 60,000 characters, or `length`: call again with `start` set to the returned `next_start`; `total_chars` gives the whole size.",
+        description: "Read a text file of a project, by its path (see read_project). An image of the project comes as with read_page_image. A notebook (.ipynb) comes as a list of cells without their outputs. A long file comes in parts of 60,000 characters, or `length`: call again with `start` set to the returned `next_start`; `total_chars` gives the whole size.",
         level: Level::Read,
         writes_page: false,
         schema: || object(json!({ "project_id": id("Project"), "path": text("Path of the file, like main.tex or data/results.csv"), "start": { "type": "integer", "minimum": 0, "description": "Character to start from (default 0)" }, "length": { "type": "integer", "minimum": 1000, "maximum": 60000, "description": "Characters to return at most (default 60000)" } }), &["project_id", "path"]),
@@ -632,11 +632,11 @@ pub static TOOLS: &[Tool] = &[
     Tool {
         name: "read_portal",
         title: "Read a portal",
-        description: "Read how a portal is arranged: its sections, its own pages and the pages linked from the workspace, in order, with whether it is online. Visitors only see the last published version, never this draft.",
+        description: "Read how a portal is arranged: its sections, its own pages and the pages linked from the workspace, in order, with whether it is online. For a large portal, give `item_id` to read one branch, or `compact` for a short line per item. Visitors only see the last published version, never this draft.",
         level: Level::Read,
         writes_page: false,
-        schema: || object(json!({ "portal_id": id("Portal (its page id, see list_pages)") }), &["portal_id"]),
-        refs: &[need("portal_id", Kind::Portal)],
+        schema: || object(json!({ "portal_id": id("Portal (its page id, see list_pages)"), "item_id": id("Only this item and what is inside it"), "compact": { "type": "boolean", "description": "Only item_id, kind, title and inside_item_id of each item, for a large portal" } }), &["portal_id"]),
+        refs: &[need("portal_id", Kind::Portal), maybe("item_id", Kind::PortalItem)],
         allowed: None,
         publishes: None,
         run: f!(read_portal),
@@ -1485,14 +1485,36 @@ async fn change_page(c: &Call<'_>, page: Uuid, change: Change<'_>) -> ApiResult<
     // Les formules écrites plus haut dans la page y définissent peut-être des macros.
     let written = match change {
         Change::Text(op, md) => Some((md.to_string(), if op == Op::Append { ai_tools::page_markdown(c.pool(), page).await?.1 } else { String::new() })),
-        Change::Passage { new, .. } => Some((new.to_string(), ai_tools::page_markdown(c.pool(), page).await?.1)),
+        // Un passage n'a de sens que dans sa page : elle est vérifiée entière, avant et après.
+        Change::Passage { .. } => Some((String::new(), ai_tools::page_markdown(c.pool(), page).await?.1)),
         Change::Image { .. } => None,
     };
+    let passage = matches!(change, Change::Passage { .. });
     ai_tools::change_for_client(c.pool(), &c.client.user, page, change, false).await?;
     crate::page::announce_edit(c.state, page, c.client.user.id).await;
     let mut v = json!({ "page_id": page, "changed": true, "url": c.url(format!("/w/{}/doc/{page}", c.workspace()?)), "note": "The previous version is kept in the page's history." });
-    if let Some((md, before)) = written {
-        add_problems(c, c.workspace()?, &md, &before, &mut v).await?;
+    match written {
+        Some((_, before)) if passage => {
+            let after = ai_tools::page_markdown(c.pool(), page).await?.1;
+            let (mut was, mut now) = (json!({}), json!({}));
+            add_problems(c, c.workspace()?, &before, "", &mut was).await?;
+            add_problems(c, c.workspace()?, &after, "", &mut now).await?;
+            // Seuls les défauts que la correction a fait apparaître : le numéro de ligne change, pas le défaut.
+            let gist = |p: &Value| p.as_str().map(|s| s.split_once(": ").filter(|(l, _)| l.starts_with("line ")).map_or(s, |(_, r)| r).to_string()).unwrap_or_default();
+            let mut old: Vec<String> = was["problems"].as_array().into_iter().flatten().map(gist).collect();
+            let fresh: Vec<Value> = now["problems"].as_array().into_iter().flatten().filter(|p| match old.iter().position(|o| *o == gist(p)) {
+                Some(i) => {
+                    old.remove(i);
+                    false
+                }
+                None => true,
+            }).cloned().collect();
+            if !fresh.is_empty() {
+                v["problems"] = json!(fresh);
+            }
+        }
+        Some((md, before)) => add_problems(c, c.workspace()?, &md, &before, &mut v).await?,
+        None => {}
     }
     Ok(v)
 }
@@ -1700,7 +1722,37 @@ pub(super) async fn describe_item(c: &Call<'_>, portal: Uuid, item: &Value) -> A
 }
 
 async fn read_portal(c: &Call<'_>) -> ApiResult<Value> {
-    describe_portal(c, c.need_id("portal_id")?).await
+    let mut v = describe_portal(c, c.need_id("portal_id")?).await?;
+    let mut items = v["items"].as_array().cloned().unwrap_or_default();
+    v["item_count"] = json!(items.len());
+    // Une branche : l'élément et ce qu'il porte, dans l'ordre du menu.
+    if let Some(root) = c.id("item_id") {
+        let mut inside = std::collections::HashSet::from([root.to_string()]);
+        items.retain(|i| {
+            let id = i["item_id"].as_str().unwrap_or("").to_string();
+            let keep = inside.contains(&id) || i["inside_item_id"].as_str().is_some_and(|p| inside.contains(p));
+            if keep {
+                inside.insert(id);
+            }
+            keep
+        });
+        // Un élément d'un autre portail n'en est pas une branche.
+        if items.is_empty() {
+            return Err(ApiError::NotFound);
+        }
+    }
+    if c.bool("compact")? == Some(true) {
+        for i in &mut items {
+            if let Some(o) = i.as_object_mut() {
+                o.retain(|k, _| matches!(k.as_str(), "item_id" | "kind" | "title" | "inside_item_id" | "hidden" | "not_readable"));
+                if o.get("hidden") == Some(&json!(false)) {
+                    o.remove("hidden");
+                }
+            }
+        }
+    }
+    v["items"] = json!(items);
+    Ok(v)
 }
 
 async fn create_portal(c: &Call<'_>) -> ApiResult<Value> {

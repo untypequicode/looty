@@ -214,27 +214,43 @@ pub(super) async fn read_page_image(c: &Call<'_>) -> ApiResult<Value> {
     };
     upload_in_reach(c, page, ws, name).await?;
     let path = PathBuf::from(crate::upload::UPLOAD_DIR).join(name);
-    let mime = mime_guess::from_path(&path).first_or_octet_stream().essence_str().to_string();
+    let mut v = picture(&path, number(c, "start")?.unwrap_or(0)).await?;
+    v["page_id"] = json!(page);
+    v["number"] = json!(n);
+    v["description"] = json!(alt);
+    Ok(v)
+}
+
+/// Une image sur le disque, telle qu'un client la lit : PNG, JPEG, GIF ou WebP en image, SVG en source, par
+/// morceaux à partir de `start` (des notes manuscrites dessinées dépassent souvent un seul morceau).
+pub(super) async fn picture(path: &std::path::Path, start: usize) -> ApiResult<Value> {
+    let mime = mime_guess::from_path(path).first_or_octet_stream().essence_str().to_string();
     if mime == "image/svg+xml" {
-        let svg = tokio::fs::read_to_string(&path).await.map_err(|_| ApiError::NotFound)?;
-        let (svg, cut) = drawing(&svg);
-        let mut v = json!({ "page_id": page, "number": n, "description": alt, "svg": svg });
-        if cut {
-            v["note"] = json!("Embedded fonts and pictures were left out, and a very long drawing is cut.");
+        let svg = tokio::fs::read_to_string(path).await.map_err(|_| ApiError::NotFound)?;
+        let (svg, emptied) = drawing(&svg);
+        let total = svg.chars().count();
+        let mut v = json!({ "svg": svg.chars().skip(start).take(MAX_SVG).collect::<String>(), "total_chars": total });
+        if start.saturating_add(MAX_SVG) < total {
+            v["next_start"] = json!(start + MAX_SVG);
+        }
+        if emptied {
+            v["note"] = json!("Embedded fonts and pictures were left out.");
         }
         return Ok(v);
     }
     if !matches!(mime.as_str(), "image/png" | "image/jpeg" | "image/gif" | "image/webp") {
         return Err(ApiError::bad_request(format!("an image of type {mime} cannot be sent here")));
     }
-    if tokio::fs::metadata(&path).await.map_err(|_| ApiError::NotFound)?.len() > MAX_IMAGE {
+    if tokio::fs::metadata(path).await.map_err(|_| ApiError::NotFound)?.len() > MAX_IMAGE {
         return Err(ApiError::bad_request("this image is over 4 MB, too large to send here"));
     }
-    let bytes = tokio::fs::read(&path).await.map_err(|_| ApiError::NotFound)?;
+    let bytes = tokio::fs::read(path).await.map_err(|_| ApiError::NotFound)?;
+    let mut v = json!({});
     if mime == "image/png" && transparent(&bytes) {
-        return Ok(json!({ "page_id": page, "number": n, "description": alt, "note": "Transparent background: lines drawn in black can look missing if the background is shown dark. Read it as dark lines on white.", IMAGE: { "mime": mime, "data": base64::engine::general_purpose::STANDARD.encode(bytes) } }));
+        v["note"] = json!("Transparent background: lines drawn in black can look missing if the background is shown dark. Read it as dark lines on white.");
     }
-    Ok(json!({ "page_id": page, "number": n, "description": alt, IMAGE: { "mime": mime, "data": base64::engine::general_purpose::STANDARD.encode(bytes) } }))
+    v[IMAGE] = json!({ "mime": mime, "data": base64::engine::general_purpose::STANDARD.encode(bytes) });
+    Ok(v)
 }
 
 /// Une image PNG avec un canal de transparence, ou une couleur transparente (`tRNS`) : un dessin au trait exporté
@@ -274,11 +290,7 @@ fn drawing(svg: &str) -> (String, bool) {
         rest = &rest[end..];
     }
     out.push_str(rest);
-    if out.chars().count() > MAX_SVG {
-        (out.chars().take(MAX_SVG).collect(), true)
-    } else {
-        (out, cut)
-    }
+    (out, cut)
 }
 
 #[cfg(test)]
@@ -297,7 +309,7 @@ mod tests {
         let (s, cut) = drawing(&format!("<svg><style>@font-face {{ src: url(data:font/woff2;base64,{font}) }}</style><image href=\"data:image/png;base64,{font}\"/><text>Noyau é</text></svg>"));
         assert!(cut && s.len() < 250 && s.contains("<text>Noyau é</text>") && s.contains("url(data:(left out))"), "{s}");
         assert_eq!(drawing("<svg><text>a</text></svg>"), ("<svg><text>a</text></svg>".into(), false));
-        assert!(drawing(&"é".repeat(super::MAX_SVG + 5)).1);
+
     }
 
     #[test]

@@ -85,7 +85,7 @@ The agreement is worth for that tool and that workspace only. When it ends, the 
 | Create an event | Mail, Moodle, Drive files, trainings |
 | Prepare a [portal](/docs/use/features/portals/): create it, add sections, link pages and trainings, arrange them, take them out, choose its look and home page | Put a portal online, choose who opens it, change its address, withdraw, take offline |
 
-To read, it can list one branch of a large workspace, take up to twenty pages at once, and see the images of a page (4 MB at most each), SVG drawings included. It reads the text of the PDFs placed in a page (not a scan) and what a drawing says: the texts of its shapes and the arrows between them. It also receives your workspace's LaTeX commands when a page uses them.
+To read, it can list one branch of a large workspace, take up to twenty pages at once, and see the images of a page (4 MB at most each), SVG drawings included. It sees the images of a project too, reads one branch of a large portal, and reads the text of the PDFs placed in a page (not a scan) and what a drawing says: the texts of its shapes and the arrows between them. It also receives your workspace's LaTeX commands when a page uses them.
 
 In the pages it writes, it can fold a part, such as the answer of an exercise, link to your other pages, and add an image (10 MB at most). It is told when a formula would show as an error, so that it can correct it.
 

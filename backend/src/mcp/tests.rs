@@ -1443,6 +1443,65 @@ async fn a_drawing_in_svg_is_read_as_its_source(pool: PgPool) {
     sqlx::query("UPDATE pages_all SET yjs_state = NULL, content = $2 WHERE id = $1").bind(p).bind(format!(r#"<img src="/uploads/{svg}">"#)).execute(&pool).await.unwrap();
     assert_eq!(w.json(&t, "read_page", json!({ "page_id": p })).await["images"][0]["type"], "image/svg+xml");
     assert_eq!(w.json(&t, "read_page_image", json!({ "page_id": p })).await["svg"], "<svg><text>Noyau</text></svg>");
+    // Long : par morceaux, que l'on remet bout à bout.
+    let long = format!("<svg>{}</svg>", "<path d=\"M0 0\"/>".repeat(9000));
+    tokio::fs::write(dir.join(&svg), &long).await.unwrap();
+    let (mut all, mut start) = (String::new(), json!(0));
+    for _ in 0..5 {
+        let part = w.json(&t, "read_page_image", json!({ "page_id": p, "start": start })).await;
+        all.push_str(part["svg"].as_str().unwrap());
+        assert_eq!(part["total_chars"], long.chars().count());
+        match part.get("next_start") {
+            Some(n) => start = n.clone(),
+            None => break,
+        }
+    }
+    assert_eq!(all, long);
+}
+
+#[sqlx::test]
+async fn a_correction_reports_only_the_problems_it_brings(pool: PgPool) {
+    let w = world(&pool).await;
+    let t = token(&pool, w.ana, "Claude", "mcp", &[w.ws], false).await;
+    w.agree(w.ana, &t, w.ws, 60).await;
+    let p = page(&pool, w.ws, w.ana, "Cours", "Avant \\foo ici.\n\n$$\nx = 1\n$$\n\n:::tip Lemme\nun\n:::", None).await;
+    // Un passage pris dans une formule ou un encadré : la page entière reste correcte.
+    for (old, new) in [("x = 1", "x = 2\ny = 3"), ("un", "deux\n\ntrois")] {
+        let v = w.json(&t, "edit_page", json!({ "page_id": p, "old_text": old, "new_text": new })).await;
+        assert!(v.get("problems").is_none(), "{v}");
+    }
+    // Un défaut déjà là n'est pas redit ; un nouveau l'est.
+    let v = w.json(&t, "edit_page", json!({ "page_id": p, "old_text": "x = 2", "new_text": "\\frac{1}{2" })).await;
+    assert_eq!(v["problems"].as_array().map(Vec::len), Some(1), "{v}");
+    assert!(v["problems"][0].as_str().unwrap().contains("never closed"));
+}
+
+#[sqlx::test]
+async fn a_project_image_and_one_branch_of_a_large_portal_are_read(pool: PgPool) {
+    let w = world(&pool).await;
+    let t = token(&pool, w.ana, "Claude", "mcp", &[w.ws], false).await;
+    let (_, project) = project(&w, "notebook", None).await;
+    let png = image(&w, w.ws, None, w.ana, b"PNG").await;
+    sqlx::query("INSERT INTO project_files (project_id, path, blob_path, mime, size) VALUES ($1, 'images/exo1.png', $2, 'image/png', 3), ($1, 'data.bin', $2, 'application/octet-stream', 3)").bind(project).bind(&png).execute(&pool).await.unwrap();
+    let auth = format!("Bearer {t}");
+    let (_, body) = w.rpc(&[("authorization", &auth)], "tools/call", json!({ "name": "read_project_file", "arguments": { "project_id": project, "path": "images/exo1.png" } })).await;
+    assert_eq!((&body["result"]["content"][1]["mimeType"], &body["result"]["content"][1]["data"]), (&json!("image/png"), &json!("UE5H")), "{body}");
+    assert!(w.tool(&t, "read_project_file", json!({ "project_id": project, "path": "data.bin" })).await.unwrap_err().contains("not a text file"));
+    // Portail : une branche, ou une ligne courte par élément.
+    w.agree(w.ana, &t, w.ws, 60).await;
+    let (site, _) = portal(&w, w.ana, "L2", None).await;
+    let s1 = w.json(&t, "add_portal_section", json!({ "portal_id": site, "title": "S1" })).await["item"]["item_id"].clone();
+    let s2 = w.json(&t, "add_portal_section", json!({ "portal_id": site, "title": "S2", "inside_item_id": s1 })).await["item"]["item_id"].clone();
+    w.json(&t, "add_portal_section", json!({ "portal_id": site, "title": "S3", "inside_item_id": s2 })).await;
+    w.json(&t, "add_portal_section", json!({ "portal_id": site, "title": "Ailleurs" })).await;
+    let branch = w.json(&t, "read_portal", json!({ "portal_id": site, "item_id": s1 })).await;
+    let titles: Vec<&str> = branch["items"].as_array().unwrap().iter().map(|i| i["title"].as_str().unwrap()).collect();
+    assert_eq!((titles, &branch["item_count"]), (vec!["S1", "S2", "S3"], &json!(5)));
+    let short = w.json(&t, "read_portal", json!({ "portal_id": site, "compact": true })).await;
+    let accueil = short["items"].as_array().unwrap().iter().find(|i| i["title"] == "Accueil").unwrap();
+    assert_eq!(accueil.as_object().unwrap().keys().collect::<Vec<_>>(), ["item_id", "kind", "title"]);
+    let (_, foreign) = portal(&w, w.ana, "Autre", None).await;
+    assert_eq!(w.tool(&t, "read_portal", json!({ "portal_id": site, "item_id": foreign })).await.unwrap_err(), NOT_FOUND);
 }
 
 #[sqlx::test]

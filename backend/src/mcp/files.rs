@@ -86,8 +86,19 @@ pub(super) async fn read(c: &Call<'_>) -> ApiResult<Value> {
     project_for(c.state, &c.client.user, project, Need::Read).await?;
     let path = projects::clean_path(c.need_str("path")?)?;
     let f = file(c.pool(), project, &path).await?.filter(|f| !f.is_dir).ok_or_else(|| ApiError::Conflict("no_such_file".into()))?;
-    if f.blob_path.is_some() {
-        return Err(ApiError::Conflict("file_not_text".into()));
+    if let Some(blob) = &f.blob_path {
+        // Une image (un énoncé de TP, une figure) se lit comme celles des pages.
+        let mime = mime_guess::from_path(&path).first_or_octet_stream();
+        if mime.type_() != "image" {
+            return Err(ApiError::Conflict("file_not_text".into()));
+        }
+        let start = match c.args.get("start") {
+            None | Some(Value::Null) => 0,
+            Some(v) => v.as_u64().ok_or_else(|| ApiError::bad_request("start must be a positive integer"))? as usize,
+        };
+        let mut v = super::reading::picture(&std::path::PathBuf::from(crate::upload::UPLOAD_DIR).join(blob), start).await?;
+        v["path"] = json!(path);
+        return Ok(v);
     }
     let raw = f.content.unwrap_or_default();
     let text = if is_notebook(&path) {

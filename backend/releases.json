@@ -4,6 +4,27 @@
   "releases": [
     {
       "platform": "web",
+      "version": "0.122.0",
+      "date": "2026-12-28",
+      "title": {
+        "en": "Claude reads long drawings and large portals",
+        "fr": "Claude lit les longs dessins et les grands portails"
+      },
+      "notes": {
+        "en": [
+          "**A connected AI tool reads a long SVG drawing in parts**, so handwritten notes come back whole, and sees the images of a project.",
+          "**On a large portal**, it reads one branch, or a short line per item.",
+          "When it corrects a passage, it is warned only of the problems that correction brings to the page."
+        ],
+        "fr": [
+          "**Un outil d’IA relié lit un long dessin SVG par morceaux**, pour retrouver des notes manuscrites entières, et voit les images d’un projet.",
+          "**Sur un grand portail**, il lit une seule branche, ou une ligne courte par élément.",
+          "Quand il corrige un passage, il n’est prévenu que des problèmes que cette correction apporte à la page."
+        ]
+      }
+    },
+    {
+      "platform": "web",
       "version": "0.121.0",
       "date": "2026-12-28",
       "title": {
