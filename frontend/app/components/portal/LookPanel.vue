@@ -25,10 +25,8 @@ const css = ref(props.look.css)
 const savingCss = ref(false)
 watch(() => props.look.css, (v, old) => { if (css.value === old) css.value = v })
 async function onCss() {
-  const typed = css.value
   savingCss.value = true
-  // Refusée : l'écran revient à ce que garde le serveur, mais le texte saisi reste, à corriger.
-  try { await props.saveCss(typed) } catch { await nextTick(); css.value = typed } finally { savingCss.value = false }
+  try { await props.saveCss(css.value) } catch { /* le message du serveur est déjà affiché ; le texte reste, à corriger */ } finally { savingCss.value = false }
 }
 
 const pages = computed(() => flattenPortal(props.nodes).filter((n) => n.kind === 'page' && n.target_id && !n.hidden))

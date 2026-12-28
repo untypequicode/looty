@@ -126,6 +126,8 @@ export function usePortal(ws: Ref<string>, id: Ref<string>) {
       qc.setQueryData<Portal>(portalKeys.one(ws.value, id.value), (p) => p && { ...p, appearance: look })
       return call('', 'PATCH', { appearance: look })
     },
+    /** Sans l'afficher d'avance : le serveur peut refuser la feuille, et le champ garde ce qui y est écrit. */
+    saveCss: (css: string) => call('', 'PATCH', { appearance: { ...portal.value!.appearance, css } }),
     putLogo: (file: File) => {
       const form = new FormData()
       form.append('file', file)
