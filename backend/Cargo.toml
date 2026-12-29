@@ -1,6 +1,6 @@
 [package]
 name = "backend"
-version = "0.122.0"
+version = "0.123.0"
 edition = "2021"
 license = "GPL-3.0-only"
 
@@ -54,6 +54,8 @@ yrs = "0.28"
 pdf-extract = "0.12.1"
 lopdf = { version = "0.42", default-features = false }
 lol_html = "2"
+# Dessins SVG rendus en PNG pour un client MCP : jamais de ressource externe chargée (resources_dir absent).
+resvg = "0.51"
 rmcp = { version = "3.17", default-features = false, features = ["server", "transport-streamable-http-server"] }
 
 [target.'cfg(not(target_env = "msvc"))'.dependencies]

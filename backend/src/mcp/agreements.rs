@@ -100,6 +100,8 @@ async fn forget_old(pool: &PgPool, token: Uuid) -> ApiResult<()> {
 pub struct Asked {
     pub workspace: String,
     pub url: String,
+    /// Le dernier accord de ce jeton dans cet espace : sa fin, et s'il a été arrêté par la personne.
+    pub ended: Option<(DateTime<Utc>, bool)>,
 }
 
 /// Ce client peut-il écrire dans cet espace en ce moment ?
@@ -129,7 +131,15 @@ pub async fn require(state: &AppState, client: &Client, workspace: Uuid) -> ApiR
     .fetch_one(pool)
     .await?;
     let name: String = sqlx::query_scalar("SELECT name FROM workspaces WHERE id = $1").bind(workspace).fetch_one(pool).await?;
-    Ok(Some(Asked { workspace: name, url: agreement_url(state, id) }))
+    let ended: Option<(DateTime<Utc>, bool)> = sqlx::query_as(
+        "SELECT CASE WHEN status = 'stopped' THEN decided_at ELSE expires_at END, status = 'stopped' FROM mcp_agreements
+         WHERE token_id = $1 AND workspace_id = $2 AND status IN ('active', 'stopped') AND expires_at IS NOT NULL ORDER BY decided_at DESC LIMIT 1",
+    )
+    .bind(client.token)
+    .bind(workspace)
+    .fetch_optional(pool)
+    .await?;
+    Ok(Some(Asked { workspace: name, url: agreement_url(state, id), ended }))
 }
 
 /// Garde un contenu à publier. Le même contenu proposé deux fois garde le même lien.

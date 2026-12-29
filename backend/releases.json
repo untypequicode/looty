@@ -4,6 +4,27 @@
   "releases": [
     {
       "platform": "web",
+      "version": "0.123.0",
+      "date": "2026-12-29",
+      "title": {
+        "en": "Claude sees large drawings at once",
+        "fr": "Claude voit les grands dessins d’un coup"
+      },
+      "notes": {
+        "en": [
+          "**A connected AI tool can get an SVG drawing as one image**, instead of reading a long source in many parts.",
+          "It reads the drawings, images and PDFs your text links to, and project images saved without a type.",
+          "When it asks again to write, it is told when the previous agreement ended."
+        ],
+        "fr": [
+          "**Un outil d’IA relié peut recevoir un dessin SVG en une seule image**, au lieu de lire un long source en plusieurs morceaux.",
+          "Il lit les dessins, images et PDF vers lesquels votre texte fait un lien, et les images de projet enregistrées sans type.",
+          "Quand il redemande à écrire, il sait quand l’accord précédent s’est terminé."
+        ]
+      }
+    },
+    {
+      "platform": "web",
       "version": "0.122.0",
       "date": "2026-12-28",
       "title": {

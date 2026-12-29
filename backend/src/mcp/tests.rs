@@ -1559,7 +1559,7 @@ async fn a_pdf_and_a_drawing_of_a_page_are_read_as_text(pool: PgPool) {
     assert!(two["text"].as_str().unwrap().contains("- s → t"), "{two}");
     assert_eq!(w.tool(&t, "read_page_attachment", json!({ "page_id": p, "number": 3 })).await.unwrap_err(), NOT_FOUND);
     assert!(w.tool(&t, "read_page_attachment", json!({ "page_id": p, "number": 4 })).await.unwrap_err().contains("outside Looty"));
-    assert!(w.tool(&t, "read_page_attachment", json!({ "page_id": p, "number": 5 })).await.unwrap_err().contains("4 PDF"));
+    assert!(w.tool(&t, "read_page_attachment", json!({ "page_id": p, "number": 5 })).await.unwrap_err().contains("4 attachment"));
     // La même page, lue seule ou avec d'autres : le même texte, retours à la ligne compris.
     let matrix = page(&pool, w.ws, w.ana, "Matrice", "$$\n\\begin{pmatrix}\n1 & 0 \\\\\n0 & 1\n\\end{pmatrix}\n$$\n\n**Cas $n=0$.**", None).await;
     let alone = w.json(&t, "read_page", json!({ "page_id": matrix })).await["markdown"].clone();
@@ -1571,4 +1571,57 @@ async fn a_pdf_and_a_drawing_of_a_page_are_read_as_text(pool: PgPool) {
     let part = w.json(&t, "read_project_file", json!({ "project_id": project, "path": "notes.txt", "length": 1000, "start": 2000 })).await;
     assert_eq!((part["content"].as_str().unwrap().chars().count(), &part["total_chars"], part.get("next_start")), (500, &json!(2500), None));
     assert_eq!(w.json(&t, "read_project_file", json!({ "project_id": project, "path": "notes.txt", "length": 1000 })).await["next_start"], 1000);
+}
+
+/// Retour d'usage du 2026-12-29 (#621).
+#[sqlx::test]
+async fn untyped_project_images_and_drawings_linked_from_a_page_are_read(pool: PgPool) {
+    let w = world(&pool).await;
+    let t = token(&pool, w.ana, "Claude", "mcp", &[w.ws], false).await;
+    let auth = format!("Bearer {t}");
+    let picture = async |args: Value| {
+        let (_, b) = w.rpc(&[("authorization", &auth)], "tools/call", json!({ "name": args["tool"], "arguments": args["args"] })).await;
+        (b["result"]["content"][1]["mimeType"].clone(), b["result"]["content"][0]["text"].as_str().unwrap_or("").to_string())
+    };
+    // Image de projet rangée sans type : reconnue à ses premiers octets.
+    let (_, project) = project(&w, "notebook", None).await;
+    let png = image(&w, w.ws, None, w.ana, b"\x89PNG\r\n\x1a\n...").await;
+    let blob = png.replace(".png", "");
+    std::fs::rename(std::path::Path::new(crate::upload::UPLOAD_DIR).join(&png), std::path::Path::new(crate::upload::UPLOAD_DIR).join(&blob)).unwrap();
+    sqlx::query("INSERT INTO project_files (project_id, path, blob_path, mime, size) VALUES ($1, 'images/exo1.png', $2, 'application/octet-stream', 11), ($1, 'scan', $2, 'application/octet-stream', 11)").bind(project).bind(&blob).execute(&pool).await.unwrap();
+    for path in ["images/exo1.png", "scan"] {
+        assert_eq!(picture(json!({ "tool": "read_project_file", "args": { "project_id": project, "path": path } })).await.0, "image/png", "{path}");
+    }
+    // Dessin SVG lié depuis le texte d'une page : listé, lu en source ou dessiné.
+    let p = page(&pool, w.ws, w.ana, "Notes", "", None).await;
+    let svg = image(&w, w.ws, Some(p), w.ana, br#"<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20"><circle cx="10" cy="10" r="8"/></svg>"#).await;
+    let svg_name = svg.replace(".png", ".svg");
+    std::fs::rename(std::path::Path::new(crate::upload::UPLOAD_DIR).join(&svg), std::path::Path::new(crate::upload::UPLOAD_DIR).join(&svg_name)).unwrap();
+    sqlx::query("UPDATE upload_files SET name = $2 WHERE name = $1").bind(&svg).bind(&svg_name).execute(&pool).await.unwrap();
+    let html = format!(r#"<p>Voir <a href="/uploads/{svg_name}">le schéma</a>, <a href="http://localhost:3000/uploads/{svg_name}">encore</a> et <a href="/uploads/x.zip">l'archive</a>.</p>"#);
+    sqlx::query("UPDATE pages_all SET yjs_state = NULL, content = $2 WHERE id = $1").bind(p).bind(html).execute(&pool).await.unwrap();
+    let read = w.json(&t, "read_page", json!({ "page_id": p })).await;
+    assert_eq!(read["attachments"], json!([{ "number": 1, "type": "image", "name": "le schéma" }]), "{read}");
+    let source = w.json(&t, "read_page_attachment", json!({ "page_id": p })).await;
+    assert!(source["svg"].as_str().unwrap().contains("<circle"), "{source}");
+    let (mime, text) = picture(json!({ "tool": "read_page_attachment", "args": { "page_id": p, "as_png": true } })).await;
+    assert_eq!(mime, "image/png", "{text}");
+    assert!(text.contains("white background"));
+    // Écrit dans l'éditeur : le lien est une marque du texte.
+    let q = page(&pool, w.ws, w.ana, "Notes 2", &format!("Voir [le schéma](/uploads/{svg_name})"), None).await;
+    assert_eq!(w.json(&t, "read_page", json!({ "page_id": q })).await["attachments"][0]["type"], "image");
+}
+
+#[sqlx::test]
+async fn a_new_request_says_when_the_previous_agreement_ended(pool: PgPool) {
+    let w = world(&pool).await;
+    let t = token(&pool, w.ana, "Claude", "mcp", &[w.ws], false).await;
+    let write = json!({ "workspace_id": w.ws, "title": "x", "markdown": "x" });
+    assert!(!w.tool(&t, "create_page", write.clone()).await.unwrap_err().contains("previous agreement"));
+    w.agree(w.ana, &t, w.ws, 60).await;
+    sqlx::query("UPDATE mcp_agreements SET expires_at = '2026-12-29 03:38:00+00' WHERE status = 'active'").execute(&pool).await.unwrap();
+    let e = w.tool(&t, "create_page", write.clone()).await.unwrap_err();
+    assert!(e.contains("The previous agreement ended at 2026-12-29 03:38 UTC"), "{e}");
+    sqlx::query("UPDATE mcp_agreements SET status = 'stopped', decided_at = '2026-12-29 01:00:00+00', expires_at = NOW() + interval '1 hour' WHERE status = 'active'").execute(&pool).await.unwrap();
+    assert!(w.tool(&t, "create_page", write).await.unwrap_err().contains("stopped the previous agreement at 2026-12-29 01:00"));
 }

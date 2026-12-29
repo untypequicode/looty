@@ -88,15 +88,17 @@ pub(super) async fn read(c: &Call<'_>) -> ApiResult<Value> {
     let f = file(c.pool(), project, &path).await?.filter(|f| !f.is_dir).ok_or_else(|| ApiError::Conflict("no_such_file".into()))?;
     if let Some(blob) = &f.blob_path {
         // Une image (un énoncé de TP, une figure) se lit comme celles des pages.
-        let mime = mime_guess::from_path(&path).first_or_octet_stream();
-        if mime.type_() != "image" {
+        // Rangé sans type, ou avec un mauvais nom : ses premiers octets le disent.
+        let head = super::reading::first_bytes(&std::path::PathBuf::from(crate::upload::UPLOAD_DIR).join(blob)).await?;
+        if !super::reading::image_type(&path, &head).starts_with("image/") {
             return Err(ApiError::Conflict("file_not_text".into()));
         }
         let start = match c.args.get("start") {
             None | Some(Value::Null) => 0,
             Some(v) => v.as_u64().ok_or_else(|| ApiError::bad_request("start must be a positive integer"))? as usize,
         };
-        let mut v = super::reading::picture(&std::path::PathBuf::from(crate::upload::UPLOAD_DIR).join(blob), start).await?;
+        let as_png = c.args.get("as_png").and_then(Value::as_bool).unwrap_or(false);
+        let mut v = super::reading::picture(&std::path::PathBuf::from(crate::upload::UPLOAD_DIR).join(blob), &path, start, as_png).await?;
         v["path"] = json!(path);
         return Ok(v);
     }

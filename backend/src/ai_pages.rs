@@ -1140,11 +1140,30 @@ pub fn images(state: &[u8]) -> Result<Vec<(String, String)>, String> {
     Ok(out)
 }
 
-/// PDF et dessins d'une page, dans l'ordre : (genre, adresse du PDF ou scène du dessin, nom).
+/// PDF et dessins d'une page, dans l'ordre : (genre, adresse du PDF ou scène du dessin, nom). Les liens du texte vers
+/// un fichier envoyé sont en `link` (adresse, texte du lien) : à l'appelant de dire lesquels il lit.
 pub fn attachments(state: &[u8]) -> Result<Vec<(&'static str, String, String)>, String> {
     fn walk<T: ReadTxn>(txn: &T, node: &impl XmlFragment, out: &mut Vec<(&'static str, String, String)>, depth: usize) {
         for c in node.children(txn) {
-            let XmlOut::Element(e) = c else { continue };
+            let e = match c {
+                XmlOut::Element(e) => e,
+                XmlOut::Text(t) => {
+                    for d in t.diff(txn, |_| ()) as Vec<Diff<()>> {
+                        let href = d.attributes.iter().flat_map(|a| a.iter()).find(|(k, _)| k.starts_with("link")).and_then(|(_, v)| match v {
+                            Any::Map(m) => match m.get("href") {
+                                Some(Any::String(h)) => Some(h.to_string()),
+                                _ => None,
+                            },
+                            _ => None,
+                        });
+                        if let Some(h) = href.filter(|h| h.contains("uploads/")) {
+                            out.push(("link", h, d.insert.to_string(txn)));
+                        }
+                    }
+                    continue;
+                }
+                XmlOut::Fragment(_) => continue,
+            };
             match e.tag().as_ref() {
                 "pdfEmbed" => out.push(("pdf", attr_str(txn, &e, "src").unwrap_or_default(), attr_str(txn, &e, "name").unwrap_or_default())),
                 "excalidraw" => out.push(("drawing", attr_str(txn, &e, "scene").unwrap_or_default(), String::new())),
@@ -1162,13 +1181,19 @@ pub fn attachments(state: &[u8]) -> Result<Vec<(&'static str, String, String)>, 
 
 /// Les mêmes, dans un ancien HTML.
 pub fn html_attachments(html: &str) -> Vec<(&'static str, String, String)> {
-    html::tokenize(html)
-        .into_iter()
-        .filter_map(|t| {
-            let html::Tok::Open(_, a) = t else { return None };
-            match html::attr(&a, "data-type") {
-                Some("pdf") => Some(("pdf", html::attr(&a, "data-src").unwrap_or("").to_string(), html::attr(&a, "data-name").unwrap_or("").to_string())),
-                Some("excalidraw") => Some(("drawing", html::attr(&a, "data-scene").unwrap_or("").to_string(), String::new())),
+    let toks = html::tokenize(html);
+    toks.iter()
+        .enumerate()
+        .filter_map(|(i, t)| {
+            let html::Tok::Open(name, a) = t else { return None };
+            match html::attr(a, "data-type") {
+                Some("pdf") => Some(("pdf", html::attr(a, "data-src").unwrap_or("").to_string(), html::attr(a, "data-name").unwrap_or("").to_string())),
+                Some("excalidraw") => Some(("drawing", html::attr(a, "data-scene").unwrap_or("").to_string(), String::new())),
+                _ if name == "a" => {
+                    let href = html::attr(a, "href").filter(|h| h.contains("uploads/"))?;
+                    let text = toks.get(i + 1).and_then(|t| if let html::Tok::Text(s) = t { Some(s.clone()) } else { None }).unwrap_or_default();
+                    Some(("link", href.to_string(), text))
+                }
                 _ => None,
             }
         })

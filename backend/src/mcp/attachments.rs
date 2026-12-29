@@ -15,10 +15,31 @@ use crate::error::{ApiError, ApiResult};
 /// PDF et dessins d'une page, dans l'ordre : (genre, adresse ou scène, nom).
 pub(super) async fn of(c: &Call<'_>, page: Uuid) -> ApiResult<Vec<(&'static str, String, String)>> {
     let (state, html): (Option<Vec<u8>>, Option<String>) = sqlx::query_as("SELECT yjs_state, content FROM pages WHERE id = $1").bind(page).fetch_one(c.pool()).await?;
-    match state.filter(|s| !s.is_empty()) {
-        Some(s) => ai_pages::attachments(&s).map_err(|e| ApiError::Internal(format!("yjs decode: {e}"))),
-        None => Ok(ai_pages::html_attachments(html.as_deref().unwrap_or(""))),
+    let all = match state.filter(|s| !s.is_empty()) {
+        Some(s) => ai_pages::attachments(&s).map_err(|e| ApiError::Internal(format!("yjs decode: {e}")))?,
+        None => ai_pages::html_attachments(html.as_deref().unwrap_or("")),
+    };
+    // Un lien du texte vers un fichier envoyé de cette instance : un dessin, une image ou un PDF à lire.
+    let base = c.state.base_url.trim_end_matches('/').to_string();
+    let mut out: Vec<(&'static str, String, String)> = Vec::new();
+    for (kind, src, name) in all {
+        if kind != "link" {
+            out.push((kind, src, name));
+            continue;
+        }
+        let local = src.strip_prefix(&base).unwrap_or(&src);
+        let Some(file) = local.strip_prefix("/uploads/").or_else(|| local.strip_prefix("uploads/")).map(|f| f.split(['?', '#']).next().unwrap_or(f).to_string()) else { continue };
+        let kind = match file.rsplit('.').next().map(str::to_ascii_lowercase).as_deref() {
+            Some("pdf") => "pdf",
+            Some("svg" | "png" | "jpg" | "jpeg" | "gif" | "webp") => "image",
+            _ => continue,
+        };
+        let src = format!("/uploads/{file}");
+        if !out.iter().any(|(_, s, _)| *s == src) {
+            out.push((kind, src, name.trim().to_string()));
+        }
     }
+    Ok(out)
 }
 
 /// Ce que `read_page` en dit.
@@ -27,7 +48,7 @@ pub(super) fn listed(list: &[(&'static str, String, String)]) -> Vec<Value> {
         .enumerate()
         .map(|(i, (kind, src, name))| {
             let mut v = json!({ "number": i + 1, "type": kind, "name": name });
-            if *kind == "pdf" && !src.starts_with("/uploads/") {
+            if *kind != "drawing" && !src.starts_with("/uploads/") {
                 v["outside_looty"] = json!(true);
             }
             v
@@ -47,9 +68,20 @@ pub(super) async fn read(c: &Call<'_>) -> ApiResult<Value> {
         Some(v) => v.as_u64().ok_or_else(|| ApiError::bad_request("start must be a positive integer"))? as usize,
     };
     let list = of(c, page).await?;
-    let (kind, src, name) = list.get(n - 1).cloned().ok_or_else(|| ApiError::bad_request(format!("this page has {} PDF or drawing(s), numbered from 1", list.len())))?;
+    let (kind, src, name) = list.get(n - 1).cloned().ok_or_else(|| ApiError::bad_request(format!("this page has {} attachment(s), numbered from 1", list.len())))?;
     let text = if kind == "drawing" {
         drawing(&src)
+    } else if kind == "image" {
+        // Lié depuis le texte (un dessin SVG, une photo) : lu comme les images de la page.
+        let file = src.trim_start_matches("/uploads/").to_string();
+        upload_in_reach(c, page, ws, &file).await?;
+        let path = PathBuf::from(crate::upload::UPLOAD_DIR).join(&file);
+        let mut v = super::reading::picture(&path, &file, start, c.args.get("as_png").and_then(Value::as_bool).unwrap_or(false)).await?;
+        v["page_id"] = json!(page);
+        v["number"] = json!(n);
+        v["type"] = json!(kind);
+        v["name"] = json!(name);
+        return Ok(v);
     } else {
         let Some(file) = src.strip_prefix("/uploads/").map(|s| s.split(['?', '#']).next().unwrap_or(s).to_string()) else {
             return Err(ApiError::bad_request("this PDF is hosted outside Looty, which does not fetch it"));
