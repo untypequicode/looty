@@ -43,6 +43,9 @@ pub(crate) async fn read(state: &AppState, user: &AuthUser, ws: Uuid, id: Uuid, 
         .into_iter()
         .map(|n| {
             let mut v = json!({ "item_id": n["id"], "kind": n["type"], "hidden": n["hidden"] });
+            if n["on_home"] == false {
+                v["on_home"] = json!(false);
+            }
             if !n["parent_id"].is_null() {
                 v["inside_item_id"] = n["parent_id"].clone();
             }
@@ -179,6 +182,7 @@ pub(crate) struct Change {
     pub title: Option<String>,
     pub hidden: Option<bool>,
     pub with_subpages: Option<bool>,
+    pub on_home: Option<bool>,
     pub spot: Option<Spot>,
 }
 
@@ -209,7 +213,7 @@ pub(crate) async fn arrange(state: &AppState, user: &AuthUser, ws: Uuid, id: Uui
         };
         (parent_id, position) = (Some(parent), Some(at));
     }
-    let b = UpdateNode { title: c.title, parent_id, position, with_subpages: c.with_subpages, offer_sources: None, runnable: None, hidden: c.hidden };
+    let b = UpdateNode { title: c.title, parent_id, position, with_subpages: c.with_subpages, offer_sources: None, runnable: None, hidden: c.hidden, on_home: c.on_home };
     update_node(State(state.clone()), *user, Path((ws, id, item)), Json(b)).await.map(|_| ())
 }
 

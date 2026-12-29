@@ -14,6 +14,8 @@ export interface PortalSite {
   accent: AccentId
   menu: 'left' | 'top'
   home: PortalHome
+  /** Contenu des tuiles de l'accueil (absent : `flat`). */
+  tiles?: 'flat' | 'tree'
   footer: string
   credit: boolean
   logo: string | null

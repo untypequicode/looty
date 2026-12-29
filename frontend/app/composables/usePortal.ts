@@ -18,6 +18,8 @@ export interface PortalNode {
   offer_sources: boolean
   /** Notebook que les visiteurs peuvent exécuter. */
   runnable: boolean
+  /** Montré sur l'accueil en tuiles. */
+  on_home: boolean
   /** Page écrite pour ce portail, rangée sous lui. */
   own: boolean
   /** Faux : la personne ne peut pas lire ce document ; rien d'autre n'en est dit. */
@@ -29,7 +31,7 @@ export interface PortalNode {
   /** Fichier du portail : sa taille. */
   size?: number
 }
-export interface PortalLook { theme: string; accent: string; menu: 'left' | 'top'; home: 'first' | 'page' | 'tiles'; home_page: string | null; footer: string; credit: boolean; logo: string | null; css: string }
+export interface PortalLook { theme: string; accent: string; menu: 'left' | 'top'; home: 'first' | 'page' | 'tiles'; home_page: string | null; tiles: 'flat' | 'tree'; footer: string; credit: boolean; logo: string | null; css: string }
 export interface Portal {
   id: string
   title: string
@@ -121,7 +123,7 @@ export function usePortal(ws: Ref<string>, id: Ref<string>) {
   return {
     query, portal, pending, refresh, preview, base,
     addNode: (body: { kind: PortalNode['kind']; target_id?: string; title?: string; parent_id?: string | null; with_subpages?: boolean }) => call<{ id: string }>('/nodes', 'POST', body),
-    updateNode: (node: string, body: Partial<Pick<PortalNode, 'parent_id' | 'position' | 'with_subpages' | 'offer_sources' | 'runnable' | 'hidden'>> & { title?: string }) => {
+    updateNode: (node: string, body: Partial<Pick<PortalNode, 'parent_id' | 'position' | 'with_subpages' | 'offer_sources' | 'runnable' | 'hidden' | 'on_home'>> & { title?: string }) => {
       // Tout de suite à l'écran : un rangement ne doit pas revenir en arrière le temps d'une requête.
       qc.setQueryData<Portal>(portalKeys.one(ws.value, id.value), (p) => p && { ...p, nodes: p.nodes.map((n) => (n.id === node ? { ...n, ...body, title: body.title !== undefined ? body.title || null : n.title } : n)) })
       return call(`/nodes/${node}`, 'PATCH', body)

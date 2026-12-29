@@ -49,6 +49,17 @@ A website or a notebook runs isolated: its code cannot use the Looty account of 
 
 Choose one of the ten [themes](/docs/use/features/themes/), a colour, a logo, a footer, the menu (a tree on the left, or the sections at the top) and the home page: the first document, a page of your choice, or one tile per section. Visitors only choose between light and dark.
 
+### Tiles on the home page
+
+Each top-level section has its tile. It shows the main documents of the section, without what they hold: for courses arranged by year, then term, then subject, a year's tile shows its subjects, with each term's name as a heading. **Tile content** chooses:
+
+- **Top level**: the list alone.
+- **With folds**: sub-sections and documents that hold others open with a click. A subject unfolds to show its chapters.
+
+In the **Content** tab, the **…** menu of an item offers **Show on the home page**: unticked, the item and what it holds leave the tiles, but stay in the portal's menu.
+
+Each section also has its **index page**: its title, then its documents arranged as on its tile. Visitors open it with **See all N documents** on the tile, with the section's name in the menu, or with the section's tab when the menu is at the top.
+
 **Preview** shows the portal as visitors would see it, before publishing.
 
 If the instance's administrators allow it, a **Style sheet** field adds your own CSS to the theme. It cannot load anything from another site, and it never applies to the password or sign-in screen. For example, `.psite { --accent: teal; }` changes the accent colour.

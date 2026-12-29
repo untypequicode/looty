@@ -34,10 +34,12 @@ pub struct Node {
     pub offer_sources: bool,
     pub runnable: bool,
     pub hidden: bool,
+    /// Montré sur l'accueil en tuiles.
+    pub on_home: bool,
 }
 
 pub async fn nodes_of(pool: &PgPool, portal: Uuid) -> ApiResult<Vec<Node>> {
-    Ok(sqlx::query_as("SELECT id, parent_id, position, kind, target_id, title, icon, with_subpages, offer_sources, runnable, hidden FROM portal_nodes WHERE portal_id = $1 ORDER BY position, created_at, id")
+    Ok(sqlx::query_as("SELECT id, parent_id, position, kind, target_id, title, icon, with_subpages, offer_sources, runnable, hidden, on_home FROM portal_nodes WHERE portal_id = $1 ORDER BY position, created_at, id")
         .bind(portal)
         .fetch_all(pool)
         .await?)
@@ -192,6 +194,8 @@ pub struct Entry {
     offer_sources: bool,
     #[serde(skip)]
     runnable: bool,
+    #[serde(skip)]
+    on_home: bool,
     #[serde(skip)]
     fresh: bool,
 }
@@ -387,7 +391,10 @@ pub async fn prepare(state: &AppState, user: &AuthUser, portal: Uuid, exclude: &
         "latex_preamble": preamble,
         "diagram_styles": crate::diagram_styles::load(pool, row.workspace_id).await?,
     });
-    // Clé absente sans feuille de style : une version d'avant reste identique.
+    // Clés absentes par défaut (tuiles à plat, sans feuille de style) : une version d'avant reste identique.
+    if look.tiles != "flat" {
+        site["tiles"] = json!(look.tiles);
+    }
     if !look.css.trim().is_empty() && crate::admin::portals_custom_css(pool).await? {
         site["css"] = json!(look.css);
     }
@@ -436,7 +443,7 @@ impl Outline<'_> {
                 if let (true, "page", Some(p)) = (n.with_subpages, n.kind.as_str(), n.target_id) {
                     children.extend(self.subpages(p, depth + 1));
                 }
-                entry(&n.kind, Some(n.id), n.target_id, n.title.clone(), n.icon.clone(), n.offer_sources, n.runnable, children)
+                Entry { on_home: n.on_home, ..entry(&n.kind, Some(n.id), n.target_id, n.title.clone(), n.icon.clone(), n.offer_sources, n.runnable, children) }
             })
             .collect()
     }
@@ -462,7 +469,7 @@ impl Outline<'_> {
 }
 
 fn entry(kind: &str, node_id: Option<Uuid>, source: Option<Uuid>, title: Option<String>, icon: Option<String>, offer_sources: bool, runnable: bool, children: Vec<Entry>) -> Entry {
-    Entry { key: String::new(), kind: kind.into(), view: kind.into(), node_id, source, title: title.unwrap_or_default(), icon, status: Status::Section, reason: None, notes: Notes::default(), children, offer_sources, runnable, fresh: false }
+    Entry { key: String::new(), kind: kind.into(), view: kind.into(), node_id, source, title: title.unwrap_or_default(), icon, status: Status::Section, reason: None, notes: Notes::default(), children, offer_sources, runnable, on_home: true, fresh: false }
 }
 
 fn each(entries: &[Entry], f: &mut impl FnMut(&Entry)) {
@@ -834,7 +841,14 @@ fn nav(entries: &[Entry]) -> Vec<Value> {
         match e.status {
             Status::LeftOut => out.extend(children),
             Status::Section if children.is_empty() => {}
-            _ => out.push(json!({ "key": e.key, "type": e.view, "title": e.title, "icon": e.icon, "children": children })),
+            _ => {
+                let mut v = json!({ "key": e.key, "type": e.view, "title": e.title, "icon": e.icon, "children": children });
+                // Clé absente quand l'élément va sur l'accueil : une version d'avant reste identique.
+                if !e.on_home {
+                    v["home"] = json!(false);
+                }
+                out.push(v);
+            }
         }
     }
     out

@@ -197,7 +197,7 @@ pub(super) async fn unlink_item(c: &Call<'_>) -> ApiResult<Value> {
 pub(super) async fn set_look(c: &Call<'_>) -> ApiResult<Value> {
     let portal = c.need_id("portal_id")?;
     let mut change = serde_json::Map::new();
-    for k in ["theme", "accent", "menu", "footer"] {
+    for k in ["theme", "accent", "menu", "footer", "tiles"] {
         if let Some(v) = c.str(k)? {
             change.insert(k.into(), json!(v));
         }

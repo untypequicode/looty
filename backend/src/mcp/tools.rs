@@ -635,7 +635,7 @@ pub static TOOLS: &[Tool] = &[
         description: "Read how a portal is arranged: its sections, its own pages and the pages linked from the workspace, in order, with whether it is online. For a large portal, give `item_id` to read one branch, or `compact` for a short line per item. Visitors only see the last published version, never this draft.",
         level: Level::Read,
         writes_page: false,
-        schema: || object(json!({ "portal_id": id("Portal (its page id, see list_pages)"), "item_id": id("Only this item and what is inside it"), "compact": { "type": "boolean", "description": "Only item_id, kind, title and inside_item_id of each item, for a large portal" } }), &["portal_id"]),
+        schema: || object(json!({ "portal_id": id("Portal (its page id, see list_pages)"), "item_id": id("Only this item and what is inside it"), "compact": { "type": "boolean", "description": "Only item_id, kind, title and inside_item_id of each item (and hidden or on_home when false), for a large portal" } }), &["portal_id"]),
         refs: &[need("portal_id", Kind::Portal), maybe("item_id", Kind::PortalItem)],
         allowed: None,
         publishes: None,
@@ -690,7 +690,7 @@ pub static TOOLS: &[Tool] = &[
     Tool {
         name: "arrange_portal_item",
         title: "Arrange a portal item",
-        description: "Move, rename or hide an item of a portal (item ids come from read_portal). Give at most one of inside_item_id, before_item_id and after_item_id. To arrange more items in the same call, add them in `moves`, applied in order after item_id; the answer then lists each item touched. Nothing changes online.",
+        description: "Move, rename or hide an item of a portal, or keep it off the tiles home (item ids come from read_portal). Give at most one of inside_item_id, before_item_id and after_item_id. To arrange more items in the same call, add them in `moves`, applied in order after item_id; the answer then lists each item touched. Nothing changes online.",
         level: Level::Write,
         writes_page: false,
         schema: || {
@@ -700,13 +700,14 @@ pub static TOOLS: &[Tool] = &[
                     "title": text("Title in the portal; empty: the page's own title"),
                     "hidden": { "type": "boolean", "description": "true: left out of the next publication, with everything inside it" },
                     "with_subpages": { "type": "boolean", "description": "Also show the pages under a linked page" },
+                    "on_home": { "type": "boolean", "description": "false: not shown on the tiles home, with everything inside it; still in the menu (default true)" },
                     "inside_item_id": id("Put it at the end of this item"),
                     "before_item_id": id("Put it just before this item"),
                     "after_item_id": id("Put it just after this item"),
                     "moves": {
                         "type": "array", "maxItems": MAX_MOVES, "description": "More items to arrange after item_id, in this order",
                         "items": object(json!({
-                            "item_id": id("Item to change"), "title": text("Title in the portal; empty: the page's own title"), "hidden": { "type": "boolean" }, "with_subpages": { "type": "boolean" },
+                            "item_id": id("Item to change"), "title": text("Title in the portal; empty: the page's own title"), "hidden": { "type": "boolean" }, "with_subpages": { "type": "boolean" }, "on_home": { "type": "boolean" },
                             "inside_item_id": id("Put it at the end of this item"), "before_item_id": id("Put it just before this item"), "after_item_id": id("Put it just after this item")
                         }), &["item_id"])
                     }
@@ -746,10 +747,10 @@ pub static TOOLS: &[Tool] = &[
     Tool {
         name: "set_portal_look",
         title: "Set the look of a portal",
-        description: "Choose the home page, the menu, the theme, the colour and the footer of a portal. Only what is given changes. Nothing changes online.",
+        description: "Choose the home page (and what its tiles show), the menu, the theme, the colour and the footer of a portal. Only what is given changes. Nothing changes online.",
         level: Level::Write,
         writes_page: false,
-        schema: || object(json!({ "portal_id": id("Portal"), "theme": { "type": "string", "enum": crate::theme::THEMES }, "accent": { "type": "string", "enum": crate::theme::ACCENTS, "description": "theme: the theme's own colour" }, "menu": { "type": "string", "enum": ["left", "top"], "description": "left: a tree; top: the sections in a bar" }, "home": { "type": "string", "enum": ["first", "tiles"], "description": "first: the first document; tiles: one tile per section" }, "home_page_id": id("Or this page of the portal as home"), "footer": text("Text at the bottom of every page, 500 characters at most") }), &["portal_id"]),
+        schema: || object(json!({ "portal_id": id("Portal"), "theme": { "type": "string", "enum": crate::theme::THEMES }, "accent": { "type": "string", "enum": crate::theme::ACCENTS, "description": "theme: the theme's own colour" }, "menu": { "type": "string", "enum": ["left", "top"], "description": "left: a tree; top: the sections in a bar" }, "home": { "type": "string", "enum": ["first", "tiles"], "description": "first: the first document; tiles: one tile per section" }, "tiles": { "type": "string", "enum": ["flat", "tree"], "description": "What a tile shows: flat: the top documents of its section, sub-sections as headings; tree: the same, and sub-sections and documents holding others unfold" }, "home_page_id": id("Or this page of the portal as home"), "footer": text("Text at the bottom of every page, 500 characters at most") }), &["portal_id"]),
         refs: &[need("portal_id", Kind::Portal), maybe("home_page_id", Kind::Page)],
         allowed: Some(f!(can_compose_portal)),
         publishes: None,
@@ -1750,7 +1751,7 @@ async fn read_portal(c: &Call<'_>) -> ApiResult<Value> {
     if c.bool("compact")? == Some(true) {
         for i in &mut items {
             if let Some(o) = i.as_object_mut() {
-                o.retain(|k, _| matches!(k.as_str(), "item_id" | "kind" | "title" | "inside_item_id" | "hidden" | "not_readable"));
+                o.retain(|k, _| matches!(k.as_str(), "item_id" | "kind" | "title" | "inside_item_id" | "hidden" | "on_home" | "not_readable"));
                 if o.get("hidden") == Some(&json!(false)) {
                     o.remove("hidden");
                 }
@@ -1809,7 +1810,7 @@ fn move_of(m: &Map<String, Value>, item: Uuid) -> ApiResult<(Uuid, portals::Chan
         Some(Value::String(s)) => Some(s.clone()),
         Some(_) => return Err(ApiError::bad_request("title must be a string")),
     };
-    Ok((item, portals::Change { title, hidden: flag("hidden")?, with_subpages: flag("with_subpages")?, spot }))
+    Ok((item, portals::Change { title, hidden: flag("hidden")?, with_subpages: flag("with_subpages")?, on_home: flag("on_home")?, spot }))
 }
 
 async fn arrange_portal_item(c: &Call<'_>) -> ApiResult<Value> {
@@ -1823,7 +1824,7 @@ async fn arrange_portal_item(c: &Call<'_>) -> ApiResult<Value> {
     };
     for (i, m) in moves.into_iter().flatten().enumerate() {
         let m = m.as_object().ok_or_else(|| ApiError::bad_request("each move is an object"))?;
-        if let Some(k) = m.keys().find(|k| !matches!(k.as_str(), "item_id" | "title" | "hidden" | "with_subpages" | "inside_item_id" | "before_item_id" | "after_item_id")) {
+        if let Some(k) = m.keys().find(|k| !matches!(k.as_str(), "item_id" | "title" | "hidden" | "with_subpages" | "on_home" | "inside_item_id" | "before_item_id" | "after_item_id")) {
             return Err(ApiError::bad_request(format!("moves[{i}]: unknown argument {k}")));
         }
         let item = m.get("item_id").and_then(Value::as_str).and_then(|s| Uuid::parse_str(s.trim()).ok()).ok_or_else(|| ApiError::bad_request(format!("moves[{i}]: item_id must be a UUID")))?;

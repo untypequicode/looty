@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ArrowDown, ArrowUp, Eye, EyeOff, FilePlus2, GripVertical, IndentDecrease, IndentIncrease, Link2, MoreHorizontal, Pencil, SquareArrowOutUpRight, Trash2, Upload, X, Layers, FileArchive, Play } from 'lucide-vue-next'
+import { ArrowDown, ArrowUp, Eye, EyeOff, FilePlus2, GripVertical, IndentDecrease, IndentIncrease, Link2, MoreHorizontal, Pencil, SquareArrowOutUpRight, Trash2, Upload, X, Layers, FileArchive, Play, LayoutGrid } from 'lucide-vue-next'
 import type { MenuItem } from '~/components/ui/Menu.vue'
 import type { PortalNode, PreviewEntry } from '~/composables/usePortal'
 import { computeMove } from '~/composables/treeMove'
@@ -11,9 +11,10 @@ import { fileSize } from '~/composables/useProjects'
 import { useI18n } from '~/composables/useI18n'
 
 /** Structure du portail : sections, pages propres et documents reliés, dans l'ordre où le visiteur les lira. */
-const props = defineProps<{ wsId: string; nodes: PortalNode[]; canEdit: boolean; pending: PreviewEntry[] | null }>()
+/** `tilesHome` : l'accueil est en tuiles, chaque élément peut y être montré ou non. */
+const props = defineProps<{ wsId: string; nodes: PortalNode[]; canEdit: boolean; pending: PreviewEntry[] | null; tilesHome?: boolean }>()
 const emit = defineEmits<{
-  update: [id: string, patch: { title?: string; parent_id?: string | null; position?: number; hidden?: boolean; with_subpages?: boolean; offer_sources?: boolean; runnable?: boolean }]
+  update: [id: string, patch: { title?: string; parent_id?: string | null; position?: number; hidden?: boolean; with_subpages?: boolean; offer_sources?: boolean; runnable?: boolean; on_home?: boolean }]
   remove: [node: PortalNode]
   addPage: [parent: string]
   link: [parent: string]
@@ -63,6 +64,7 @@ function menu(r: Row): MenuItem[] {
       ...(r.kind === 'page' && !r.own && (r.subpages || r.with_subpages) ? [{ label: t('portal.row.subpages'), icon: Layers, checked: r.with_subpages, onSelect: () => emit('update', r.id, { with_subpages: !r.with_subpages }) }] : []),
       ...(r.type === 'notebook' ? [{ label: t('portal.row.runnable'), icon: Play, checked: r.runnable, onSelect: () => emit('update', r.id, { runnable: !r.runnable }) }] : []),
       ...(['latex', 'notebook', 'site'].includes(r.type) ? [{ label: t('portal.row.sources'), icon: FileArchive, checked: r.offer_sources, onSelect: () => emit('update', r.id, { offer_sources: !r.offer_sources }) }] : []),
+      ...(props.tilesHome ? [{ label: t('portal.row.onHome'), icon: LayoutGrid, checked: r.on_home, onSelect: () => emit('update', r.id, { on_home: !r.on_home }) }] : []),
       { label: t(r.hidden ? 'portal.row.show' : 'portal.row.hide'), icon: r.hidden ? Eye : EyeOff, onSelect: () => emit('update', r.id, { hidden: !r.hidden }) },
       { divider: true },
       { label: t('portal.add.pageHere'), icon: FilePlus2, onSelect: () => emit('addPage', r.id) },
@@ -121,6 +123,7 @@ function onDrop(e: DragEvent) {
       <span v-if="r.size !== undefined" class="st-sub">{{ fileSize(r.size) }}</span>
       <span v-if="r.offer_sources && ['latex', 'notebook', 'site'].includes(r.type)" class="st-sub">{{ t('portal.row.withSources') }}</span>
       <span v-if="r.runnable && r.type === 'notebook'" class="st-sub">{{ t('portal.row.canRun') }}</span>
+      <span v-if="tilesHome && !r.on_home" class="st-sub">{{ t('portal.row.offHome') }}</span>
       <UiTooltip v-if="(r.kind === 'page' || r.kind === 'study') && r.readable && !r.own" :text="t('portal.row.linked')"><Link2 :size="13" class="st-kind" :aria-label="t('portal.row.linked')" /></UiTooltip>
       <span class="st-end">
         <span v-if="chip(r)" class="st-chip" :class="chip(r)!.tone" :title="chip(r)!.hint">{{ chip(r)!.text }}</span>

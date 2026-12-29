@@ -102,6 +102,9 @@ fn default_menu() -> String {
 fn default_home() -> String {
     "first".into()
 }
+fn default_tiles() -> String {
+    "flat".into()
+}
 fn yes() -> bool {
     true
 }
@@ -121,6 +124,10 @@ pub struct Appearance {
     pub home: String,
     #[serde(default)]
     pub home_page: Option<Uuid>,
+    /// Contenu d'une tuile. `flat` : les documents les moins profonds de la section ; `tree` : la même liste, dont les
+    /// sous-sections et les documents qui en portent d'autres se déplient.
+    #[serde(default = "default_tiles")]
+    pub tiles: String,
     #[serde(default)]
     pub footer: String,
     /// Mention « Fait avec Looty ».
@@ -155,6 +162,7 @@ impl Appearance {
             && crate::theme::ACCENTS.contains(&self.accent.as_str())
             && matches!(self.menu.as_str(), "left" | "top")
             && matches!(self.home.as_str(), "first" | "page" | "tiles")
+            && matches!(self.tiles.as_str(), "flat" | "tree")
             && self.footer.chars().count() <= 500;
         if ok { Ok(()) } else { Err(ApiError::bad_request("invalid_value")) }
     }
@@ -336,7 +344,7 @@ async fn overview(State(state): State<AppState>, user: AuthUser, Path((ws, id)):
 fn node_json(n: &Node, space: &Space, own: &HashSet<Uuid>, files: &HashMap<Uuid, build::FileRef>, sets: &HashMap<Uuid, build::StudyRef>) -> Value {
     let mut v = json!({
         "id": n.id, "parent_id": n.parent_id, "position": n.position, "kind": n.kind, "title": n.title, "hidden": n.hidden,
-        "with_subpages": n.with_subpages, "offer_sources": n.offer_sources, "runnable": n.runnable, "icon": build::emoji(n.icon.as_deref()),
+        "with_subpages": n.with_subpages, "offer_sources": n.offer_sources, "runnable": n.runnable, "on_home": n.on_home, "icon": build::emoji(n.icon.as_deref()),
         "type": n.kind, "readable": true, "own": false,
     });
     if let ("page", Some(t)) = (n.kind.as_str(), n.target_id) {
@@ -501,6 +509,7 @@ struct UpdateNode {
     offer_sources: Option<bool>,
     runnable: Option<bool>,
     hidden: Option<bool>,
+    on_home: Option<bool>,
 }
 
 async fn node_of(pool: &PgPool, id: Uuid, node: Uuid) -> ApiResult<Node> {
@@ -523,7 +532,7 @@ async fn update_node(State(state): State<AppState>, user: AuthUser, Path((ws, id
     }
     sqlx::query(
         "UPDATE portal_nodes SET title = CASE WHEN $2 THEN $3 ELSE title END, parent_id = CASE WHEN $4 THEN $5 ELSE parent_id END,
-            position = COALESCE($6, position), with_subpages = COALESCE($7, with_subpages), hidden = COALESCE($8, hidden), offer_sources = COALESCE($9, offer_sources), runnable = COALESCE($10, runnable) WHERE id = $1",
+            position = COALESCE($6, position), with_subpages = COALESCE($7, with_subpages), hidden = COALESCE($8, hidden), offer_sources = COALESCE($9, offer_sources), runnable = COALESCE($10, runnable), on_home = COALESCE($11, on_home) WHERE id = $1",
     )
     .bind(node)
     .bind(title.is_some())
@@ -535,6 +544,7 @@ async fn update_node(State(state): State<AppState>, user: AuthUser, Path((ws, id
     .bind(b.hidden)
     .bind(b.offer_sources.filter(|_| n.kind == "page"))
     .bind(b.runnable.filter(|_| n.kind == "page"))
+    .bind(b.on_home)
     .execute(pool)
     .await?;
     touch(pool, id).await?;

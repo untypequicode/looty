@@ -49,6 +49,17 @@ Un site ou un notebook s’exécute isolé : son code ne peut pas se servir du c
 
 Choisissez un des dix [thèmes](/fr/docs/use/features/themes/), une couleur, un logo, un pied de page, le menu (une arborescence à gauche, ou les sections en haut) et l’accueil : le premier document, une page de votre choix, ou une tuile par section. Le visiteur choisit seulement entre clair et sombre.
 
+### L’accueil en tuiles
+
+Chaque section de premier niveau a sa tuile. Elle montre les documents principaux de la section, sans ce qu’ils contiennent : pour des cours rangés par année, puis par semestre, puis par matière, la tuile d’une année montre ses matières, avec le nom de chaque semestre en intertitre. **Contenu des tuiles** choisit :
+
+- **Premier niveau** : la liste seule.
+- **Avec dépliants** : les sous-sections et les documents qui en contiennent d’autres s’ouvrent d’un clic. Une matière se déplie et montre ses chapitres.
+
+Dans l’onglet **Contenu**, le menu **…** d’un élément propose **Afficher sur l’accueil** : décoché, l’élément et ce qu’il contient ne figurent plus sur les tuiles, mais restent dans le menu du portail.
+
+Chaque section a aussi sa **page d’index** : son titre, puis ses documents rangés comme sur sa tuile. On l’ouvre par **Voir les N documents** sur la tuile, par le nom de la section dans le menu, ou par l’onglet de la section quand le menu est en haut.
+
 **Aperçu** montre le portail tel que les visiteurs le verraient, avant de publier.
 
 Si les administrateurs de l’instance l’autorisent, un champ **Feuille de style** ajoute votre propre CSS au thème. Il ne peut rien charger d’un autre site, et ne s’applique jamais à l’écran de mot de passe ou de connexion. Par exemple, `.psite { --accent: teal; }` change la couleur principale.

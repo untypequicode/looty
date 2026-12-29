@@ -155,7 +155,7 @@ const logoUrl = computed(() => (portal.value?.appearance.logo ? `/api/workspaces
           <UiMenu :items="fileMenu"><UiButton size="sm" :icon="Upload" :loading="uploading">{{ t('portal.add.file') }}</UiButton></UiMenu>
           <UiButton size="sm" :icon="FolderPlus" @click="addSection">{{ t('portal.add.section') }}</UiButton>
         </div>
-        <PortalStructure v-if="portal.nodes.length" :ws-id="wsId" :nodes="portal.nodes" :can-edit="editable" :pending="pending.data.value?.entries ?? null" @update="(n, p) => updateNode(n, p).catch(() => {})" @remove="remove" @add-page="addPage" @link="openLink" @add-file="pickFiles" />
+        <PortalStructure v-if="portal.nodes.length" :ws-id="wsId" :nodes="portal.nodes" :can-edit="editable" :pending="pending.data.value?.entries ?? null" :tiles-home="portal.appearance.home === 'tiles'" @update="(n, p) => updateNode(n, p).catch(() => {})" @remove="remove" @add-page="addPage" @link="openLink" @add-file="pickFiles" />
         <UiEmpty v-else :icon="PanelsTopLeft" :title="t('portal.empty')" :description="t(editable ? 'portal.emptyHint' : 'portal.readerHint')">
           <template v-if="editable">
             <UiButton variant="primary" :icon="FilePlus2" @click="addPage()">{{ t('portal.add.page') }}</UiButton>

@@ -11,6 +11,10 @@ export interface PortalEntry {
   /** Adresse dans le portail ; absente pour une section. */
   path: string | null
   children: PortalEntry[]
+  /** Section : adresse de sa page d'index. */
+  index?: string
+  /** Faux : laissé hors de l'accueil en tuiles, avec ce qu'il porte (absent : il y va). */
+  home?: false
 }
 
 /** Dernier morceau d'une adresse (`l2-info-x7Kd9…` → le code, `analyse-ab3d` → la clé) : lui seul compte. */
@@ -45,4 +49,31 @@ export function homeEntry(nav: readonly PortalEntry[], home: PortalHome): Portal
   if (home.type === 'tiles') return null
   const list = readingOrder(nav)
   return (home.type === 'page' && list.find((e) => e.key === home.key)) || list[0] || null
+}
+
+/** Ce que montre l'accueil en tuiles : sans les éléments laissés hors de l'accueil ni les sections qui n'y gardent rien. */
+export function homeTree(nav: readonly PortalEntry[]): PortalEntry[] {
+  return nav.flatMap((e) => {
+    if (e.home === false) return []
+    const children = homeTree(e.children)
+    return e.path || children.length ? [{ ...e, children }] : []
+  })
+}
+
+/** Groupe d'une tuile d'accueil : les documents d'une sous-section (titre) ou de la section elle-même (titre nul). */
+export interface TileGroup { key: string; title: string | null; docs: PortalEntry[] }
+
+/**
+ * Contenu d'une tuile à plat : les documents les moins profonds de la section (passée par `homeTree`), sans leurs
+ * sous-documents. Les sous-sections sont traversées et deviennent des intertitres ; les documents de la section d'abord.
+ */
+export function tileGroups(section: PortalEntry): TileGroup[] {
+  const groups: TileGroup[] = []
+  const walk = (s: PortalEntry, title: string | null) => {
+    const docs = s.children.filter((c) => c.path)
+    if (docs.length) groups.push({ key: s.key, title, docs })
+    for (const c of s.children) if (!c.path) walk(c, c.title)
+  }
+  walk(section, null)
+  return groups
 }

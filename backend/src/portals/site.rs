@@ -186,11 +186,12 @@ pub(super) fn item_path(base: &str, title: &str, key: &str) -> String {
     if s.is_empty() { format!("{base}/{key}") } else { format!("{base}/{s}-{key}") }
 }
 
-/// Menu sans les éléments retirés depuis la publication ; ce qu'ils portaient remonte d'un cran.
-pub(super) fn live_nav(nav: &Value, paths: &HashMap<String, String>) -> Vec<Value> {
+/// Menu sans les éléments retirés depuis la publication ; ce qu'ils portaient remonte d'un cran. Une section garde
+/// l'adresse de sa page d'index (`index`), sous `base`.
+pub(super) fn live_nav(nav: &Value, paths: &HashMap<String, String>, base: &str) -> Vec<Value> {
     let mut out = Vec::new();
     for e in nav.as_array().into_iter().flatten() {
-        let children = live_nav(&e["children"], paths);
+        let children = live_nav(&e["children"], paths, base);
         let section = e["type"] == "section";
         match e["key"].as_str().and_then(|k| paths.get(k)) {
             None if !section => out.extend(children),
@@ -199,6 +200,9 @@ pub(super) fn live_nav(nav: &Value, paths: &HashMap<String, String>) -> Vec<Valu
                 let mut e = e.clone();
                 e["children"] = json!(children);
                 e["path"] = json!(path);
+                if section {
+                    e["index"] = json!(item_path(base, e["title"].as_str().unwrap_or_default(), e["key"].as_str().unwrap_or_default()));
+                }
                 out.push(e);
             }
         }
@@ -214,7 +218,7 @@ async fn site(State(state): State<AppState>, Extension(v): Extension<Visit>) -> 
         .fetch_one(&state.pool)
         .await?;
     let paths = v.addresses(&state.pool).await?;
-    site["nav"] = json!(live_nav(&site["nav"], &paths));
+    site["nav"] = json!(live_nav(&site["nav"], &paths, &v.path()));
     if site["home"]["key"].as_str().is_some_and(|k| !paths.contains_key(k)) {
         site["home"]["key"] = Value::Null;
     }

@@ -1236,3 +1236,30 @@ async fn a_contribution_stays_private_until_it_is_added_and_published(pool: PgPo
     let blobs: i64 = sqlx::query_scalar("SELECT count(*) FROM portal_blobs WHERE size = 4").fetch_one(&w.pool).await.unwrap();
     assert_eq!((left, blobs), (0, 0));
 }
+
+#[sqlx::test]
+async fn an_item_can_stay_off_the_tiles_home_and_tiles_can_unfold(pool: PgPool) {
+    let w = World::new(pool).await;
+    let course = w.page("Analyse", "<p>Cours</p>", None).await;
+    w.page("Chapitre 1", "<p>Un</p>", Some(course)).await;
+    let s = w.link(w.ana, json!({ "kind": "section", "title": "L1" })).await.body["id"].clone();
+    let l = w.link(w.ana, json!({ "kind": "page", "target_id": course, "parent_id": s, "with_subpages": true })).await.body["id"].clone();
+    w.publish(w.ana).await;
+    let before: Value = sqlx::query_scalar("SELECT v.site FROM portal_versions v JOIN portals p ON p.current_version = v.id WHERE p.page_id = $1").bind(w.portal).fetch_one(&w.pool).await.unwrap();
+    // Par défaut tout va sur l'accueil, en tuiles à plat : aucune clé de plus dans la version.
+    assert!(before.get("tiles").is_none() && !before["nav"].to_string().contains("\"home\""), "{before}");
+    let r = w.call(Some(w.ana), "PATCH", &w.url(&format!("/nodes/{}", l.as_str().unwrap())), Some(json!({ "on_home": false }))).await;
+    assert_eq!(r.status, 204, "{}", r.body);
+    let r = w.call(Some(w.ana), "PATCH", &w.url(""), Some(json!({ "appearance": { "home": "tiles", "tiles": "tree" } }))).await;
+    assert_eq!(r.status, 204, "{}", r.body);
+    assert_eq!(w.call(Some(w.ana), "PATCH", &w.url(""), Some(json!({ "appearance": { "tiles": "grid" } }))).await.status, 400);
+    w.publish(w.ana).await;
+    let site = w.visit(None, "").await.body;
+    assert_eq!((&site["tiles"], &site["home"]["type"]), (&json!("tree"), &json!("tiles")));
+    let analyse = &site["nav"][0]["children"][0];
+    assert_eq!((&analyse["title"], &analyse["home"], analyse["children"][0].get("home")), (&json!("Analyse"), &json!(false), None), "{site}");
+    // Une section a l'adresse de sa page d'index, dans le portail ; un document n'en a pas.
+    let index = site["nav"][0]["index"].as_str().unwrap();
+    assert_eq!(index, format!("/p/l2-info-{}/l1-{}", w.code().await, site["nav"][0]["key"].as_str().unwrap()));
+    assert!(analyse.get("index").is_none());
+}

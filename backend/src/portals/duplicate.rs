@@ -146,7 +146,7 @@ pub async fn duplicate(State(state): State<AppState>, user: AuthUser, Path((ws, 
                 continue;
             }
             let new: Uuid = sqlx::query_scalar(
-                "INSERT INTO portal_nodes (portal_id, parent_id, position, kind, target_id, title, icon, with_subpages, offer_sources, hidden, runnable) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) RETURNING id",
+                "INSERT INTO portal_nodes (portal_id, parent_id, position, kind, target_id, title, icon, with_subpages, offer_sources, hidden, runnable, on_home) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12) RETURNING id",
             )
             .bind(copy)
             .bind(under)
@@ -159,6 +159,7 @@ pub async fn duplicate(State(state): State<AppState>, user: AuthUser, Path((ws, 
             .bind(n.offer_sources)
             .bind(n.hidden)
             .bind(n.runnable)
+            .bind(n.on_home)
             .fetch_one(&mut *tx)
             .await?;
             placed.insert(n.id, Some(new));

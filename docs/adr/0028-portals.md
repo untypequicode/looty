@@ -61,7 +61,7 @@ Cutting a portal, or moving it to the trash, closes all its addresses at once. R
 - Embedded boards and agendas are removed. Mentioned people stay as plain text. Both are reported in the preview.
 - Authors, comments and history are never shown. External content (videos…) loads only after a click.
 - Trainings are playable without an account. **Progress stays in the visitor's browser, for everyone**, signed in or not. Nobody else sees it, in line with ADR 0009. It does not follow the person to another device.
-- Appearance is guided: one of the ten themes, an accent colour, a logo, a home (an own page, or tiles made from the sections), a menu (tree on the left, or sections at the top; a drawer on phones), a footer text and a "Made with Looty" mention that can be turned off. The visitor only chooses light or dark.
+- Appearance is guided: one of the ten themes, an accent colour, a logo, a home (an own page, or tiles made from the sections: each tile lists the shallowest documents of its section, flat with sub-sections as headings or as folds, and an item can be kept off the tiles while staying in the menu; each section also has an index page with the same list), a menu (tree on the left, or sections at the top; a drawer on phones), a footer text and a "Made with Looty" mention that can be turned off. The visitor only chooses light or dark.
 
 ## MCP
 

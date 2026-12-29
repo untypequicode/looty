@@ -901,6 +901,11 @@ async fn a_client_composes_a_portal_and_nothing_goes_online(pool: PgPool) {
     let seen = w.json(&t, "read_portal", json!({ "portal_id": id })).await;
     assert_eq!(outline(&seen), ["Semestre 1", "Analyse", "Accueil"]);
     assert_eq!(seen["items"][1]["hidden"], true);
+    // Hors de l'accueil en tuiles : dit seulement quand c'est le cas, même en lecture courte.
+    assert!(seen["items"][1].get("on_home").is_none());
+    w.json(&t, "arrange_portal_item", json!({ "portal_id": id, "item_id": item(&seen, "Analyse"), "on_home": false })).await;
+    let short = w.json(&t, "read_portal", json!({ "portal_id": id, "compact": true })).await;
+    assert_eq!((&short["items"][1]["on_home"], short["items"][0].get("on_home")), (&json!(false), None), "{short}");
     assert_eq!(online(&pool, id).await, (false, 0));
     // L'adresse secrète n'est jamais donnée au client.
     let code: String = sqlx::query_scalar("SELECT code FROM portals WHERE page_id = $1").bind(id).fetch_one(&pool).await.unwrap();
@@ -1349,7 +1354,10 @@ async fn a_training_is_checked_item_by_item_and_shared_with_the_workspace(pool: 
     assert!(w.tool(&t, "set_portal_look", json!({ "portal_id": portal, "home_page_id": outside })).await.unwrap_err().contains("page of the portal"));
     assert!(w.tool(&t, "set_portal_look", json!({ "portal_id": portal, "css": "x" })).await.unwrap_err().contains("unknown argument"));
     let look = w.json(&t, "set_portal_look", json!({ "portal_id": portal, "home_page_id": home, "theme": "sumi", "menu": "top" })).await["look"].clone();
-    assert_eq!((&look["home"], &look["theme"], &look["menu"], &look["footer"]), (&json!("page"), &json!("sumi"), &json!("top"), &json!("")));
+    assert_eq!((&look["home"], &look["theme"], &look["menu"], &look["footer"], &look["tiles"]), (&json!("page"), &json!("sumi"), &json!("top"), &json!(""), &json!("flat")));
+    let look = w.json(&t, "set_portal_look", json!({ "portal_id": portal, "home": "tiles", "tiles": "tree" })).await["look"].clone();
+    assert_eq!((&look["home"], &look["tiles"]), (&json!("tiles"), &json!("tree")));
+    assert!(w.tool(&t, "set_portal_look", json!({ "portal_id": portal, "tiles": "grid" })).await.is_err());
     // Une page écrite pour le portail n'a pas d'autre place : elle ne se détache pas.
     assert!(w.tool(&t, "unlink_portal_item", json!({ "portal_id": portal, "item_id": item(&p, "page").unwrap() })).await.unwrap_err().contains("Hide it"));
     w.json(&t, "unlink_portal_item", json!({ "portal_id": portal, "item_id": item(&p, "study").unwrap() })).await;

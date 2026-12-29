@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Check, ImagePlus, PanelLeft, PanelTop, X } from 'lucide-vue-next'
+import { Check, ImagePlus, List, ListTree, PanelLeft, PanelTop, X } from 'lucide-vue-next'
 import { useDebounceFn } from '@vueuse/core'
 import type { PortalLook, PortalNode } from '~/composables/usePortal'
 import { ACCENTS, ACCENT_SWATCH, AVAILABLE_THEMES } from '~/utils/appearance'
@@ -84,6 +84,13 @@ function onFile(e: Event) {
         <option value="tiles">{{ t('portal.look.homeTiles') }}</option>
         <option v-for="p in pages" :key="p.id" :value="p.target_id">{{ p.title || p.source_title || t('docs.untitled') }}</option>
       </select>
+      <template v-if="look.home === 'tiles'">
+        <h3 class="lk-sub">{{ t('portal.look.tiles') }}</h3>
+        <p>{{ t('portal.look.tilesHint') }}</p>
+        <div class="lk-accents" role="radiogroup" :aria-label="t('portal.look.tiles')" style="margin-top: 0">
+          <button v-for="m in (['flat', 'tree'] as const)" :key="m" type="button" class="lk-acc lk-menu" role="radio" :aria-checked="(look.tiles ?? 'flat') === m" :class="{ on: (look.tiles ?? 'flat') === m }" :disabled="!canEdit" @click="set({ tiles: m })"><component :is="m === 'flat' ? List : ListTree" :size="16" aria-hidden="true" />{{ t(`portal.look.tilesKinds.${m}`) }}</button>
+        </div>
+      </template>
     </section>
     <section>
       <h2><label for="pz-foot">{{ t('portal.look.footer') }}</label></h2>
@@ -101,6 +108,7 @@ function onFile(e: Event) {
 </template>
 
 <style scoped>
+.lk-sub { margin: 18px 0 2px; font-size: var(--fs-md); font-weight: 600; }
 .lk { display: flex; flex-direction: column; gap: 36px; }
 .lk h2 { margin: 0; font-size: 15px; font-weight: 600; }
 .lk p { margin: 2px 0 12px; color: var(--text-2); }

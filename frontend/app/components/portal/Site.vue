@@ -63,6 +63,8 @@ async function show() {
   failed.value = null
   if (!site.value) return
   if (!e) { doc.value = null; if (props.itemKey) failed.value = 'missing'; else scroller.value?.scrollTo({ top: 0 }); return }
+  // Section : sa page d'index se construit avec le menu, rien à charger.
+  if (!e.path) { doc.value = null; scroller.value?.scrollTo({ top: 0 }); return }
   if (doc.value?.key !== e.key) doc.value = null
   try {
     const it = await item(e.key)
@@ -145,7 +147,9 @@ const tiles = computed(() => !!site.value && !props.itemKey && site.value.home.t
 // --- Menu en haut (grand écran) : ses entrées, et l'arborescence de celle où l'on est ---
 const top = computed(() => site.value?.menu === 'top')
 const branch = computed(() => (entry.value ? trail(nav.value, entry.value.key)[0] ?? null : null))
-const tabPath = (e: PortalEntry) => e.path ?? readingOrder(e.children)[0]?.path ?? site.value!.path
+const tabPath = (e: PortalEntry) => e.path ?? e.index ?? readingOrder(e.children)[0]?.path ?? site.value!.path
+/** Page d'index d'une section ouverte. */
+const sectionIndex = computed(() => (entry.value && !entry.value.path && props.itemKey ? entry.value : null))
 /** Menu en haut : à gauche, seulement la suite de la section ouverte (rien si elle n'a qu'un document). */
 const sideEntries = computed(() => (!top.value ? nav.value : branch.value && readingOrder([branch.value]).length > 1 ? (branch.value.type === 'section' ? branch.value.children : [branch.value]) : []))
 const searching = ref(false)
@@ -184,7 +188,7 @@ useHead(() => ({
   title: site.value ? [doc.value?.title || entry.value?.title, site.value.title].filter((x, i, a) => x && a.indexOf(x) === i).join(' · ') : t('portal.site.portal'),
   titleTemplate: (x?: string) => x ?? '',
   meta: [{ name: 'robots', content: indexed.value ? 'index, follow' : 'noindex, nofollow' }, { name: 'referrer', content: 'same-origin' }, ...(summary.value ? [{ name: 'description', content: summary.value }] : [])],
-  link: indexed.value ? [{ rel: 'canonical', href: location.origin + (entry.value?.path && !tiles.value ? entry.value.path : site.value!.path) }] : [],
+  link: indexed.value ? [{ rel: 'canonical', href: location.origin + ((entry.value?.path ?? entry.value?.index) && !tiles.value ? (entry.value!.path ?? entry.value!.index)! : site.value!.path) }] : [],
   // Jamais sur l'écran d'entrée : une feuille de style pourrait en faire autre chose.
   style: site.value?.css && !refusal.value ? [{ key: 'portal-css', innerHTML: site.value.css }] : [],
 }))
@@ -242,6 +246,7 @@ useHead(() => ({
               </UiEmpty>
             </template>
             <PortalSiteTiles v-else-if="tiles" :site="site!" @search="searching = true" />
+            <PortalSiteSection v-else-if="sectionIndex" :section="sectionIndex" :tree="site?.tiles === 'tree'" />
             <UiEmpty v-else-if="site && !entry" :title="t('portal.site.empty')" :description="t('portal.site.emptyHint')" />
             <template v-else-if="doc">
               <header class="psite-head">

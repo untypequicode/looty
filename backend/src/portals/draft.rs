@@ -49,7 +49,7 @@ fn paths(p: &Plan, ws: Uuid, id: Uuid) -> HashMap<String, String> {
 pub async fn site(State(state): State<AppState>, user: AuthUser, Path((ws, id)): Path<(Uuid, Uuid)>) -> ApiResult<Json<Value>> {
     let p = plan(&state, &user, ws, id, true).await?;
     let mut s = p.site.clone();
-    s["nav"] = json!(visitor::live_nav(&s["nav"], &paths(&p, ws, id)));
+    s["nav"] = json!(visitor::live_nav(&s["nav"], &paths(&p, ws, id), &format!("/w/{ws}/portal/{id}")));
     s["logo"] = match &p.logo {
         Some(l) => json!(format!("/api/workspaces/{ws}/portals/{id}/draft/logo?v={}", &l.hash[..12])),
         None => Value::Null,

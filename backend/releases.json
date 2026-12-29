@@ -4,6 +4,31 @@
   "releases": [
     {
       "platform": "web",
+      "version": "0.124.0",
+      "date": "2026-12-29",
+      "title": {
+        "en": "Portal tiles show the main documents",
+        "fr": "Les tuiles d’un portail montrent les documents principaux"
+      },
+      "notes": {
+        "en": [
+          "**On a portal's tiles home, each tile lists the main documents of its section**, all of them, without what they hold: a year shows its subjects, with each term as a heading.",
+          "**Tiles can unfold**: in Appearance, choose *With folds* and visitors open a sub-section or a subject to see its chapters.",
+          "**Each section has its index page**, with the same list. *See all N documents*, the section's name in the menu and its tab at the top lead to it.",
+          "In Content, the … menu of an item can keep it off the home page; it stays in the menu.",
+          "A connected AI tool can set these too, with set_portal_look and arrange_portal_item."
+        ],
+        "fr": [
+          "**Sur l’accueil en tuiles d’un portail, chaque tuile liste les documents principaux de sa section**, tous, sans ce qu’ils contiennent : une année montre ses matières, avec chaque semestre en intertitre.",
+          "**Les tuiles peuvent se déplier** : dans Apparence, choisissez *Avec dépliants*, et le visiteur ouvre une sous-section ou une matière pour voir ses chapitres.",
+          "**Chaque section a sa page d’index**, avec la même liste. *Voir les N documents*, le nom de la section dans le menu et son onglet en haut y mènent.",
+          "Dans Contenu, le menu … d’un élément peut le retirer de l’accueil ; il reste dans le menu.",
+          "Un outil d’IA relié peut aussi les régler, avec set_portal_look et arrange_portal_item."
+        ]
+      }
+    },
+    {
+      "platform": "web",
       "version": "0.123.0",
       "date": "2026-12-29",
       "title": {
