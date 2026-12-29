@@ -241,6 +241,19 @@ pub(super) fn image_type(name: &str, head: &[u8]) -> String {
     .to_string()
 }
 
+/// Une image PNG transparente posée sur un fond gris moyen ; `None` si elle ne se lit pas ou est trop grande.
+fn on_grey(png: &[u8]) -> Option<Vec<u8>> {
+    use resvg::tiny_skia::{Color, Pixmap, PixmapPaint, Transform};
+    let image = Pixmap::decode_png(png).ok()?;
+    if u64::from(image.width()) * u64::from(image.height()) > 25_000_000 {
+        return None;
+    }
+    let mut out = Pixmap::new(image.width(), image.height())?;
+    out.fill(Color::from_rgba8(128, 128, 128, 255));
+    out.draw_pixmap(0, 0, image.as_ref(), &PixmapPaint::default(), Transform::identity(), None);
+    out.encode_png().ok()
+}
+
 /// Les premiers octets d'un fichier, qui disent son type.
 pub(super) async fn first_bytes(path: &std::path::Path) -> ApiResult<Vec<u8>> {
     use tokio::io::AsyncReadExt;
@@ -307,10 +320,19 @@ pub(super) async fn picture(path: &std::path::Path, name: &str, start: usize, as
     if tokio::fs::metadata(path).await.map_err(|_| ApiError::NotFound)?.len() > MAX_IMAGE {
         return Err(ApiError::bad_request("this image is over 4 MB, too large to send here"));
     }
-    let bytes = tokio::fs::read(path).await.map_err(|_| ApiError::NotFound)?;
+    let mut bytes = tokio::fs::read(path).await.map_err(|_| ApiError::NotFound)?;
     let mut v = json!({});
     if mime == "image/png" && transparent(&bytes) {
-        v["note"] = json!("Transparent background: lines drawn in black can look missing if the background is shown dark. Read it as dark lines on white.");
+        // Un graphe exporté en mode sombre : sommets noirs, arêtes blanches. Sur fond blanc les unes disparaissent,
+        // sur fond noir les autres ; sur gris moyen, tout se voit.
+        let raw = bytes.clone();
+        match tokio::task::spawn_blocking(move || on_grey(&raw)).await.ok().flatten() {
+            Some(flat) => {
+                bytes = flat;
+                v["note"] = json!("The original has a transparent background: it is shown on mid grey, so that both dark and light lines show.");
+            }
+            None => v["note"] = json!("Transparent background: lines can look missing depending on the background they are shown on."),
+        }
     }
     v[IMAGE] = json!({ "mime": mime, "data": base64::engine::general_purpose::STANDARD.encode(bytes) });
     Ok(v)
@@ -359,6 +381,19 @@ fn drawing(svg: &str) -> (String, bool) {
 #[cfg(test)]
 mod tests {
     use super::{drawing, image_type, macros, rendered, transparent};
+
+    #[test]
+    fn a_transparent_png_with_dark_and_light_lines_shows_both_on_grey() {
+        use resvg::tiny_skia::{Color, Pixmap};
+        let mut p = Pixmap::new(2, 1).unwrap();
+        p.pixels_mut()[0] = Color::from_rgba8(18, 18, 18, 255).premultiply().to_color_u8();
+        p.pixels_mut()[1] = Color::from_rgba8(255, 255, 255, 255).premultiply().to_color_u8();
+        let flat = Pixmap::decode_png(&super::on_grey(&p.encode_png().unwrap()).unwrap()).unwrap();
+        // Rien n'est plus transparent ; le noir et le blanc restent, le fond (ici absent) serait gris.
+        assert!(flat.pixels().iter().all(|c| c.alpha() == 255));
+        assert_eq!((flat.pixels()[0].red(), flat.pixels()[1].red()), (18, 255));
+        assert!(super::on_grey(b"not a png").is_none());
+    }
 
     #[test]
     fn an_image_without_extension_is_known_by_its_first_bytes() {

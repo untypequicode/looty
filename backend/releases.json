@@ -14,11 +14,13 @@
         "en": [
           "**A connected AI tool can get an SVG drawing as one image**, instead of reading a long source in many parts.",
           "It reads the drawings, images and PDFs your text links to, and project images saved without a type.",
+          "A transparent image with dark and light lines (a graph exported in dark mode) is shown on grey, so that none of its lines vanish.",
           "When it asks again to write, it is told when the previous agreement ended."
         ],
         "fr": [
           "**Un outil d’IA relié peut recevoir un dessin SVG en une seule image**, au lieu de lire un long source en plusieurs morceaux.",
           "Il lit les dessins, images et PDF vers lesquels votre texte fait un lien, et les images de projet enregistrées sans type.",
+          "Une image transparente aux traits sombres et clairs (un graphe exporté en mode sombre) lui est montrée sur fond gris, pour qu’aucun trait ne disparaisse.",
           "Quand il redemande à écrire, il sait quand l’accord précédent s’est terminé."
         ]
       }
