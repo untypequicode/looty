@@ -45,26 +45,9 @@ function canvasSummary(state) {
   return { count, text: parts.join('\n').slice(0, 200000) }
 }
 
-/** État Yjs initial d'un fichier jamais ouvert en direct : son texte. */
-function textState(text) {
-  const doc = new Y.Doc()
-  doc.getText('content').insert(0, text || '')
-  const state = Buffer.from(Y.encodeStateAsUpdate(doc))
-  doc.destroy()
-  return state
-}
-
 const { SLIDES_SCHEMA, slidesId, slidesSummary, initialSlidesState } = require('./slides')
 const { slidesExport } = require('./slidesExport')
-const { isNotebookPath, notebookText, notebookFromRow } = require('./notebook')
-
-function stateText(state) {
-  const doc = new Y.Doc()
-  Y.applyUpdate(doc, state)
-  const text = doc.getText('content').toString()
-  doc.destroy()
-  return text
-}
+const { loadFile, storeFile, flushDocument } = require('./files')
 
 /**
  * Formules LaTeX et diagrammes Mermaid : leur source était un attribut (la dernière version
@@ -297,8 +280,6 @@ const authError = (reason) => Object.assign(new Error(reason), { reason })
 
 let restoredAt = 0
 const loadedAt = new Map()
-/** Fichiers de projet dont le contenu a été remplacé par le backend (NOTIFY looty_file_reset). */
-const resetAt = new Map()
 /** Documents dont l'enregistrement a définitivement échoué (nom -> contextes), relancés toutes les 30 s. */
 const failedStores = new Map()
 let retryingFailed = false
@@ -495,22 +476,7 @@ const server = new Server({
         const fid = fileId(documentName)
         if (fid) {
           try {
-            const res = await pool.query('SELECT yjs_state, content, path FROM project_files WHERE id = $1', [fid])
-            const row = res.rows[0]
-            if (isNotebookPath(row?.path)) {
-              const nb = notebookFromRow(row)
-              if (nb.built && row) {
-                // Enregistré tout de suite (si personne n'a écrit entre-temps) : la conversion n'a lieu qu'une fois.
-                const saved = await pool.query('UPDATE project_files SET yjs_state = $1 WHERE id = $2 AND yjs_state IS NOT DISTINCT FROM $3', [nb.state, fid, row.yjs_state])
-                if (saved.rowCount === 0) {
-                  const again = await pool.query('SELECT yjs_state FROM project_files WHERE id = $1', [fid])
-                  if (again.rows[0]?.yjs_state?.length > 0) return again.rows[0].yjs_state
-                }
-              }
-              return nb.state
-            }
-            if (row?.yjs_state && row.yjs_state.length > 0) return row.yjs_state
-            return textState(row?.content ?? '')
+            return await loadFile(pool, fid)
           } catch (e) {
             // Jamais un document vide à la place : son enregistrement effacerait le fichier.
             console.error('Error fetching file', fid, e.message)
@@ -564,13 +530,12 @@ const server = new Server({
         failedStores.delete(documentName)
         loadedAt.delete(documentName)
         lastRevisionAt.delete(documentName)
-        resetAt.delete(documentName)
       },
     },
   ],
 })
 
-async function storeDocument({ documentName, state, context, lastContext, clientsCount }) {
+async function storeDocument({ document, documentName, state, context, lastContext, clientsCount }) {
   // Dernier client parti : le document va être déchargé, l'état final doit avoir sa version.
   const isFinal = clientsCount === 0
   if (isCallRoom(documentName)) return
@@ -603,17 +568,9 @@ async function storeDocument({ documentName, state, context, lastContext, client
   }
   const fid = fileId(documentName)
   if (fid) {
-    // Contenu remplacé ailleurs (envoi, autre client) depuis le chargement : on n'écrase pas.
-    if ((loadedAt.get(documentName) ?? 0) < (resetAt.get(documentName) ?? 0)) return
-    await retry(async () => {
-      const isNb = isNotebookPath((await pool.query('SELECT path FROM project_files WHERE id = $1', [fid])).rows[0]?.path)
-      const text = pgText(isNb ? notebookText(state) : stateText(state))
-      const r = await pool.query(
-        'UPDATE project_files SET yjs_state = $1, content = $2, size = octet_length($2), updated_at = NOW(), updated_by = COALESCE($4::uuid, updated_by) WHERE id = $3 RETURNING project_id',
-        [state, text, fid, userId],
-      )
-      if (r.rows[0]) await pool.query('UPDATE projects SET updated_at = NOW() WHERE id = $1', [r.rows[0].project_id])
-    })
+    const newer = await retry(() => storeFile(pool, fid, state, userId))
+    // Remplacement dont la notification n'est pas encore arrivée : les éditeurs ouverts le reçoivent d'ici.
+    if (newer) Y.applyUpdate(document, newer, 'backend')
     return
   }
   await retry(() => pool.query(
@@ -624,6 +581,24 @@ async function storeDocument({ documentName, state, context, lastContext, client
 }
 
 server.listen()
+
+/**
+ * Fichier remplacé par le backend : le changement est FUSIONNÉ dans le document ouvert, comme pour les pages. Fermer le
+ * document et en charger un neuf doublerait le texte, car les onglets gardent l'ancien et se resynchronisent (#651).
+ */
+async function mergeFile(id) {
+  const hp = server.hocuspocus
+  const name = FILE_PREFIX + id
+  try {
+    // En cours de chargement : il a pu lire la base juste avant le remplacement.
+    const doc = hp.documents.get(name) ?? await hp.loadingDocuments.get(name)
+    if (!doc) return
+    const state = (await pool.query('SELECT yjs_state FROM project_files WHERE id = $1', [id])).rows[0]?.yjs_state
+    if (state?.length > 0 && hp.documents.get(name) === doc) Y.applyUpdate(doc, state, 'backend')
+  } catch (e) {
+    console.error('File merge failed', id, e.message)
+  }
+}
 
 function onNotification(msg) {
   const hp = server.hocuspocus
@@ -645,15 +620,15 @@ function onNotification(msg) {
     return
   }
   if (msg.channel === 'looty_file_reset') {
-    const name = FILE_PREFIX + msg.payload
-    resetAt.set(name, Date.now())
-    hp.closeConnections(name)
-    const doc = hp.documents.get(name)
-    failedStores.delete(name)
-    if (doc) {
-      hp.documents.delete(name)
-      try { doc.destroy() } catch {}
-    }
+    mergeFile(msg.payload)
+    return
+  }
+  if (msg.channel === 'looty_file_flush') {
+    // Le backend va lire ou remplacer un fichier : ce qui est tapé et pas encore enregistré l'est d'abord.
+    const [fid, nonce] = msg.payload.split(' ')
+    flushDocument(hp, FILE_PREFIX + fid, failedStores)
+      .then((saved) => saved && pool.query("SELECT pg_notify('looty_file_flushed', $1)", [nonce]))
+      .catch((e) => console.error('File flush failed', fid, e.message))
     return
   }
   restoredAt = Date.now()
@@ -663,7 +638,6 @@ function onNotification(msg) {
     try { doc.destroy() } catch {}
   }
   loadedAt.clear()
-  resetAt.clear()
   failedStores.clear()
   console.log('Backup restored: documents unloaded')
 }
@@ -678,6 +652,7 @@ async function listen() {
     client = await pool.connect()
     await client.query('LISTEN looty_restore')
     await client.query('LISTEN looty_file_reset')
+    await client.query('LISTEN looty_file_flush')
     await client.query('LISTEN looty_access')
     await client.query('LISTEN looty_page_reset')
   } catch (e) {
@@ -687,6 +662,8 @@ async function listen() {
     return
   }
   client.on('notification', onNotification)
+  // Remplacements signalés pendant que l'écoute était coupée.
+  for (const name of server.hocuspocus.documents.keys()) if (fileId(name)) mergeFile(fileId(name))
   client.once('error', (e) => {
     console.error('LISTEN connection lost, reconnecting', e.message)
     client.release(true)

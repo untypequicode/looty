@@ -1016,6 +1016,7 @@ fn explain(e: ApiError) -> String {
             "no_such_file" => "Not found: this project has no such file (see read_project).".into(),
             "file_not_text" => "Refused: this is not a text file. Images, PDF and other uploads are managed in Looty.".into(),
             "file_only_in_looty" => "Refused: folders and uploaded files can only be removed in Looty.".into(),
+            "file_changed_meanwhile" => "Not changed: someone is typing in this file right now. Read it again, then try again.".into(),
             "use_write_notebook" => "Refused: use write_notebook for a notebook.".into(),
             "notebook_unreadable" => "Refused: this notebook cannot be read. The person can check it in Looty.".into(),
             "latex_unavailable" => "Refused: this Looty has no LaTeX compiler.".into(),

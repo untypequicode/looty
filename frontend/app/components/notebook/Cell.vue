@@ -165,6 +165,8 @@ function unmount() { view?.destroy(); view = null; undo?.destroy(); undo = null 
 onMounted(() => { if (editing.value) nextTick(mount) })
 watch(editing, (e) => { if (e) nextTick(() => { mount(); view?.focus() }); else unmount() })
 watch(() => props.readOnly, () => { unmount(); if (editing.value) nextTick(mount) })
+// Cellule déplacée (ici ou par un client MCP) : même identifiant, mais un nouveau texte partagé.
+watch(() => props.ytext, (now, before) => { before.unobserve(onText); now.observe(onText); onText(); unmount(); if (editing.value) nextTick(mount) })
 onBeforeUnmount(() => { props.ytext.unobserve(onText); unmount() })
 
 function startEdit() { if (!props.readOnly && props.type === 'markdown') editing.value = true }

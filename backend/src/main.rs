@@ -44,6 +44,7 @@ mod moodle;
 mod moodle_content;
 mod moodle_grades;
 mod moodle_cache;
+mod project_live;
 mod project_versions;
 mod projects;
 mod public_project;

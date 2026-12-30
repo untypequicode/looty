@@ -8,12 +8,12 @@ use axum::{
 };
 use chrono::{DateTime, Utc};
 use serde_json::{json, Value};
-use sqlx::PgPool;
+use sqlx::{PgConnection, PgPool};
 use uuid::Uuid;
 
 use crate::access::AuthUser;
 use crate::error::{ApiError, ApiResult};
-use crate::projects::{project_for, save_text, Need};
+use crate::projects::{project_for, save_text, Need, Origin};
 use crate::state::AppState;
 
 const KEEP_DAYS: i32 = 30;
@@ -21,8 +21,7 @@ const KEEP_DAYS: i32 = 30;
 const KEEP_PER_FILE: i64 = 20;
 
 /// Garde le contenu actuel d'un fichier texte (sans effet s'il n'existe pas ou est vide).
-pub(crate) async fn keep(pool: &PgPool, project: Uuid, path: &str, user: Uuid, via: &str) -> ApiResult<()> {
-    let mut tx = pool.begin().await?;
+pub(crate) async fn keep(db: &mut PgConnection, project: Uuid, path: &str, user: Uuid, via: &str) -> ApiResult<()> {
     sqlx::query(
         "INSERT INTO project_file_versions (project_id, path, content, via, created_by)
          SELECT project_id, path, content, $3, $4 FROM project_files WHERE project_id = $1 AND path = $2 AND NOT is_dir AND blob_path IS NULL AND content <> ''",
@@ -31,15 +30,14 @@ pub(crate) async fn keep(pool: &PgPool, project: Uuid, path: &str, user: Uuid, v
     .bind(path)
     .bind(via)
     .bind(user)
-    .execute(&mut *tx)
+    .execute(&mut *db)
     .await?;
     sqlx::query("DELETE FROM project_file_versions WHERE project_id = $1 AND path = $2 AND id NOT IN (SELECT id FROM project_file_versions WHERE project_id = $1 AND path = $2 ORDER BY created_at DESC LIMIT $3)")
         .bind(project)
         .bind(path)
         .bind(KEEP_PER_FILE)
-        .execute(&mut *tx)
+        .execute(&mut *db)
         .await?;
-    tx.commit().await?;
     Ok(())
 }
 
@@ -59,8 +57,10 @@ pub(crate) async fn restore(State(state): State<AppState>, user: AuthUser, Path(
     project_for(&state, &user, id, Need::Write).await?;
     let (path, content, via): (String, String, String) =
         sqlx::query_as("SELECT path, content, via FROM project_file_versions WHERE id = $1 AND project_id = $2").bind(version).bind(id).fetch_optional(&state.pool).await?.ok_or(ApiError::NotFound)?;
-    keep(&state.pool, id, &path, user.id, &via).await?;
-    save_text(&state, &user, id, &path, content).await?;
+    if let Some(file) = sqlx::query_scalar("SELECT id FROM project_files WHERE project_id = $1 AND path = $2").bind(id).bind(&path).fetch_optional(&state.pool).await? {
+        crate::project_live::flush(&state.pool, file).await?;
+    }
+    save_text(&state, &user, id, &path, content, Origin { keep_via: Some(&via), expected: None }).await?;
     Ok(StatusCode::NO_CONTENT)
 }
 

@@ -30,6 +30,7 @@ use uuid::Uuid;
 use crate::access::{level, member_perms, AuthUser, Perms};
 use sqlx::PgPool;
 use crate::error::{ApiError, ApiResult};
+use crate::project_live::{self, Replace};
 use crate::state::AppState;
 
 pub fn workspace_routes() -> Router<AppState> {
@@ -604,11 +605,6 @@ async fn attach_page(State(state): State<AppState>, user: AuthUser, Path(id): Pa
 // Fichiers
 // ---------------------------------------------------------------------------
 
-/// Contenu remplacé hors édition en direct : le serveur de collaboration oublie sa copie.
-async fn reset_live(state: &AppState, fid: Uuid) {
-    let _ = sqlx::query("SELECT pg_notify('looty_file_reset', $1)").bind(fid.to_string()).execute(&state.pool).await;
-}
-
 async fn touch(state: &AppState, project: Uuid) {
     let _ = sqlx::query("UPDATE projects SET updated_at = NOW() WHERE id = $1").bind(project).execute(&state.pool).await;
 }
@@ -695,7 +691,22 @@ struct UpdateFile {
 }
 
 async fn update_file(State(state): State<AppState>, user: AuthUser, Path((id, fid)): Path<(Uuid, Uuid)>, Json(b): Json<UpdateFile>) -> ApiResult<Json<Value>> {
-    let (p, _) = project_for(&state, &user, id, Need::Write).await?;
+    project_for(&state, &user, id, Need::Write).await?;
+    if b.content.is_some() {
+        project_live::flush(&state.pool, fid).await?;
+    }
+    change_file(&state, &user, id, fid, b, Origin::default()).await
+}
+
+/// D'où vient un contenu écrit hors de l'éditeur (voir `project_live::Replace`).
+#[derive(Default)]
+pub(crate) struct Origin<'a> {
+    pub keep_via: Option<&'a str>,
+    pub expected: Option<&'a str>,
+}
+
+async fn change_file(state: &AppState, user: &AuthUser, id: Uuid, fid: Uuid, b: UpdateFile, origin: Origin<'_>) -> ApiResult<Json<Value>> {
+    let (p, _) = project_for(state, user, id, Need::Write).await?;
     let (old, is_dir, blob): (String, bool, Option<String>) = sqlx::query_as("SELECT path, is_dir, blob_path FROM project_files WHERE id = $1 AND project_id = $2")
         .bind(fid)
         .bind(id)
@@ -713,7 +724,7 @@ async fn update_file(State(state): State<AppState>, user: AuthUser, Path((id, fi
             if taken {
                 return Err(ApiError::bad_request("project_path_exists"));
             }
-            ensure_parents(&state, id, &new, user.id).await?;
+            ensure_parents(state, id, &new, user.id).await?;
             let mut tx = state.pool.begin().await?;
             sqlx::query("UPDATE project_files SET path = $3, updated_at = NOW(), updated_by = $4 WHERE id = $1 AND project_id = $2").bind(fid).bind(id).bind(&new).bind(user.id).execute(&mut *tx).await?;
             if is_dir {
@@ -736,20 +747,19 @@ async fn update_file(State(state): State<AppState>, user: AuthUser, Path((id, fi
         if content.len() > MAX_TEXT {
             return Err(ApiError::bad_request("project_file_too_large"));
         }
-        // Le document en direct éventuel est remplacé (état Yjs effacé, reconstruit au chargement).
-        sqlx::query("UPDATE project_files SET content = $2, yjs_state = NULL, updated_at = NOW(), updated_by = $3 WHERE id = $1").bind(fid).bind(&content).bind(user.id).execute(&state.pool).await?;
-        reset_live(&state, fid).await;
+        project_live::replace(&state.pool, fid, user.id, Replace { content: Some(&content), keep_via: origin.keep_via, expected: origin.expected, ..Default::default() }).await?;
     }
-    touch(&state, id).await;
-    notify_tree(&state, &p).await;
+    touch(state, id).await;
+    notify_tree(state, &p).await;
     Ok(Json(json!({ "id": fid, "path": path })))
 }
 
 /// Écrit un fichier texte par son chemin : le crée, ou remplace son contenu (droits revérifiés par ces fonctions).
-pub(crate) async fn save_text(state: &AppState, user: &AuthUser, project: Uuid, path: &str, content: String) -> ApiResult<()> {
+/// L'appelant a d'abord fait enregistrer les frappes en cours (`project_live::flush`).
+pub(crate) async fn save_text(state: &AppState, user: &AuthUser, project: Uuid, path: &str, content: String, origin: Origin<'_>) -> ApiResult<()> {
     let known: Option<Uuid> = sqlx::query_scalar("SELECT id FROM project_files WHERE project_id = $1 AND path = $2").bind(project).bind(path).fetch_optional(&state.pool).await?;
     let _ = match known {
-        Some(f) => update_file(State(state.clone()), *user, Path((project, f)), Json(UpdateFile { path: None, content: Some(content) })).await?,
+        Some(f) => change_file(state, user, project, f, UpdateFile { path: None, content: Some(content) }, origin).await?,
         None => create_file(State(state.clone()), *user, Path(project), Json(CreateFile { path: path.into(), is_dir: false, content: Some(content) })).await?,
     };
     Ok(())
@@ -860,10 +870,9 @@ async fn upload(State(state): State<AppState>, user: AuthUser, Path(id): Path<Uu
             tokio::fs::write(PathBuf::from(crate::upload::UPLOAD_DIR).join(&rel_blob), &data).await.map_err(|e| ApiError::Internal(e.to_string()))?;
             (None, Some(rel_blob))
         };
-        let fid: Uuid = sqlx::query_scalar(
+        let created: Option<Uuid> = sqlx::query_scalar(
             "INSERT INTO project_files (project_id, path, content, blob_path, mime, size, updated_by) VALUES ($1, $2, $3, $4, $5, $6, $7)
-             ON CONFLICT (project_id, path) DO UPDATE SET content = $3, blob_path = $4, mime = $5, size = $6, updated_by = $7, yjs_state = NULL, updated_at = NOW()
-             RETURNING id",
+             ON CONFLICT (project_id, path) DO NOTHING RETURNING id",
         )
         .bind(id)
         .bind(&path)
@@ -872,11 +881,18 @@ async fn upload(State(state): State<AppState>, user: AuthUser, Path(id): Path<Uu
         .bind(&mime)
         .bind(data.len() as i64)
         .bind(user.id)
-        .fetch_one(&state.pool)
+        .fetch_optional(&state.pool)
         .await?;
-        if old.is_some() {
-            reset_live(&state, fid).await;
-        }
+        let fid = match created {
+            Some(f) => f,
+            None => {
+                let f: Uuid = sqlx::query_scalar("SELECT id FROM project_files WHERE project_id = $1 AND path = $2").bind(id).bind(&path).fetch_one(&state.pool).await?;
+                project_live::flush(&state.pool, f).await?;
+                let new = Replace { content: content.as_deref(), blob: blob.as_deref().map(|b| (b, data.len() as i64)), mime: Some(&mime), ..Default::default() };
+                project_live::replace(&state.pool, f, user.id, new).await?;
+                f
+            }
+        };
         saved.push(json!({ "id": fid, "path": path, "text": as_text }));
     }
     touch(&state, id).await;
