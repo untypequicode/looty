@@ -6,7 +6,7 @@ description: "Servir un portail Looty sur son propre nom de domaine : DNS, certi
 
 Un [portail](/fr/docs/use/features/portals/) peut avoir sa propre adresse, comme `cours.exemple.fr`. Seul un **administrateur de l’instance** peut la donner, car il faut aussi un enregistrement DNS, un certificat et une route dans votre reverse proxy.
 
-Sur ce domaine, **seul le portail répond** : ni connexion, ni API, ni MCP, ni webhooks, ni temps réel, ni fichiers de Looty, même à qui envoie sa session. Le portail reste aussi ouvert à son adresse habituelle.
+Sur ce domaine, **seul le portail répond** : ni connexion, ni API, ni MCP, ni webhooks, ni temps réel, ni fichiers de Looty, même à qui envoie sa session. L’adresse habituelle du portail marche toujours, et mène les visiteurs au domaine.
 
 :::caution
 Cette adresse n’est pas secrète : un nom de domaine se devine, et les certificats sont listés publiquement. Sans mot de passe, tout le monde peut lire le portail. Les moteurs de recherche restent priés de l’ignorer, sauf si le portail les accepte.
@@ -107,9 +107,17 @@ Ouvrez ensuite `https://cours.exemple.fr`. Le changement peut prendre dix second
 curl -s -o /dev/null -w '%{http_code}\n' https://cours.exemple.fr/api/health   # 404
 ```
 
+## L’ancien lien
+
+Les visiteurs qui ouvrent l’adresse habituelle sont menés au domaine, au même document. Cela commence quand le domaine a été ouvert une première fois : une erreur de DNS ou de proxy ne ferme donc pas le portail. Pour l’arrêter : onglet **Accès**, *Rediriger l’ancien lien vers le domaine*.
+
+- La progression des entraînements et les copies hors ligne restent dans le navigateur pour une seule adresse : elles repartent de zéro sur le domaine. Coupez la redirection si des visiteurs sont au milieu d’un entraînement.
+- Le mot de passe est redemandé une fois.
+- Les membres de l’espace, connectés à l’adresse habituelle, y restent. Tout le monde aussi quand le portail est réservé aux comptes.
+
 ## Reprendre un domaine
 
-**Retirez le domaine**, aux mêmes endroits. Le portail reste ouvert à son adresse habituelle.
+**Retirez le domaine**, aux mêmes endroits. Le portail reste ouvert à son adresse habituelle, qui ne redirige plus.
 
 Un domaine retiré, ou dont le portail a été supprimé, reste listé dans **Administration > Liens publics** et ne montre rien, ni portail ni Looty. Une fois son enregistrement DNS ou sa route supprimés, **Oublier** l’enlève de la liste. L’oublier alors qu’il mène encore à votre serveur y ouvrirait tout Looty.
 

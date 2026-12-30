@@ -87,11 +87,26 @@ const socket = (host, path) => new Promise((resolve) => {
 const [live, there] = [await socket(usual.host, `/api/ws?workspace_id=${ws}`), await socket(new URL(D).host, `/api/ws?workspace_id=${ws}`)]
 ok('live updates are refused on the domain', there === 'closed' || there.startsWith('refused'), `usual: ${live}, domain: ${there}`)
 
+// --- L'ancien lien mène au domaine, au même document ; pas les membres, ni si on le refuse ---
+const optique = (await a(`${base}/draft`)).nav.find((e) => e.title === 'Optique').key
+const old = (await visitor()).page
+await old.goto(`${B}/p/physique-${code}/optique-${optique}`)
+ok('the old link leads to the same document on the domain', await until(async () => old.url() === `${D}/optique-${optique}` && (await old.locator('.psite-head h1').innerText()) === 'Optique'), old.url())
+await alice.goto(`${B}/p/physique-${code}`)
+ok('a member stays at the usual address', await until(async () => (await alice.locator('.psite-head h1').innerText()) === 'Accueil') && alice.url().startsWith(`${B}/p/`))
+await alice.goto(`${B}/w/${ws}/doc/${portal.id}?tab=access`)
+await alice.click('[data-testid=portal-redirect]')
+ok('the redirection can be turned off', await until(async () => (await a(base)).domain.redirect === false))
+await old.goto(`${B}/p/physique-${code}`)
+ok('the old link then shows the portal itself', await until(async () => (await old.locator('.psite-head h1').innerText()) === 'Accueil') && old.url().startsWith(`${B}/p/`))
+await a(`${base}/options`, 'PUT', { domain_redirect: true })
+
 // --- Mot de passe ---
 const word = `mot-${Date.now()}`
 await a(`${base}/access`, 'PUT', { mode: 'password', password: word })
 const w = (await visitor()).page
-await w.goto(D)
+await w.goto(`${B}/p/physique-${code}`)
+ok('the password is asked on the domain', await until(async () => new URL(w.url()).origin === D && (await w.locator('#gt-pw').count()) === 1), w.url())
 await w.fill('#gt-pw', word)
 await w.keyboard.press('Enter')
 ok('the password opens it', await until(async () => (await w.locator('.psite-head h1').innerText()) === 'Accueil'))

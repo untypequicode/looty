@@ -91,11 +91,11 @@ pub async fn guard(State(state): State<AppState>, mut req: Request, next: Next) 
     if hosts.is_empty() {
         return next.run(req).await;
     }
-    let found: Result<Option<Option<String>>, sqlx::Error> =
-        sqlx::query_scalar("SELECT r.code FROM portal_domains d LEFT JOIN portals r ON r.page_id = d.portal_id WHERE d.domain = ANY($1) LIMIT 1").bind(&hosts).fetch_optional(&state.pool).await;
-    let code = match found {
+    let found: Result<Option<(Option<String>, String, bool)>, sqlx::Error> =
+        sqlx::query_as("SELECT r.code, d.domain, d.seen_at IS NOT NULL FROM portal_domains d LEFT JOIN portals r ON r.page_id = d.portal_id WHERE d.domain = ANY($1) LIMIT 1").bind(&hosts).fetch_optional(&state.pool).await;
+    let (code, domain, seen) = match found {
         Ok(None) => return next.run(req).await,
-        Ok(Some(code)) => code,
+        Ok(Some(d)) => d,
         // Sans réponse de la base, on ne sait pas : rien n'est ouvert.
         Err(e) => return ApiError::from(e).into_response(),
     };
@@ -105,6 +105,12 @@ pub async fn guard(State(state): State<AppState>, mut req: Request, next: Next) 
         res.headers_mut().insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
         res.headers_mut().insert("x-robots-tag", HeaderValue::from_static("noindex, nofollow"));
         return res;
+    }
+    // Le domaine mène bien ici : l'adresse habituelle peut maintenant y renvoyer.
+    if !seen && code.is_some() {
+        if let Err(e) = sqlx::query("UPDATE portal_domains SET seen_at = NOW() WHERE domain = $1 AND seen_at IS NULL").bind(&domain).execute(&state.pool).await {
+            tracing::warn!("portal domain {domain}: {e}");
+        }
     }
     keep_visitor_cookies(req.headers_mut());
     req.extensions_mut().insert(AtDomain { code });
@@ -148,6 +154,24 @@ pub async fn lookup(State(state): State<AppState>, Query(q): Query<HostQuery>) -
 
 pub(super) async fn of(pool: &PgPool, id: Uuid) -> ApiResult<Option<String>> {
     Ok(sqlx::query_scalar("SELECT domain FROM portal_domains WHERE portal_id = $1").bind(id).fetch_optional(pool).await?)
+}
+
+/// Le domaine, pour l'écran d'accès : `live`, une visite est déjà arrivée par lui.
+pub(super) async fn describe(state: &AppState, id: Uuid) -> ApiResult<Value> {
+    let d: Option<(String, bool, bool)> = sqlx::query_as("SELECT d.domain, d.seen_at IS NOT NULL, r.domain_redirect FROM portal_domains d JOIN portals r ON r.page_id = d.portal_id WHERE d.portal_id = $1").bind(id).fetch_optional(&state.pool).await?;
+    Ok(json!(d.map(|(name, live, redirect)| json!({ "url": url(state, &name), "name": name, "live": live, "redirect": redirect }))))
+}
+
+/// Où mener un visiteur de l'adresse habituelle : le domaine, si le portail le veut et qu'il a déjà répondu. Jamais en
+/// mode « comptes », où c'est le domaine qui renvoie ici.
+pub(super) async fn redirect(state: &AppState, code: &str) -> ApiResult<Option<String>> {
+    let d: Option<String> = sqlx::query_scalar(
+        "SELECT d.domain FROM portal_domains d JOIN portals r ON r.page_id = d.portal_id WHERE r.code = $1 AND r.domain_redirect AND r.access_mode <> 'accounts' AND d.seen_at IS NOT NULL",
+    )
+    .bind(code)
+    .fetch_optional(&state.pool)
+    .await?;
+    Ok(d.map(|d| url(state, &d)))
 }
 
 /// Adresse complète d'un domaine : même protocole et même port que l'instance, dont il partage le proxy inverse.
@@ -197,7 +221,8 @@ async fn assign(State(state): State<AppState>, user: AuthUser, Path(id): Path<Uu
     if let Some(d) = &domain {
         let done = sqlx::query(
             "INSERT INTO portal_domains (domain, portal_id, created_by) VALUES ($1, $2, $3)
-             ON CONFLICT (domain) DO UPDATE SET portal_id = $2, created_by = $3, created_at = NOW() WHERE portal_domains.portal_id IS NULL OR portal_domains.portal_id = $2",
+             ON CONFLICT (domain) DO UPDATE SET portal_id = $2, created_by = $3, created_at = NOW(),
+                seen_at = CASE WHEN portal_domains.portal_id = $2 THEN portal_domains.seen_at END WHERE portal_domains.portal_id IS NULL OR portal_domains.portal_id = $2",
         )
         .bind(d)
         .bind(id)

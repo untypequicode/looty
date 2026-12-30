@@ -101,6 +101,8 @@ Un portail peut répondre à sa propre adresse, comme `cours.exemple.fr`. Un adm
 
 Cette adresse n’est **pas secrète**. Si le portail n’est pas pour tout le monde, choisissez un mot de passe. Avec des comptes, le domaine renvoie les visiteurs vers l’adresse habituelle, où ils se connectent.
 
+L’ancien lien mène alors les visiteurs au domaine. L’onglet **Accès** permet de l’arrêter, par exemple si des visiteurs sont au milieu d’un entraînement : leur progression ne les suit pas à la nouvelle adresse.
+
 ### Moteurs de recherche
 
 Les moteurs de recherche sont priés d’ignorer les portails. Quand toute personne qui a l’adresse peut ouvrir le vôtre, l’onglet **Accès** permet de les laisser l’indexer : tout le monde peut alors le trouver en cherchant. Choisir ensuite un mot de passe ou des comptes désactive ce réglage, mais les résultats peuvent mettre des semaines à disparaître.

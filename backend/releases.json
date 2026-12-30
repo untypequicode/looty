@@ -4,6 +4,25 @@
   "releases": [
     {
       "platform": "web",
+      "version": "0.131.0",
+      "date": "2026-12-30",
+      "title": {
+        "en": "Old portal links lead to the new domain",
+        "fr": "Les anciens liens d’un portail mènent à son domaine"
+      },
+      "notes": {
+        "en": [
+          "**When a portal has its own domain, its old link now takes visitors there**, to the same document. It starts once the domain has been opened for the first time.",
+          "Training progress stays at the old address: turn the redirection off in the portal’s **Access** tab if visitors are in the middle of a training. Workspace members and portals for accounts are not redirected."
+        ],
+        "fr": [
+          "**Quand un portail a son propre domaine, son ancien lien y mène maintenant les visiteurs**, au même document. Cela commence quand le domaine a été ouvert une première fois.",
+          "La progression des entraînements reste à l’ancienne adresse : coupez la redirection dans l’onglet **Accès** du portail si des visiteurs sont au milieu d’un entraînement. Les membres de l’espace et les portails réservés aux comptes ne sont pas redirigés."
+        ]
+      }
+    },
+    {
+      "platform": "web",
       "version": "0.130.0",
       "date": "2026-12-30",
       "title": {

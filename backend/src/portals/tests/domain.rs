@@ -246,3 +246,44 @@ async fn a_domain_is_indexed_only_when_the_portal_asks_for_it(pool: PgPool) {
     w.call(Some(w.ana), "POST", &w.url("/cut"), None).await;
     assert_eq!(host(DOMAIN).await, json!({ "portal": true, "indexed": false }));
 }
+
+#[sqlx::test]
+async fn the_usual_address_leads_visitors_to_a_domain_that_works(pool: PgPool) {
+    let w = World::new(pool).await;
+    w.online().await;
+    let to = async |who| w.visit(who, "").await.body["redirect"].clone();
+    let yes = json!("http://cours.example.org");
+    // Le domaine n'a encore rien reçu : y mener pourrait couper le portail.
+    assert_eq!(to(None).await, Value::Null);
+    assert_eq!(w.call(Some(w.ana), "GET", &w.url(""), None).await.body["domain"]["live"], false);
+    let own = w.at(DOMAIN, None, "GET", "/api/portals/domain", None).await.body;
+    assert_eq!(own["redirect"], Value::Null, "the domain itself never leads elsewhere");
+    let seen = w.call(Some(w.ana), "GET", &w.url(""), None).await.body["domain"].clone();
+    assert_eq!((seen["live"].clone(), seen["redirect"].clone()), (json!(true), json!(true)));
+    // Les visiteurs, même avec un compte ; pas les membres. Une redirection n'est pas une visite de plus.
+    let visits = async || sqlx::query_scalar::<_, i64>("SELECT COALESCE(sum(count), 0)::bigint FROM portal_visits").fetch_one(&w.pool).await.unwrap();
+    let before = visits().await;
+    assert_eq!((to(None).await, to(Some(w.gus)).await, to(Some(w.vic)).await), (yes.clone(), yes.clone(), Value::Null));
+    assert_eq!(visits().await - before, 1, "only the member's own reading");
+    assert_eq!(w.visit(None, "?copy=1").await.body["redirect"], Value::Null);
+    // Mot de passe : demandé sur le domaine. Comptes : c'est le domaine qui renvoie ici.
+    let word = Uuid::new_v4().to_string();
+    assert_eq!(w.access(w.ana, json!({ "mode": "password", "password": word })).await.status, 204);
+    assert_eq!((w.visit(None, "").await.status, to(None).await), (401, yes.clone()));
+    assert_eq!(w.at(DOMAIN, None, "GET", "/api/portals/domain", None).await.body.get("redirect"), None);
+    assert_eq!(w.access(w.ana, json!({ "mode": "accounts", "scope": "instance" })).await.status, 204);
+    assert_eq!((to(None).await, to(Some(w.gus)).await), (Value::Null, Value::Null));
+    assert_eq!(w.access(w.ana, json!({ "mode": "link" })).await.status, 204);
+    // Refusée par qui publie, seulement.
+    let set = async |who, on: bool| w.call(Some(who), "PUT", &w.url("/options"), Some(json!({ "domain_redirect": on }))).await.status;
+    assert_eq!((set(w.vic, false).await, set(w.ana, false).await), (403, 204));
+    assert_eq!(to(None).await, Value::Null);
+    assert_eq!((set(w.ana, true).await, to(None).await), (204, yes));
+    // Nouveau domaine, jamais ouvert ; puis plus de domaine : l'ancien lien reprend.
+    assert_eq!(w.assign(w.root, w.portal, json!("autre.example.org")).await.status, 200);
+    assert_eq!(to(None).await, Value::Null);
+    w.at("autre.example.org", None, "GET", "/api/portals/domain", None).await;
+    assert_eq!(to(None).await, "http://autre.example.org");
+    assert_eq!(w.assign(w.root, w.portal, Value::Null).await.status, 200);
+    assert_eq!(to(None).await, Value::Null);
+}

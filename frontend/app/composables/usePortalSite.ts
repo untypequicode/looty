@@ -32,6 +32,8 @@ export interface PortalSite {
   indexed?: boolean
   /** Domaine du portail indexé : l'adresse de référence, même lu ailleurs. */
   canonical?: string | null
+  /** Domaine du portail, où continuer la visite. */
+  redirect?: string | null
   /** Les visiteurs peuvent commenter un document, ou envoyer un message ou un fichier. */
   comments?: boolean
   contributions?: boolean
@@ -88,8 +90,11 @@ const CLOSED: Record<string, PortalRefusal> = { portal_password: 'password', por
 
 const plainText = (html?: string) => (html ? new DOMParser().parseFromString(html, 'text/html').body.textContent ?? '' : '').replace(/\s+/g, ' ')
 
-/** Lecture d'un portail : le menu une fois, chaque document à sa première ouverture. `base` : début des routes. */
-export function usePortalSite(base: Ref<string>) {
+/**
+ * Lecture d'un portail : le menu une fois, chaque document à sa première ouverture. `base` : début des routes ;
+ * `leave` : le serveur demande de continuer sur le domaine du portail.
+ */
+export function usePortalSite(base: Ref<string>, leave: (to: string) => void = () => {}) {
   const site = shallowRef<PortalSite | null>(null)
   const refusal = ref<PortalRefusal | null>(null)
   const items = new Map<string, PortalItem>()
@@ -132,9 +137,16 @@ export function usePortalSite(base: Ref<string>) {
   async function load() {
     try {
       items.clear()
-      site.value = await get<PortalSite>(base.value, (res) => { offline.value = res.headers.has('x-looty-copy') })
+      const got = await get<PortalSite>(base.value, (res) => { offline.value = res.headers.has('x-looty-copy') })
+      if (got.redirect) return leave(got.redirect)
+      site.value = got
       refusal.value = null
-    } catch (e) { refusal.value = refused(e); site.value = null }
+    } catch (e) {
+      const to = (e as { body?: { redirect?: string | null } | null }).body?.redirect
+      if (to) return leave(to)
+      refusal.value = refused(e)
+      site.value = null
+    }
   }
   async function item(key: string): Promise<PortalItem> {
     const known = items.get(key)

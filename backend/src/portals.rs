@@ -444,7 +444,7 @@ async fn overview(State(state): State<AppState>, user: AuthUser, Path((ws, id)):
         // L'adresse secrète n'est donnée qu'à qui compose ; un lecteur ouvre la version en ligne.
         "url": (p.online || r.compose).then(|| format!("{}{}", state.base_url.trim_end_matches('/'), address(&p.title, &p.code))),
         // Domaine attribué par l'administrateur de l'instance : public, donc montré à qui voit le portail.
-        "domain": domain::of(pool, id).await?.map(|d| json!({ "name": d, "url": domain::url(&state, &d) })),
+        "domain": domain::describe(&state, id).await?,
         "can_set_domain": user.is_super_admin && !state.demo,
         "access": access::describe(pool, id, r.compose).await?,
         "appearance": look,
@@ -744,6 +744,8 @@ struct OptionsReq {
     /// Commentaires des visiteurs, affichés après validation ; dépôt de messages et de fichiers.
     comments: Option<bool>,
     contributions: Option<bool>,
+    /// L'adresse habituelle mène les visiteurs au domaine du portail, s'il en a un.
+    domain_redirect: Option<bool>,
 }
 
 /// Date de fin, copies, référencement et messages des visiteurs : effet immédiat, sans nouvelle publication.
@@ -760,7 +762,7 @@ async fn put_options(State(state): State<AppState>, user: AuthUser, Path((ws, id
     if (p.online || p.ended) && (later || b.indexed == Some(true) || b.copies == Some(true)) {
         require_foreign_rights(&state.pool, &user, ws, p.current_version, None).await?;
     }
-    sqlx::query("UPDATE portals SET closes_at = CASE WHEN $2 THEN $3 ELSE closes_at END, copies = COALESCE($4, copies), indexed = COALESCE($5, indexed), comments = COALESCE($6, comments), contributions = COALESCE($7, contributions), updated_at = NOW() WHERE page_id = $1")
+    sqlx::query("UPDATE portals SET closes_at = CASE WHEN $2 THEN $3 ELSE closes_at END, copies = COALESCE($4, copies), indexed = COALESCE($5, indexed), comments = COALESCE($6, comments), contributions = COALESCE($7, contributions), domain_redirect = COALESCE($8, domain_redirect), updated_at = NOW() WHERE page_id = $1")
         .bind(id)
         .bind(b.closes_at.is_some())
         .bind(b.closes_at.flatten())
@@ -768,6 +770,7 @@ async fn put_options(State(state): State<AppState>, user: AuthUser, Path((ws, id
         .bind(b.indexed)
         .bind(b.comments)
         .bind(b.contributions)
+        .bind(b.domain_redirect)
         .execute(&state.pool)
         .await?;
     changed(&state, ws, id).await;

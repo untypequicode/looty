@@ -158,6 +158,13 @@ async fn gate(State(state): State<AppState>, user: Option<AuthUser>, at: Option<
             if door.at_domain && code == "portal_sign_in" {
                 body["address"] = json!(format!("{}/p/{}", state.base_url.trim_end_matches('/'), door.code));
             }
+            // Mot de passe : demandé directement là où il servira.
+            if !door.at_domain && code == "portal_password" {
+                match domain::redirect(&state, &door.code).await {
+                    Ok(to) => body["redirect"] = json!(to),
+                    Err(e) => return e.into_response(),
+                }
+            }
             (status, Json(body)).into_response()
         }
         Err(Refusal::Internal(e)) => e.into_response(),
@@ -182,6 +189,19 @@ impl Visit {
     /// Début des adresses des documents, avec le nom actuel du portail ; vide sur son domaine.
     fn path(&self) -> String {
         if self.at_domain { String::new() } else { super::address(&self.title, &self.code) }
+    }
+
+    /// Domaine où continuer la visite. Qui voit le portail dans l'espace reste ici, où il est connecté.
+    async fn redirect(&self, state: &AppState) -> ApiResult<Option<String>> {
+        if self.at_domain || !self.counted {
+            return Ok(None);
+        }
+        if let Some(u) = self.user {
+            if crate::access::page_level(&state.pool, u, self.portal).await?.2 >= level::READ {
+                return Ok(None);
+            }
+        }
+        domain::redirect(state, &self.code).await
     }
 
     /// Début des routes de ce portail.
@@ -256,7 +276,10 @@ async fn site(State(state): State<AppState>, Extension(v): Extension<Visit>) -> 
     }
     // Change avec tout ce que lit un visiteur : une copie gardée sait si elle est à jour.
     site["stamp"] = json!(format!("{}-{rev}", v.version.simple()));
-    v.count(&state.pool, "").await;
+    site["redirect"] = json!(v.redirect(&state).await?);
+    if site["redirect"].is_null() {
+        v.count(&state.pool, "").await;
+    }
     Ok(Json(site))
 }
 

@@ -17,7 +17,12 @@ const props = defineProps<{ base: string; itemKey: string | null }>()
 const { t, formatDate } = useI18n()
 const router = useRouter()
 const route = useRoute()
-const { site, refusal, gateLook, gateAddress, load, item, search, offline, unlock, closedNow } = usePortalSite(toRef(props, 'base'))
+/** Continue sur le domaine du portail, au même document ; l'ancienne adresse ne reste pas dans l'historique. */
+function leave(to: string) {
+  const item = String(route.params.item ?? '')
+  location.replace(`${to}/${/^(?:[^/]*-)?[a-z0-9]{10}$/.test(item) ? encodeURIComponent(item) : ''}${route.hash}`)
+}
+const { site, refusal, gateLook, gateAddress, load, item, search, offline, unlock, closedNow } = usePortalSite(toRef(props, 'base'), leave)
 
 // --- Apparence : thème et couleur du portail ; clair ou sombre, au choix du visiteur ---
 const { dark, toggle: toggleMode } = usePortalMode()

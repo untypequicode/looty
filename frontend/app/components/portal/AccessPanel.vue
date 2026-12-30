@@ -8,7 +8,7 @@ import { toast } from '~/composables/useToast'
 import { useI18n } from '~/composables/useI18n'
 
 /** Qui peut ouvrir le portail : un mode, son adresse, et la coupure immédiate. */
-const props = defineProps<{ portal: Portal; refresh: () => Promise<unknown>; renew: () => Promise<unknown>; cut: () => Promise<unknown>; resume: () => Promise<unknown>; setAccess: (a: AccessChange) => Promise<unknown>; setOptions: (o: { closes_at?: string | null; copies?: boolean; indexed?: boolean }) => Promise<unknown> }>()
+const props = defineProps<{ portal: Portal; refresh: () => Promise<unknown>; renew: () => Promise<unknown>; cut: () => Promise<unknown>; resume: () => Promise<unknown>; setAccess: (a: AccessChange) => Promise<unknown>; setOptions: (o: { closes_at?: string | null; copies?: boolean; indexed?: boolean; domain_redirect?: boolean }) => Promise<unknown> }>()
 const { t, formatDateTime } = useI18n()
 const busy = ref<string | null>(null)
 async function run(name: string, f: () => Promise<unknown>, done: string) {
@@ -130,6 +130,11 @@ const drop = (id: string) => save(people.value.map((p) => p.id).filter((x) => x 
     <section v-if="portal.domain || portal.can_edit">
       <h2>{{ t('portal.domain.title') }}</h2>
       <PortalDomain :portal-id="portal.id" :domain="portal.domain" :mode="portal.access.mode" :online="portal.online" :editable="portal.can_set_domain" @changed="refresh" />
+      <div v-if="portal.domain && portal.access.mode !== 'accounts'" class="ac-redirect">
+        <label class="ac-line"><UiSwitch :model-value="portal.domain.redirect !== false" :disabled="!portal.can_publish || busy === 'redirect'" :label="t('portal.domain.redirect')" data-testid="portal-redirect" @update:model-value="(v: boolean) => run('redirect', () => setOptions({ domain_redirect: v }), 'portal.access.saved')" />{{ t('portal.domain.redirect') }}</label>
+        <small>{{ t('portal.domain.redirectHint') }}</small>
+        <small v-if="portal.domain.redirect && !portal.domain.live" role="status">{{ t('portal.domain.redirectWait') }}</small>
+      </div>
     </section>
     <section>
       <h2><label for="ac-end">{{ t('portal.access.end') }}</label></h2>
@@ -190,6 +195,7 @@ const drop = (id: string) => save(people.value.map((p) => p.id).filter((x) => x 
 .ac-end { display: flex; flex-wrap: wrap; gap: 8px; }
 .ac-end input { height: 34px; padding: 0 10px; border: 1px solid var(--border-strong); border-radius: var(--r-sm); background: var(--bg-input); color: var(--text); font: inherit; font-size: var(--fs-lg); }
 .ac-end input:focus-visible { outline: none; border-color: var(--border-focus); box-shadow: 0 0 0 3px var(--accent-soft); }
+.ac-redirect { display: grid; gap: 6px; margin-top: 16px; }
 .ac-line { display: flex; align-items: center; gap: 10px; width: fit-content; }
 .ac-acc { display: flex; flex-direction: column; gap: 10px; margin-top: 16px; }
 .ac-radio { display: flex; align-items: center; gap: 9px; width: fit-content; cursor: pointer; }

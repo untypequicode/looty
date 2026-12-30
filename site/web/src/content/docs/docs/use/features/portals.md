@@ -101,6 +101,8 @@ A portal can answer at its own address, such as `courses.example.org`. An instan
 
 This address is **not secret**. If the portal is not meant for everyone, choose a password. With accounts, the domain sends visitors to the usual address, where they sign in.
 
+The old link then leads visitors to the domain. The **Access** tab can turn this off, for example if visitors are in the middle of a training: their progress does not follow them to the new address.
+
 ### Search engines
 
 Search engines are asked to ignore portals. When anyone with the address can open yours, the **Access** tab can let them index it: anyone can then find it by searching. Choosing a password or accounts later turns this off, but results can take weeks to disappear.

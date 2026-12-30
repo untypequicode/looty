@@ -35,7 +35,7 @@ export interface PortalNode {
 }
 export interface PortalLook { theme: string; accent: string; menu: 'left' | 'top'; home: 'first' | 'page' | 'tiles'; home_page: string | null; tiles: 'flat' | 'tree'; footer: string; credit: boolean; logo: string | null; css: string }
 /** Domaine attribué au portail par un administrateur de l'instance. */
-export interface PortalDomain { name: string; url: string }
+export interface PortalDomain { name: string; url: string; /** Une visite est déjà arrivée par lui. */ live?: boolean; /** L'adresse habituelle y mène les visiteurs. */ redirect?: boolean }
 export interface Portal {
   id: string
   title: string
@@ -159,7 +159,7 @@ export function usePortal(ws: Ref<string>, id: Ref<string>) {
     },
     copyFromDrive: (file: string, parent: string | null) => call('/files/drive', 'POST', { file_id: file, parent_id: parent }),
     setAccess: (a: AccessChange) => call('/access', 'PUT', a),
-    setOptions: (o: { closes_at?: string | null; copies?: boolean; indexed?: boolean; comments?: boolean; contributions?: boolean }) => call('/options', 'PUT', o),
+    setOptions: (o: { closes_at?: string | null; copies?: boolean; indexed?: boolean; comments?: boolean; contributions?: boolean; domain_redirect?: boolean }) => call('/options', 'PUT', o),
     setQuota: async (mb: number) => { await api(`/api/workspaces/${ws.value}/portals/settings`, { method: 'PUT', body: { quota_mb: mb } }); await refresh() },
     restore: (version: string) => call(`/versions/${version}/restore`, 'POST'),
     duplicate: (title: string) => api<{ id: string }>(`${base.value}/duplicate`, { method: 'POST', body: { title } }),
