@@ -4,6 +4,30 @@
   "releases": [
     {
       "platform": "web",
+      "version": "0.127.0",
+      "date": "2026-12-30",
+      "title": {
+        "en": "Replacing an open project file no longer doubles it",
+        "fr": "Remplacer un fichier de projet ouvert ne le double plus"
+      },
+      "notes": {
+        "en": [
+          "**A project file replaced while it is open keeps only the new content.** When a connected AI tool wrote to a file open in a browser, the old text and the new one ended up one after the other. The same goes for a notebook's cells, a restored version and an uploaded file.",
+          "**Open editors show the new content at once**, without reloading the page. A tab that was offline no longer brings the old text back.",
+          "**What you were typing is not lost**: a correction by the tool leaves it in place, and if the tool replaces the whole file, it is kept in *Versions before an AI tool*.",
+          "In a notebook, a cell that has just been moved can be edited again without reloading."
+        ],
+        "fr": [
+          "**Un fichier de projet remplacé pendant qu’il est ouvert ne garde que le nouveau contenu.** Quand un outil IA connecté écrivait dans un fichier ouvert dans un navigateur, l’ancien texte et le nouveau se retrouvaient à la suite. Même chose pour les cellules d’un notebook, une version restaurée et un fichier envoyé.",
+          "**Les éditeurs ouverts montrent aussitôt le nouveau contenu**, sans recharger la page. Un onglet resté hors ligne ne ramène plus l’ancien texte.",
+          "**Ce que vous étiez en train de taper n’est pas perdu** : une correction de l’outil le laisse en place, et si l’outil remplace tout le fichier, il est gardé dans *Versions avant un outil d’IA*.",
+          "Dans un notebook, une cellule qui vient d’être déplacée se modifie de nouveau sans recharger la page."
+        ]
+      },
+      "thanks": [{ "login": "sduperret", "issues": [652] }]
+    },
+    {
+      "platform": "web",
       "version": "0.125.0",
       "date": "2026-12-30",
       "title": {
@@ -52,7 +76,7 @@
         ]
       },
       "contributors": [{ "login": "sduperret", "prs": [633, 634, 640, 647, 650, 653] }],
-      "thanks": [{ "login": "sduperret", "issues": [638, 639, 644, 645] }]
+      "thanks": [{ "login": "sduperret", "issues": [638, 639, 644, 645, 652] }]
     },
     {
       "platform": "web",
