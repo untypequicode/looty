@@ -1,7 +1,7 @@
 export default {
   errors: {
     portal_message_empty: 'Write something, or attach a file', portal_message_length: 'This text is too long', portal_file_too_big: 'The file must not exceed 20 MB',
-    portal_css: 'This style sheet is refused: it is too long, loads something from outside (@import, url) or contains a backslash', portal_index_link_only: 'Only a portal open to anyone with the address can appear in search engines',
+    portal_css: 'This style sheet is refused: it is too long, loads something from outside (@import, url) or contains a backslash', portal_domain_invalid: 'Type a full domain name, such as courses.example.com', portal_domain_instance: 'This is the address of Looty itself: it cannot become a portal’s', portal_domain_taken: 'This domain already belongs to another portal', portal_index_link_only: 'Only a portal open to anyone with the address can appear in search engines',
     portal_end_past: 'Choose a time in the future', portal_ended: 'The end date has passed: change it in the Access tab',
     portal_already_linked: 'This document is already in the portal', portal_personal_item: 'A personal document cannot be linked', portal_unsupported: 'This document cannot be shown in a portal',
     portal_personal_space: 'A personal space exchanges no document with the portals of other workspaces',
@@ -90,6 +90,18 @@ export default {
       cut: 'Take the portal offline', cutHint: 'It stops answering, at once and for everyone. You can put it back online later.', cutTitle: 'Take this portal offline?', cutMessage: 'Visitors will no longer be able to open it. Nothing is deleted: you can put it back online at the same address.', cutDone: 'Portal taken offline', resume: 'Put back online', resumeHint: 'The last published version comes back at the same address.', resumed: 'Portal back online',
       noRight: 'Publishing and setting the access need the workspace’s sharing right.',
     },
+    domain: {
+      title: 'Domain name', titleOf: 'Domain name of “{title}”', label: 'Domain', change: 'Change the domain', placeholder: 'courses.example.com',
+      hint: 'A portal can have its own address, such as courses.example.com. Ask the administrator of this instance for one.', hintAdmin: 'A portal can have its own address, such as courses.example.com. This address is not secret.',
+      setup: 'Prepare the DNS, the certificate and the reverse proxy first.', guide: 'See the guide',
+      public: { link: 'This address is not secret: anyone who guesses or finds it can read the portal.', password: 'This address is not secret: only the password protects the portal.', accounts: 'This address is not secret. It sends visitors to the usual address of Looty, where they sign in.' },
+      saveTitle: 'Give this domain to the portal?', saveDo: 'Give this domain',
+      saveMessage: { link: 'The portal’s address will no longer be secret: without a password, everyone will be able to read it. Nothing else of Looty will answer on this domain.', password: 'The portal’s address will no longer be secret: only the password will protect it. Nothing else of Looty will answer on this domain.', accounts: 'The portal’s address will no longer be secret. It will send visitors to the usual address, where they sign in. Nothing else of Looty will answer on this domain.' },
+      saved: 'Domain saved', removed: 'Domain removed', remove: 'Remove the domain', removeTitle: 'Remove {domain}?', removeMessage: 'The portal will stop answering there. It stays open at its usual address. As long as this domain leads to Looty, it will show nothing.',
+      copy: 'Copy the domain’s address', open: 'Open the portal on its domain', renew: 'The domain {domain} will keep working.',
+      list: 'Portal domains', listHint: 'Only the portal answers on these domains.', online: 'online', offline: 'offline', free: 'No portal: this domain shows nothing.',
+      forget: 'Forget', forgetTitle: 'Forget {domain}?', forgetMessage: 'If this domain still leads to your server, it will show the whole of Looty again. Remove it from the DNS or the reverse proxy first.',
+    },
     showing: {
       badge: { one: 'In 1 portal', other: 'In {count} portals' }, title: 'Shown in', hint: 'Visitors read the last published copy.', online: 'Online', kept: 'Only in an older version', withdraw: 'Withdraw', withdrawTitle: 'Withdraw this document from “{title}”?',
       withdrawMessage: 'It disappears from the portal at once, and from every version kept. The document itself is not touched.', withdrawn: 'Document withdrawn from the portal',
@@ -99,7 +111,7 @@ export default {
     links: { elsewhere: 'Shown elsewhere', elsewhereHint: 'Documents of this workspace online in the portal of another workspace.', inPortal: 'In “{title}”, workspace “{space}”', title: 'Portals online', hint: 'Small websites published from the workspaces.', none: 'No portal online', published: 'published {time} by {name}', cut: 'Take offline', mode: { link: 'Secret link', password: 'Password', accounts: 'Accounts' } },
     gate: {
       password: 'This portal is protected', passwordHint: 'Enter the password given with the address.', label: 'Password', enter: 'Enter', wrong: 'This password is not the right one.', wait: 'Too many attempts. Try again in fifteen minutes.', error: 'The check failed. Try again.',
-      signIn: 'Sign in to open this portal', signInHint: 'It is reserved for people with an account here.', noAccess: 'You do not have access to this portal', noAccessHint: 'Ask the person who sent you the address to add you.',
+      goSignIn: 'Go and sign in', signIn: 'Sign in to open this portal', signInHint: 'It is reserved for people with an account here.', noAccess: 'You do not have access to this portal', noAccessHint: 'Ask the person who sent you the address to add you.',
     },
     site: {
       fullPage: 'Open full page', siteOffline: 'This website only opens with a connection. It is also in the archive you can download.',

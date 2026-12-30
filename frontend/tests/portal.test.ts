@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { codeOf, homeEntry, neighbours, readingOrder, homeTree, tileGroups, trail, type PortalEntry } from '../app/utils/portalNav.ts'
+import { codeOf, homeEntry, isPortalDoc, neighbours, readingOrder, homeTree, tileGroups, trail, type PortalEntry } from '../app/utils/portalNav.ts'
 import { flattenPortal, stepMove } from '../app/utils/portalTree.ts'
 
 const e = (key: string, children: PortalEntry[] = [], section = false): PortalEntry => ({ key, type: section ? 'section' : 'page', title: key, icon: null, path: section ? null : `/p/x/${key}`, children })
@@ -62,4 +62,10 @@ test('keyboard steps move an item and refuse impossible moves', () => {
   assert.equal(apply('x', 'outdent'), 'syxtz')
   assert.equal(stepMove(nodes, 'x', 'outdent')?.parentId, null)
   for (const [id, step] of [['s', 'up'], ['z', 'down'], ['s', 'indent'], ['s', 'outdent']] as const) assert.equal(stepMove(nodes, id, step), null)
+})
+
+test('a link of the portal is told apart, at its usual address and at the root of its domain', () => {
+  assert.ok(isPortalDoc('/p/l2-x7Kd9', '/p/l2-x7Kd9/analyse-ab3d'))
+  assert.ok(isPortalDoc('/', '/analyse-ab3d'))
+  for (const [root, path] of [['/p/l2-x7Kd9', '/p/l2-x7Kd9'], ['/p/l2-x7Kd9', '/p/autre/analyse-ab3d'], ['/', '/'], ['/', '/api/portals/domain/items/ab3d/files/u/x.png']]) assert.ok(!isPortalDoc(root!, path!), path)
 })

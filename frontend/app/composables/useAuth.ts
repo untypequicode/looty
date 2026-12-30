@@ -2,6 +2,7 @@ import { computed } from 'vue'
 import { useQuery, useQueryClient } from '@tanstack/vue-query'
 import type { Me } from '~/types'
 import { api } from './api'
+import { onPortalDomain } from '~/utils/portalDomain'
 import { draftKeyFor, LEGACY_DRAFT_KEY } from '~/utils/assistantDraft'
 
 export const ME_KEY = ['me']
@@ -12,7 +13,7 @@ export function fetchMe(): Promise<Me> {
 
 export function useAuth() {
   const qc = useQueryClient()
-  const query = useQuery({ queryKey: ME_KEY, queryFn: fetchMe, staleTime: 5 * 60_000 })
+  const query = useQuery({ queryKey: ME_KEY, queryFn: fetchMe, staleTime: 5 * 60_000, enabled: !onPortalDomain })
   const user = computed(() => query.data.value?.user ?? null)
   const isAuthenticated = computed(() => !!query.data.value?.authenticated)
 

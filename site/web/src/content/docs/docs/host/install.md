@@ -41,7 +41,7 @@ Use the Traefik compose file and route, with WebSockets enabled:
 | `/collab` | collaboration, port 8082, **prefix stripped** |
 | everything else | frontend, port 3000 |
 
-The `Caddyfile` is a working example. Forward the `Host` and `X-Forwarded-*` headers.
+The `Caddyfile` is a working example. Forward the `Host` and `X-Forwarded-*` headers. To serve a portal on another domain, see [Portals on their own domain](/docs/host/portal-domains/).
 
 ### Addresses called by other services
 

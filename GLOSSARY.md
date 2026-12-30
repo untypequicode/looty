@@ -78,6 +78,10 @@ Liste des pages auxquelles une personne a accès sans être membre de leur espac
 Mini-site composé dans un espace pour être montré à des personnes choisies : une structure, des *pages propres* et des *documents reliés*. C'est un élément de l'arbre de l'espace, comme une page. Ses visiteurs n'en voient que la *version publiée*.
 _Avoid_: site (type de projet HTML), partage (droit sur une page), lien public (une seule page, lue en direct)
 
+**Domaine du portail**:
+Nom de domaine donné à un *portail* par un administrateur de l'instance (`cours.exemple.fr`). Seul ce portail y répond, sans session ni reste de Looty. Contrairement à l'adresse habituelle du portail, qui contient un code, il n'est pas secret. Voir ADR 0028.
+_Avoid_: sous-domaine, alias, adresse personnalisée
+
 **Page propre**:
 Page écrite pour un *portail* et rangée sous lui dans l'arbre de l'espace. Pour le reste, c'est une page comme les autres.
 _Avoid_: page dédiée, page du site

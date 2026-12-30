@@ -4,7 +4,7 @@ import { usePortalSite, useRendering, type PortalItem } from '~/composables/useP
 import { forceAppearance, usePortalMode } from '~/composables/useTheme'
 import { externalOnClick } from '~/editor/visitorMode'
 import { workspacePreamble } from '~/editor/mathScope'
-import { homeEntry, neighbours, readingOrder, trail, type PortalEntry } from '~/utils/portalNav'
+import { homeEntry, isPortalDoc, neighbours, readingOrder, trail, type PortalEntry } from '~/utils/portalNav'
 import { useEventListener, useMediaQuery } from '@vueuse/core'
 import { useLayer } from '~/composables/useLayer'
 import { useI18n } from '~/composables/useI18n'
@@ -17,7 +17,7 @@ const props = defineProps<{ base: string; itemKey: string | null }>()
 const { t, formatDate } = useI18n()
 const router = useRouter()
 const route = useRoute()
-const { site, refusal, gateLook, load, item, search, offline, unlock, closedNow } = usePortalSite(toRef(props, 'base'))
+const { site, refusal, gateLook, gateAddress, load, item, search, offline, unlock, closedNow } = usePortalSite(toRef(props, 'base'))
 
 // --- Apparence : thème et couleur du portail ; clair ou sombre, au choix du visiteur ---
 const { dark, toggle: toggleMode } = usePortalMode()
@@ -119,7 +119,7 @@ function onLink(e: MouseEvent) {
   const a = (e.target as HTMLElement | null)?.closest?.('a[href]') as HTMLAnchorElement | null
   if (!a || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || a.hasAttribute('download')) return
   const url = new URL(a.href, location.href)
-  if (url.origin === location.origin && site.value && url.pathname.startsWith(`${site.value.path}/`)) {
+  if (url.origin === location.origin && site.value && isPortalDoc(site.value.path, url.pathname)) {
     e.preventDefault()
     router.push(url.pathname + url.hash)
   } else if (url.origin === location.origin && url.pathname === location.pathname && url.hash) {
@@ -183,11 +183,18 @@ const summary = computed(() => {
   return (new DOMParser().parseFromString(doc.value.html, 'text/html').querySelector('p')?.textContent ?? '').replace(/\s+/g, ' ').trim().slice(0, 160)
 })
 const indexed = computed(() => !!site.value?.indexed && !site.value.draft && !failed.value)
+/** Adresse de référence : celle du domaine quand le portail en a un, même lu à l'adresse habituelle. */
+const canonical = computed(() => {
+  if (!indexed.value || !site.value) return null
+  const root = site.value.path.replace(/\/$/, '')
+  const here = (!tiles.value && (entry.value?.path ?? entry.value?.index)) || site.value.path
+  return (site.value.canonical ?? location.origin + root) + here.slice(root.length)
+})
 useHead(() => ({
   title: site.value ? [doc.value?.title || entry.value?.title, site.value.title].filter((x, i, a) => x && a.indexOf(x) === i).join(' · ') : t('portal.site.portal'),
   titleTemplate: (x?: string) => x ?? '',
   meta: [{ name: 'robots', content: indexed.value ? 'index, follow' : 'noindex, nofollow' }, { name: 'referrer', content: 'same-origin' }, ...(summary.value ? [{ name: 'description', content: summary.value }] : [])],
-  link: indexed.value ? [{ rel: 'canonical', href: location.origin + ((entry.value?.path ?? entry.value?.index) && !tiles.value ? (entry.value!.path ?? entry.value!.index)! : site.value!.path) }] : [],
+  link: canonical.value ? [{ rel: 'canonical', href: canonical.value }] : [],
   // Jamais sur l'écran d'entrée : une feuille de style pourrait en faire autre chose.
   style: site.value?.css && !refusal.value ? [{ key: 'portal-css', innerHTML: site.value.css }] : [],
 }))
@@ -195,7 +202,7 @@ useHead(() => ({
 
 <template>
   <div class="psite" :class="{ topmenu: top && !refusal, bare: top && !sideEntries.length }">
-    <PortalSiteGate v-if="refusal" :key="refusal" :refusal="refusal" :unlock="unlock" @retry="load" />
+    <PortalSiteGate v-if="refusal" :key="refusal" :refusal="refusal" :unlock="unlock" :address="gateAddress" @retry="load" />
     <template v-else>
       <a class="psite-skip" href="#psite-main" @click.prevent="scroller?.focus()">{{ t('portal.site.skip') }}</a>
       <!-- Petit écran : barre du haut et tiroir -->

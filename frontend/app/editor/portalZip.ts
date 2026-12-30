@@ -7,7 +7,7 @@ import katexCss from 'katex/dist/katex.min.css?inline'
 import { useRendering, type PortalItem, type PortalSite } from '~/composables/usePortalSite'
 import type { StudyCorrection } from '~/composables/useStudy'
 import { translate as t } from '~/composables/useI18n'
-import { codeOf, readingOrder, type PortalEntry } from '~/utils/portalNav'
+import { codeOf, isPortalDoc, readingOrder, type PortalEntry } from '~/utils/portalNav'
 import { encodePath, type CopyFiles } from '~/utils/portalOffline'
 import { EXPORT_CSS, renderForExport } from './exportDoc'
 import { holdImages } from './visitorMode'
@@ -125,7 +125,7 @@ export async function portalZip(o: {
       const u = new URL(href, location.origin)
       const [path, hash] = [u.pathname, u.hash]
       if (path.startsWith(it.files)) return here(named(decodeURIComponent(path.slice(it.files.length))))
-      const to = u.origin === location.origin && path.startsWith(`${o.site.path}/`) ? files.get(codeOf(path)) : null
+      const to = u.origin === location.origin && isPortalDoc(o.site.path, path) ? files.get(codeOf(path)) : null
       return to ? url(to.html.slice('documents/'.length)) + hash : u.href
     }
     const text = async (html: string) => {

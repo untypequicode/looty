@@ -18,7 +18,7 @@ const { wsId, pages } = useWorkspace()
 const studies = useStudySets(wsId)
 const { createPage, updatePage, deletePage } = usePages()
 const id = computed(() => props.page.id)
-const { query, portal, pending, preview, publish, addNode, updateNode, removeNode, setLook, saveCss, putLogo, removeLogo, cut, resume, renewAddress, addFiles, copyFromDrive, setAccess, setOptions, setQuota, restore, approveMessage, removeMessage, sources } = usePortal(wsId, id)
+const { query, portal, pending, preview, publish, addNode, updateNode, removeNode, setLook, saveCss, putLogo, removeLogo, cut, resume, renewAddress, addFiles, copyFromDrive, setAccess, setOptions, setQuota, restore, approveMessage, removeMessage, sources, refresh } = usePortal(wsId, id)
 /** Droit du serveur, et mode d'édition des documents de la personne. */
 const editable = computed(() => props.canEdit && !!portal.value?.can_edit)
 
@@ -169,7 +169,7 @@ const logoUrl = computed(() => (portal.value?.appearance.logo ? `/api/workspaces
       <PortalVersionsPanel v-else-if="tab === 'versions'" :ws-id="wsId" :portal="portal" :restore="restore" />
       <PortalMessagesPanel v-else-if="tab === 'messages'" :ws-id="wsId" :portal="portal" :can-edit="editable" :set-options="setOptions" :approve="approveMessage" :remove="removeMessage" />
       <PortalVisitsPanel v-else-if="tab === 'visits'" :ws-id="wsId" :portal="portal" />
-      <PortalAccessPanel v-else :portal="portal" :renew="renewAddress" :cut="cut" :resume="resume" :set-access="setAccess" :set-options="setOptions" />
+      <PortalAccessPanel v-else :portal="portal" :refresh="refresh" :renew="renewAddress" :cut="cut" :resume="resume" :set-access="setAccess" :set-options="setOptions" />
     </div>
     <PortalLinkDialog v-if="portal" v-model:open="linkOpen" :pages="pages.data.value ?? []" :studies="studies.data.value ?? []" :portal-id="id" :nodes="portal.nodes" :sources="sources" :busy="busy" @link="link" />
     <PortalDriveDialog v-model:open="driveOpen" :ws-id="wsId" :busy="busy" @copy="fromDrive" />

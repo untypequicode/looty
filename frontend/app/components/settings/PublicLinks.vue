@@ -1,18 +1,19 @@
 <script setup lang="ts">
-import { BookCheck, FileOutput, Globe, PanelsTopLeft, PowerOff, Link2, Copy, Ban, ExternalLink } from 'lucide-vue-next'
+import { BookCheck, FileOutput, Globe, Globe2, PanelsTopLeft, PowerOff, Link2, Copy, Ban, ExternalLink } from 'lucide-vue-next'
 import { useQuery, useQueryClient } from '@tanstack/vue-query'
 import { api } from '~/composables/api'
 import { useI18n } from '~/composables/useI18n'
 import { links } from '~/composables/useWorkspace'
 import { confirmDialog } from '~/composables/useConfirm'
 import { toast } from '~/composables/useToast'
+import type { PortalDomain } from '~/composables/usePortal'
 
 /** Liens publics (documents publiés) et liens d'invitation actifs — instance ou espace. */
 const props = defineProps<{ wsId?: string }>()
 const { t, relativeTime, formatDate } = useI18n()
 const qc = useQueryClient()
 interface Links {
-  portals: { id: string; title: string; icon: string | null; url: string; access: 'link' | 'password' | 'accounts'; workspace_id: string; workspace_name: string; published_at: string; published_by: string | null }[]
+  portals: { id: string; title: string; icon: string | null; url: string; access: 'link' | 'password' | 'accounts'; workspace_id: string; workspace_name: string; published_at: string; published_by: string | null; domain: PortalDomain | null }[]
   /** Documents de cet espace en ligne dans les portails d'autres espaces. */
   shown_elsewhere: { kind: 'page' | 'study'; source_id: string; title: string; portal_id: string; portal_title: string; workspace_name: string; access: 'link' | 'password' | 'accounts' }[]
   pages: { id: string; title: string; icon: string | null; url: string; workspace_id: string; workspace_name: string; updated_at: string; updated_by: string | null }[]
@@ -20,7 +21,22 @@ interface Links {
 }
 const endpoint = computed(() => (props.wsId ? `/api/workspaces/${props.wsId}/admin/public-links` : '/api/admin/insights/public-links'))
 const { data } = useQuery({ queryKey: computed(() => ['public-links', endpoint.value]), queryFn: () => api<Links>(endpoint.value) })
-const refresh = () => qc.invalidateQueries({ queryKey: ['public-links', endpoint.value] })
+// --- Domaines des portails : l'instance seulement ---
+interface Domain extends Pick<PortalDomain, 'url'> { domain: string; portal: { id: string; title: string; workspace_id: string; workspace_name: string; online: boolean } | null }
+const { data: domains } = useQuery({ queryKey: ['portal-domains'], queryFn: () => api<Domain[]>('/api/admin/portals/domains'), enabled: computed(() => !props.wsId) })
+const refresh = () => Promise.all([qc.invalidateQueries({ queryKey: ['public-links', endpoint.value] }), qc.invalidateQueries({ queryKey: ['portal-domains'] })])
+const naming = ref<string | null>(null)
+const named = computed(() => data.value?.portals.find((p) => p.id === naming.value) ?? null)
+async function drop(d: Domain) {
+  if (!(await confirmDialog({ title: t('portal.domain.removeTitle', { domain: d.domain }), message: t('portal.domain.removeMessage'), danger: true, confirmLabel: t('portal.domain.remove') }))) return
+  await api(`/api/admin/portals/${d.portal!.id}/domain`, { method: 'PUT', body: { domain: null } })
+  void refresh()
+}
+async function forget(d: Domain) {
+  if (!(await confirmDialog({ title: t('portal.domain.forgetTitle', { domain: d.domain }), message: t('portal.domain.forgetMessage'), danger: true, confirmLabel: t('portal.domain.forget') }))) return
+  await api(`/api/admin/portals/domains/${encodeURIComponent(d.domain)}`, { method: 'DELETE' })
+  void refresh()
+}
 function openUrl(u: string) { window.open(u, '_blank', 'noopener') }
 function copy(u: string) { navigator.clipboard.writeText(u); toast.success(t('common.linkCopied')) }
 async function unpublish(p: Links['pages'][number]) {
@@ -53,14 +69,29 @@ async function revoke(i: Links['invites'][number]) {
       <span class="lk-ic"><PanelsTopLeft :size="15" /></span>
       <div class="lk-body">
         <NuxtLink :to="`/w/${p.workspace_id}/doc/${p.id}`" class="lk-title truncate">{{ p.icon ? p.icon + ' ' : '' }}{{ p.title || t('portal.untitled') }}</NuxtLink>
-        <div class="lk-meta truncate">{{ wsId ? '' : p.workspace_name + ' · ' }}{{ t(`portal.links.mode.${p.access}`) }} · {{ t('portal.links.published', { time: relativeTime(p.published_at), name: p.published_by ?? '?' }) }}</div>
+        <div class="lk-meta truncate">{{ wsId ? '' : p.workspace_name + ' · ' }}{{ t(`portal.links.mode.${p.access}`) }} · {{ p.domain ? p.domain.name + ' · ' : '' }}{{ t('portal.links.published', { time: relativeTime(p.published_at), name: p.published_by ?? '?' }) }}</div>
       </div>
       <UiButton size="sm" variant="ghost" :icon="ExternalLink" :aria-label="t('common.open')" @click="openUrl(p.url)" />
       <UiButton size="sm" variant="ghost" :icon="Copy" :aria-label="t('common.copy')" @click="copy(p.url)" />
+      <UiButton v-if="!wsId" size="sm" variant="ghost" :icon="Globe2" :aria-label="t('portal.domain.titleOf', { title: p.title || t('portal.untitled') })" @click="naming = p.id" />
       <UiButton size="sm" variant="ghost" :icon="PowerOff" @click="cut(p)">{{ t('portal.links.cut') }}</UiButton>
     </div>
     <p v-if="data && !data.portals.length" class="lk-empty"><PanelsTopLeft :size="16" /> {{ t('portal.links.none') }}</p>
   </SettingsSection>
+  <SettingsSection v-if="domains?.length" :title="t('portal.domain.list')" :description="t('portal.domain.listHint')">
+    <div v-for="d in domains" :key="d.domain" class="lk">
+      <span class="lk-ic"><Globe2 :size="15" /></span>
+      <div class="lk-body">
+        <a :href="d.url" target="_blank" rel="noopener" class="lk-title truncate">{{ d.domain }}</a>
+        <div class="lk-meta">{{ d.portal ? `${d.portal.workspace_name} · ${d.portal.title || t('portal.untitled')} · ${t(d.portal.online ? 'portal.domain.online' : 'portal.domain.offline')}` : t('portal.domain.free') }}</div>
+      </div>
+      <UiButton v-if="d.portal" size="sm" variant="ghost" @click="drop(d)">{{ t('portal.domain.remove') }}</UiButton>
+      <UiButton v-else size="sm" variant="ghost" @click="forget(d)">{{ t('portal.domain.forget') }}</UiButton>
+    </div>
+  </SettingsSection>
+  <UiDialog v-if="named" :open="!!named" :title="t('portal.domain.titleOf', { title: named.title || t('portal.untitled') })" :width="520" @update:open="naming = null">
+    <PortalDomain :portal-id="named.id" :domain="named.domain" :mode="named.access" :online="true" editable @changed="refresh" />
+  </UiDialog>
   <SettingsSection v-if="data?.shown_elsewhere.length" :title="t('portal.links.elsewhere')" :description="t('portal.links.elsewhereHint')">
     <div v-for="d in data.shown_elsewhere" :key="`${d.portal_id}-${d.source_id}`" class="lk" data-testid="shown-elsewhere">
       <span class="lk-ic"><component :is="d.kind === 'study' ? BookCheck : FileOutput" :size="15" /></span>
@@ -108,5 +139,6 @@ async function revoke(i: Links['invites'][number]) {
 .lk-body { flex: 1; min-width: 0; }
 .lk-title { font-weight: 500; display: block; color: var(--text); }
 .lk-meta { font-size: var(--fs-sm); color: var(--text-2); }
+@media (max-width: 560px) { .lk { flex-wrap: wrap; } .lk-body { flex-basis: calc(100% - 38px); } .lk-body + * { margin-left: 38px; } }
 .lk-empty { display: flex; align-items: center; gap: 8px; padding: 16px; margin: 0; color: var(--text-2); }
 </style>

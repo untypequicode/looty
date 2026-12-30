@@ -6,11 +6,14 @@ import { checkSetup } from '~/composables/useSetup'
 import { wsKeys } from '~/composables/useWorkspace'
 import { api } from '~/composables/api'
 import type { Workspace, Page } from '~/types'
+import { onPortalDomain } from '~/utils/portalDomain'
 
 const PUBLIC_PREFIXES = ['/login', '/public/', '/p/']
 let prefsApplied = false
 
 export default defineNuxtRouteMiddleware(async (to) => {
+  // Domaine d'un portail : personne n'y est connecté, et rien d'autre que le portail ne s'y ouvre.
+  if (onPortalDomain) return
   const isPublic = PUBLIC_PREFIXES.some((p) => to.path.startsWith(p))
   const qc = useNuxtApp().$queryClient as QueryClient
   // Requêtes lancées en parallèle de « me » (mêmes clés que useWorkspace, erreurs ignorées : la requête réelle reprend à l'affichage).

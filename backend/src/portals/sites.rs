@@ -6,9 +6,11 @@ use axum::{
     extract::{Path, State},
     http::{header, HeaderMap, HeaderValue, StatusCode},
     response::{IntoResponse, Response},
+    Extension,
 };
 use uuid::Uuid;
 
+use super::domain::{AtDomain, Door};
 use super::site::{admit, Opened};
 use super::store;
 use crate::access::AuthUser;
@@ -68,8 +70,10 @@ fn isolate(h: &mut HeaderMap) {
 }
 
 /// `GET /api/portals/{code}/sites/{key}/{pass}/{*path}`
-pub(super) async fn serve(State(state): State<AppState>, Path((code, key, pass, path)): Path<(String, String, String, String)>, headers: HeaderMap) -> ApiResult<Response> {
-    let Some((uid, rev)) = read(&code, &pass) else { return Ok(missing()) };
+pub(super) async fn serve(State(state): State<AppState>, at: Option<Extension<AtDomain>>, Path((given, key, pass, path)): Path<(String, String, String, String)>, headers: HeaderMap) -> ApiResult<Response> {
+    // Le laissez-passer est signé pour le vrai code : celui d'un portail n'ouvre pas le domaine d'un autre.
+    let Door { code, at_domain } = Door::new(at, &given);
+    let Some((uid, rev)) = read(&code, &pass).filter(|(uid, _)| !(at_domain && uid.is_some())) else { return Ok(missing()) };
     let user = match uid {
         Some(id) => sqlx::query_scalar::<_, bool>("SELECT is_super_admin FROM users WHERE id = $1 AND NOT is_suspended").bind(id).fetch_optional(&state.pool).await?.map(|is_super_admin| AuthUser { id, is_super_admin }),
         None => None,

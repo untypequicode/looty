@@ -4,7 +4,7 @@ import type { PortalRefusal } from '~/composables/usePortalSite'
 import { useI18n } from '~/composables/useI18n'
 
 /** Porte d'un portail : indisponible, mot de passe, connexion. Rien du contenu n'est montré, pas même son titre. */
-const props = defineProps<{ refusal: PortalRefusal; unlock: (password: string) => Promise<'ok' | 'wrong' | 'wait' | 'error'> }>()
+const props = defineProps<{ refusal: PortalRefusal; address?: string | null; unlock: (password: string) => Promise<'ok' | 'wrong' | 'wait' | 'error'> }>()
 const emit = defineEmits<{ retry: [] }>()
 const { t } = useI18n()
 const route = useRoute()
@@ -12,7 +12,12 @@ const password = ref('')
 const busy = ref(false)
 const problem = ref<'wrong' | 'wait' | 'error' | null>(null)
 const input = ref<HTMLInputElement | null>(null)
-onMounted(() => input.value?.focus())
+/** Sur le domaine du portail, il n'y a pas de session : on se connecte à l'adresse habituelle, au même document. */
+const usual = computed(() => (props.address ? props.address + (route.params.item ? `/${String(route.params.item)}` : '') : null))
+onMounted(() => {
+  input.value?.focus()
+  if (usual.value) location.replace(usual.value)
+})
 async function submit() {
   if (!password.value.trim() || busy.value) return
   busy.value = true
@@ -39,7 +44,7 @@ const login = () => navigateTo({ path: '/login', query: { redirect: route.fullPa
       <p v-if="problem" id="gt-err" class="gt-err" role="alert">{{ t(`portal.gate.${problem}`) }}</p>
       <UiButton type="submit" variant="primary" size="lg" block :loading="busy" :disabled="!password.trim()">{{ t('portal.gate.enter') }}</UiButton>
     </form>
-    <UiEmpty v-else-if="refusal === 'signin'" :icon="LogIn" :title="t('portal.gate.signIn')" :description="t('portal.gate.signInHint')"><UiButton variant="primary" @click="login">{{ t('auth.login') }}</UiButton></UiEmpty>
+    <UiEmpty v-else-if="refusal === 'signin'" :icon="LogIn" :title="t('portal.gate.signIn')" :description="t('portal.gate.signInHint')"><UiButton v-if="usual" variant="primary" :to="usual" external>{{ t('portal.gate.goSignIn') }}</UiButton><UiButton v-else variant="primary" @click="login">{{ t('auth.login') }}</UiButton></UiEmpty>
     <UiEmpty v-else-if="refusal === 'noaccess'" :icon="UserX" :title="t('portal.gate.noAccess')" :description="t('portal.gate.noAccessHint')" />
     <UiEmpty v-else :icon="FileQuestion" :title="t(refusal === 'missing' ? 'portal.site.gone' : 'portal.site.failed')" :description="t(refusal === 'missing' ? 'portal.site.goneHint' : 'portal.site.failedHint')">
       <UiButton v-if="refusal === 'error'" :icon="RefreshCw" @click="emit('retry')">{{ t('portal.site.retry') }}</UiButton>

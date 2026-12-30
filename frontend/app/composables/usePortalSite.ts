@@ -30,6 +30,8 @@ export interface PortalSite {
   copies?: boolean
   /** Les moteurs de recherche peuvent l'indexer. */
   indexed?: boolean
+  /** Domaine du portail indexé : l'adresse de référence, même lu ailleurs. */
+  canonical?: string | null
   /** Les visiteurs peuvent commenter un document, ou envoyer un message ou un fichier. */
   comments?: boolean
   contributions?: boolean
@@ -102,10 +104,12 @@ export function usePortalSite(base: Ref<string>) {
   }
   /** Apparence de l'écran d'entrée d'un portail fermé. */
   const gateLook = ref<{ theme: string; accent: string } | null>(null)
+  /** Mode « comptes » sur le domaine du portail : l'adresse habituelle, où se trouve la session. */
+  const gateAddress = ref<string | null>(null)
   function refused(e: unknown): PortalRefusal {
-    const { status, body } = e as { status?: number; body?: { error?: string; look?: { theme: string; accent: string } } | null }
+    const { status, body } = e as { status?: number; body?: { error?: string; look?: { theme: string; accent: string }; address?: string } | null }
     const closed = CLOSED[body?.error ?? '']
-    if (closed) { gateLook.value = body?.look ?? null; return closed }
+    if (closed) { gateLook.value = body?.look ?? null; gateAddress.value = body?.address ?? null; return closed }
     return [401, 403, 404].includes(status ?? 0) ? 'missing' : 'error'
   }
   /** Un document refusé alors que le menu est affiché : le portail a pu se fermer entre-temps. */
@@ -154,5 +158,5 @@ export function usePortalSite(base: Ref<string>) {
     }
     return hits.slice(0, 30)
   }
-  return { search, offline: computed(() => offline.value), site: computed(() => site.value), refusal, gateLook, load, item, unlock, closedNow }
+  return { search, offline: computed(() => offline.value), site: computed(() => site.value), refusal, gateLook, gateAddress, load, item, unlock, closedNow }
 }

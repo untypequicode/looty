@@ -8,7 +8,7 @@ import { toast } from '~/composables/useToast'
 import { useI18n } from '~/composables/useI18n'
 
 /** Qui peut ouvrir le portail : un mode, son adresse, et la coupure immédiate. */
-const props = defineProps<{ portal: Portal; renew: () => Promise<unknown>; cut: () => Promise<unknown>; resume: () => Promise<unknown>; setAccess: (a: AccessChange) => Promise<unknown>; setOptions: (o: { closes_at?: string | null; copies?: boolean; indexed?: boolean }) => Promise<unknown> }>()
+const props = defineProps<{ portal: Portal; refresh: () => Promise<unknown>; renew: () => Promise<unknown>; cut: () => Promise<unknown>; resume: () => Promise<unknown>; setAccess: (a: AccessChange) => Promise<unknown>; setOptions: (o: { closes_at?: string | null; copies?: boolean; indexed?: boolean }) => Promise<unknown> }>()
 const { t, formatDateTime } = useI18n()
 const busy = ref<string | null>(null)
 async function run(name: string, f: () => Promise<unknown>, done: string) {
@@ -17,7 +17,7 @@ async function run(name: string, f: () => Promise<unknown>, done: string) {
 }
 function copy() { void navigator.clipboard.writeText(props.portal.url!); toast.success(t('common.linkCopied')) }
 async function onRenew() {
-  if (await confirmDialog({ title: t('portal.access.renewTitle'), message: t('portal.access.renewMessage'), confirmLabel: t('portal.access.renew'), danger: true })) await run('renew', props.renew, 'portal.access.renewed')
+  if (await confirmDialog({ title: t('portal.access.renewTitle'), message: t('portal.access.renewMessage') + (props.portal.domain ? ` ${t('portal.domain.renew', { domain: props.portal.domain.name })}` : ''), confirmLabel: t('portal.access.renew'), danger: true })) await run('renew', props.renew, 'portal.access.renewed')
 }
 async function onCut() {
   if (await confirmDialog({ title: t('portal.access.cutTitle'), message: t('portal.access.cutMessage'), confirmLabel: t('portal.access.cut'), danger: true })) await run('cut', props.cut, 'portal.access.cutDone')
@@ -126,6 +126,10 @@ const drop = (id: string) => save(people.value.map((p) => p.id).filter((x) => x 
       <p>{{ t(portal.version === null ? 'portal.access.addressAfter' : `portal.access.addressHints.${portal.access.mode}`) }}</p>
       <div class="ac-url"><code>{{ portal.url }}</code><UiButton size="sm" variant="ghost" :icon="Copy" :aria-label="t('portal.copy')" @click="copy" /><UiButton v-if="portal.online" size="sm" variant="ghost" :icon="ExternalLink" :to="portal.url" target="_blank" external :aria-label="t('portal.open')" /></div>
       <UiButton v-if="portal.can_publish" :icon="RefreshCw" :loading="busy === 'renew'" @click="onRenew">{{ t('portal.access.renew') }}</UiButton>
+    </section>
+    <section v-if="portal.domain || portal.can_edit">
+      <h2>{{ t('portal.domain.title') }}</h2>
+      <PortalDomain :portal-id="portal.id" :domain="portal.domain" :mode="portal.access.mode" :online="portal.online" :editable="portal.can_set_domain" @changed="refresh" />
     </section>
     <section>
       <h2><label for="ac-end">{{ t('portal.access.end') }}</label></h2>

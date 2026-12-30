@@ -212,6 +212,7 @@ fn base_url() -> String {
 /// Toutes les routes HTTP (API, fichiers, CalDAV) avec la session et les en-têtes de sécurité.
 /// La commande `seed-demo` l'appelle aussi, sans ouvrir de port, pour passer par l'API.
 fn app(state: state::AppState) -> Router {
+    let domain_state = state.clone();
     let (slide_pool, slide_secure) = (state.pool.clone(), state.base_url.starts_with("https://"));
     let session_layer = SessionManagerLayer::new(session_store::PgSessionStore::new(state.pool.clone()))
         .with_name("looty_session")
@@ -253,6 +254,7 @@ fn app(state: state::AppState) -> Router {
         .nest("/user/push", push::routes())
         .nest("/admin/share", share::admin_routes())
         .nest("/admin/portals", portals::admin_routes())
+        .route("/portal-host", get(portals::domain::lookup))
         .nest("/portals", portals::site::routes(state.clone()))
         .nest("/workspaces/{workspace_id}/portals", portals::workspace_routes())
         .nest("/share", share::routes())
@@ -343,6 +345,8 @@ fn app(state: state::AppState) -> Router {
             session_store::slide,
         ))
         .layer(session_layer)
+        // Avant la session et les routes : sur le domaine d'un portail, rien d'autre que lui ne répond.
+        .layer(axum::middleware::from_fn_with_state(domain_state, portals::domain::guard))
         .layer(SetResponseHeaderLayer::if_not_present(
             header::X_CONTENT_TYPE_OPTIONS,
             HeaderValue::from_static("nosniff"),

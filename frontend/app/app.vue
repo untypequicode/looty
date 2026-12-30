@@ -4,6 +4,7 @@ import { useAppearance, usePublicSettings } from '~/composables/useAppearance'
 import { isPane } from '~/composables/usePane'
 import { callBarWanted } from '~/composables/callFlag'
 import { codeOf } from '~/utils/portalNav'
+import { onPortalDomain } from '~/utils/portalDomain'
 
 const { data: settings } = usePublicSettings()
 // Thème et couleur d'accent de l'espace ouvert (personne › espace › instance).
@@ -11,7 +12,7 @@ useAppearance()
 
 // L'adresse d'un portail contient son code secret : jamais envoyée à la mesure d'audience.
 const route = useRoute()
-const inPortal = computed(() => route.path.startsWith('/p/') || (typeof location !== 'undefined' && location.pathname.startsWith('/p/')))
+const inPortal = computed(() => onPortalDomain || route.path.startsWith('/p/') || (typeof location !== 'undefined' && location.pathname.startsWith('/p/')))
 
 useHead(() => ({
   titleTemplate: (chunk?: string) => {
@@ -28,6 +29,7 @@ useHead(() => ({
 
 /** Un portail garde son menu d'un document à l'autre : une seule clé pour toutes ses adresses. */
 const pageKey = (r: { path: string; params: Record<string, unknown> }) => {
+  if (onPortalDomain) return 'portal-domain'
   if (r.path.startsWith('/p/')) return `portal-${codeOf(String(r.params.address))}`
   return /^\/w\/[^/]+\/portal\//.test(r.path) ? r.path.split('/').slice(0, 5).join('/') : r.path
 }
@@ -36,7 +38,7 @@ const pageTransition = { css: false, mode: 'out-in' as const, onEnter: motion.pa
 
 <template>
   <!-- Le volet de droite (écran partagé) n'affiche que la page : le bandeau reste dans la fenêtre principale. -->
-  <AppDemoBanner v-if="!isPane" />
+  <AppDemoBanner v-if="!isPane && !onPortalDomain" />
   <NuxtLayout>
     <!-- Pages gardées en mémoire : chaque onglet retrouve sa page telle quelle (défilement, éditeur). -->
     <NuxtPage :transition="pageTransition" :keepalive="{ max: 10 }" :page-key="pageKey" />

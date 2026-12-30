@@ -34,6 +34,8 @@ export interface PortalNode {
   size?: number
 }
 export interface PortalLook { theme: string; accent: string; menu: 'left' | 'top'; home: 'first' | 'page' | 'tiles'; home_page: string | null; tiles: 'flat' | 'tree'; footer: string; credit: boolean; logo: string | null; css: string }
+/** Domaine attribué au portail par un administrateur de l'instance. */
+export interface PortalDomain { name: string; url: string }
 export interface Portal {
   id: string
   title: string
@@ -61,6 +63,9 @@ export interface Portal {
   published_by: string | null
   cut_at: string | null
   url: string | null
+  domain: PortalDomain | null
+  /** La personne administre l'instance. */
+  can_set_domain: boolean
   /** Détail (`scope`…) : pour qui compose. */
   access: {
     mode: 'link' | 'password' | 'accounts'

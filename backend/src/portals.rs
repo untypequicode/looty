@@ -11,6 +11,7 @@ mod access;
 mod build;
 pub(crate) mod client;
 mod deck;
+pub(crate) mod domain;
 mod draft;
 mod duplicate;
 mod files;
@@ -89,7 +90,7 @@ pub fn workspace_routes() -> Router<AppState> {
 }
 
 pub fn admin_routes() -> Router<AppState> {
-    Router::new().route("/{id}/cut", post(admin_cut))
+    Router::new().route("/{id}/cut", post(admin_cut)).merge(domain::admin_routes())
 }
 
 // ---------------------------------------------------------------------------
@@ -442,6 +443,9 @@ async fn overview(State(state): State<AppState>, user: AuthUser, Path((ws, id)):
         "cut_at": p.cut_at,
         // L'adresse secrète n'est donnée qu'à qui compose ; un lecteur ouvre la version en ligne.
         "url": (p.online || r.compose).then(|| format!("{}{}", state.base_url.trim_end_matches('/'), address(&p.title, &p.code))),
+        // Domaine attribué par l'administrateur de l'instance : public, donc montré à qui voit le portail.
+        "domain": domain::of(pool, id).await?.map(|d| json!({ "name": d, "url": domain::url(&state, &d) })),
+        "can_set_domain": user.is_super_admin && !state.demo,
         "access": access::describe(pool, id, r.compose).await?,
         "appearance": look,
         "nodes": out,
@@ -885,7 +889,12 @@ async fn publish(State(state): State<AppState>, user: AuthUser, Path((ws, id)): 
     changed(&state, ws, id).await;
     tell(&state, before.union(&origins_of(&state.pool, ws, id).await?).copied()).await;
     let p = row(&state.pool, id).await?;
-    Ok(Json(json!({ "version": number, "url": format!("{}{}", state.base_url.trim_end_matches('/'), address(&p.title, &p.code)) })))
+    // L'adresse à donner aux visiteurs : le domaine, sauf avec des comptes (la session est à l'adresse habituelle).
+    let url = match domain::of(&state.pool, id).await?.filter(|_| p.access_mode != "accounts") {
+        Some(d) => domain::url(&state, &d),
+        None => format!("{}{}", state.base_url.trim_end_matches('/'), address(&p.title, &p.code)),
+    };
+    Ok(Json(json!({ "version": number, "url": url })))
 }
 
 /// Écrit et met en ligne la version préparée, d'un bloc. Un retrait arrivé entre-temps l'annule.
@@ -1146,8 +1155,9 @@ async fn showing(State(state): State<AppState>, user: AuthUser, Path((ws, kind, 
 
 /// Portails en ligne (d'un espace, ou de l'instance), avec les liens publics de l'administration.
 pub async fn online_list(state: &AppState, ws: Option<Uuid>) -> ApiResult<Vec<Value>> {
-    let rows: Vec<(Uuid, String, Option<String>, String, String, Uuid, String, Option<DateTime<Utc>>, Option<String>)> = sqlx::query_as(
-        "SELECT p.id, p.title, p.icon, r.code, r.access_mode, w.id, w.name, r.published_at, u.name
+    type Row = (Uuid, String, Option<String>, String, String, Uuid, String, Option<DateTime<Utc>>, Option<String>, Option<String>);
+    let rows: Vec<Row> = sqlx::query_as(
+        "SELECT p.id, p.title, p.icon, r.code, r.access_mode, w.id, w.name, r.published_at, u.name, (SELECT d.domain FROM portal_domains d WHERE d.portal_id = r.page_id)
          FROM portals r JOIN pages p ON p.id = r.page_id JOIN workspaces w ON w.id = p.workspace_id LEFT JOIN users u ON u.id = r.published_by
          WHERE portal_open(r) AND ($1::uuid IS NULL OR w.id = $1) ORDER BY r.published_at DESC LIMIT 500",
     )
@@ -1156,9 +1166,9 @@ pub async fn online_list(state: &AppState, ws: Option<Uuid>) -> ApiResult<Vec<Va
     .await?;
     Ok(rows
         .into_iter()
-        .map(|(id, title, icon, code, mode, wid, wname, at, by)| {
+        .map(|(id, title, icon, code, mode, wid, wname, at, by, domain)| {
             json!({ "id": id, "title": title, "icon": build::emoji(icon.as_deref()), "url": format!("{}{}", state.base_url.trim_end_matches('/'), address(&title, &code)), "access": mode,
-                    "workspace_id": wid, "workspace_name": wname, "published_at": at, "published_by": by })
+                    "workspace_id": wid, "workspace_name": wname, "published_at": at, "published_by": by, "domain": domain.map(|d| json!({ "name": d, "url": domain::url(state, &d) })) })
         })
         .collect())
 }

@@ -11,6 +11,8 @@ use tower_sessions::session::{Id, Record};
 use tower_sessions::SessionStore;
 use uuid::Uuid;
 
+mod domain;
+
 use crate::access::SESSION_USER_KEY;
 
 pub(super) struct Res {

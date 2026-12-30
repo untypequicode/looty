@@ -16,6 +16,7 @@ use sqlx::PgPool;
 use std::collections::{HashMap, HashSet};
 use uuid::Uuid;
 
+use super::domain::{self, AtDomain, Door};
 use super::{html, messages, sites, store, visits};
 use crate::access::{level, AuthUser};
 use crate::error::{ApiError, ApiResult};
@@ -27,6 +28,8 @@ pub struct Visit {
     pub(super) portal: Uuid,
     pub(super) version: Uuid,
     code: String,
+    /// Venue par le domaine du portail : ses adresses y commencent à la racine.
+    at_domain: bool,
     title: String,
     user: Option<Uuid>,
     /// Entré par le mot de passe : la version de celui-ci.
@@ -106,7 +109,7 @@ pub(super) async fn admit(pool: &PgPool, user: Option<&AuthUser>, code: &str, op
     .await?
     .ok_or(Refusal::NotFound)?;
     let version = g.current_version.ok_or(Refusal::NotFound)?;
-    let mut visit = Visit { portal: g.page_id, version, code: code.to_string(), title: g.title, user: user.map(|u| u.id), password_rev: None, counted: true };
+    let mut visit = Visit { portal: g.page_id, version, code: code.to_string(), at_domain: false, title: g.title, user: user.map(|u| u.id), password_rev: None, counted: true };
     let open = match (g.access_mode.as_str(), user) {
         ("link", _) => true,
         ("password", _) => {
@@ -139,16 +142,24 @@ pub(super) async fn admit(pool: &PgPool, user: Option<&AuthUser>, code: &str, op
     Err(Refusal::Closed { status, code, look })
 }
 
-async fn gate(State(state): State<AppState>, user: Option<AuthUser>, Path(params): Path<HashMap<String, String>>, mut req: Request, next: Next) -> Response {
-    let code = params.get("code").map(String::as_str).unwrap_or("");
-    let mut res = match admit(&state.pool, user.as_ref(), code, Opened::Cookies(req.headers())).await {
+async fn gate(State(state): State<AppState>, user: Option<AuthUser>, at: Option<Extension<AtDomain>>, Path(params): Path<HashMap<String, String>>, mut req: Request, next: Next) -> Response {
+    let door = Door::new(at, params.get("code").map(String::as_str).unwrap_or(""));
+    let mut res = match admit(&state.pool, user.as_ref(), &door.code, Opened::Cookies(req.headers())).await {
         Ok(mut v) => {
+            v.at_domain = door.at_domain;
             v.counted = !req.uri().query().is_some_and(|q| q.split('&').any(|p| p == "copy=1"));
             req.extensions_mut().insert(v);
             next.run(req).await
         }
         Err(Refusal::NotFound) => (StatusCode::NOT_FOUND, Json(json!({ "error": "not_found" }))).into_response(),
-        Err(Refusal::Closed { status, code, look }) => (status, Json(json!({ "error": code, "look": look }))).into_response(),
+        Err(Refusal::Closed { status, code, look }) => {
+            let mut body = json!({ "error": code, "look": look });
+            // Comptes : la session est à l'adresse habituelle, c'est là qu'on entre.
+            if door.at_domain && code == "portal_sign_in" {
+                body["address"] = json!(format!("{}/p/{}", state.base_url.trim_end_matches('/'), door.code));
+            }
+            (status, Json(body)).into_response()
+        }
         Err(Refusal::Internal(e)) => e.into_response(),
     };
     let h = res.headers_mut();
@@ -168,9 +179,14 @@ impl Visit {
         }
     }
 
-    /// Chemin de l'adresse, avec le nom actuel du portail.
+    /// Début des adresses des documents, avec le nom actuel du portail ; vide sur son domaine.
     fn path(&self) -> String {
-        super::address(&self.title, &self.code)
+        if self.at_domain { String::new() } else { super::address(&self.title, &self.code) }
+    }
+
+    /// Début des routes de ce portail.
+    fn base(&self) -> String {
+        Door { code: self.code.clone(), at_domain: self.at_domain }.base()
     }
 
     /// Adresse de chaque élément de la version en ligne.
@@ -223,10 +239,12 @@ async fn site(State(state): State<AppState>, Extension(v): Extension<Visit>) -> 
         site["home"]["key"] = Value::Null;
     }
     site["logo"] = match site["logo"]["hash"].as_str() {
-        Some(h) => json!(format!("/api/portals/{}/logo?v={}", v.code, &h[..h.len().min(12)])),
+        Some(h) => json!(format!("{}/logo?v={}", v.base(), &h[..h.len().min(12)])),
         None => Value::Null,
     };
-    site["path"] = json!(v.path());
+    site["path"] = json!(if v.at_domain { "/".to_string() } else { v.path() });
+    // Deux adresses pour le même contenu : les moteurs de recherche ne retiennent que le domaine.
+    site["canonical"] = json!(domain::of(&state.pool, v.portal).await?.filter(|_| indexed).map(|d| domain::url(&state, &d)));
     site["published_at"] = json!(at);
     site["closes_at"] = json!(closes);
     site["copies"] = json!(copies);
@@ -261,10 +279,10 @@ async fn item(State(state): State<AppState>, Extension(v): Extension<Visit>, Pat
     .await?
     .ok_or(ApiError::NotFound)?;
     let names: Vec<String> = sqlx::query_scalar("SELECT name FROM portal_assets WHERE portal_id = $1 AND content_hash = $2").bind(v.portal).bind(&hash).fetch_all(pool).await?;
-    render(&mut body, &key, &format!("/api/portals/{}/items/{key}/files/", v.code), &names, &v.addresses(pool).await?);
+    render(&mut body, &key, &format!("{}/items/{key}/files/", v.base()), &names, &v.addresses(pool).await?);
     if body["project"]["kind"] == "site" {
         // Mot de passe déjà donné : il prime sur le compte, qui peut n'avoir aucun droit ici.
-        body["site"] = json!(format!("/api/portals/{}/sites/{key}/{}/{}", v.code, sites::pass(&v.code, v.user.filter(|_| v.password_rev.is_none()), v.password_rev), site_entry(&body)));
+        body["site"] = json!(format!("{}/sites/{key}/{}/{}", v.base(), sites::pass(&v.code, v.user.filter(|_| v.password_rev.is_none()), v.password_rev), site_entry(&body)));
     }
     v.count(pool, &key).await;
     Ok(Json(body))

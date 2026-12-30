@@ -1,4 +1,5 @@
 import type { StudyCorrection } from '../composables/useStudy.ts'
+import { onPortalDomain } from './portalDomain.ts'
 
 /**
  * Copie d'un portail gardée dans le navigateur du visiteur (ADR 0028), lue par `public/portal-sw.js` quand le serveur
@@ -8,6 +9,8 @@ import type { StudyCorrection } from '../composables/useStudy.ts'
  */
 const APP = 'looty-portal-app@'
 const DATA = 'looty-portal-data@'
+/** Pages que lit le service worker : les portails, à l'adresse de Looty ; tout, sur le domaine d'un portail. */
+const SCOPE = onPortalDomain ? '/' : '/p/'
 
 export interface CopyMeta { stamp: string; app: string; at: string; closes_at: string | null; size: number }
 export interface CopyFiles { size: number; files: { key: string; name: string; size: number }[] }
@@ -52,7 +55,7 @@ async function keepApp(progress: (part: number) => void): Promise<string> {
       if (!(await cache.match(f))) await cache.put(f, await get(f))
       progress(++done / files.length)
     })
-    await cache.put('/shell', await get('/p/'))
+    await cache.put('/shell', await get(SCOPE))
   }
   for (const old of await caches.keys()) if (old.startsWith(APP) && old !== name) await caches.delete(old)
   return manifest.version
@@ -60,7 +63,7 @@ async function keepApp(progress: (part: number) => void): Promise<string> {
 
 /** Garde le portail tel qu'il est en ligne. L'ancienne copie reste lisible jusqu'à ce que la nouvelle soit complète. */
 export async function keepOffline(s: CopySource, progress: (part: number) => void = () => {}): Promise<CopyMeta> {
-  await navigator.serviceWorker.register('/portal-sw.js', { scope: '/p/' })
+  await navigator.serviceWorker.register('/portal-sw.js', { scope: SCOPE })
   const app = await keepApp((p) => progress(p * 0.4))
   const list = (await (await get(`${s.base}/copy`)).json()) as CopyFiles
   const name = `${DATA}${s.code}@${s.stamp}`

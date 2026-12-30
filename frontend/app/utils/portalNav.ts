@@ -20,6 +20,12 @@ export interface PortalEntry {
 /** Dernier morceau d'une adresse (`l2-info-x7Kd9…` → le code, `analyse-ab3d` → la clé) : lui seul compte. */
 export const codeOf = (segment: string): string => segment.slice(segment.lastIndexOf('-') + 1)
 
+/** Adresse d'un document du portail dont l'accueil est `root` (`/p/<nom>-<code>`, ou `/` sur son domaine). */
+export function isPortalDoc(root: string, pathname: string): boolean {
+  const start = root.endsWith('/') ? root : `${root}/`
+  return pathname.startsWith(start) && /^[^/]+$/.test(pathname.slice(start.length))
+}
+
 /** Documents dans l'ordre de lecture (les sections n'en sont pas). */
 export function readingOrder(nav: readonly PortalEntry[]): PortalEntry[] {
   return nav.flatMap((e) => [...(e.path ? [e] : []), ...readingOrder(e.children)])

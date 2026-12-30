@@ -404,7 +404,9 @@ const server = new Server({
     if (limit.giveUp) throw refuse('session-expired')
     if (limit.delayMs) await new Promise((r) => setTimeout(r, limit.delayMs))
     // Jeton API optionnel (clients non navigateur), sinon cookie de session.
-    const headers = {}
+    // Le nom d'hôte suit : le backend refuse tout ce qui vient par le domaine d'un portail (ADR 0028).
+    const hosts = [header('host'), header('x-forwarded-host')].filter(Boolean).join(', ')
+    const headers = hosts ? { 'x-forwarded-host': hosts } : {}
     if (token && token.startsWith('looty_')) headers.authorization = `Bearer ${token}`
     else if (cookie) headers.cookie = cookie
     else throw refuse('unauthenticated')

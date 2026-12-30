@@ -41,7 +41,7 @@ Utilisez le fichier compose Traefik et routez, WebSockets activés :
 | `/collab` | collaboration, port 8082, **préfixe retiré** |
 | tout le reste | frontend, port 3000 |
 
-Le `Caddyfile` en est un exemple qui fonctionne. Transmettez les en-têtes `Host` et `X-Forwarded-*`.
+Le `Caddyfile` en est un exemple qui fonctionne. Transmettez les en-têtes `Host` et `X-Forwarded-*`. Pour servir un portail sur un autre domaine, voir [Portails sur leur propre domaine](/fr/docs/host/portal-domains/).
 
 ### Adresses appelées par d'autres services
 

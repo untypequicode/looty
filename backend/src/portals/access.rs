@@ -5,13 +5,14 @@ use axum::{
     extract::{Path, State},
     http::{header, HeaderMap, HeaderValue, StatusCode},
     response::{IntoResponse, Response},
-    Json,
+    Extension, Json,
 };
 use serde::Deserialize;
 use serde_json::{json, Value};
 use sqlx::PgPool;
 use uuid::Uuid;
 
+use super::domain::{AtDomain, Door};
 use super::{changed, require_foreign_rights, require_publish};
 use crate::access::AuthUser;
 use crate::error::{ApiError, ApiResult};
@@ -141,8 +142,11 @@ pub async fn chosen(pool: &PgPool, id: Uuid, user: Uuid) -> ApiResult<bool> {
     .await?)
 }
 
+/// Seuls cookies d'un visiteur sans compte (`domain::guard` ne laisse passer qu'eux sur le domaine d'un portail).
+pub(super) const COOKIE_PREFIX: &str = "looty_portal_";
+
 fn cookie_name(id: Uuid) -> String {
-    format!("looty_portal_{}", &id.simple().to_string()[..12])
+    format!("{COOKIE_PREFIX}{}", &id.simple().to_string()[..12])
 }
 
 fn pass(id: Uuid, rev: i32, exp: i64) -> String {
@@ -173,12 +177,13 @@ pub struct UnlockReq {
 }
 
 /// `POST /api/portals/{code}/unlock` : le bon mot de passe ouvre le portail à cet appareil. Essais limités.
-pub async fn unlock(State(state): State<AppState>, Path(code): Path<String>, headers: HeaderMap, Json(b): Json<UnlockReq>) -> ApiResult<Response> {
+pub async fn unlock(State(state): State<AppState>, at: Option<Extension<AtDomain>>, Path(code): Path<String>, headers: HeaderMap, Json(b): Json<UnlockReq>) -> ApiResult<Response> {
     let pool = &state.pool;
+    let door = Door::new(at, &code);
     let (id, hash, rev): (Uuid, Option<String>, i32) = sqlx::query_as(
         "SELECT r.page_id, r.password_hash, r.password_rev FROM portals r JOIN pages p ON p.id = r.page_id WHERE r.code = $1 AND portal_open(r) AND r.access_mode = 'password' AND p.private_to IS NULL",
     )
-    .bind(&code)
+    .bind(&door.code)
     .fetch_optional(pool)
     .await?
     .ok_or(ApiError::NotFound)?;
@@ -192,7 +197,7 @@ pub async fn unlock(State(state): State<AppState>, Path(code): Path<String>, hea
     }
     let exp = chrono::Utc::now().timestamp() + VISIT_DAYS * 86_400;
     let secure = if state.base_url.starts_with("https://") { "; Secure" } else { "" };
-    let cookie = format!("{}={exp}.{}; Path=/api/portals/{code}; Max-Age={}; HttpOnly; SameSite=Lax{secure}", cookie_name(id), pass(id, rev, exp), VISIT_DAYS * 86_400);
+    let cookie = format!("{}={exp}.{}; Path={}; Max-Age={}; HttpOnly; SameSite=Lax{secure}", cookie_name(id), pass(id, rev, exp), door.base(), VISIT_DAYS * 86_400);
     let mut res = StatusCode::NO_CONTENT.into_response();
     res.headers_mut().insert(header::SET_COOKIE, HeaderValue::from_str(&cookie).map_err(|e| ApiError::Internal(e.to_string()))?);
     Ok(res)

@@ -1,7 +1,7 @@
 export default {
   errors: {
     portal_message_empty: 'Écrivez quelque chose, ou joignez un fichier', portal_message_length: 'Ce texte est trop long', portal_file_too_big: 'Le fichier ne doit pas dépasser 20 Mo',
-    portal_css: 'Cette feuille de style est refusée : elle est trop longue, ou elle charge quelque chose d’extérieur (@import, url) ou contient une barre oblique inversée', portal_index_link_only: 'Seul un portail ouvert à toute personne qui a l’adresse peut apparaître dans les moteurs de recherche',
+    portal_css: 'Cette feuille de style est refusée : elle est trop longue, ou elle charge quelque chose d’extérieur (@import, url) ou contient une barre oblique inversée', portal_domain_invalid: 'Écrivez un nom de domaine complet, comme cours.exemple.fr', portal_domain_instance: 'Cette adresse est celle de Looty : elle ne peut pas devenir celle d’un portail', portal_domain_taken: 'Ce domaine est déjà celui d’un autre portail', portal_index_link_only: 'Seul un portail ouvert à toute personne qui a l’adresse peut apparaître dans les moteurs de recherche',
     portal_end_past: 'Choisissez un moment à venir', portal_ended: 'La date de fin est passée : changez-la dans l’onglet Accès',
     portal_already_linked: 'Ce document est déjà dans le portail', portal_personal_item: 'Un document personnel ne peut pas être relié', portal_unsupported: 'Ce document ne peut pas être montré dans un portail',
     portal_personal_space: 'Un espace personnel n’échange aucun document avec les portails des autres espaces',
@@ -90,6 +90,18 @@ export default {
       cut: 'Couper le portail', cutHint: 'Il ne répond plus, tout de suite et pour tout le monde. Vous pourrez le remettre en ligne.', cutTitle: 'Couper ce portail ?', cutMessage: 'Les visiteurs ne pourront plus l’ouvrir. Rien n’est supprimé : vous pourrez le remettre en ligne à la même adresse.', cutDone: 'Portail coupé', resume: 'Remettre en ligne', resumeHint: 'La dernière version publiée revient à la même adresse.', resumed: 'Portail de nouveau en ligne',
       noRight: 'Publier et régler l’accès demandent le droit de partager de l’espace.',
     },
+    domain: {
+      title: 'Nom de domaine', titleOf: 'Nom de domaine de « {title} »', label: 'Domaine', change: 'Changer le domaine', placeholder: 'cours.exemple.fr',
+      hint: 'Un portail peut avoir sa propre adresse, comme cours.exemple.fr. Demandez-la à l’administrateur de l’instance.', hintAdmin: 'Un portail peut avoir sa propre adresse, comme cours.exemple.fr. Cette adresse n’est pas secrète.',
+      setup: 'Préparez d’abord le DNS, le certificat et le proxy inverse.', guide: 'Voir le guide',
+      public: { link: 'Cette adresse n’est pas secrète : toute personne qui la devine ou la trouve peut lire le portail.', password: 'Cette adresse n’est pas secrète : seul le mot de passe protège le portail.', accounts: 'Cette adresse n’est pas secrète. Elle renvoie les visiteurs vers l’adresse habituelle de Looty, où ils se connectent.' },
+      saveTitle: 'Donner ce domaine au portail ?', saveDo: 'Donner ce domaine',
+      saveMessage: { link: 'L’adresse du portail ne sera plus secrète : sans mot de passe, tout le monde pourra le lire. Sur ce domaine, rien d’autre de Looty ne répondra.', password: 'L’adresse du portail ne sera plus secrète : seul le mot de passe le protégera. Sur ce domaine, rien d’autre de Looty ne répondra.', accounts: 'L’adresse du portail ne sera plus secrète. Elle renverra les visiteurs vers l’adresse habituelle, où ils se connectent. Sur ce domaine, rien d’autre de Looty ne répondra.' },
+      saved: 'Domaine enregistré', removed: 'Domaine retiré', remove: 'Retirer le domaine', removeTitle: 'Retirer {domain} ?', removeMessage: 'Le portail n’y répondra plus. Il reste ouvert à son adresse habituelle. Tant que ce domaine mène à Looty, il ne montrera rien.',
+      copy: 'Copier l’adresse du domaine', open: 'Ouvrir le portail sur son domaine', renew: 'Le domaine {domain}, lui, continuera de répondre.',
+      list: 'Domaines des portails', listHint: 'Sur ces domaines, seul le portail répond.', online: 'en ligne', offline: 'hors ligne', free: 'Sans portail : ce domaine ne montre rien.',
+      forget: 'Oublier', forgetTitle: 'Oublier {domain} ?', forgetMessage: 'Si ce domaine mène encore à votre serveur, il montrera de nouveau tout Looty. Retirez-le d’abord du DNS ou du proxy inverse.',
+    },
     showing: {
       badge: { one: 'Dans 1 portail', other: 'Dans {count} portails' }, title: 'Montré dans', hint: 'Les visiteurs lisent la dernière copie publiée.', online: 'En ligne', kept: 'Dans une ancienne version seulement', withdraw: 'Retirer', withdrawTitle: 'Retirer ce document de « {title} » ?',
       withdrawMessage: 'Il disparaît aussitôt du portail, et de toutes ses versions gardées. Le document lui-même n’est pas touché.', withdrawn: 'Document retiré du portail',
@@ -99,7 +111,7 @@ export default {
     links: { elsewhere: 'Montrés ailleurs', elsewhereHint: 'Documents de cet espace en ligne dans le portail d’un autre espace.', inPortal: 'Dans « {title} », espace « {space} »', title: 'Portails en ligne', hint: 'Mini-sites publiés depuis les espaces.', none: 'Aucun portail en ligne', published: 'publié {time} par {name}', cut: 'Couper', mode: { link: 'Lien secret', password: 'Mot de passe', accounts: 'Comptes' } },
     gate: {
       password: 'Ce portail est protégé', passwordHint: 'Saisissez le mot de passe donné avec l’adresse.', label: 'Mot de passe', enter: 'Entrer', wrong: 'Ce mot de passe n’est pas le bon.', wait: 'Trop d’essais. Réessayez dans un quart d’heure.', error: 'La vérification a échoué. Réessayez.',
-      signIn: 'Connectez-vous pour ouvrir ce portail', signInHint: 'Il est réservé à des personnes qui ont un compte ici.', noAccess: 'Vous n’avez pas accès à ce portail', noAccessHint: 'Demandez à la personne qui vous a envoyé l’adresse de vous ajouter.',
+      goSignIn: 'Aller se connecter', signIn: 'Connectez-vous pour ouvrir ce portail', signInHint: 'Il est réservé à des personnes qui ont un compte ici.', noAccess: 'Vous n’avez pas accès à ce portail', noAccessHint: 'Demandez à la personne qui vous a envoyé l’adresse de vous ajouter.',
     },
     site: {
       fullPage: 'Ouvrir en pleine page', siteOffline: 'Ce site s’ouvre seulement avec une connexion. Il est aussi dans l’archive à télécharger.',

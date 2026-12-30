@@ -7,6 +7,7 @@ import { useMemberPrefs } from './usePrefs'
 import { applyDefaultMode, setAppearance, type ThemeMode } from './useTheme'
 import { wsKeys, useWorkspaceId } from './useWorkspace'
 import { resolveAppearance } from '~/utils/appearance'
+import { onPortalDomain } from '~/utils/portalDomain'
 
 export interface InstanceAppearance { theme?: string; accent?: string; mode?: ThemeMode; themes?: string[]; accents?: string[] }
 
@@ -16,6 +17,7 @@ export function usePublicSettings() {
     queryKey: ['public-settings'],
     queryFn: () => api<{ app_name: string; favicon_url?: string | null; umami_website_id?: string | null; umami_script_url?: string | null; appearance?: InstanceAppearance }>('/api/settings', { silent: true }),
     staleTime: 10 * 60_000,
+    enabled: !onPortalDomain,
   })
 }
 

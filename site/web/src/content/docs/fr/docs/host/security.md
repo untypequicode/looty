@@ -43,6 +43,8 @@ Depuis la 0.67.0, les fichiers sous `/uploads/` (images et pièces jointes des p
 
 Un [portail](/fr/docs/use/features/portals/) ne sert que les documents et fichiers copiés dans sa version publiée, jamais l’espace. Chaque requête (page, image, fichier, entraînement) passe par le même contrôle de l’état du portail et de son mode d’accès. Le mot de passe commun est gardé haché (Argon2id) et les essais sont limités. Les copies sont dans `uploads/portals/`, comprises dans les sauvegardes. **Administration > Instance** peut interdire les portails ouverts sans compte.
 
+Un portail peut avoir [son propre domaine](/fr/docs/host/portal-domains/), donné par un administrateur de l’instance. Le serveur le reconnaît aux en-têtes `Host` et `X-Forwarded-Host`, avant toute autre chose : il ignore la session et refuse toutes les routes sauf celles de ce portail. Un domaine qui n’a plus de portail reste fermé jusqu’à ce qu’un administrateur l’oublie.
+
 ## Outils d’IA (MCP)
 
 Chaque personne peut relier un outil d’IA extérieur (Claude, un éditeur) à ses espaces. Il lit ce qu’elle a choisi, jamais au-delà de ses droits, et n’écrit que pendant un accord donné depuis son navigateur, de 24 heures au plus. **Ce qu’il lit quitte votre serveur pour l’éditeur de l’outil.** Pour l’interdire, coupez Administration > Instance > Claude et autres outils : tous les appels sont bloqués aussitôt, les connexions sont gardées. Détails : [Relier Claude et d’autres outils d’IA](/fr/docs/use/features/ai-tools/).

@@ -4,6 +4,27 @@
   "releases": [
     {
       "platform": "web",
+      "version": "0.130.0",
+      "date": "2026-12-30",
+      "title": {
+        "en": "A domain name for a portal",
+        "fr": "Un nom de domaine pour un portail"
+      },
+      "notes": {
+        "en": [
+          "**A portal can have its own address**, such as `courses.example.org`. An instance administrator gives it in the portal’s **Access** tab or in **Administration > Public links**. Nothing else of Looty answers there.",
+          "This address is not secret: choose a password if the portal is not for everyone. With accounts, it sends visitors to the usual address, where they sign in.",
+          "For administrators: the hosting guide explains the DNS record, the certificate and the Caddy or Traefik configuration."
+        ],
+        "fr": [
+          "**Un portail peut avoir sa propre adresse**, comme `cours.exemple.fr`. Un administrateur de l’instance la donne dans l’onglet **Accès** du portail ou dans **Administration > Liens publics**. Rien d’autre de Looty n’y répond.",
+          "Cette adresse n’est pas secrète : choisissez un mot de passe si le portail n’est pas pour tout le monde. Avec des comptes, elle renvoie les visiteurs vers l’adresse habituelle, où ils se connectent.",
+          "Pour les administrateurs : le guide d’hébergement explique le DNS, le certificat et la configuration de Caddy ou de Traefik."
+        ]
+      }
+    },
+    {
+      "platform": "web",
       "version": "0.129.0",
       "date": "2026-12-30",
       "title": {

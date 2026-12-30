@@ -2,6 +2,7 @@ import { computed } from 'vue'
 import { useQuery } from '@tanstack/vue-query'
 import { api } from './api'
 import { translate } from './useI18n'
+import { onPortalDomain } from '~/utils/portalDomain'
 
 /**
  * Démo (GLOSSARY : *Démo*) : l'instance publique remplie de données fictives. Les fonctions qui chargent le
@@ -13,6 +14,7 @@ export function useDemo() {
     queryKey: ['public-settings'],
     queryFn: () => api<{ app_name: string; demo?: boolean }>('/api/settings', { silent: true }),
     staleTime: 10 * 60_000,
+    enabled: !onPortalDomain,
   })
   const isDemo = computed(() => !!data.value?.demo)
   // settingsLoaded / settingsFailed : la page de connexion attend la réponse avant de choisir entre démo et fournisseurs.

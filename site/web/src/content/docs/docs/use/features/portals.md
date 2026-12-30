@@ -95,6 +95,12 @@ In the **Access** tab, choose:
 
 A change takes effect at once, without publishing again. Workspace members who can see the portal can always open it.
 
+### Its own domain name
+
+A portal can answer at its own address, such as `courses.example.org`. An instance administrator [gives it](/docs/host/portal-domains/); the **Access** tab then shows it. Nothing else of Looty answers there.
+
+This address is **not secret**. If the portal is not meant for everyone, choose a password. With accounts, the domain sends visitors to the usual address, where they sign in.
+
 ### Search engines
 
 Search engines are asked to ignore portals. When anyone with the address can open yours, the **Access** tab can let them index it: anyone can then find it by searching. Choosing a password or accounts later turns this off, but results can take weeks to disappear.
@@ -139,6 +145,7 @@ Visitors answer quizzes and review cards without an account. Their answers and p
 
 - The portals of a workspace share **1 GB**, separate from the Drive. It covers uploaded files and the copies in the versions kept. Workspace administrators change the limit at the bottom of a portal's *Content* tab.
 - Portals online are listed with the public links, in the workspace and instance settings. Administrators can take them offline there. **Shown elsewhere** lists the workspace's documents online in the portal of another workspace, and withdraws them.
+- An instance administrator can give a portal [its own domain](/docs/host/portal-domains/).
 - **Administration > Instance** can forbid portals open without an account. Those concerned are taken offline at once.
 - The same page can allow **free style sheets**, off at first. A style sheet can imitate another screen: turn it on only if you trust the people who compose portals.
 - In the demo, composing and previewing work, publishing does not.

@@ -7,7 +7,9 @@ export function wsProxy(target: (incoming: URL) => string) {
       const url = new URL(target(incoming))
       url.search = incoming.search
       const cookie = peer.request.headers.get('cookie')
-      const upstream = new WebSocket(url, { headers: cookie ? { cookie } : {} } as any)
+      // Le nom d'hôte suit : sur le domaine d'un portail, le service interne refuse la connexion.
+      const headers = { ...(cookie ? { cookie } : {}), 'x-forwarded-host': announcedHosts(peer.request.headers as Headers).join(', ') }
+      const upstream = new WebSocket(url, { headers } as any)
       upstream.binaryType = 'arraybuffer'
       const queue: (string | ArrayBuffer)[] = []
       upstream.onopen = () => { for (const m of queue.splice(0)) upstream.send(m) }
