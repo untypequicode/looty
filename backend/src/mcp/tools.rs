@@ -668,7 +668,7 @@ pub static TOOLS: &[Tool] = &[
     Tool {
         name: "link_page_to_portal",
         title: "Link a page to a portal",
-        description: "Show an existing page of the workspace in a portal: a text page, a presentation, or the page of a LaTeX project or notebook. The page stays where it is, and the person must be able to edit it. Nothing changes online.",
+        description: "Show an existing page of the portal's own workspace in it (only the person can link one from another workspace, in Looty): a text page, a presentation, or the page of a LaTeX project or notebook. The page stays where it is, and the person must be able to edit it. Nothing changes online.",
         level: Level::Write,
         writes_page: false,
         schema: || {
@@ -1024,6 +1024,7 @@ fn explain(e: ApiError) -> String {
             "portal_unsupported" => "Refused: a portal cannot be shown inside a portal.".into(),
             "portal_already_linked" => "Refused: this page is already in the portal (see read_portal).".into(),
             "invalid_parent" => "Refused: this place does not exist in the portal, is inside the item itself, or is too deep.".into(),
+            "portal_other_space" => "Refused: this document comes from another workspace. Only the person can show more of it, in Looty.".into(),
             "portal_nothing_to_publish" => "Nothing to publish: nothing has changed since the last publication.".into(),
             "portal_empty" => "Refused: the portal has nothing to publish yet.".into(),
             "portal_file_kept" => "Refused: this item is a file kept only in the portal, so taking it out would delete it. Hide it instead (arrange_portal_item), or let the person remove it in Looty.".into(),
@@ -1717,7 +1718,7 @@ async fn can_publish_portal(c: &Call<'_>) -> ApiResult<()> {
 
 pub(super) async fn describe_portal(c: &Call<'_>, portal: Uuid) -> ApiResult<Value> {
     let ws = c.workspace()?;
-    let mut v = portals::read(c.state, &c.client.user, ws, portal, c.client.sees_personal(ws)).await?;
+    let mut v = portals::read(c.state, &c.client.user, ws, portal, c.client.sees_personal(ws), &c.client.spaces).await?;
     v["url"] = json!(c.url(format!("/w/{ws}/doc/{portal}")));
     Ok(v)
 }

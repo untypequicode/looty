@@ -29,6 +29,7 @@ const label = computed(() => props.entry.title || t(props.entry.reason ? 'portal
       <component v-else :is="PORTAL_ICONS[entry.type] ?? PORTAL_ICONS.page" :size="15" class="pr-ic" aria-hidden="true" />
       <span class="pr-main">
         <span class="pr-title">{{ label }}</span>
+        <span v-if="entry.workspace" class="pr-note">{{ t('portal.fromSpace', { name: entry.workspace.name }) }}</span>
         <span v-for="n in notes" :key="n" class="pr-note">{{ n }}</span>
         <span v-if="entry.reason && entry.reason !== 'excluded'" class="pr-note">{{ t(`portal.reason.${entry.reason}`) }}</span>
       </span>

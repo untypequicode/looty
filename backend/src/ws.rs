@@ -87,6 +87,12 @@ impl Hub {
         let _ = tx.send(Envelope { to: Some(user_id), payload: event.to_string().into() });
     }
 
+    /// Tout ce qui est diffusé dans un espace, pour les tests.
+    #[cfg(test)]
+    pub async fn listen(&self, workspace_id: Uuid) -> broadcast::Receiver<Envelope> {
+        self.room(workspace_id).await.subscribe()
+    }
+
     async fn presence_list(&self, workspace_id: Uuid) -> Vec<UserPresence> {
         self.presence
             .read()

@@ -261,6 +261,7 @@ async fn links(state: &AppState, ws: Option<Uuid>) -> ApiResult<serde_json::Valu
     let portals = crate::portals::online_list(state, ws).await?;
     Ok(serde_json::json!({
         "portals": portals,
+        "shown_elsewhere": match ws { Some(w) => crate::portals::shown_elsewhere(&state.pool, w).await?, None => vec![] },
         "pages": pages.into_iter().map(|(id, title, icon, token, wid, wname, updated, by)| serde_json::json!({
             "id": id, "title": title, "icon": icon, "url": format!("{}/public/{}", state.base_url, token.map(|t| t.to_string()).unwrap_or_default()),
             "workspace_id": wid, "workspace_name": wname, "updated_at": updated, "updated_by": by,

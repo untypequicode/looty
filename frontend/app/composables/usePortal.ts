@@ -22,6 +22,8 @@ export interface PortalNode {
   on_home: boolean
   /** Page écrite pour ce portail, rangée sous lui. */
   own: boolean
+  /** Espace d'où vient le document, si ce n'est pas celui du portail. */
+  workspace?: { id: string; name: string }
   /** Faux : la personne ne peut pas lire ce document ; rien d'autre n'en est dit. */
   readable: boolean
   target_id?: string
@@ -74,14 +76,14 @@ export interface Portal {
   quota: { used: number; limit: number; can_change: boolean }
 }
 
-export interface PortalVisits { days: { day: string; visits: number; reads: number }[]; visits: number; reads: number; top: { key: string; count: number; title: string | null }[] }
+export interface PortalVisits { days: { day: string; visits: number; reads: number }[]; visits: number; reads: number; top: { key: string; count: number; title: string | null; unreadable?: boolean }[] }
 export interface PortalMessage { id: string; kind: 'comment' | 'contribution'; author: string; body: string; at: string; approved: boolean; file: { name: string; size: number } | null; document: string | null }
 export interface PortalVersion { id: string; number: number; published_at: string; published_by: string | null; items: number; current: boolean }
 export interface AccessChange { mode: 'link' | 'password' | 'accounts'; password?: string; scope?: 'instance' | 'chosen'; users?: string[]; groups?: string[] }
 
 export type EntryStatus = 'new' | 'changed' | 'unchanged' | 'kept' | 'left_out' | 'section'
 export interface PreviewNotes { boards: number; agendas: number; mentions: number; links: number; external: number; missing: number; embeds: number; site_files: number; run_files: number; no_pdf?: boolean }
-export interface PreviewEntry { key: string; kind: string; type: PortalType; node_id: string | null; title: string; icon: string | null; status: EntryStatus; reason: string | null; notes: PreviewNotes; children: PreviewEntry[] }
+export interface PreviewEntry { key: string; kind: string; type: PortalType; node_id: string | null; title: string; icon: string | null; status: EntryStatus; reason: string | null; notes: PreviewNotes; workspace?: { id: string; name: string }; children: PreviewEntry[] }
 export interface PortalPreview {
   entries: PreviewEntry[]
   removed: { key: string; title: string }[]
@@ -92,7 +94,7 @@ export interface PortalPreview {
   added_bytes: number
   digest: string
 }
-export interface PortalShowing { id: string; title: string; online: boolean; readable: boolean; url: string | null }
+export interface PortalShowing { id: string; title: string | null; online: boolean; readable: boolean; workspace: { id: string; name: string } | null; url: string | null }
 
 /** Sous `['ws', ws]` : les invalidations d'espace (personnel, corbeille, déplacement…) les rechargent. */
 export const portalKeys = {
@@ -122,6 +124,8 @@ export function usePortal(ws: Ref<string>, id: Ref<string>) {
 
   return {
     query, portal, pending, refresh, preview, base,
+    /** Autres espaces dont on peut relier des documents. */
+    sources: () => api<{ id: string; name: string }[]>(`${base.value}/sources`, { silent: true }),
     addNode: (body: { kind: PortalNode['kind']; target_id?: string; title?: string; parent_id?: string | null; with_subpages?: boolean }) => call<{ id: string }>('/nodes', 'POST', body),
     updateNode: (node: string, body: Partial<Pick<PortalNode, 'parent_id' | 'position' | 'with_subpages' | 'offer_sources' | 'runnable' | 'hidden' | 'on_home'>> & { title?: string }) => {
       // Tout de suite à l'écran : un rangement ne doit pas revenir en arrière le temps d'une requête.

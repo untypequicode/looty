@@ -13,13 +13,24 @@ Les visiteurs lisent une **copie figée**, faite au moment où vous cliquez sur 
 Dans les documents, choisissez **Nouveau > Portail**. Il prend sa place dans l’arbre, comme une page. Dans l’onglet **Contenu** :
 
 - **Nouvelle page** écrit une page pour le portail, par exemple un accueil. C’est une page ordinaire rangée sous lui : on peut l’écrire à plusieurs, et elle a un historique. Une page créée sous le portail depuis la barre latérale y entre aussi.
-- **Relier un document** choisit des pages, projets, présentations ou entraînements du même espace. Ils ne sont ni déplacés ni dupliqués. Une page peut venir avec ses sous-pages : celles ajoutées plus tard sont proposées à la publication suivante.
+- **Relier un document** choisit des pages, projets, présentations ou entraînements de l’espace, ou [d’un autre](#documents-dun-autre-espace). Ils ne sont ni déplacés ni dupliqués. Une page peut venir avec ses sous-pages : celles ajoutées plus tard sont proposées à la publication suivante.
 - **Fichier** envoie un fichier, ou en copie un depuis le Drive. La copie n’expire pas.
 - **Section** ajoute un titre pour regrouper des documents.
 
 Glissez les lignes pour les ranger, ou passez par le menu **…**, qui marche aussi au clavier et sur téléphone. Le même menu donne un autre titre au document dans le portail, le garde hors de la publication, ou le retire du portail.
 
 Pour relier un document, il faut pouvoir le **modifier**. Un [élément personnel](/fr/docs/use/features/personal-items/) ne peut pas être relié.
+
+### Documents d’un autre espace
+
+La liste **Espace** de *Relier des documents* propose vos autres espaces où vous pouvez partager. Pour l’un de leurs documents :
+
+- Il faut pouvoir le **modifier** et avoir le droit **partager** dans son espace. La personne qui publie aussi.
+- Les membres de l’espace du portail qui ne peuvent pas le lire n’en voient pas le titre pendant la composition.
+- Dans son espace, toute personne qui peut le modifier voit où il est montré et peut l’en retirer aussitôt. Les administrateurs en trouvent la liste dans les paramètres de l’espace, avec les liens publics.
+- Les personnes qui publient le portail choisissent qui l’ouvre. Le remettre en ligne ou l’ouvrir à plus de monde demande les mêmes droits sur ces documents.
+
+Un [espace personnel](/fr/docs/use/features/spaces/) reste à part : aucun de ses documents n’entre dans le portail d’un autre espace, et ses portails ne montrent que ses propres documents.
 
 ### Ce que voient les visiteurs
 
@@ -68,7 +79,7 @@ Si les administrateurs de l’instance l’autorisent, un champ **Feuille de sty
 
 **Publier** liste d’abord ce qui change, ce qui sera montré, et ce qui est laissé de côté avec la raison. Décochez un document pour garder sa version en ligne telle quelle. Rien n’est mis en ligne avant votre confirmation.
 
-Il faut le droit *partager* de l’espace, et pouvoir modifier chaque document. Un document que vous ne pouvez pas modifier est laissé de côté, ou garde sa version en ligne.
+Il faut le droit *partager* de l’espace, et pouvoir modifier chaque document (et le partager, s’il vient d’un autre espace). Un document que vous ne pouvez pas modifier est laissé de côté, ou garde sa version en ligne.
 
 Les cinq dernières versions sont gardées : l’onglet **Versions** en remet une en ligne.
 
@@ -118,7 +129,7 @@ L’onglet **Visites** montre les visites par jour et les documents les plus ouv
 - **Changer l’adresse** : l’ancienne ne fonctionne plus.
 - **Couper le portail** : il ne répond plus, pour tout le monde. Vous pouvez le remettre en ligne à la même adresse.
 
-Un document qui devient personnel est retiré aussitôt. Un document mis à la corbeille **reste en ligne**, avec un avertissement dans le portail : ranger l’espace ne doit pas casser un site que d’autres utilisent.
+Un document qui devient personnel, ou qui passe dans un espace personnel, est retiré aussitôt. Un document mis à la corbeille **reste en ligne**, avec un avertissement dans le portail : ranger l’espace ne doit pas casser un site que d’autres utilisent.
 
 ## Entraînements et progression
 
@@ -127,7 +138,7 @@ Les visiteurs répondent aux QCM et révisent les fiches sans compte. Leurs rép
 ## Pour les administrateurs
 
 - Les portails d’un espace se partagent **1 Go**, à part du Drive. Cette place compte les fichiers envoyés et les copies des versions gardées. Les administrateurs de l’espace changent la limite en bas de l’onglet *Contenu* d’un portail.
-- Les portails en ligne sont listés avec les liens publics, dans les paramètres de l’espace et de l’instance. Les administrateurs peuvent les y couper.
+- Les portails en ligne sont listés avec les liens publics, dans les paramètres de l’espace et de l’instance. Les administrateurs peuvent les y couper. **Montrés ailleurs** liste les documents de l’espace en ligne dans le portail d’un autre espace, et permet de les en retirer.
 - **Administration > Instance** peut interdire les portails ouverts sans compte. Ceux qui sont concernés sont coupés aussitôt.
 - La même page peut autoriser les **feuilles de style libres**, désactivées au départ. Une feuille de style peut imiter un autre écran : à n’activer que si vous faites confiance aux personnes qui composent des portails.
 - Dans la démo, composer et prévisualiser fonctionnent, publier non.

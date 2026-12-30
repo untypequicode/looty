@@ -11,7 +11,7 @@ use serde_json::{json, Value};
 use sqlx::PgPool;
 use uuid::Uuid;
 
-use super::require_compose;
+use super::{require_compose, unreadable_keys};
 use crate::access::{level, AuthUser};
 use crate::error::ApiResult;
 use crate::state::AppState;
@@ -60,11 +60,16 @@ pub(super) async fn show(State(state): State<AppState>, user: AuthUser, Path((ws
     .bind(days)
     .fetch_all(pool)
     .await?;
+    // Ouvert par des visiteurs, mais pas lisible dans son espace par cette personne : compté, sans titre.
+    let hidden = unreadable_keys(pool, user.id, id, top.iter().map(|t| t.0.clone()).collect()).await?;
     Ok(Json(json!({
         "days": rows.iter().map(|(d, visits, reads)| json!({ "day": d, "visits": visits, "reads": reads })).collect::<Vec<_>>(),
         "visits": rows.iter().map(|r| r.1).sum::<i64>(),
         "reads": rows.iter().map(|r| r.2).sum::<i64>(),
-        "top": top.into_iter().map(|(key, count, title)| json!({ "key": key, "count": count, "title": title })).collect::<Vec<_>>(),
+        "top": top
+            .into_iter()
+            .map(|(key, count, title)| if hidden.contains(&key) { json!({ "key": key, "count": count, "title": null, "unreadable": true }) } else { json!({ "key": key, "count": count, "title": title }) })
+            .collect::<Vec<_>>(),
     })))
 }
 

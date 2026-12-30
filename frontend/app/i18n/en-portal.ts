@@ -4,6 +4,8 @@ export default {
     portal_css: 'This style sheet is refused: it is too long, loads something from outside (@import, url) or contains a backslash', portal_index_link_only: 'Only a portal open to anyone with the address can appear in search engines',
     portal_end_past: 'Choose a time in the future', portal_ended: 'The end date has passed: change it in the Access tab',
     portal_already_linked: 'This document is already in the portal', portal_personal_item: 'A personal document cannot be linked', portal_unsupported: 'This document cannot be shown in a portal',
+    portal_personal_space: 'A personal space exchanges no document with the portals of other workspaces',
+    portal_foreign_rights: 'This portal shows documents from another workspace that you cannot edit and share there. Withdraw them from the portal, or ask someone who has these rights.',
     portal_own_page: 'This page belongs to the portal: hide it, or delete it like any page', portal_changed: 'The portal changed since the preview: check again before publishing', portal_too_many_items: 'This portal holds too many documents',
     portal_personal: 'Share this portal with the workspace first', portal_empty: 'Add at least one document before publishing', portal_quota: 'The space set aside for this workspace’s portals is full',
     portal_demo: 'Not available in the demo', portal_accounts_required: 'This instance only allows portals for people with an account', portal_must_publish: 'Publish this portal again to put it back online',
@@ -26,6 +28,7 @@ export default {
     visits: { hint: 'Only numbers are kept, for twelve months at most: no address, account or device. So there is no way to know how many different people came. Your own visits do not count.', ranges: { 7: '7 days', 30: '30 days', 90: '3 months', 365: '1 year' }, count: { one: '1 visit', other: '{count} visits' }, readCount: { one: '1 document opened', other: '{count} documents opened' }, perDay: 'Visits per day', perWeek: 'Visits per week', top: 'Most opened documents', gone: 'Document no longer online', none: 'Nobody came during this period.', failed: 'The visits could not be loaded.' },
     keep: { open: 'Keep a copy', zip: 'Download the portal', zipHint: 'An archive with every document. It opens in a browser, without a connection: unzip it, then open “index.html”.', size: 'About {size} of files.', zipDo: 'Download', offline: 'Read offline', offlineHint: 'The portal stays in this browser and opens at the same address, without a connection. It updates when you are back online.', offlineDo: 'Keep offline', keptSince: 'Kept in this browser, up to date as of {date}.', refresh: 'Update', forget: 'Erase from this browser', kept: 'You can now read this portal without a connection', failed: 'The copy could not be made. Try again.', reading: 'You are offline: you are reading the copy kept in this browser.', answer: 'Answer', slides: 'slides', slidesOpen: 'Open the slides' },
     run: { all: 'Run all', stop: 'Stop', restart: 'Restart Python', reset: 'Back to the published notebook', cell: 'Run this cell', code: 'Code of the cell', add: 'Add a cell', starting: 'Python is starting…', hint: 'Change the code and run it: everything happens in your browser, and nothing is saved. The first run downloads Python.', onlyPython: 'Only Python notebooks can be run here. This one can only be read.' },
+    fromSpace: 'Workspace “{name}”',
     preview: 'Preview', publish: 'Publish', open: 'Open the portal', copy: 'Copy the address',
     add: { page: 'New page', link: 'Link a document', section: 'Section', pageHere: 'New page here', linkHere: 'Link a document here', fileHere: 'Upload a file here', file: 'File', upload: 'Upload from this device', fromDrive: 'Copy from the Drive' },
     drive: { title: 'Copy from the Drive', hint: 'The copy stays in the portal, even when the Drive file expires.', empty: 'This folder is empty', submit: { one: 'Copy 1 file', other: 'Copy {count} files' }, submitNone: 'Copy' },
@@ -34,15 +37,17 @@ export default {
     row: {
       open: 'Open the document', rename: 'Title in the portal', renameSection: 'Rename the section', subpages: 'With its sub-pages', hide: 'Do not publish', show: 'Publish again', up: 'Move up', down: 'Move down', indent: 'Put inside the item above', outdent: 'Move out one level',
       remove: 'Remove from the portal', removeSection: 'Delete the section', deletePage: 'Delete the page', deleteFile: 'Delete the file', sources: 'Offer the sources for download', runnable: 'Let visitors run it', onHome: 'Show on the home page', offHome: 'not on the home page', canRun: 'can be run', withSources: 'with its sources', hidden: 'Not published', own: 'Portal page', linked: 'Workspace document', withSubpages: { one: 'and its sub-page', other: 'and its {count} sub-pages' },
-      unreadable: 'A document you cannot access', originally: 'In the workspace: {title}', more: 'Actions for “{title}”', drag: 'Drag to arrange', titlePlaceholder: 'Empty: the document’s title',
+      unreadable: 'A document you cannot access', originally: 'In the workspace: {title}', originallyIn: 'In the workspace “{space}”: {title}', more: 'Actions for “{title}”', drag: 'Drag to arrange', titlePlaceholder: 'Empty: the document’s title',
       sectionPrompt: 'Section name', sectionPlaceholder: 'E.g. Semester 1',
     },
     status: { new: 'New', changed: 'Changed', unchanged: 'Unchanged', kept: 'Keeps its online version', left_out: 'Will not be published' },
     reason: {
       excluded: 'Unticked', no_right: 'You cannot edit it', trashed: 'In the trash', deleted: 'Deleted from the workspace', moved: 'Moved to another workspace', personal: 'Now personal', unsupported: 'Cannot be shown in a portal',
+      no_share: 'You do not have the right to share in its workspace', personal_space: 'A personal space is involved',
     },
     link: {
       title: 'Link documents', hint: 'They stay where they are in the workspace. The portal shows a copy, updated when you publish.', search: 'Search for a document', subpages: 'Include sub-pages', subpagesHint: 'Sub-pages added later will be offered at the next publication.',
+      from: 'Workspace', here: 'The portal’s own', fromHint: 'The people who publish this portal choose who opens it. In the document’s workspace, everyone who can edit it sees where it is shown and can withdraw it.', failed: 'The documents of this workspace could not be loaded',
       already: 'Already in the portal', noRight: 'You cannot edit it', submit: { one: 'Link 1 document', other: 'Link {count} documents' }, submitNone: 'Link', none: 'No document to link', noMatch: 'No document matches',
     },
     publishing: {
@@ -91,7 +96,7 @@ export default {
     },
     external: { load: 'Load {name}', hint: 'This content comes from {host}.', image: 'Show the image from {host}' },
     admin: { title: 'Portals without accounts', hint: 'Allow portals opened with a secret address or a password. Turning this off takes those online down at once.', css: 'Free style sheets', cssHint: 'Let people who compose a portal add their own CSS. A style sheet can hide or imitate parts of a page: turn this on only if you trust them. Turning it off removes them at once.' },
-    links: { title: 'Portals online', hint: 'Small websites published from the workspaces.', none: 'No portal online', published: 'published {time} by {name}', cut: 'Take offline', mode: { link: 'Secret link', password: 'Password', accounts: 'Accounts' } },
+    links: { elsewhere: 'Shown elsewhere', elsewhereHint: 'Documents of this workspace online in the portal of another workspace.', inPortal: 'In “{title}”, workspace “{space}”', title: 'Portals online', hint: 'Small websites published from the workspaces.', none: 'No portal online', published: 'published {time} by {name}', cut: 'Take offline', mode: { link: 'Secret link', password: 'Password', accounts: 'Accounts' } },
     gate: {
       password: 'This portal is protected', passwordHint: 'Enter the password given with the address.', label: 'Password', enter: 'Enter', wrong: 'This password is not the right one.', wait: 'Too many attempts. Try again in fifteen minutes.', error: 'The check failed. Try again.',
       signIn: 'Sign in to open this portal', signInHint: 'It is reserved for people with an account here.', noAccess: 'You do not have access to this portal', noAccessHint: 'Ask the person who sent you the address to add you.',

@@ -118,7 +118,17 @@ async fn upload_scope(pool: &PgPool, path: &str) -> Option<Option<Uuid>> {
     None
 }
 
-pub async fn guard(State(state): State<AppState>, req: Request, next: Next) -> Response {
+/// Portail de cette route, si elle peut en montrer ou en changer le contenu. Retirer un document reste toujours permis.
+fn portal_of(path: &str) -> Option<Uuid> {
+    let segs: Vec<&str> = path.strip_prefix("/api/")?.split('/').filter(|s| !s.is_empty()).collect();
+    match segs.as_slice() {
+        ["workspaces", _, "portals", _, "withdraw"] => None,
+        ["workspaces", _, "portals", p, ..] => Uuid::parse_str(p).ok(),
+        _ => None,
+    }
+}
+
+pub async fn guard(State(state): State<AppState>, mut req: Request, next: Next) -> Response {
     let path = req.uri().path().to_string();
     let Some(raw) = bearer(&req).filter(|r| r.starts_with("looty_")).map(str::to_string) else {
         return next.run(req).await;
@@ -158,6 +168,14 @@ pub async fn guard(State(state): State<AppState>, req: Request, next: Next) -> R
             _ => refuse(StatusCode::FORBIDDEN, "token_workspace_scope"),
         };
     }
+    // Un portail peut montrer des documents d'autres espaces (ADR 0028) : tous doivent être à la portée du jeton.
+    if let Some(p) = portal_of(&path) {
+        let outside = sqlx::query_scalar::<_, bool>("SELECT EXISTS(SELECT 1 FROM portal_nodes WHERE portal_id = $1 AND source_workspace IS NOT NULL AND NOT (source_workspace = ANY($2)))").bind(p).bind(&allowed).fetch_one(&state.pool).await;
+        if outside.unwrap_or(true) {
+            return refuse(StatusCode::FORBIDDEN, "token_workspace_scope");
+        }
+    }
+    req.extensions_mut().insert(crate::portals::TokenSpaces(allowed.clone()));
     let target = classify(&path);
     match target {
         Target::Free => next.run(req).await,

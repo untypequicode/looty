@@ -35,9 +35,9 @@ async function withdraw(p: PortalShowing) {
       <p>{{ t('portal.showing.hint') }}</p>
       <div v-for="p in data" :key="p.id" class="sh-row">
         <span class="sh-main">
-          <NuxtLink v-if="p.readable" :to="links.doc(wsId, p.id)" class="sh-name">{{ p.title || t('portal.untitled') }}</NuxtLink>
+          <NuxtLink v-if="p.readable" :to="links.doc(p.workspace?.id ?? wsId, p.id)" class="sh-name">{{ p.title || t('portal.untitled') }}</NuxtLink>
           <span v-else class="sh-name">{{ p.title || t('portal.untitled') }}</span>
-          <small>{{ t(p.online ? 'portal.showing.online' : 'portal.showing.kept') }}</small>
+          <small>{{ t(p.online ? 'portal.showing.online' : 'portal.showing.kept') }}{{ p.workspace ? ` · ${t('portal.fromSpace', { name: p.workspace.name })}` : '' }}</small>
         </span>
         <UiButton size="sm" variant="danger" @click="withdraw(p)">{{ t('portal.showing.withdraw') }}</UiButton>
       </div>

@@ -218,7 +218,7 @@ pub(super) async fn set_look(c: &Call<'_>) -> ApiResult<Value> {
 
 pub(super) async fn preview(c: &Call<'_>) -> ApiResult<Value> {
     let (ws, portal) = (c.workspace()?, c.need_id("portal_id")?);
-    let mut v = portals::preview_for(c.state, &c.client.user, ws, portal, c.client.sees_personal(ws)).await?;
+    let mut v = portals::preview_for(c.state, &c.client.user, ws, portal, c.client.sees_personal(ws), &c.client.spaces).await?;
     v["preview_url"] = json!(c.url(format!("/w/{ws}/portal/{portal}")));
     Ok(v)
 }

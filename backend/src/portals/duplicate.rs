@@ -118,6 +118,13 @@ pub async fn duplicate(State(state): State<AppState>, user: AuthUser, Path((ws, 
     sqlx::query("UPDATE portals SET appearance = $2 WHERE page_id = $1").bind(copy).bind(json!(look)).execute(&mut *tx).await?;
     // Structure : mêmes documents reliés, pages propres et fichiers remplacés par leur copie.
     let nodes = build::nodes_of(pool, id).await?;
+    // Dupliquer, c'est relier : un document d'un autre espace que la personne ne pourrait pas relier n'est pas repris.
+    let mut refused = std::collections::HashSet::new();
+    for n in &nodes {
+        if !super::may_widen(pool, &user, ws, n).await? {
+            refused.insert(n.id);
+        }
+    }
     let own_all: std::collections::HashSet<Uuid> = space.below(id).into_iter().collect();
     let mut placed: HashMap<Uuid, Option<Uuid>> = HashMap::new();
     let mut left: Vec<&build::Node> = nodes.iter().collect();
@@ -136,6 +143,7 @@ pub async fn duplicate(State(state): State<AppState>, user: AuthUser, Path((ws, 
                 None => None,
             };
             let target = match (n.kind.as_str(), n.target_id) {
+                _ if refused.contains(&n.id) => None,
                 ("page", Some(t)) if own_all.contains(&t) => pages.get(&t).copied(),
                 ("file", Some(t)) => files.get(&t).copied(),
                 (_, t) => t,
@@ -146,7 +154,7 @@ pub async fn duplicate(State(state): State<AppState>, user: AuthUser, Path((ws, 
                 continue;
             }
             let new: Uuid = sqlx::query_scalar(
-                "INSERT INTO portal_nodes (portal_id, parent_id, position, kind, target_id, title, icon, with_subpages, offer_sources, hidden, runnable, on_home) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12) RETURNING id",
+                "INSERT INTO portal_nodes (portal_id, parent_id, position, kind, target_id, title, icon, with_subpages, offer_sources, hidden, runnable, on_home, source_workspace) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13) RETURNING id",
             )
             .bind(copy)
             .bind(under)
@@ -160,6 +168,7 @@ pub async fn duplicate(State(state): State<AppState>, user: AuthUser, Path((ws, 
             .bind(n.hidden)
             .bind(n.runnable)
             .bind(n.on_home)
+            .bind(n.source_workspace)
             .fetch_one(&mut *tx)
             .await?;
             placed.insert(n.id, Some(new));

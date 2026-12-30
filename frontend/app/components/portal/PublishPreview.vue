@@ -64,7 +64,7 @@ defineExpose({ refresh })
       </ul>
       <div v-if="data.removed.length" class="pd-gone">
         <h3>{{ t('portal.publishing.removed') }}</h3>
-        <ul><li v-for="r in data.removed" :key="r.key">{{ r.title || t('docs.untitled') }}</li></ul>
+        <ul><li v-for="r in data.removed" :key="r.key">{{ r.title || t('portal.row.unreadable') }}</li></ul>
       </div>
       <button v-if="!first && !all && unchanged" type="button" class="pd-more" @click="all = true">{{ t('portal.publishing.showUnchanged', { count: unchanged }) }}</button>
       <p v-if="rows && !first" class="pd-hint">{{ t('portal.publishing.untick') }}</p>

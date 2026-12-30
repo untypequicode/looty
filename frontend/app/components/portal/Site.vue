@@ -1,10 +1,9 @@
 <script setup lang="ts">
 import { ArrowLeft, ArrowRight, CloudOff, Download, FileQuestion, Menu, MessageSquareText, Moon, Search, RefreshCw, Sun, X } from 'lucide-vue-next'
-import { usePortalSite, type PortalItem } from '~/composables/usePortalSite'
+import { usePortalSite, useRendering, type PortalItem } from '~/composables/usePortalSite'
 import { forceAppearance, usePortalMode } from '~/composables/useTheme'
 import { externalOnClick } from '~/editor/visitorMode'
 import { workspacePreamble } from '~/editor/mathScope'
-import { setDiagramStyleSettings } from '~/editor/diagramStyles'
 import { homeEntry, neighbours, readingOrder, trail, type PortalEntry } from '~/utils/portalNav'
 import { useEventListener, useMediaQuery } from '@vueuse/core'
 import { useLayer } from '~/composables/useLayer'
@@ -25,8 +24,7 @@ const { dark, toggle: toggleMode } = usePortalMode()
 watch(site, (s) => {
   if (!s) return
   forceAppearance({ look: s.theme, accent: s.accent })
-  workspacePreamble.value = s.latex_preamble ?? ''
-  setDiagramStyleSettings(s.diagram_styles)
+  useRendering(s)
 })
 onMounted(() => { externalOnClick.value = true; void load() })
 onBeforeUnmount(() => {
@@ -69,6 +67,7 @@ async function show() {
   try {
     const it = await item(e.key)
     if (entry.value?.key !== e.key) return
+    useRendering(site.value, it)
     doc.value = it
     await rendered()
     if (entry.value?.key === e.key) arrive()

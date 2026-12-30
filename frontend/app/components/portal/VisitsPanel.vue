@@ -53,7 +53,7 @@ const most = computed(() => Math.max(1, ...(data.value?.top ?? []).map((x) => x.
       <section v-if="data.top.length">
         <h2>{{ t('portal.visits.top') }}</h2>
         <ol class="vi-top">
-          <li v-for="x in data.top" :key="x.key"><i :style="{ width: `${(x.count / most) * 100}%` }" /><span>{{ x.title || t('portal.visits.gone') }}</span><b>{{ x.count }}</b></li>
+          <li v-for="x in data.top" :key="x.key"><i :style="{ width: `${(x.count / most) * 100}%` }" /><span>{{ x.title || t(x.unreadable ? 'portal.row.unreadable' : 'portal.visits.gone') }}</span><b>{{ x.count }}</b></li>
         </ol>
       </section>
       <p v-if="!data.visits && !data.reads" class="vi-none">{{ t('portal.visits.none') }}</p>

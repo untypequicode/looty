@@ -1,5 +1,6 @@
 import { computed, ref, shallowRef, type Ref } from 'vue'
-import type { DiagramStyleSettings } from '~/editor/diagramStyles'
+import { setDiagramStyleSettings, type DiagramStyleSettings } from '~/editor/diagramStyles'
+import { workspacePreamble } from '~/editor/mathScope'
 import { readingOrder, type PortalEntry, type PortalHome } from '~/utils/portalNav'
 import { fold } from '~/utils/fold'
 import type { StudyItem, StudyKind } from './useStudy'
@@ -64,8 +65,17 @@ export interface PortalItem {
   /** Entraînement : réponses attendues absentes, elles viennent avec la correction. */
   kind?: StudyKind
   items?: StudyItem[]
+  /** Document d'un autre espace : ses réglages de rendu, s'ils diffèrent de ceux du portail. */
+  latex_preamble?: string
+  diagram_styles?: DiagramStyleSettings
   /** Début des adresses des fichiers de cet élément. */
   files: string
+}
+
+/** Formules et diagrammes rendus avec les réglages du document, ou à défaut ceux du portail. */
+export function useRendering(site: PortalSite, item?: PortalItem | null) {
+  workspacePreamble.value = item?.latex_preamble ?? site.latex_preamble ?? ''
+  setDiagramStyleSettings(item?.diagram_styles ?? site.diagram_styles)
 }
 
 export interface PortalHit { key: string; title: string; path: string | null; before?: string; match?: string; after?: string }

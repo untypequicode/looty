@@ -664,6 +664,35 @@ pub async fn page_level(pool: &PgPool, user_id: Uuid, page_id: Uuid) -> ApiResul
     Ok((workspace_id, role, resolve_level(perms.as_ref(), grant)))
 }
 
+/// Espace et niveau d'une personne sur une page, corbeille comprise ; `None` : page supprimée. Même règle que
+/// `page_level`, pour ce qui survit à la mise à la corbeille (un document encore en ligne dans un portail).
+pub async fn page_level_trash_included(pool: &PgPool, user_id: Uuid, page_id: Uuid) -> ApiResult<Option<(Uuid, u8)>> {
+    let row: Option<(Uuid, Option<Uuid>)> = sqlx::query_as("SELECT workspace_id, private_to FROM pages_all WHERE id = $1").bind(page_id).fetch_optional(pool).await?;
+    let Some((ws, owner)) = row else { return Ok(None) };
+    if is_suspended(pool, user_id).await? {
+        return Ok(Some((ws, level::NONE)));
+    }
+    let perms = member_perms(pool, user_id, ws).await?.map(|(_, p)| p);
+    if let Some(owner) = owner {
+        return Ok(Some((ws, if owner == user_id && perms.is_some() { level::EDIT } else { level::NONE })));
+    }
+    let parents: HashMap<Uuid, Option<Uuid>> = sqlx::query_as::<_, (Uuid, Option<Uuid>)>(
+        "WITH RECURSIVE anc AS (
+            SELECT id, parent_id, 0 AS depth FROM pages_all WHERE id = $1
+            UNION ALL
+            SELECT p.id, p.parent_id, anc.depth + 1 FROM pages_all p JOIN anc ON p.id = anc.parent_id WHERE anc.depth < 64
+         ) SELECT id, parent_id FROM anc",
+    )
+    .bind(page_id)
+    .fetch_all(pool)
+    .await?
+    .into_iter()
+    .collect();
+    let ids: Vec<Uuid> = parents.keys().copied().collect();
+    let grants = grants_on(pool, user_id, &ids).await?;
+    Ok(Some((ws, resolve_level(perms.as_ref(), nearest_grant(page_id, &parents, &grants)))))
+}
+
 /// Accès effectif d'un utilisateur à une page, en niveau précis. Une personne extérieure sans
 /// accès ne sait pas que la page existe (NotFound).
 pub async fn page_access_level(pool: &PgPool, user: &AuthUser, page_id: Uuid) -> ApiResult<(Uuid, Role, u8)> {

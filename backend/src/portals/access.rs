@@ -12,7 +12,7 @@ use serde_json::{json, Value};
 use sqlx::PgPool;
 use uuid::Uuid;
 
-use super::{changed, require_publish};
+use super::{changed, require_foreign_rights, require_publish};
 use crate::access::AuthUser;
 use crate::error::{ApiError, ApiResult};
 use crate::state::AppState;
@@ -62,6 +62,22 @@ pub struct AccessReq {
     groups: Option<Vec<Uuid>>,
 }
 
+/// Ce changement peut-il laisser entrer quelqu'un qui n'entrait pas ? Dans le doute, oui.
+async fn widens(pool: &PgPool, id: Uuid, b: &AccessReq) -> ApiResult<bool> {
+    let (mode, scope): (String, String) = sqlx::query_as("SELECT access_mode, accounts_scope FROM portals WHERE page_id = $1").bind(id).fetch_one(pool).await?;
+    if mode == "link" || (mode == b.mode && mode == "password") {
+        return Ok(false);
+    }
+    if mode != "accounts" || b.mode != "accounts" {
+        return Ok(true);
+    }
+    if scope == "instance" {
+        return Ok(false);
+    }
+    let known: Vec<Uuid> = sqlx::query_scalar("SELECT COALESCE(user_id, group_id) FROM portal_access WHERE portal_id = $1").bind(id).fetch_all(pool).await?;
+    Ok(b.scope.as_deref() == Some("instance") || b.users.iter().chain(&b.groups).flatten().any(|x| !known.contains(x)))
+}
+
 /// Change l'accès : effet immédiat, sans nouvelle publication.
 pub async fn set(State(state): State<AppState>, user: AuthUser, Path((ws, id)): Path<(Uuid, Uuid)>, Json(b): Json<AccessReq>) -> ApiResult<StatusCode> {
     let pool = &state.pool;
@@ -79,6 +95,10 @@ pub async fn set(State(state): State<AppState>, user: AuthUser, Path((ws, id)): 
     }
     if b.mode == "password" && password.is_none() && !has_password(pool, id).await? {
         return Err(ApiError::bad_request("portal_no_password"));
+    }
+    if widens(pool, id, &b).await? {
+        let version: Option<Uuid> = sqlx::query_scalar("SELECT current_version FROM portals r WHERE page_id = $1 AND portal_open(r)").bind(id).fetch_optional(pool).await?.flatten();
+        require_foreign_rights(pool, &user, ws, version, None).await?;
     }
     let hash = match password {
         Some(p) => Some(crate::local_auth::hash_password(p.to_string()).await?),

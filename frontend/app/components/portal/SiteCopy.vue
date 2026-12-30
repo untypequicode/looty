@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { diagramStyleSettings } from '~/editor/diagramStyles'
+import { workspacePreamble } from '~/editor/mathScope'
 import { CloudOff, Download, FileArchive, RefreshCw, Trash2 } from 'lucide-vue-next'
 import type { PortalItem, PortalSite } from '~/composables/usePortalSite'
 import type { StudyCorrection } from '~/composables/useStudy'
@@ -31,6 +33,8 @@ async function run(what: 'zip' | 'offline', f: () => Promise<void>) {
 const keep = () => run('offline', async () => { kept.value = await keepOffline(source(), (p) => { progress.value = p }); toast.success(t('portal.keep.kept')) })
 const zip = () => run('zip', async () => {
   const { portalZip } = await import('~/editor/portalZip')
+  // Chaque document est rendu avec ses réglages : ceux du document ouvert reviennent ensuite.
+  const open = { preamble: workspacePreamble.value, styles: diagramStyleSettings.value }
   const { blob, name } = await portalZip({
     site: props.site, base: props.base, ctx, onProgress: (p) => { progress.value = p },
     // `copy=1` : remplir une archive n'est pas une lecture.
@@ -43,7 +47,7 @@ const zip = () => run('zip', async () => {
       const r = await fetch(`${props.base}/items/${key}/check`, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: '{"answers":{}}' })
       return r.ok ? ((await r.json()) as { correction: StudyCorrection[] }).correction : []
     },
-  })
+  }).finally(() => { workspacePreamble.value = open.preamble; diagramStyleSettings.value = open.styles })
   const { downloadBlob } = await import('~/slides/exportImage')
   downloadBlob(blob, name)
 })

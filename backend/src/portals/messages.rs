@@ -17,7 +17,7 @@ use tokio::io::AsyncWriteExt;
 use uuid::Uuid;
 
 use super::site::Visit;
-use super::{changed, require_compose, store, touch};
+use super::{changed, require_compose, store, touch, unreadable_keys};
 use crate::access::AuthUser;
 use crate::error::{ApiError, ApiResult};
 use crate::state::AppState;
@@ -216,19 +216,20 @@ pub(super) async fn pending(pool: &PgPool, id: Uuid) -> ApiResult<i64> {
 /// En attente d'abord (les plus anciens en premier), puis les commentaires affichés.
 pub(super) async fn list(State(state): State<AppState>, user: AuthUser, Path((ws, id)): Path<(Uuid, Uuid)>) -> ApiResult<Json<Value>> {
     require_compose(&state.pool, &user, ws, id).await?;
-    type Row = (Uuid, String, String, String, DateTime<Utc>, bool, Option<String>, Option<i64>, Option<String>);
+    type Row = (Uuid, String, String, String, DateTime<Utc>, bool, Option<String>, Option<i64>, Option<String>, Option<String>);
     let rows: Vec<Row> = sqlx::query_as(
         "SELECT m.id, m.kind, m.author, m.body, m.created_at, m.approved_at IS NOT NULL, f.name, f.size,
-                (SELECT i.title FROM portal_items i JOIN portal_versions x ON x.id = i.version_id WHERE i.portal_id = $1 AND i.key = m.key ORDER BY x.number DESC LIMIT 1)
+                (SELECT i.title FROM portal_items i JOIN portal_versions x ON x.id = i.version_id WHERE i.portal_id = $1 AND i.key = m.key ORDER BY x.number DESC LIMIT 1), m.key
          FROM portal_messages m LEFT JOIN portal_files f ON f.id = m.file_id WHERE m.portal_id = $1
          ORDER BY m.approved_at IS NOT NULL, CASE WHEN m.approved_at IS NULL THEN m.created_at END, m.created_at DESC LIMIT 1000",
     )
     .bind(id)
     .fetch_all(&state.pool)
     .await?;
+    let hidden = unreadable_keys(&state.pool, user.id, id, rows.iter().filter_map(|r| r.9.clone()).collect()).await?;
     Ok(Json(json!(rows
         .into_iter()
-        .map(|(id, kind, author, body, at, approved, file, size, doc)| json!({ "id": id, "kind": kind, "author": author, "body": body, "at": at, "approved": approved, "file": file.map(|n| json!({ "name": n, "size": size })), "document": doc }))
+        .map(|(id, kind, author, body, at, approved, file, size, doc, key)| json!({ "id": id, "kind": kind, "author": author, "body": body, "at": at, "approved": approved, "file": file.map(|n| json!({ "name": n, "size": size })), "document": doc.filter(|_| !key.is_some_and(|k| hidden.contains(&k))) }))
         .collect::<Vec<_>>())))
 }
 

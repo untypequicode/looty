@@ -22,6 +22,7 @@ pub(super) struct Res {
 
 pub(super) struct World {
     app: axum::Router,
+    hub: std::sync::Arc<crate::ws::Hub>,
     store: crate::session_store::PgSessionStore,
     pub pool: PgPool,
     pub ws: Uuid,
@@ -42,14 +43,16 @@ impl World {
     pub async fn new(pool: PgPool) -> World {
         let store = crate::session_store::PgSessionStore::new(pool.clone());
         store.migrate().await.unwrap();
-        let app = crate::app(crate::state::AppState::new(pool.clone(), "http://localhost".into()));
+        let state = crate::state::AppState::new(pool.clone(), "http://localhost".into());
+        let hub = state.hub.clone();
+        let app = crate::app(state);
         let (ana, ben, vic, gus, root) = (user(&pool, "ana").await, user(&pool, "ben").await, user(&pool, "vic").await, user(&pool, "gus").await, user(&pool, "root").await);
         sqlx::query("UPDATE users SET is_super_admin = TRUE WHERE id = $1").bind(root).execute(&pool).await.unwrap();
         let ws: Uuid = sqlx::query_scalar("INSERT INTO workspaces (name) VALUES ('Promo') RETURNING id").fetch_one(&pool).await.unwrap();
         for (u, role) in [(ana, "owner"), (ben, "member"), (vic, "viewer")] {
             sqlx::query("INSERT INTO workspace_members (workspace_id, user_id, role) VALUES ($1, $2, $3)").bind(ws).bind(u.to_string()).bind(role).execute(&pool).await.unwrap();
         }
-        let mut w = World { app, store, pool, ws, ana, ben, vic, gus, root, portal: Uuid::nil() };
+        let mut w = World { app, hub, store, pool, ws, ana, ben, vic, gus, root, portal: Uuid::nil() };
         let r = w.call(Some(ana), "POST", &format!("/api/workspaces/{ws}/pages"), Some(json!({ "title": "L2 Info", "default_view": "portal" }))).await;
         assert_eq!(r.status, 201, "{}", r.body);
         w.portal = r.body["id"].as_str().unwrap().parse().unwrap();
@@ -1262,4 +1265,476 @@ async fn an_item_can_stay_off_the_tiles_home_and_tiles_can_unfold(pool: PgPool) 
     let index = site["nav"][0]["index"].as_str().unwrap();
     assert_eq!(index, format!("/p/l2-info-{}/l1-{}", w.code().await, site["nav"][0]["key"].as_str().unwrap()));
     assert!(analyse.get("index").is_none());
+}
+
+// ---------------------------------------------------------------------------
+// Documents d'un autre espace (#615)
+// ---------------------------------------------------------------------------
+
+/// Un second espace, « Labo » : ana y est membre, ben n'en est pas, lea en est la propriétaire.
+struct Lab {
+    w: World,
+    lab: Uuid,
+    lea: Uuid,
+}
+
+impl Lab {
+    async fn new(pool: PgPool) -> Lab {
+        let w = World::new(pool).await;
+        let lea = user(&w.pool, "lea").await;
+        let lab: Uuid = sqlx::query_scalar("INSERT INTO workspaces (name, latex_preamble) VALUES ('Labo', '\\newcommand{\\R}{\\mathbb{R}}') RETURNING id").fetch_one(&w.pool).await.unwrap();
+        let l = Lab { w, lab, lea };
+        l.join(l.lab, l.lea, "owner").await;
+        l.join(l.lab, l.w.ana, "member").await;
+        l
+    }
+
+    async fn join(&self, ws: Uuid, who: Uuid, role: &str) {
+        sqlx::query("INSERT INTO workspace_members (workspace_id, user_id, role) VALUES ($1, $2, $3) ON CONFLICT (workspace_id, user_id) DO UPDATE SET role = EXCLUDED.role").bind(ws).bind(who.to_string()).bind(role).execute(&self.w.pool).await.unwrap();
+    }
+
+    async fn leave(&self, ws: Uuid, who: Uuid) {
+        sqlx::query("DELETE FROM workspace_members WHERE workspace_id = $1 AND user_id = $2").bind(ws).bind(who.to_string()).execute(&self.w.pool).await.unwrap();
+    }
+
+    /// Droit « partager » des membres du Labo.
+    async fn share(&self, on: bool) {
+        sqlx::query("UPDATE workspace_roles SET permissions = jsonb_set(permissions, '{share}', to_jsonb($2)) WHERE workspace_id = $1 AND preset = 'member'").bind(self.lab).bind(on).execute(&self.w.pool).await.unwrap();
+    }
+
+    async fn page(&self, title: &str, html: &str, parent: Option<Uuid>) -> Uuid {
+        sqlx::query_scalar("INSERT INTO pages (workspace_id, title, content, created_by, parent_id, position) VALUES ($1, $2, $3, $4, $5, (SELECT count(*) FROM pages_all)) RETURNING id")
+            .bind(self.lab)
+            .bind(title)
+            .bind(html)
+            .bind(self.lea)
+            .bind(parent)
+            .fetch_one(&self.w.pool)
+            .await
+            .unwrap()
+    }
+
+    async fn grant(&self, page: Uuid, who: Uuid, role: &str) {
+        sqlx::query("INSERT INTO page_permissions (page_id, user_id, role, inherit, created_by) VALUES ($1, $2, $3, TRUE, $4) ON CONFLICT (page_id, user_id) DO UPDATE SET role = EXCLUDED.role").bind(page).bind(who).bind(role).bind(self.lea).execute(&self.w.pool).await.unwrap();
+    }
+
+    /// « Rapport secret », relié et mis en ligne par ana, sous un titre qui le trahit aussi.
+    async fn online(&self) -> Uuid {
+        self.w.page("Accueil", "<p>x</p>", Some(self.w.portal)).await;
+        let doc = self.page("Rapport secret", "<p>Teneur secrète</p>", None).await;
+        let r = self.w.link(self.w.ana, json!({ "kind": "page", "target_id": doc, "title": "Bilan secret" })).await;
+        assert_eq!(r.status, 201, "{}", r.body);
+        self.w.publish(self.w.ana).await;
+        doc
+    }
+
+    /// Appel à une route du portail.
+    async fn at(&self, who: Uuid, method: &str, tail: &str, body: Option<Value>) -> Res {
+        self.w.call(Some(who), method, &self.w.url(tail), body).await
+    }
+
+    /// Lecture d'une route de l'espace d'origine.
+    async fn in_lab(&self, who: Uuid, tail: &str) -> Res {
+        self.w.call(Some(who), "GET", &format!("/api/workspaces/{}{tail}", self.lab), None).await
+    }
+
+    /// Texte que lisent les visiteurs.
+    async fn html(&self, key: &str) -> Value {
+        self.w.visit(None, &format!("/items/{key}")).await.body["html"].clone()
+    }
+
+    async fn is_online(&self, title: &str) -> bool {
+        find(&self.w.nav().await, title).is_some()
+    }
+
+    async fn withdraw(&self, who: Uuid, via: Uuid, kind: &str, source: Uuid) -> u16 {
+        self.w.call(Some(who), "POST", &format!("/api/workspaces/{via}/portals/{}/withdraw", self.w.portal), Some(json!({ "kind": kind, "source_id": source }))).await.status
+    }
+}
+
+#[sqlx::test]
+async fn linking_from_another_space_needs_to_edit_and_to_share_there(pool: PgPool) {
+    let l = Lab::new(pool).await;
+    let doc = l.page("Rapport", "<p>x</p>", None).await;
+    let link = || l.w.link(l.w.ana, json!({ "kind": "page", "target_id": doc }));
+    // Modifier sans partager, partager sans modifier, être invité : refusé.
+    l.share(false).await;
+    assert_eq!(link().await.status, 403);
+    assert_eq!(l.w.call(Some(l.w.ana), "GET", &l.w.url("/sources"), None).await.body, json!([]));
+    l.share(true).await;
+    l.grant(doc, l.w.ana, "read").await;
+    assert_eq!(link().await.status, 403);
+    l.grant(doc, l.w.ana, "edit").await;
+    l.leave(l.lab, l.w.ana).await;
+    assert_eq!(link().await.status, 403, "a guest who edits the page has no right to share its space");
+    // Modifier ailleurs ne donne rien sur le portail ; ben ne connaît pas le document.
+    assert_eq!(l.w.link(l.lea, json!({ "kind": "page", "target_id": doc })).await.status, 404);
+    assert_eq!(l.w.link(l.w.ben, json!({ "kind": "page", "target_id": doc })).await.status, 403);
+    let nodes: i64 = sqlx::query_scalar("SELECT count(*) FROM portal_nodes").fetch_one(&l.w.pool).await.unwrap();
+    assert_eq!(nodes, 0);
+    l.join(l.lab, l.w.ana, "member").await;
+    assert_eq!(l.w.call(Some(l.w.ana), "GET", &l.w.url("/sources"), None).await.body, json!([{ "id": l.lab, "name": "Labo" }]));
+    assert_eq!(link().await.status, 201);
+    // Entraînement : même règle.
+    let set: Uuid = sqlx::query_scalar("INSERT INTO study_sets (owner_id, workspace_id, title, kind) VALUES ($1, $2, 'Quiz', 'qcm') RETURNING id").bind(l.lea).bind(l.lab).fetch_one(&l.w.pool).await.unwrap();
+    let quiz = json!({ "kind": "study", "target_id": set });
+    l.share(false).await;
+    assert_eq!(l.w.link(l.w.ana, quiz.clone()).await.status, 403);
+    assert_eq!(l.w.link(l.w.ben, quiz.clone()).await.status, 404);
+    l.share(true).await;
+    assert_eq!(l.w.link(l.w.ana, quiz).await.status, 201);
+    l.w.publish(l.w.ana).await;
+    assert!(l.is_online("Rapport").await && l.is_online("Quiz").await);
+    let item = l.w.visit(None, &format!("/items/{}", l.w.key("Rapport").await)).await;
+    assert_eq!(item.body["latex_preamble"], "\\newcommand{\\R}{\\mathbb{R}}", "the document keeps its own LaTeX commands");
+    assert!(!String::from_utf8_lossy(&item.raw).contains(&l.lab.to_string()));
+}
+
+#[sqlx::test]
+async fn a_personal_space_exchanges_nothing_with_portals_elsewhere(pool: PgPool) {
+    let l = Lab::new(pool).await;
+    let perso: Uuid = sqlx::query_scalar("INSERT INTO workspaces (name, personal_of) VALUES ('Perso', $1) RETURNING id").bind(l.w.ana).fetch_one(&l.w.pool).await.unwrap();
+    l.join(perso, l.w.ana, "owner").await;
+    let mine: Uuid = sqlx::query_scalar("INSERT INTO pages (workspace_id, title, created_by) VALUES ($1, 'Journal', $2) RETURNING id").bind(perso).bind(l.w.ana).fetch_one(&l.w.pool).await.unwrap();
+    assert_eq!(l.w.link(l.w.ana, json!({ "kind": "page", "target_id": mine })).await.body["error"], "portal_personal_space");
+    assert_eq!(l.w.call(Some(l.w.ana), "GET", &l.w.url("/sources"), None).await.body, json!([{ "id": l.lab, "name": "Labo" }]));
+    // Page personnelle du Labo.
+    let private: Uuid = sqlx::query_scalar("INSERT INTO pages (workspace_id, title, created_by, private_to) VALUES ($1, 'Brouillon', $2, $2) RETURNING id").bind(l.lab).bind(l.w.ana).fetch_one(&l.w.pool).await.unwrap();
+    assert_eq!(l.w.link(l.w.ana, json!({ "kind": "page", "target_id": private })).await.body["error"], "portal_personal_item");
+    // Dans l'autre sens : un portail de l'espace personnel ne montre que ses documents.
+    let doc = l.page("Rapport", "<p>x</p>", None).await;
+    let own = l.w.call(Some(l.w.ana), "POST", &format!("/api/workspaces/{perso}/pages"), Some(json!({ "title": "À moi", "default_view": "portal" }))).await.body["id"].as_str().unwrap().to_string();
+    let base = format!("/api/workspaces/{perso}/portals/{own}");
+    assert_eq!(l.w.call(Some(l.w.ana), "POST", &format!("{base}/nodes"), Some(json!({ "kind": "page", "target_id": doc }))).await.body["error"], "portal_personal_space");
+    assert_eq!(l.w.call(Some(l.w.ana), "GET", &format!("{base}/sources"), None).await.body, json!([]));
+    // En ligne, puis rangé dans l'espace personnel, ou rendu personnel : retiré aussitôt.
+    let set: Uuid = sqlx::query_scalar("INSERT INTO study_sets (owner_id, workspace_id, title, kind) VALUES ($1, $2, 'Quiz', 'qcm') RETURNING id").bind(l.lea).bind(l.lab).fetch_one(&l.w.pool).await.unwrap();
+    let other = l.page("Annexe", "<p>y</p>", None).await;
+    l.w.page("Accueil", "<p>x</p>", Some(l.w.portal)).await;
+    for (kind, t) in [("page", doc), ("page", other), ("study", set)] {
+        assert_eq!(l.w.link(l.w.ana, json!({ "kind": kind, "target_id": t })).await.status, 201);
+    }
+    l.w.publish(l.w.ana).await;
+    assert!(l.is_online("Rapport").await && l.is_online("Annexe").await && l.is_online("Quiz").await);
+    sqlx::query("UPDATE pages_all SET workspace_id = $2 WHERE id = $1").bind(doc).bind(perso).execute(&l.w.pool).await.unwrap();
+    sqlx::query("UPDATE study_sets SET workspace_id = $2 WHERE id = $1").bind(set).bind(perso).execute(&l.w.pool).await.unwrap();
+    sqlx::query("UPDATE pages_all SET private_to = $2 WHERE id = $1").bind(other).bind(l.w.ana).execute(&l.w.pool).await.unwrap();
+    assert!(!l.is_online("Rapport").await && !l.is_online("Annexe").await && !l.is_online("Quiz").await && l.is_online("Accueil").await);
+    l.w.publish(l.w.ana).await;
+    assert!(!l.is_online("Rapport").await && !l.is_online("Annexe").await && !l.is_online("Quiz").await);
+}
+
+#[sqlx::test]
+async fn publishing_a_document_from_elsewhere_needs_both_rights_too(pool: PgPool) {
+    let l = Lab::new(pool).await;
+    l.w.page("Accueil", "<p>x</p>", Some(l.w.portal)).await;
+    let doc = l.page("Rapport", "<p>1</p>", None).await;
+    l.w.link(l.w.ana, json!({ "kind": "page", "target_id": doc })).await;
+    // Ben publie le portail sans rien pouvoir sur le Labo : laissé de côté.
+    l.w.publish(l.w.ben).await;
+    assert!(!l.is_online("Rapport").await);
+    // Même s'il peut modifier la page, il lui manque le droit de partager.
+    l.grant(doc, l.w.ben, "edit").await;
+    let e = entry(&l.w.preview(l.w.ben, &[]).await, "Rapport");
+    assert_eq!((e["status"].clone(), e["reason"].clone()), (json!("left_out"), json!("no_share")));
+    l.w.publish(l.w.ben).await;
+    assert!(!l.is_online("Rapport").await);
+    l.w.publish(l.w.ana).await;
+    let key = l.w.key("Rapport").await;
+    assert_eq!(l.html(&key).await, "<p>1</p>");
+
+    // Droit perdu après coup par la personne qui a relié et publié : la version en ligne reste, rien de neuf ne sort.
+    sqlx::query("UPDATE pages SET content = '<p>2</p>' WHERE id = $1").bind(doc).execute(&l.w.pool).await.unwrap();
+    for lost in ["share", "edit", "member"] {
+        match lost {
+            "share" => l.share(false).await,
+            "edit" => {
+                l.share(true).await;
+                l.grant(doc, l.w.ana, "read").await;
+            }
+            _ => {
+                l.grant(doc, l.w.ana, "edit").await;
+                l.leave(l.lab, l.w.ana).await;
+            }
+        }
+        let e = entry(&l.w.preview(l.w.ana, &[]).await, "Rapport");
+        assert_eq!((e["status"].clone(), e["reason"].clone()), (json!("kept"), json!(if lost == "edit" { "no_right" } else { "no_share" })), "{lost}");
+        l.w.publish(l.w.ana).await;
+        assert_eq!(l.html(&key).await, "<p>1</p>", "{lost}");
+    }
+    // Droits revenus : à jour.
+    l.join(l.lab, l.w.ana, "member").await;
+    l.w.publish(l.w.ana).await;
+    assert_eq!(l.html(&key).await, "<p>2</p>");
+    // Droit perdu entre l'aperçu et la publication : l'aperçu ne vaut plus.
+    sqlx::query("UPDATE pages SET content = '<p>3</p>' WHERE id = $1").bind(doc).execute(&l.w.pool).await.unwrap();
+    let p = l.w.preview(l.w.ana, &[]).await;
+    l.share(false).await;
+    assert_eq!(l.w.call(Some(l.w.ana), "POST", &l.w.url("/publish"), Some(json!({ "digest": p["digest"] }))).await.body["error"], "portal_changed");
+    assert_eq!(l.html(&key).await, "<p>2</p>");
+}
+
+#[sqlx::test]
+async fn sub_pages_from_elsewhere_follow_the_rights_of_each(pool: PgPool) {
+    let l = Lab::new(pool).await;
+    let root = l.page("Thèse", "<p>x</p>", None).await;
+    let closed = l.page("Relecture", "<p>y</p>", Some(root)).await;
+    l.page("Chapitre", "<p>z</p>", Some(root)).await;
+    l.grant(closed, l.w.ana, "read").await;
+    let node = l.w.link(l.w.ana, json!({ "kind": "page", "target_id": root })).await.body["id"].as_str().unwrap().to_string();
+    let path = format!("/nodes/{node}");
+    let patch = async |who: Uuid, body: Value| l.at(who, "PATCH", &path, Some(body)).await.status;
+    // Ben range l'élément, mais n'en montre pas davantage.
+    for what in ["with_subpages", "offer_sources", "runnable"] {
+        assert_eq!(patch(l.w.ben, json!({ what: true })).await, 403, "{what}");
+    }
+    assert_eq!(patch(l.w.ben, json!({ "hidden": true })).await, 204);
+    assert_eq!(patch(l.w.ana, json!({ "hidden": false, "with_subpages": true })).await, 204);
+    let p = l.w.preview(l.w.ana, &[]).await;
+    assert_eq!((entry(&p, "Chapitre")["status"].clone(), entry(&p, "Relecture")["reason"].clone(), entry(&p, "Chapitre")["workspace"]["name"].clone()), (json!("new"), json!("no_right"), json!("Labo")));
+    l.w.publish(l.w.ana).await;
+    assert!(l.is_online("Thèse").await && l.is_online("Chapitre").await && !l.is_online("Relecture").await);
+}
+
+#[sqlx::test]
+async fn members_who_cannot_read_a_document_from_elsewhere_learn_nothing_of_it(pool: PgPool) {
+    let l = Lab::new(pool).await;
+    let doc = l.online().await;
+    let key = l.w.key("Bilan secret").await;
+    sqlx::query("UPDATE portals SET comments = TRUE WHERE page_id = $1").bind(l.w.portal).execute(&l.w.pool).await.unwrap();
+    assert_eq!(l.w.call(None, "POST", &format!("/api/portals/{}/items/{key}/comments", l.w.code().await), Some(json!({ "body": "Merci" }))).await.status, 202);
+    l.w.visit(None, &format!("/items/{key}")).await;
+    let silent = |what: &str, r: &Res| {
+        let raw = String::from_utf8_lossy(&r.raw).to_lowercase();
+        assert!(r.status < 300, "{what}: {} {raw}", r.status);
+        for word in ["secret", "labo", &doc.to_string(), &l.lab.to_string()] {
+            assert!(!raw.contains(word), "{what} says « {word} »: {raw}");
+        }
+    };
+    let get = |tail: &'static str| l.at(l.w.ben, "GET", tail, None);
+    // Accueil sur ce document : son identifiant n'est pas dit non plus, et survit à un réglage fait par ben.
+    let look = |home: &str, page: Value| json!({ "appearance": { "home": home, "home_page": page } });
+    assert_eq!(l.at(l.w.ana, "PATCH", "", Some(look("page", json!(doc)))).await.status, 204);
+    assert_eq!(l.at(l.w.ben, "PATCH", "", Some(look("page", json!(null)))).await.status, 204);
+    assert_eq!(l.at(l.w.ana, "GET", "", None).await.body["appearance"]["home_page"], json!(doc));
+    // En ligne, puis modifié, à la corbeille, retiré de la structure : jamais un mot.
+    for step in ["online", "changed", "trashed", "unlinked"] {
+        match step {
+            "changed" => drop(sqlx::query("UPDATE pages SET title = 'Rapport secret 2' WHERE id = $1").bind(doc).execute(&l.w.pool).await.unwrap()),
+            "trashed" => drop(sqlx::query("UPDATE pages_all SET deleted_at = NOW() WHERE id = $1").bind(doc).execute(&l.w.pool).await.unwrap()),
+            "unlinked" => drop(sqlx::query("DELETE FROM portal_nodes WHERE target_id = $1").bind(doc).execute(&l.w.pool).await.unwrap()),
+            _ => {}
+        }
+        for tail in ["", "/draft", "/draft/search?q=secret", "/draft/search?q=teneur", "/visits", "/messages", "/versions"] {
+            silent(&format!("{step} {tail}"), &get(tail).await);
+        }
+        silent(&format!("{step} preview"), &l.w.call(Some(l.w.ben), "POST", &l.w.url("/preview"), Some(json!({}))).await);
+        for tail in ["", "/check", "/files/x"] {
+            let (method, body) = if tail == "/check" { ("POST", Some(json!({ "answers": {} }))) } else { ("GET", None) };
+            assert_eq!(l.w.call(Some(l.w.ben), method, &l.w.url(&format!("/draft/items/{key}{tail}")), body).await.status, 404);
+        }
+        // Vic lit le portail sans le composer.
+        silent(&format!("{step} reader"), &l.w.call(Some(l.w.vic), "GET", &l.w.url(""), None).await);
+    }
+    assert_eq!(get("/visits").await.body["top"][0]["unreadable"], true);
+    // Ana, elle, voit tout, et d'où vient le document.
+    sqlx::query("UPDATE pages_all SET deleted_at = NULL WHERE id = $1").bind(doc).execute(&l.w.pool).await.unwrap();
+    l.w.link(l.w.ana, json!({ "kind": "page", "target_id": doc })).await;
+    let nodes = l.w.call(Some(l.w.ana), "GET", &l.w.url(""), None).await.body["nodes"].clone();
+    assert!(nodes.as_array().unwrap().iter().any(|n| n["source_title"] == "Rapport secret 2" && n["workspace"]["name"] == "Labo"), "{nodes}");
+    assert!(l.w.call(Some(l.w.ana), "GET", &l.w.url("/draft/search?q=secret"), None).await.body[0]["title"].is_string());
+}
+
+#[sqlx::test]
+async fn a_reader_who_publishes_keeps_the_real_title_online(pool: PgPool) {
+    let l = Lab::new(pool).await;
+    l.online().await;
+    l.w.page("Suite", "<p>y</p>", Some(l.w.portal)).await;
+    l.w.publish(l.w.ben).await;
+    assert!(l.is_online("Bilan secret").await && l.is_online("Suite").await, "hidden from ben, unchanged for visitors");
+}
+
+#[sqlx::test]
+async fn a_deleted_document_from_elsewhere_leaves_with_its_title(pool: PgPool) {
+    let l = Lab::new(pool).await;
+    let doc = l.online().await;
+    sqlx::query("DELETE FROM pages_all WHERE id = $1").bind(doc).execute(&l.w.pool).await.unwrap();
+    assert!(!l.is_online("Bilan secret").await, "nobody could withdraw it any more");
+    for who in [l.w.ana, l.w.ben] {
+        let r = l.w.call(Some(who), "GET", &l.w.url(""), None).await;
+        assert!(!String::from_utf8_lossy(&r.raw).contains("secret"));
+    }
+    // Avec tout son espace aussi.
+    let doc = l.page("Autre secret", "<p>x</p>", None).await;
+    l.w.link(l.w.ana, json!({ "kind": "page", "target_id": doc })).await;
+    l.w.publish(l.w.ana).await;
+    assert!(l.is_online("Autre secret").await);
+    sqlx::query("DELETE FROM workspaces WHERE id = $1").bind(l.lab).execute(&l.w.pool).await.unwrap();
+    assert!(!l.is_online("Autre secret").await && l.is_online("Accueil").await);
+    l.w.publish(l.w.ana).await;
+}
+
+#[sqlx::test]
+async fn anyone_who_edits_the_document_sees_where_it_is_and_withdraws_it_at_once(pool: PgPool) {
+    let l = Lab::new(pool).await;
+    let doc = l.online().await;
+    let path = format!("/portals/showing/page/{doc}");
+    let showing = |who: Uuid| l.in_lab(who, &path);
+    let key = l.w.key("Bilan secret").await;
+    // Lea ne voit pas le portail : elle sait où, sans recevoir l'adresse secrète.
+    let r = showing(l.lea).await;
+    let s = &r.body[0];
+    assert_eq!((s["title"].clone(), s["workspace"]["name"].clone(), s["online"].clone(), s["readable"].clone(), s["url"].clone()), (json!("L2 Info"), json!("Promo"), json!(true), json!(false), json!(null)));
+    assert!(!String::from_utf8_lossy(&r.raw).contains(&l.w.code().await));
+    assert!(showing(l.w.ana).await.body[0]["url"].is_string());
+    // Administratrice du Labo : la liste, sans l'adresse. Un membre ne l'a pas.
+    let links = |who: Uuid| l.in_lab(who, "/admin/public-links");
+    let r = links(l.lea).await;
+    let e = &r.body["shown_elsewhere"][0];
+    assert_eq!((e["title"].clone(), e["portal_title"].clone(), e["workspace_name"].clone(), e["source_id"].clone()), (json!("Rapport secret"), json!("L2 Info"), json!("Promo"), json!(doc)));
+    assert!(!String::from_utf8_lossy(&r.raw).contains(&l.w.code().await));
+    assert_eq!(links(l.w.ana).await.status, 403);
+    // L'espace du portail ne liste pas les documents d'ailleurs parmi les siens.
+    assert_eq!(l.w.call(Some(l.w.ana), "GET", &format!("/api/workspaces/{}/admin/public-links", l.w.ws), None).await.body["shown_elsewhere"], json!([]));
+
+    // Lecteur du Labo, extérieur, mauvais espace : ni voir, ni retirer.
+    let rey = user(&l.w.pool, "rey").await;
+    l.join(l.lab, rey, "viewer").await;
+    for who in [rey, l.w.gus, l.w.vic] {
+        assert_eq!(showing(who).await.status, 404);
+        for via in [l.lab, l.w.ws] {
+            assert_eq!(l.withdraw(who, via, "page", doc).await, 404);
+        }
+    }
+    let third: Uuid = sqlx::query_scalar("INSERT INTO workspaces (name) VALUES ('Tiers') RETURNING id").fetch_one(&l.w.pool).await.unwrap();
+    assert_eq!(l.withdraw(l.lea, third, "page", doc).await, 404);
+    assert!(l.is_online("Bilan secret").await);
+    // Une invitée qui peut modifier la page, sans partager ni voir le portail : aussitôt, de toutes les versions.
+    l.grant(doc, rey, "edit").await;
+    l.leave(l.lab, rey).await;
+    l.w.publish(l.w.ana).await;
+    assert_eq!(showing(rey).await.body[0]["title"], "L2 Info");
+    let before = l.w.preview(l.w.ana, &[]).await;
+    assert_eq!(l.withdraw(rey, l.lab, "page", doc).await, 204);
+    assert!(!l.is_online("Bilan secret").await);
+    assert_eq!(l.w.visit(None, &format!("/items/{key}")).await.status, 404);
+    let left: i64 = sqlx::query_scalar("SELECT (SELECT count(*) FROM portal_items WHERE source_id = $1) + (SELECT count(*) FROM portal_nodes WHERE target_id = $1)").bind(doc).fetch_one(&l.w.pool).await.unwrap();
+    assert_eq!(left, 0);
+    assert_eq!(l.w.call(Some(l.w.ana), "POST", &l.w.url("/publish"), Some(json!({ "digest": before["digest"] }))).await.body["error"], "portal_changed");
+    assert_eq!(links(l.lea).await.body["shown_elsewhere"], json!([]));
+}
+
+#[sqlx::test]
+async fn a_document_in_the_trash_can_still_be_withdrawn(pool: PgPool) {
+    let l = Lab::new(pool).await;
+    let doc = l.online().await;
+    assert_eq!(l.w.call(Some(l.lea), "DELETE", &format!("/api/workspaces/{}/pages/{doc}", l.lab), None).await.status, 204);
+    assert!(l.is_online("Bilan secret").await, "tidying does not break the site");
+    let e = &l.w.call(Some(l.lea), "GET", &format!("/api/workspaces/{}/admin/public-links", l.lab), None).await.body["shown_elsewhere"][0];
+    assert_eq!(e["source_id"], json!(doc), "its administrators still see it");
+    assert_eq!(l.withdraw(l.w.vic, l.lab, "page", doc).await, 404);
+    assert_eq!(l.withdraw(l.lea, l.lab, "page", doc).await, 204);
+    assert!(!l.is_online("Bilan secret").await);
+}
+
+#[sqlx::test]
+async fn putting_back_or_opening_wider_needs_the_rights_on_documents_from_elsewhere(pool: PgPool) {
+    let l = Lab::new(pool).await;
+    l.online().await;
+    let post = |who: Uuid, tail: &'static str| l.at(who, "POST", tail, None);
+    let access = |who: Uuid, body: Value| l.w.access(who, body);
+    let options = |who: Uuid, body: Value| l.at(who, "PUT", "/options", Some(body));
+    let refused = |r: Res| assert_eq!((r.status, r.body["error"].clone()), (409, json!("portal_foreign_rights")));
+    // Restreindre et couper : toujours possible. Rouvrir, élargir : non.
+    assert_eq!(access(l.w.ben, json!({ "mode": "accounts", "scope": "chosen", "users": [l.w.gus], "groups": [] })).await.status, 204);
+    refused(access(l.w.ben, json!({ "mode": "link" })).await);
+    refused(access(l.w.ben, json!({ "mode": "accounts", "scope": "instance" })).await);
+    refused(access(l.w.ben, json!({ "mode": "accounts", "scope": "chosen", "users": [l.w.gus, l.w.vic] })).await);
+    assert_eq!(access(l.w.ben, json!({ "mode": "accounts", "scope": "chosen", "users": [] })).await.status, 204);
+    assert_eq!(access(l.w.ana, json!({ "mode": "link" })).await.status, 204);
+    refused(options(l.w.ben, json!({ "indexed": true })).await);
+    refused(options(l.w.ben, json!({ "copies": true })).await);
+    assert_eq!(options(l.w.ben, json!({ "closes_at": "2099-01-01T00:00:00Z" })).await.status, 204);
+    refused(options(l.w.ben, json!({ "closes_at": null })).await);
+    assert_eq!(options(l.w.ana, json!({ "closes_at": null })).await.status, 204);
+    assert_eq!(post(l.w.ben, "/cut").await.status, 204);
+    refused(post(l.w.ben, "/resume").await);
+    assert_eq!(l.w.visit(None, "").await.status, 404);
+    // Publier de nouveau le portail coupé remet le reste en ligne, sans ce document.
+    l.w.publish(l.w.ben).await;
+    assert!(l.is_online("Accueil").await && !l.is_online("Bilan secret").await);
+    // Et une version d'avant ne le ramène pas non plus.
+    let versions = l.w.call(Some(l.w.ben), "GET", &l.w.url("/versions"), None).await.body;
+    let first = versions.as_array().unwrap().last().unwrap()["id"].as_str().unwrap().to_string();
+    let back = format!("/versions/{first}/restore");
+    refused(l.at(l.w.ben, "POST", &back, None).await);
+    assert!(!l.is_online("Bilan secret").await);
+    assert_eq!(l.at(l.w.ana, "POST", &back, None).await.status, 204);
+    assert!(l.is_online("Bilan secret").await);
+    assert_eq!(post(l.w.ana, "/cut").await.status, 204);
+    assert_eq!(post(l.w.ana, "/resume").await.status, 204);
+}
+
+#[sqlx::test]
+async fn duplicating_a_portal_does_not_link_for_someone_without_the_rights(pool: PgPool) {
+    let l = Lab::new(pool).await;
+    let doc = l.online().await;
+    let linked = async |who: Uuid| {
+        let r = l.at(who, "POST", "/duplicate", Some(json!({}))).await;
+        let id: Uuid = r.body["id"].as_str().unwrap().parse().unwrap();
+        sqlx::query_scalar::<_, i64>("SELECT count(*) FROM portal_nodes WHERE portal_id = $1 AND target_id = $2 AND source_workspace = $3").bind(id).bind(doc).bind(l.lab).fetch_one(&l.w.pool).await.unwrap()
+    };
+    assert_eq!(linked(l.w.ben).await, 0);
+    assert_eq!(linked(l.w.ana).await, 1);
+}
+
+#[sqlx::test]
+async fn a_document_moved_to_a_third_space_must_be_linked_again(pool: PgPool) {
+    let l = Lab::new(pool).await;
+    let doc = l.online().await;
+    let third: Uuid = sqlx::query_scalar("INSERT INTO workspaces (name) VALUES ('Tiers') RETURNING id").fetch_one(&l.w.pool).await.unwrap();
+    l.join(third, l.w.ana, "owner").await;
+    sqlx::query("UPDATE pages_all SET workspace_id = $2, content = '<p>neuf</p>' WHERE id = $1").bind(doc).bind(third).execute(&l.w.pool).await.unwrap();
+    let e = entry(&l.w.preview(l.w.ana, &[]).await, "Bilan secret");
+    assert_eq!((e["status"].clone(), e["reason"].clone()), (json!("kept"), json!("moved")));
+    // Ses nouvelles administratrices le voient en ligne, et le retirent.
+    assert_eq!(l.w.call(Some(l.w.ana), "GET", &format!("/api/workspaces/{third}/admin/public-links"), None).await.body["shown_elsewhere"][0]["source_id"], json!(doc));
+    assert_eq!(l.withdraw(l.lea, l.lab, "page", doc).await, 404, "the former space has no say any more");
+    assert_eq!(l.withdraw(l.w.ana, third, "page", doc).await, 204);
+}
+
+#[sqlx::test]
+async fn realtime_events_say_nothing_of_the_document_nor_of_the_portal(pool: PgPool) {
+    let l = Lab::new(pool).await;
+    let (mut lab, mut promo) = (l.w.hub.listen(l.lab).await, l.w.hub.listen(l.w.ws).await);
+    let doc = l.online().await;
+    l.withdraw(l.lea, l.lab, "page", doc).await;
+    let seen = |rx: &mut tokio::sync::broadcast::Receiver<crate::ws::Envelope>| std::iter::from_fn(|| rx.try_recv().ok()).map(|e| e.payload.to_string()).filter(|e| e.contains("PORTAL_")).collect::<Vec<_>>();
+    let (lab, promo) = (seen(&mut lab), seen(&mut promo));
+    assert!(lab.len() >= 2 && lab.iter().all(|e| serde_json::from_str::<Value>(e).unwrap() == json!({ "type": "PORTAL_SHOWING_UPDATED" })), "{lab:?}");
+    assert!(!promo.is_empty() && promo.iter().all(|e| serde_json::from_str::<Value>(e).unwrap() == json!({ "type": "PORTAL_UPDATED", "page_id": l.w.portal })), "{promo:?}");
+}
+
+#[sqlx::test]
+async fn a_token_limited_to_some_spaces_does_not_reach_documents_from_elsewhere(pool: PgPool) {
+    let l = Lab::new(pool).await;
+    let doc = l.page("Rapport", "<p>x</p>", None).await;
+    let token = async |spaces: Vec<Uuid>| {
+        let raw = format!("looty_{}", Uuid::new_v4().simple());
+        sqlx::query("INSERT INTO api_tokens (user_id, name, token_hash, scope, access, workspace_ids) VALUES ($1, 't', $2, 'api', 'write', $3)").bind(l.w.ana).bind(crate::access::hash_token(&raw)).bind(spaces).execute(&l.w.pool).await.unwrap();
+        raw
+    };
+    let (narrow, wide) = (token(vec![l.w.ws]).await, token(vec![l.w.ws, l.lab]).await);
+    let call = |raw: &str, method: &str, tail: &str, body: Value| {
+        let req = Request::builder().method(method).uri(l.w.url(tail)).header("authorization", format!("Bearer {raw}")).header("content-type", "application/json");
+        l.w.send(None, req, if method == "GET" { Body::empty() } else { Body::from(body.to_string()) })
+    };
+    assert_eq!(call(&narrow, "GET", "/sources", json!(null)).await.body, json!([]));
+    assert_eq!(call(&narrow, "POST", "/nodes", json!({ "kind": "page", "target_id": doc })).await.status, 403);
+    assert_eq!(call(&wide, "POST", "/nodes", json!({ "kind": "page", "target_id": doc })).await.status, 201);
+    for (method, tail) in [("GET", ""), ("POST", "/preview"), ("GET", "/draft"), ("POST", "/publish")] {
+        let r = call(&narrow, method, tail, json!({ "digest": "" })).await;
+        assert_eq!((r.status, r.body["error"].clone()), (403, json!("token_workspace_scope")), "{tail}");
+    }
+    assert_eq!(call(&wide, "GET", "", json!(null)).await.status, 200);
 }

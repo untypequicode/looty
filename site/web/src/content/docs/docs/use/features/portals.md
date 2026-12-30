@@ -13,13 +13,24 @@ Visitors read a **frozen copy**, made when you click *Publish*. Whatever happens
 In the documents, choose **New > Portal**. It takes its place in the tree, like a page. In the **Content** tab:
 
 - **New page** writes a page for the portal, such as a welcome page. It is an ordinary page stored under the portal: several people can write it, and it has a history. A page created under the portal from the sidebar joins it too.
-- **Link a document** picks pages, projects, presentations or trainings of the same workspace. They are neither moved nor duplicated. A page can bring its sub-pages: those added later are offered at the next publication.
+- **Link a document** picks pages, projects, presentations or trainings of the workspace, or [of another one](#documents-from-another-workspace). They are neither moved nor duplicated. A page can bring its sub-pages: those added later are offered at the next publication.
 - **File** uploads a file, or copies one from the Drive. The copy does not expire.
 - **Section** adds a heading to group documents.
 
 Drag the rows to arrange them, or use the **…** menu, which also works with the keyboard and on a phone. The same menu gives a document another title in the portal, keeps it out of the publication, or removes it from the portal.
 
 To link a document, you must be able to **edit** it. A [personal item](/docs/use/features/personal-items/) cannot be linked.
+
+### Documents from another workspace
+
+The **Workspace** list of *Link documents* offers your other workspaces where you may share. For one of their documents:
+
+- You need to **edit** it and to have the **share** right in its workspace. So does the person who publishes.
+- Members of the portal's workspace who cannot read it do not see its title while composing.
+- In its workspace, everyone who can edit it sees where it is shown and can withdraw it at once. Administrators find the list in the workspace settings, with the public links.
+- The people who publish the portal choose who opens it. Putting it back online or opening it to more people needs the same rights on these documents.
+
+A [personal space](/docs/use/features/spaces/) stays apart: none of its documents goes into another workspace's portal, and its portals only show its own documents.
 
 ### What visitors see
 
@@ -68,7 +79,7 @@ If the instance's administrators allow it, a **Style sheet** field adds your own
 
 **Publish** first lists what changes, what will be shown, and what is left out and why. Untick a document to keep its online version as it is. Nothing goes online before you confirm.
 
-You need the workspace's *share* right, and the right to edit each document. A document you cannot edit is left out, or keeps its online version.
+You need the workspace's *share* right, and the right to edit each document (and to share it, if it comes from another workspace). A document you cannot edit is left out, or keeps its online version.
 
 The last five versions are kept: the **Versions** tab puts one of them back online.
 
@@ -118,7 +129,7 @@ The **Visits** tab shows visits per day and the most opened documents. Looty onl
 - **Change the address**: the old one stops working.
 - **Take the portal offline**: it stops answering, for everyone. You can put it back online at the same address.
 
-A document that becomes personal is withdrawn at once. A document sent to the trash **stays online**, with a warning in the portal, so that tidying the workspace does not break a site others use.
+A document that becomes personal, or moves to a personal space, is withdrawn at once. A document sent to the trash **stays online**, with a warning in the portal, so that tidying the workspace does not break a site others use.
 
 ## Trainings and progress
 
@@ -127,7 +138,7 @@ Visitors answer quizzes and review cards without an account. Their answers and p
 ## For administrators
 
 - The portals of a workspace share **1 GB**, separate from the Drive. It covers uploaded files and the copies in the versions kept. Workspace administrators change the limit at the bottom of a portal's *Content* tab.
-- Portals online are listed with the public links, in the workspace and instance settings. Administrators can take them offline there.
+- Portals online are listed with the public links, in the workspace and instance settings. Administrators can take them offline there. **Shown elsewhere** lists the workspace's documents online in the portal of another workspace, and withdraws them.
 - **Administration > Instance** can forbid portals open without an account. Those concerned are taken offline at once.
 - The same page can allow **free style sheets**, off at first. A style sheet can imitate another screen: turn it on only if you trust the people who compose portals.
 - In the demo, composing and previewing work, publishing does not.

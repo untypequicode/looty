@@ -20,9 +20,14 @@ async fn place_own_pages(state: &AppState, user: &AuthUser, ws: Uuid, id: Uuid) 
     build::sync_own_pages(&state.pool, id, &Space::load(&state.pool, user.id, ws).await?).await
 }
 
+/// Document d'un autre espace, hors de la portée du jeton.
+fn beyond(v: &Value, spaces: &[Uuid]) -> bool {
+    v["workspace"]["id"].as_str().is_some_and(|w| !spaces.iter().any(|s| s.to_string() == w))
+}
+
 /// Structure du portail, pour un client. `personal` : le jeton voit les éléments personnels de cet espace.
-/// L'adresse secrète n'est pas donnée.
-pub(crate) async fn read(state: &AppState, user: &AuthUser, ws: Uuid, id: Uuid, personal: bool) -> ApiResult<Value> {
+/// `spaces` : espaces du jeton, un document relié depuis un autre n'est pas décrit. L'adresse secrète n'est pas donnée.
+pub(crate) async fn read(state: &AppState, user: &AuthUser, ws: Uuid, id: Uuid, personal: bool, spaces: &[Uuid]) -> ApiResult<Value> {
     let Json(p) = overview(State(state.clone()), *user, Path((ws, id))).await?;
     let hidden: HashSet<Uuid> = if personal {
         HashSet::new()
@@ -50,7 +55,7 @@ pub(crate) async fn read(state: &AppState, user: &AuthUser, ws: Uuid, id: Uuid, 
                 v["inside_item_id"] = n["parent_id"].clone();
             }
             let secret = n["id"].as_str().and_then(|s| Uuid::parse_str(s).ok()).is_some_and(|n| hidden.contains(&n));
-            if n["readable"] != true || secret {
+            if n["readable"] != true || secret || beyond(n, spaces) {
                 v["not_readable"] = json!(true);
                 return v;
             }
@@ -60,6 +65,9 @@ pub(crate) async fn read(state: &AppState, user: &AuthUser, ws: Uuid, id: Uuid, 
                 v["own_page"] = n["own"].clone();
                 v["with_subpages"] = n["with_subpages"].clone();
                 v["person_can_edit"] = n["can_edit"].clone();
+            }
+            if !n["workspace"].is_null() {
+                v["from_workspace_id"] = n["workspace"]["id"].clone();
             }
             v
         })
@@ -81,19 +89,19 @@ pub(crate) async fn may_publish(state: &AppState, user: &AuthUser, ws: Uuid, id:
 pub(crate) async fn add_section(state: &AppState, user: &AuthUser, ws: Uuid, id: Uuid, title: &str, inside: Option<Uuid>) -> ApiResult<Value> {
     place_own_pages(state, user, ws, id).await?;
     let b = AddNode { kind: "section".into(), target_id: None, title: Some(title.into()), parent_id: inside, with_subpages: false };
-    Ok(add_node(State(state.clone()), *user, Path((ws, id)), Json(b)).await?.1 .0)
+    Ok(add_node(State(state.clone()), *user, Path((ws, id)), None, Json(b)).await?.1 .0)
 }
 
 pub(crate) async fn link_page(state: &AppState, user: &AuthUser, ws: Uuid, id: Uuid, page: Uuid, title: Option<&str>, inside: Option<Uuid>, with_subpages: bool) -> ApiResult<Value> {
     place_own_pages(state, user, ws, id).await?;
     let b = AddNode { kind: "page".into(), target_id: Some(page), title: title.map(str::to_string), parent_id: inside, with_subpages };
-    Ok(add_node(State(state.clone()), *user, Path((ws, id)), Json(b)).await?.1 .0)
+    Ok(add_node(State(state.clone()), *user, Path((ws, id)), None, Json(b)).await?.1 .0)
 }
 
 pub(crate) async fn link_training(state: &AppState, user: &AuthUser, ws: Uuid, id: Uuid, set: Uuid, title: Option<&str>, inside: Option<Uuid>) -> ApiResult<Value> {
     place_own_pages(state, user, ws, id).await?;
     let b = AddNode { kind: "study".into(), target_id: Some(set), title: title.map(str::to_string), parent_id: inside, with_subpages: false };
-    Ok(add_node(State(state.clone()), *user, Path((ws, id)), Json(b)).await?.1 .0)
+    Ok(add_node(State(state.clone()), *user, Path((ws, id)), None, Json(b)).await?.1 .0)
 }
 
 /// Portail d'un élément de sa structure.
@@ -142,13 +150,14 @@ pub(crate) async fn set_look(state: &AppState, user: &AuthUser, ws: Uuid, id: Uu
 }
 
 /// Ce que la prochaine publication montrerait, ce qu'elle laisserait de côté et pourquoi.
-pub(crate) async fn preview_for(state: &AppState, user: &AuthUser, ws: Uuid, id: Uuid, personal: bool) -> ApiResult<Value> {
+pub(crate) async fn preview_for(state: &AppState, user: &AuthUser, ws: Uuid, id: Uuid, personal: bool, spaces: &[Uuid]) -> ApiResult<Value> {
     place_own_pages(state, user, ws, id).await?;
     let Json(p) = preview(State(state.clone()), *user, Path((ws, id)), Json(PreviewReq::default())).await?;
-    fn walk(entries: &Value, personal: bool, inside: Option<&str>, out: &mut Vec<Value>) {
+    fn walk(entries: &Value, personal: bool, spaces: &[Uuid], inside: Option<&str>, out: &mut Vec<Value>) {
         for e in entries.as_array().into_iter().flatten() {
             // Le titre d'un élément personnel ne sort pas vers un jeton qui ne les voit pas.
-            let title = if !personal && e["reason"] == "personal" { "(personal)" } else { e["title"].as_str().unwrap_or("") };
+            let far = beyond(e, spaces);
+            let title = if far { "(another workspace)" } else if !personal && e["reason"] == "personal" { "(personal)" } else { e["title"].as_str().unwrap_or("") };
             let mut v = json!({ "title": title, "kind": e["type"], "status": e["status"] });
             if let Some(i) = inside {
                 v["inside"] = json!(i);
@@ -157,15 +166,15 @@ pub(crate) async fn preview_for(state: &AppState, user: &AuthUser, ws: Uuid, id:
                 v["reason"] = e["reason"].clone();
             }
             let notes: serde_json::Map<String, Value> = e["notes"].as_object().into_iter().flatten().filter(|(_, n)| **n != json!(0)).map(|(k, n)| (k.clone(), n.clone())).collect();
-            if !notes.is_empty() {
+            if !notes.is_empty() && !far {
                 v["notes"] = json!(notes);
             }
             out.push(v);
-            walk(&e["children"], personal, Some(title), out);
+            walk(&e["children"], personal, spaces, Some(title), out);
         }
     }
     let mut items = Vec::new();
-    walk(&p["entries"], personal, None, &mut items);
+    walk(&p["entries"], personal, spaces, None, &mut items);
     Ok(json!({ "portal_id": id, "changes": p["changes"], "blockers": p["blockers"], "items": items, "removed": p["removed"].as_array().map_or(0, Vec::len) }))
 }
 
@@ -187,6 +196,10 @@ pub(crate) struct Change {
 }
 
 pub(crate) async fn arrange(state: &AppState, user: &AuthUser, ws: Uuid, id: Uuid, item: Uuid, c: Change) -> ApiResult<()> {
+    // Un accord vaut pour l'espace du portail : un client ne montre pas davantage d'un document d'un autre espace.
+    if c.with_subpages == Some(true) && node_of(&state.pool, id, item).await?.source_workspace.is_some() {
+        return Err(ApiError::bad_request("portal_other_space"));
+    }
     let (mut parent_id, mut position) = (None, None);
     if let Some(spot) = c.spot {
         let nodes = build::nodes_of(&state.pool, id).await?;

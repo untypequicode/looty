@@ -340,7 +340,7 @@ useHead({ title: () => live.value ? `${live.value.icon ? `${live.value.icon} ` :
           <UiButton size="sm" variant="ghost" :icon="Star" :class="{ fav: live.is_favorite }" @click="toggleFavorite(live)" />
         </UiTooltip>
         <AppEditToggle v-if="live.can_edit !== false" area="docs" />
-        <PortalShowing v-if="!showPortal && live.can_edit !== false && !isGuest" :key="live.id" :ws-id="wsId" kind="page" :id="live.id" />
+        <PortalShowing v-if="!showPortal && live.can_edit !== false" :key="live.id" :ws-id="wsId" kind="page" :id="live.id" />
         <UiTooltip v-if="!showPortal" :text="t('reader.open')" :shortcut="['mod', 'alt', 'R']">
           <UiButton size="sm" variant="ghost" :icon="BookOpenText" :to="links.read(wsId, live.id)" :aria-label="t('reader.open')" />
         </UiTooltip>

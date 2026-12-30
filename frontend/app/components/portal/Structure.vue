@@ -45,10 +45,10 @@ function chip(r: Row): { text: string; tone: string; hint?: string } | null {
   return { text: t(`portal.status.${s.status}`), tone: s.status === 'new' ? 'new' : 'mute' }
 }
 
-const target = (r: PortalNode) => (!r.target_id ? null : r.kind === 'page' ? links.doc(props.wsId, r.target_id) : r.kind === 'study' ? links.studySet(props.wsId, r.target_id) : null)
+const target = (r: PortalNode) => (!r.target_id ? null : r.kind === 'page' ? links.doc(r.workspace?.id ?? props.wsId, r.target_id) : r.kind === 'study' ? links.studySet(r.workspace?.id ?? props.wsId, r.target_id) : null)
 async function rename(n: PortalNode) {
   const section = n.kind === 'section'
-  const v = await promptDialog({ title: t(section ? 'portal.row.renameSection' : 'portal.row.rename'), message: !section && n.source_title ? t('portal.row.originally', { title: n.source_title }) : undefined, initial: n.title ?? '', placeholder: section ? t('portal.row.sectionPlaceholder') : n.source_title || t('portal.row.titlePlaceholder'), confirmLabel: t('common.save'), maxlength: 200 })
+  const v = await promptDialog({ title: t(section ? 'portal.row.renameSection' : 'portal.row.rename'), message: !section && n.source_title ? t(n.workspace ? 'portal.row.originallyIn' : 'portal.row.originally', { title: n.source_title, space: n.workspace?.name ?? '' }) : undefined, initial: n.title ?? '', placeholder: section ? t('portal.row.sectionPlaceholder') : n.source_title || t('portal.row.titlePlaceholder'), confirmLabel: t('common.save'), maxlength: 200 })
   if (v !== null && (v || !section)) emit('update', n.id, { title: v })
 }
 function step(id: string, s: Step) {
@@ -57,13 +57,15 @@ function step(id: string, s: Step) {
 }
 function menu(r: Row): MenuItem[] {
   const doc = r.kind !== 'section'
+  /** Montrer plus d'un document d'un autre espace demande de pouvoir le modifier. */
+  const mine = !r.workspace || !!r.can_edit
   return [
     ...(target(r) ? [{ label: t('portal.row.open'), icon: SquareArrowOutUpRight, onSelect: () => navigateTo(target(r)!) }] : []),
     ...(!props.canEdit ? [] : [
-      { label: t(doc ? 'portal.row.rename' : 'portal.row.renameSection'), icon: Pencil, onSelect: () => rename(r) },
-      ...(r.kind === 'page' && !r.own && (r.subpages || r.with_subpages) ? [{ label: t('portal.row.subpages'), icon: Layers, checked: r.with_subpages, onSelect: () => emit('update', r.id, { with_subpages: !r.with_subpages }) }] : []),
-      ...(r.type === 'notebook' ? [{ label: t('portal.row.runnable'), icon: Play, checked: r.runnable, onSelect: () => emit('update', r.id, { runnable: !r.runnable }) }] : []),
-      ...(['latex', 'notebook', 'site'].includes(r.type) ? [{ label: t('portal.row.sources'), icon: FileArchive, checked: r.offer_sources, onSelect: () => emit('update', r.id, { offer_sources: !r.offer_sources }) }] : []),
+      ...(r.readable || states.value.get(r.id)?.title ? [{ label: t(doc ? 'portal.row.rename' : 'portal.row.renameSection'), icon: Pencil, onSelect: () => rename(r) }] : []),
+      ...(r.kind === 'page' && !r.own && mine && (r.subpages || r.with_subpages) ? [{ label: t('portal.row.subpages'), icon: Layers, checked: r.with_subpages, onSelect: () => emit('update', r.id, { with_subpages: !r.with_subpages }) }] : []),
+      ...(mine && r.type === 'notebook' ? [{ label: t('portal.row.runnable'), icon: Play, checked: r.runnable, onSelect: () => emit('update', r.id, { runnable: !r.runnable }) }] : []),
+      ...(mine && ['latex', 'notebook', 'site'].includes(r.type) ? [{ label: t('portal.row.sources'), icon: FileArchive, checked: r.offer_sources, onSelect: () => emit('update', r.id, { offer_sources: !r.offer_sources }) }] : []),
       ...(props.tilesHome ? [{ label: t('portal.row.onHome'), icon: LayoutGrid, checked: r.on_home, onSelect: () => emit('update', r.id, { on_home: !r.on_home }) }] : []),
       { label: t(r.hidden ? 'portal.row.show' : 'portal.row.hide'), icon: r.hidden ? Eye : EyeOff, onSelect: () => emit('update', r.id, { hidden: !r.hidden }) },
       { divider: true },
@@ -124,7 +126,8 @@ function onDrop(e: DragEvent) {
       <span v-if="r.offer_sources && ['latex', 'notebook', 'site'].includes(r.type)" class="st-sub">{{ t('portal.row.withSources') }}</span>
       <span v-if="r.runnable && r.type === 'notebook'" class="st-sub">{{ t('portal.row.canRun') }}</span>
       <span v-if="tilesHome && !r.on_home" class="st-sub">{{ t('portal.row.offHome') }}</span>
-      <UiTooltip v-if="(r.kind === 'page' || r.kind === 'study') && r.readable && !r.own" :text="t('portal.row.linked')"><Link2 :size="13" class="st-kind" :aria-label="t('portal.row.linked')" /></UiTooltip>
+      <UiTooltip v-if="(r.kind === 'page' || r.kind === 'study') && r.readable && !r.own" :text="r.workspace ? t('portal.fromSpace', { name: r.workspace.name }) : t('portal.row.linked')"><Link2 :size="13" class="st-kind" :aria-label="r.workspace ? t('portal.fromSpace', { name: r.workspace.name }) : t('portal.row.linked')" /></UiTooltip>
+      <span v-if="r.workspace" class="st-sub st-from">{{ r.workspace.name }}</span>
       <span class="st-end">
         <span v-if="chip(r)" class="st-chip" :class="chip(r)!.tone" :title="chip(r)!.hint">{{ chip(r)!.text }}</span>
         <UiMenu v-if="menu(r).length" :items="menu(r)" placement="bottom-end" :width="260"><button type="button" class="st-more" :aria-label="t('portal.row.more', { title: name(r) })"><MoreHorizontal :size="16" /></button></UiMenu>
@@ -153,6 +156,7 @@ a.st-name:hover { text-decoration: underline; text-underline-offset: 3px; text-d
 .head .st-name { font-weight: 600; }
 .off .st-name, .off .st-ic, .off .st-emoji { color: var(--text-2); opacity: .75; }
 .st-sub { flex: none; color: var(--text-2); font-size: var(--fs-sm); }
+.st-from { max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .st-kind { flex: none; color: var(--text-3); }
 .st-end { margin-left: auto; flex: none; display: flex; align-items: center; gap: 6px; }
 .st-chip { display: inline-flex; align-items: center; height: 20px; padding: 0 7px; border-radius: var(--r-xs); border: 1px solid var(--border-strong); color: var(--text-2); font-size: 11.5px; font-weight: 500; white-space: nowrap; }

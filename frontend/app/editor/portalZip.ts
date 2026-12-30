@@ -4,7 +4,7 @@
  */
 import type { AppContext } from 'vue'
 import katexCss from 'katex/dist/katex.min.css?inline'
-import type { PortalItem, PortalSite } from '~/composables/usePortalSite'
+import { useRendering, type PortalItem, type PortalSite } from '~/composables/usePortalSite'
 import type { StudyCorrection } from '~/composables/useStudy'
 import { translate as t } from '~/composables/useI18n'
 import { codeOf, readingOrder, type PortalEntry } from '~/utils/portalNav'
@@ -112,6 +112,7 @@ export async function portalZip(o: {
   let done = 0
   for (const [i, e] of list.entries()) {
     const it = await o.item(e.key)
+    useRendering(o.site, it)
     const at = files.get(e.key)!
     const here = (name: string) => `../${url(`${at.dir}/${name}`)}`
     /** Nom d'un fichier du portail dans l'archive : lisible pour les fichiers principaux. */

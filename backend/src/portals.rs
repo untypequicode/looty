@@ -4,7 +4,8 @@
 //!
 //! Droits : composer = modifier la page du portail ; publier, régler l'accès, couper = en plus le droit
 //! « partager » de l'espace ; un administrateur de l'espace peut toujours couper. Relier un document
-//! demande de pouvoir le modifier, et la personne qui publie doit l'avoir aussi (`build::prepare`).
+//! demande de pouvoir le modifier, et la personne qui publie doit l'avoir aussi (`build::prepare`). S'il vient d'un
+//! autre espace (#615), il y faut en plus le droit « partager » de cet espace-là, dans les deux cas.
 
 mod access;
 mod build;
@@ -27,7 +28,7 @@ use axum::{
     extract::{DefaultBodyLimit, Multipart, Path, State},
     http::StatusCode,
     routing::{get, patch, post, put},
-    Json, Router,
+    Extension, Json, Router,
 };
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
@@ -43,6 +44,10 @@ use build::{Node, Space, Status};
 
 /// Versions publiées gardées.
 const KEEP_VERSIONS: i64 = 5;
+/// Espaces auxquels un jeton d'accès est limité (`token_guard`) ; absent : aucune limite.
+#[derive(Clone)]
+pub struct TokenSpaces(pub Vec<Uuid>);
+
 const MAX_NODES: i64 = 1000;
 const MAX_CSS: usize = 20_000;
 const MAX_LOGO: usize = 2 * 1024 * 1024;
@@ -52,6 +57,7 @@ pub fn workspace_routes() -> Router<AppState> {
         .route("/showing/{kind}/{source}", get(showing))
         .route("/settings", put(put_settings))
         .route("/{id}", get(overview).patch(update))
+        .route("/{id}/sources", get(sources))
         .route("/{id}/nodes", post(add_node))
         .route("/{id}/nodes/{node}", patch(update_node).delete(remove_node))
         .route("/{id}/preview", post(preview))
@@ -264,22 +270,122 @@ async fn require_publish(pool: &PgPool, user: &AuthUser, ws: Uuid, id: Uuid) -> 
     if rights(pool, user, ws, id).await?.publish { Ok(()) } else { Err(ApiError::Forbidden) }
 }
 
-/// La personne peut-elle modifier ce document (page ou entraînement de cet espace) ?
-async fn can_edit_source(pool: &PgPool, user: &AuthUser, ws: Uuid, kind: &str, id: Uuid) -> ApiResult<bool> {
+/// Espace d'un document (page ou entraînement) que la personne peut modifier ; `None` : elle ne le peut pas.
+async fn editable_source(pool: &PgPool, user: &AuthUser, kind: &str, id: Uuid) -> ApiResult<Option<Uuid>> {
     let r = match kind {
         "page" => crate::access::require_page_write(pool, user, id).await.map(|(w, _)| w),
         "study" => crate::study::load(pool, user, id, crate::study::SetAccess::Edit).await.map(|(s, _)| s.workspace_id),
-        _ => return Ok(false),
+        _ => return Ok(None),
     };
     match r {
-        Ok(w) => Ok(w == ws),
-        Err(ApiError::NotFound | ApiError::Forbidden) => Ok(false),
+        Ok(w) => Ok(Some(w)),
+        Err(ApiError::NotFound | ApiError::Forbidden) => Ok(None),
         Err(e) => Err(e),
     }
 }
 
+/// Espace d'un document et niveau de la personne, corbeille comprise ; `None` : il n'existe plus.
+async fn source_level(pool: &PgPool, user: Uuid, kind: &str, id: Uuid) -> ApiResult<Option<(Uuid, u8)>> {
+    if kind == "page" {
+        return crate::access::page_level_trash_included(pool, user, id).await;
+    }
+    let row: Option<(Uuid, Option<Uuid>)> = sqlx::query_as("SELECT workspace_id, private_to FROM study_sets WHERE id = $1").bind(id).fetch_optional(pool).await?;
+    let Some((ws, private)) = row.filter(|_| kind == "study") else { return Ok(None) };
+    Ok(Some((
+        ws,
+        match crate::study::resolve_access(private, user, member_perms(pool, user, ws).await?) {
+            crate::study::SetAccess::None => level::NONE,
+            crate::study::SetAccess::View => level::READ,
+            crate::study::SetAccess::Edit => level::EDIT,
+        },
+    )))
+}
+
+/// La personne peut-elle connaître le titre de ce document ? Un fichier du portail, ou un document supprimé de
+/// l'espace du portail, n'a plus rien à cacher (celui d'un autre espace a quitté les versions avec lui).
+async fn reads_source(pool: &PgPool, user: Uuid, kind: &str, id: Uuid) -> ApiResult<bool> {
+    Ok(source_level(pool, user, kind, id).await?.is_none_or(|(_, lv)| lv >= level::READ))
+}
+
+/// Parmi ces clés publiques, celles des documents que la personne ne peut pas lire.
+async fn unreadable_keys(pool: &PgPool, user: Uuid, portal: Uuid, keys: Vec<String>) -> ApiResult<HashSet<String>> {
+    let rows: Vec<(String, String, Uuid)> = sqlx::query_as("SELECT key, kind, source_id FROM portal_keys WHERE portal_id = $1 AND key = ANY($2) AND kind IN ('page', 'study')").bind(portal).bind(keys).fetch_all(pool).await?;
+    let mut out = HashSet::new();
+    for (key, kind, source) in rows {
+        if !reads_source(pool, user, &kind, source).await? {
+            out.insert(key);
+        }
+    }
+    Ok(out)
+}
+
+/// Espace d'origine à noter pour un document de `source` relié à un portail de `ws` ; `None` : le même espace.
+async fn may_show_from(pool: &PgPool, user: &AuthUser, ws: Uuid, source: Uuid) -> ApiResult<Option<Uuid>> {
+    if source == ws {
+        return Ok(None);
+    }
+    match build::origin(pool, user.id, ws, source).await?.ok_or(ApiError::NotFound)?.blocked {
+        None => Ok(Some(source)),
+        Some("personal_space") => Err(ApiError::bad_request("portal_personal_space")),
+        Some(_) => Err(ApiError::Forbidden),
+    }
+}
+
+/// Remettre en ligne, revenir en arrière ou ouvrir plus largement un portail montre de nouveau ses documents : pour
+/// ceux d'un autre espace, il y faut les droits de les publier. `except` : version dont le contenu est déjà en ligne.
+async fn require_foreign_rights(pool: &PgPool, user: &AuthUser, ws: Uuid, version: Option<Uuid>, except: Option<Uuid>) -> ApiResult<()> {
+    let rows: Vec<(String, Uuid)> = sqlx::query_as(
+        "SELECT DISTINCT i.kind, i.source_id FROM portal_items i
+         WHERE i.version_id = $1 AND i.kind IN ('page', 'study')
+           AND COALESCE((SELECT workspace_id FROM pages_all WHERE id = i.source_id), (SELECT workspace_id FROM study_sets WHERE id = i.source_id), $2) <> $2
+           AND NOT EXISTS (SELECT 1 FROM portal_items x WHERE x.version_id = $3 AND x.kind = i.kind AND x.source_id = i.source_id AND x.content_hash = i.content_hash)",
+    )
+    .bind(version)
+    .bind(ws)
+    .bind(except)
+    .fetch_all(pool)
+    .await?;
+    for (kind, source) in rows {
+        let ok = match source_level(pool, user.id, &kind, source).await? {
+            Some((w, lv)) if lv >= level::EDIT => may_show_from(pool, user, ws, w).await.is_ok(),
+            _ => false,
+        };
+        if !ok {
+            return Err(ApiError::Conflict("portal_foreign_rights".into()));
+        }
+    }
+    Ok(())
+}
+
 async fn changed(state: &AppState, ws: Uuid, id: Uuid) {
     state.emit(ws, json!({ "type": "PORTAL_UPDATED", "page_id": id })).await;
+}
+
+/// Autres espaces dont ce portail garde des documents.
+async fn origins_of(pool: &PgPool, ws: Uuid, id: Uuid) -> ApiResult<HashSet<Uuid>> {
+    Ok(sqlx::query_scalar(
+        "SELECT DISTINCT w FROM (SELECT COALESCE((SELECT workspace_id FROM pages_all WHERE id = i.source_id), (SELECT workspace_id FROM study_sets WHERE id = i.source_id)) AS w
+         FROM portal_items i WHERE i.portal_id = $1 AND i.kind IN ('page', 'study')) x WHERE w <> $2",
+    )
+    .bind(id)
+    .bind(ws)
+    .fetch_all(pool)
+    .await?
+    .into_iter()
+    .collect())
+}
+
+/// Prévient ces espaces que ce que montrent des portails d'ailleurs a changé : ni lequel, ni quel document.
+async fn tell(state: &AppState, spaces: impl IntoIterator<Item = Uuid>) {
+    for w in spaces {
+        state.emit(w, json!({ "type": "PORTAL_SHOWING_UPDATED" })).await;
+    }
+}
+
+async fn changed_online(state: &AppState, ws: Uuid, id: Uuid) -> ApiResult<()> {
+    changed(state, ws, id).await;
+    tell(state, origins_of(&state.pool, ws, id).await?).await;
+    Ok(())
 }
 
 async fn touch(pool: &PgPool, id: Uuid) -> ApiResult<()> {
@@ -296,12 +402,12 @@ async fn overview(State(state): State<AppState>, user: AuthUser, Path((ws, id)):
     let pool = &state.pool;
     let r = rights(pool, &user, ws, id).await?;
     let p = row(pool, id).await?;
-    let space = Space::load(pool, user.id, ws).await?;
     if r.compose {
-        build::sync_own_pages(pool, id, &space).await?;
+        build::sync_own_pages(pool, id, &Space::load(pool, user.id, ws).await?).await?;
     }
-    let own: HashSet<Uuid> = space.below(id).into_iter().collect();
     let nodes = build::nodes_of(pool, id).await?;
+    let space = Space::for_portal(pool, user.id, ws, &nodes).await?;
+    let own: HashSet<Uuid> = space.below(id).into_iter().collect();
     let files = files::of(pool, id).await?;
     let sets = build::studies_of(pool, user.id, ws, &nodes).await?;
     let out: Vec<Value> = nodes.iter().map(|n| node_json(n, &space, &own, &files, &sets)).collect();
@@ -310,6 +416,9 @@ async fn overview(State(state): State<AppState>, user: AuthUser, Path((ws, id)):
         None => None,
     };
     let q = store::quota(pool, ws).await?;
+    // Accueil sur un document que la personne ne peut pas lire : son identifiant n'est pas dit (`update` le garde).
+    let mut look = Appearance::read(&p.appearance);
+    look.home_page = look.home_page.filter(|h| space.reads(*h));
     Ok(Json(json!({
         "id": id,
         "title": p.title,
@@ -334,21 +443,26 @@ async fn overview(State(state): State<AppState>, user: AuthUser, Path((ws, id)):
         // L'adresse secrète n'est donnée qu'à qui compose ; un lecteur ouvre la version en ligne.
         "url": (p.online || r.compose).then(|| format!("{}{}", state.base_url.trim_end_matches('/'), address(&p.title, &p.code))),
         "access": access::describe(pool, id, r.compose).await?,
-        "appearance": Appearance::read(&p.appearance),
+        "appearance": look,
         "nodes": out,
         "quota": { "used": q.used, "limit": q.limit, "can_change": r.admin },
     })))
 }
 
-/// Un élément de la structure, sans rien dire d'un document que la personne ne peut pas lire.
+/// Un élément de la structure, sans rien dire d'un document que la personne ne peut pas lire : ni son titre dans le
+/// portail, ni l'espace d'où il vient.
 fn node_json(n: &Node, space: &Space, own: &HashSet<Uuid>, files: &HashMap<Uuid, build::FileRef>, sets: &HashMap<Uuid, build::StudyRef>) -> Value {
     let mut v = json!({
         "id": n.id, "parent_id": n.parent_id, "position": n.position, "kind": n.kind, "title": n.title, "hidden": n.hidden,
         "with_subpages": n.with_subpages, "offer_sources": n.offer_sources, "runnable": n.runnable, "on_home": n.on_home, "icon": build::emoji(n.icon.as_deref()),
         "type": n.kind, "readable": true, "own": false,
     });
+    let foreign = n.source_workspace.filter(|w| *w != space.ws);
+    // Peut-elle en connaître le titre ? Vrai aussi pour un document à la corbeille qu'elle pouvait lire.
+    let mut known = true;
     if let ("page", Some(t)) = (n.kind.as_str(), n.target_id) {
-        let page = space.pages.get(&t).filter(|_| space.level(t) >= level::READ);
+        let page = space.page(t).filter(|_| space.level(t) >= level::READ);
+        known = space.reads(t);
         v["own"] = json!(own.contains(&t));
         v["readable"] = json!(page.is_some());
         if let Some(p) = page {
@@ -363,7 +477,8 @@ fn node_json(n: &Node, space: &Space, own: &HashSet<Uuid>, files: &HashMap<Uuid,
         }
     }
     if let ("study", Some(t)) = (n.kind.as_str(), n.target_id) {
-        let set = sets.get(&t).filter(|s| s.level >= level::READ);
+        known = sets.get(&t).map_or(foreign.is_none(), |s| s.level >= level::READ);
+        let set = sets.get(&t).filter(|s| known && !matches!(s.gone, Some("moved" | "trashed")));
         v["readable"] = json!(set.is_some());
         if let Some(s) = set {
             v["target_id"] = json!(t);
@@ -374,6 +489,13 @@ fn node_json(n: &Node, space: &Space, own: &HashSet<Uuid>, files: &HashMap<Uuid,
     if let Some(f) = n.target_id.filter(|_| n.kind == "file").and_then(|t| files.get(&t)) {
         v["source_title"] = json!(f.name);
         v["size"] = json!(f.size);
+    }
+    if !known {
+        for k in ["title", "icon"] {
+            v[k] = Value::Null;
+        }
+    } else if let Some(o) = foreign.and_then(|w| space.origins.get(&w)) {
+        v["workspace"] = json!(o);
     }
     v
 }
@@ -388,7 +510,11 @@ async fn update(State(state): State<AppState>, user: AuthUser, Path((ws, id)): P
     if let Some(mut a) = b.appearance {
         a.check()?;
         // Le logo ne change que par son envoi : un identifiant d'un autre portail ne passe pas ici.
-        a.logo = Appearance::read(&row(&state.pool, id).await?.appearance).logo;
+        let before = Appearance::read(&row(&state.pool, id).await?.appearance);
+        a.logo = before.logo;
+        if a.home == "page" && a.home_page.is_none() {
+            a.home_page = before.home_page;
+        }
         sqlx::query("UPDATE portals SET appearance = $2, updated_at = NOW() WHERE page_id = $1").bind(id).bind(json!(a)).execute(&state.pool).await?;
     }
     changed(&state, ws, id).await;
@@ -428,8 +554,21 @@ async fn check_parent(pool: &PgPool, id: Uuid, node: Option<Uuid>, parent: Optio
     Ok(())
 }
 
-/// Ajoute une section, ou relie un document que la personne peut modifier.
-async fn add_node(State(state): State<AppState>, user: AuthUser, Path((ws, id)): Path<(Uuid, Uuid)>, Json(b): Json<AddNode>) -> ApiResult<(StatusCode, Json<Value>)> {
+/// Espaces, autres que celui du portail, dont la personne peut relier des documents. Aucun si l'un des deux est
+/// un espace personnel.
+async fn sources(State(state): State<AppState>, user: AuthUser, Path((ws, id)): Path<(Uuid, Uuid)>, limits: Option<Extension<TokenSpaces>>) -> ApiResult<Json<Value>> {
+    let pool = &state.pool;
+    require_compose(pool, &user, ws, id).await?;
+    let all: Vec<Uuid> = sqlx::query_scalar("SELECT w.id FROM workspaces w JOIN workspace_members m ON m.workspace_id = w.id WHERE m.user_id = $1 AND w.id <> $2 ORDER BY lower(w.name), w.id").bind(user.id.to_string()).bind(ws).fetch_all(pool).await?;
+    let mut out = Vec::new();
+    for w in all.into_iter().filter(|w| limits.as_ref().is_none_or(|l| l.0 .0.contains(w))) {
+        out.extend(build::origin(pool, user.id, ws, w).await?.filter(|o| o.blocked.is_none()));
+    }
+    Ok(Json(json!(out)))
+}
+
+/// Ajoute une section, ou relie un document que la personne peut modifier (et partager, s'il est d'un autre espace).
+async fn add_node(State(state): State<AppState>, user: AuthUser, Path((ws, id)): Path<(Uuid, Uuid)>, limits: Option<Extension<TokenSpaces>>, Json(b): Json<AddNode>) -> ApiResult<(StatusCode, Json<Value>)> {
     let pool = &state.pool;
     require_compose(pool, &user, ws, id).await?;
     check_parent(pool, id, None, b.parent_id).await?;
@@ -438,23 +577,24 @@ async fn add_node(State(state): State<AppState>, user: AuthUser, Path((ws, id)):
     if count >= MAX_NODES {
         return Err(ApiError::bad_request("portal_too_many_items"));
     }
-    match (b.kind.as_str(), b.target_id) {
-        ("section", None) if title.is_some() => {}
+    let from = match (b.kind.as_str(), b.target_id) {
+        ("section", None) if title.is_some() => None,
         ("page", Some(t)) => check_link(&state, &user, ws, id, t).await?,
         ("study", Some(t)) => {
             let (set, _) = crate::study::load(pool, &user, t, crate::study::SetAccess::Edit).await?;
-            if set.workspace_id != ws {
-                return Err(ApiError::NotFound);
-            }
             if set.private_to.is_some() {
                 return Err(ApiError::bad_request("portal_personal_item"));
             }
+            may_show_from(pool, &user, ws, set.workspace_id).await?
         }
         _ => return Err(ApiError::bad_request("invalid_value")),
+    };
+    if from.is_some_and(|w| limits.is_some_and(|l| !l.0 .0.contains(&w))) {
+        return Err(ApiError::Forbidden);
     }
     let node: Option<Uuid> = sqlx::query_scalar(
-        "INSERT INTO portal_nodes (portal_id, parent_id, kind, target_id, title, with_subpages, position)
-         VALUES ($1, $2, $3, $4, $5, $6, (SELECT COALESCE(MAX(position), 0) + 65536 FROM portal_nodes WHERE portal_id = $1 AND parent_id IS NOT DISTINCT FROM $2))
+        "INSERT INTO portal_nodes (portal_id, parent_id, kind, target_id, title, with_subpages, source_workspace, position)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, (SELECT COALESCE(MAX(position), 0) + 65536 FROM portal_nodes WHERE portal_id = $1 AND parent_id IS NOT DISTINCT FROM $2))
          ON CONFLICT DO NOTHING RETURNING id",
     )
     .bind(id)
@@ -463,6 +603,7 @@ async fn add_node(State(state): State<AppState>, user: AuthUser, Path((ws, id)):
     .bind(b.target_id)
     .bind(title)
     .bind(b.with_subpages && b.kind == "page")
+    .bind(from)
     .fetch_optional(pool)
     .await?;
     let node = node.ok_or_else(|| ApiError::Conflict("portal_already_linked".into()))?;
@@ -475,12 +616,12 @@ async fn add_node(State(state): State<AppState>, user: AuthUser, Path((ws, id)):
     Ok((StatusCode::CREATED, Json(json!({ "id": node }))))
 }
 
-/// Une page peut être reliée si elle est de cet espace, n'est pas personnelle, se publie, et que la personne la modifie.
-async fn check_link(state: &AppState, user: &AuthUser, ws: Uuid, portal: Uuid, page: Uuid) -> ApiResult<()> {
-    if !can_edit_source(&state.pool, user, ws, "page", page).await? {
-        return Err(ApiError::Forbidden);
-    }
-    let space = Space::load(&state.pool, user.id, ws).await?;
+/// Une page peut être reliée si elle n'est pas personnelle, se publie, et que la personne la modifie ; d'un autre
+/// espace, si elle peut aussi la partager. Rend cet autre espace.
+async fn check_link(state: &AppState, user: &AuthUser, ws: Uuid, portal: Uuid, page: Uuid) -> ApiResult<Option<Uuid>> {
+    let source = editable_source(&state.pool, user, "page", page).await?.ok_or(ApiError::Forbidden)?;
+    let from = may_show_from(&state.pool, user, ws, source).await?;
+    let space = Space::load(&state.pool, user.id, source).await?;
     let p = space.pages.get(&page).ok_or(ApiError::NotFound)?;
     if p.private_to.is_some() {
         return Err(ApiError::bad_request("portal_personal_item"));
@@ -488,7 +629,14 @@ async fn check_link(state: &AppState, user: &AuthUser, ws: Uuid, portal: Uuid, p
     if page == portal || p.view().is_none() {
         return Err(ApiError::bad_request("portal_unsupported"));
     }
-    Ok(())
+    Ok(from)
+}
+
+/// Montrer davantage d'un document d'un autre espace demande les mêmes droits que le relier.
+async fn may_widen(pool: &PgPool, user: &AuthUser, ws: Uuid, n: &Node) -> ApiResult<bool> {
+    let (Some(_), Some(t)) = (n.source_workspace, n.target_id) else { return Ok(true) };
+    let Some(source) = editable_source(pool, user, &n.kind, t).await? else { return Ok(false) };
+    Ok(may_show_from(pool, user, ws, source).await.is_ok())
 }
 
 fn double_option<'de, D, T>(de: D) -> Result<Option<Option<T>>, D::Error>
@@ -526,6 +674,9 @@ async fn update_node(State(state): State<AppState>, user: AuthUser, Path((ws, id
     let title = b.title.as_deref().map(clean_title).transpose()?;
     if n.kind == "section" && title == Some(None) {
         return Err(ApiError::bad_request("invalid_value"));
+    }
+    if [b.with_subpages, b.offer_sources, b.runnable].contains(&Some(true)) && !may_widen(pool, &user, ws, &n).await? {
+        return Err(ApiError::Forbidden);
     }
     if b.position.is_some_and(|p| !p.is_finite()) {
         return Err(ApiError::bad_request("invalid_value"));
@@ -597,8 +748,13 @@ async fn put_options(State(state): State<AppState>, user: AuthUser, Path((ws, id
     if b.closes_at.flatten().is_some_and(|c| c <= Utc::now()) {
         return Err(ApiError::bad_request("portal_end_past"));
     }
-    if b.indexed == Some(true) && row(&state.pool, id).await?.access_mode != "link" {
+    let p = row(&state.pool, id).await?;
+    if b.indexed == Some(true) && p.access_mode != "link" {
         return Err(ApiError::bad_request("portal_index_link_only"));
+    }
+    let later = b.closes_at.is_some_and(|c| p.closes_at.is_some_and(|old| c.is_none_or(|c| c > old)));
+    if (p.online || p.ended) && (later || b.indexed == Some(true) || b.copies == Some(true)) {
+        require_foreign_rights(&state.pool, &user, ws, p.current_version, None).await?;
     }
     sqlx::query("UPDATE portals SET closes_at = CASE WHEN $2 THEN $3 ELSE closes_at END, copies = COALESCE($4, copies), indexed = COALESCE($5, indexed), comments = COALESCE($6, comments), contributions = COALESCE($7, contributions), updated_at = NOW() WHERE page_id = $1")
         .bind(id)
@@ -723,9 +879,11 @@ async fn publish(State(state): State<AppState>, user: AuthUser, Path((ws, id)): 
     if let Some(b) = blockers(&state, ws, id, &plan).await?.first() {
         return Err(ApiError::bad_request(format!("portal_{b}")));
     }
+    let before = origins_of(&state.pool, ws, id).await?;
     let number = write_version(&state.pool, &user, id, plan).await?;
     store::collect(&state.pool, id).await?;
     changed(&state, ws, id).await;
+    tell(&state, before.union(&origins_of(&state.pool, ws, id).await?).copied()).await;
     let p = row(&state.pool, id).await?;
     Ok(Json(json!({ "version": number, "url": format!("{}{}", state.base_url.trim_end_matches('/'), address(&p.title, &p.code)) })))
 }
@@ -736,11 +894,13 @@ async fn write_version(pool: &PgPool, user: &AuthUser, id: Uuid, plan: build::Pl
     // Pages d'abord, portail ensuite : le même ordre que les déclencheurs, pour ne pas s'attendre l'un l'autre.
     // Lignes sources tenues jusqu'à la fin : une page rendue personnelle pendant la publication attend, puis son
     // déclencheur retire ce qui vient d'être écrit.
-    let pages: Vec<Uuid> = plan.items.iter().filter(|i| i.kind == "page" && i.content.is_some()).map(|i| i.source).collect();
-    let studies: Vec<Uuid> = plan.items.iter().filter(|i| i.kind == "study" && i.content.is_some()).map(|i| i.source).collect();
-    let held: Vec<Option<Uuid>> = sqlx::query_scalar("SELECT private_to FROM pages_all WHERE id = ANY($1) AND deleted_at IS NULL ORDER BY id FOR SHARE").bind(&pages).fetch_all(&mut *tx).await?;
-    let held_studies: Vec<Option<Uuid>> = sqlx::query_scalar("SELECT private_to FROM study_sets WHERE id = ANY($1) AND deleted_at IS NULL ORDER BY id FOR SHARE").bind(&studies).fetch_all(&mut *tx).await?;
-    if held.len() != pages.len() || held_studies.len() != studies.len() || held.iter().chain(&held_studies).any(Option::is_some) {
+    // Une page passée dans un autre espace depuis l'aperçu n'y a pas été autorisée.
+    let fresh = |kind: &str| -> HashMap<Uuid, Uuid> { plan.items.iter().filter(|i| i.kind == kind && i.content.is_some()).map(|i| (i.source, i.space)).collect() };
+    let (pages, studies) = (fresh("page"), fresh("study"));
+    type Held = (Uuid, Uuid, Option<Uuid>);
+    let held: Vec<Held> = sqlx::query_as("SELECT id, workspace_id, private_to FROM pages_all WHERE id = ANY($1) AND deleted_at IS NULL ORDER BY id FOR SHARE").bind(pages.keys().copied().collect::<Vec<_>>()).fetch_all(&mut *tx).await?;
+    let held_studies: Vec<Held> = sqlx::query_as("SELECT id, workspace_id, private_to FROM study_sets WHERE id = ANY($1) AND deleted_at IS NULL ORDER BY id FOR SHARE").bind(studies.keys().copied().collect::<Vec<_>>()).fetch_all(&mut *tx).await?;
+    if held.len() != pages.len() || held_studies.len() != studies.len() || held.iter().any(|h| h.2.is_some() || pages.get(&h.0) != Some(&h.1)) || held_studies.iter().any(|h| h.2.is_some() || studies.get(&h.0) != Some(&h.1)) {
         return Err(ApiError::Conflict("portal_changed".into()));
     }
     let own: Option<Option<Uuid>> = sqlx::query_scalar("SELECT private_to FROM pages_all WHERE id = $1 AND deleted_at IS NULL FOR SHARE").bind(id).fetch_optional(&mut *tx).await?;
@@ -826,7 +986,7 @@ async fn cut(State(state): State<AppState>, user: AuthUser, Path((ws, id)): Path
         return Err(ApiError::Forbidden);
     }
     take_offline(&state.pool, id).await?;
-    changed(&state, ws, id).await;
+    changed_online(&state, ws, id).await?;
     Ok(StatusCode::NO_CONTENT)
 }
 
@@ -835,7 +995,7 @@ async fn admin_cut(State(state): State<AppState>, user: AuthUser, Path(id): Path
     crate::admin::require_super_admin(&user)?;
     let ws: Uuid = sqlx::query_scalar("SELECT p.workspace_id FROM portals r JOIN pages_all p ON p.id = r.page_id WHERE r.page_id = $1").bind(id).fetch_optional(&state.pool).await?.ok_or(ApiError::NotFound)?;
     take_offline(&state.pool, id).await?;
-    changed(&state, ws, id).await;
+    changed_online(&state, ws, id).await?;
     Ok(StatusCode::NO_CONTENT)
 }
 
@@ -855,11 +1015,12 @@ async fn resume(State(state): State<AppState>, user: AuthUser, Path((ws, id)): P
     if p.closes_at.is_some_and(|c| c <= Utc::now()) {
         return Err(ApiError::bad_request("portal_ended"));
     }
+    require_foreign_rights(&state.pool, &user, ws, p.current_version, None).await?;
     let done = sqlx::query("UPDATE portals SET online = TRUE, cut_at = NULL, updated_at = NOW() WHERE page_id = $1 AND NOT must_publish AND current_version IS NOT NULL").bind(id).execute(&state.pool).await?;
     if done.rows_affected() == 0 {
         return Err(ApiError::Conflict("portal_must_publish".into()));
     }
-    changed(&state, ws, id).await;
+    changed_online(&state, ws, id).await?;
     Ok(StatusCode::NO_CONTENT)
 }
 
@@ -892,6 +1053,12 @@ async fn restore_version(State(state): State<AppState>, user: AuthUser, Path((ws
         return Err(ApiError::DemoUnavailable);
     }
     require_publish(&state.pool, &user, ws, id).await?;
+    // Une version d'avant peut contenir un document d'un autre espace retiré depuis, ou son ancien texte.
+    let p = row(&state.pool, id).await?;
+    let kept: bool = sqlx::query_scalar("SELECT EXISTS(SELECT 1 FROM portal_versions WHERE id = $1 AND portal_id = $2)").bind(version).bind(id).fetch_one(&state.pool).await?;
+    if kept && p.online {
+        require_foreign_rights(&state.pool, &user, ws, Some(version), p.current_version).await?;
+    }
     // Coupé, il le reste : revenir en arrière ne rouvre pas un portail.
     let done = sqlx::query("UPDATE portals SET current_version = $2, updated_at = NOW() WHERE page_id = $1 AND NOT must_publish AND EXISTS (SELECT 1 FROM portal_versions v WHERE v.id = $2 AND v.portal_id = $1)")
         .bind(id)
@@ -901,7 +1068,7 @@ async fn restore_version(State(state): State<AppState>, user: AuthUser, Path((ws
     if done.rows_affected() == 0 {
         return Err(if row(&state.pool, id).await?.must_publish { ApiError::Conflict("portal_must_publish".into()) } else { ApiError::NotFound });
     }
-    changed(&state, ws, id).await;
+    changed_online(&state, ws, id).await?;
     Ok(StatusCode::NO_CONTENT)
 }
 
@@ -914,7 +1081,8 @@ struct WithdrawReq {
 }
 
 /// Retire un document d'un portail, aussitôt et de toutes les versions gardées. Il suffit de pouvoir modifier le
-/// document, même sans accès au portail ; qui publie le portail peut aussi le faire.
+/// document, même sans accès au portail ni à son espace (`ws` est alors celui du document) ; qui publie le portail
+/// peut aussi le faire. À la corbeille, un document reste en ligne : on peut toujours l'en retirer.
 async fn withdraw(State(state): State<AppState>, user: AuthUser, Path((ws, id)): Path<(Uuid, Uuid)>, Json(b): Json<WithdrawReq>) -> ApiResult<StatusCode> {
     let pool = &state.pool;
     let publisher = match rights(pool, &user, ws, id).await {
@@ -932,7 +1100,9 @@ async fn withdraw(State(state): State<AppState>, user: AuthUser, Path((ws, id)):
             .ok_or(ApiError::NotFound)?,
         _ => return Err(ApiError::NotFound),
     };
-    if !publisher && !can_edit_source(pool, &user, ws, &kind, source).await? {
+    let home: Uuid = sqlx::query_scalar("SELECT p.workspace_id FROM portals r JOIN pages_all p ON p.id = r.page_id WHERE r.page_id = $1").bind(id).fetch_optional(pool).await?.ok_or(ApiError::NotFound)?;
+    let place = source_level(pool, user.id, &kind, source).await?;
+    if !publisher && !place.is_some_and(|(w, lv)| lv >= level::EDIT && (ws == w || ws == home)) {
         return Err(ApiError::NotFound);
     }
     let touched: Vec<Uuid> = sqlx::query_scalar("SELECT portal_withdraw($1, $2, $3, TRUE)").bind(&kind).bind(source).bind(id).fetch_all(pool).await?;
@@ -940,32 +1110,36 @@ async fn withdraw(State(state): State<AppState>, user: AuthUser, Path((ws, id)):
         return Err(ApiError::NotFound);
     }
     store::collect(pool, id).await?;
-    changed(&state, ws, id).await;
+    changed(&state, home, id).await;
+    tell(&state, place.map(|p| p.0).filter(|w| *w != home)).await;
     Ok(StatusCode::NO_CONTENT)
 }
 
-/// Portails où ce document est en ligne (ou dans une version gardée), pour qui peut le modifier.
+/// Portails où ce document est en ligne (ou dans une version gardée), de cet espace ou d'un autre, pour qui peut le
+/// modifier.
 async fn showing(State(state): State<AppState>, user: AuthUser, Path((ws, kind, source)): Path<(Uuid, String, Uuid)>) -> ApiResult<Json<Vec<Value>>> {
     let pool = &state.pool;
-    if !can_edit_source(pool, &user, ws, &kind, source).await? {
+    if editable_source(pool, &user, &kind, source).await? != Some(ws) {
         return Err(ApiError::NotFound);
     }
-    let rows: Vec<(Uuid, String, bool, bool, String)> = sqlx::query_as(
-        "SELECT p.id, p.title, portal_open(r), EXISTS(SELECT 1 FROM portal_items i WHERE i.version_id = r.current_version AND i.kind = $1 AND i.source_id = $2), r.code
-         FROM portals r JOIN pages p ON p.id = r.page_id
-         WHERE p.workspace_id = $3 AND EXISTS(SELECT 1 FROM portal_items i WHERE i.portal_id = r.page_id AND i.kind = $1 AND i.source_id = $2)
+    let rows: Vec<(Uuid, Option<String>, bool, bool, String, Uuid, String)> = sqlx::query_as(
+        "SELECT p.id, CASE WHEN p.private_to IS NULL OR p.private_to = $3 THEN p.title END, portal_open(r), EXISTS(SELECT 1 FROM portal_items i WHERE i.version_id = r.current_version AND i.kind = $1 AND i.source_id = $2), r.code, w.id, w.name
+         FROM portals r JOIN pages p ON p.id = r.page_id JOIN workspaces w ON w.id = p.workspace_id
+         WHERE EXISTS(SELECT 1 FROM portal_items i WHERE i.portal_id = r.page_id AND i.kind = $1 AND i.source_id = $2)
          ORDER BY p.title",
     )
     .bind(&kind)
     .bind(source)
-    .bind(ws)
+    .bind(user.id)
     .fetch_all(pool)
     .await?;
     let mut out = Vec::new();
-    for (id, title, online, current, code) in rows {
+    for (id, title, online, current, code, home, space) in rows {
         // La personne a le droit de savoir où son document est montré, même sans accès au portail.
         let readable = crate::access::page_level(pool, user.id, id).await?.2 >= level::READ;
-        out.push(json!({ "id": id, "title": title, "online": online && current, "readable": readable, "url": (online && current).then(|| format!("{}{}", state.base_url.trim_end_matches('/'), address(&title, &code))) }));
+        // L'adresse secrète d'un portail d'un autre espace n'est pas donnée à qui ne le voit pas.
+        out.push(json!({ "id": id, "title": title, "online": online && current, "readable": readable, "workspace": (home != ws).then(|| json!({ "id": home, "name": space })),
+            "url": (online && current && (home == ws || readable)).then(|| format!("{}{}", state.base_url.trim_end_matches('/'), address(title.as_deref().unwrap_or(""), &code))) }));
     }
     Ok(Json(out))
 }
@@ -986,6 +1160,25 @@ pub async fn online_list(state: &AppState, ws: Option<Uuid>) -> ApiResult<Vec<Va
             json!({ "id": id, "title": title, "icon": build::emoji(icon.as_deref()), "url": format!("{}{}", state.base_url.trim_end_matches('/'), address(&title, &code)), "access": mode,
                     "workspace_id": wid, "workspace_name": wname, "published_at": at, "published_by": by })
         })
+        .collect())
+}
+
+/// Documents de cet espace en ligne dans des portails d'autres espaces, pour ses administrateurs : lesquels, et où.
+pub async fn shown_elsewhere(pool: &PgPool, ws: Uuid) -> ApiResult<Vec<Value>> {
+    let rows: Vec<(String, Uuid, String, Uuid, String, String, String)> = sqlx::query_as(
+        "SELECT * FROM (
+            SELECT i.kind, i.source_id, COALESCE(g.title, s.title) AS doc, p.id, p.title, w.name, r.access_mode
+            FROM portals r JOIN pages p ON p.id = r.page_id AND p.private_to IS NULL JOIN workspaces w ON w.id = p.workspace_id JOIN portal_items i ON i.version_id = r.current_version
+            LEFT JOIN pages_all g ON i.kind = 'page' AND g.id = i.source_id LEFT JOIN study_sets s ON i.kind = 'study' AND s.id = i.source_id
+            WHERE portal_open(r) AND COALESCE(g.workspace_id, s.workspace_id) = $1 AND p.workspace_id <> $1
+         ) x ORDER BY lower(doc), title LIMIT 500",
+    )
+    .bind(ws)
+    .fetch_all(pool)
+    .await?;
+    Ok(rows
+        .into_iter()
+        .map(|(kind, source, doc, portal, title, space, mode)| json!({ "kind": kind, "source_id": source, "title": doc, "portal_id": portal, "portal_title": title, "workspace_name": space, "access": mode }))
         .collect())
 }
 

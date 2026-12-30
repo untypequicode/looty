@@ -976,6 +976,43 @@ async fn a_client_reads_and_composes_a_portal_with_the_persons_rights_only(pool:
 }
 
 #[sqlx::test]
+async fn a_document_from_another_space_stays_within_the_reach_of_the_token(pool: PgPool) {
+    let w = world(&pool).await;
+    let lab: Uuid = sqlx::query_scalar("INSERT INTO workspaces (name) VALUES ('Labo') RETURNING id").fetch_one(&pool).await.unwrap();
+    sqlx::query("INSERT INTO workspace_members (workspace_id, user_id, role) VALUES ($1, $2, 'owner')").bind(lab).bind(w.ana.to_string()).execute(&pool).await.unwrap();
+    let doc = page(&pool, lab, w.ana, "Rapport secret", "x", None).await;
+    let (id, _) = portal(&w, w.ana, "Portail", None).await;
+    let (narrow, wide) = (token(&pool, w.ana, "Claude", "mcp", &[w.ws], false).await, token(&pool, w.ana, "Claude 2", "mcp", &[w.ws, lab], false).await);
+    for t in [&narrow, &wide] {
+        w.agree(w.ana, t, w.ws, 60).await;
+    }
+    w.agree(w.ana, &wide, lab, 60).await;
+    // Un accord vaut pour un espace : aucun client ne relie d'un espace à l'autre.
+    assert_eq!(w.tool(&narrow, "link_page_to_portal", json!({ "portal_id": id, "page_id": doc })).await.unwrap_err(), NOT_FOUND);
+    assert!(w.tool(&wide, "link_page_to_portal", json!({ "portal_id": id, "page_id": doc })).await.unwrap_err().contains("same workspace"));
+    let item: Uuid = sqlx::query_scalar("INSERT INTO portal_nodes (portal_id, kind, target_id, title, position, source_workspace) VALUES ($1, 'page', $2, 'Bilan secret', 200000, $3) RETURNING id").bind(id).bind(doc).bind(lab).fetch_one(&pool).await.unwrap();
+    // Relié par la personne : décrit seulement au jeton qui a les deux espaces.
+    let silent = |said: String| assert!(!said.contains("secret") && !said.contains("Labo") && !said.contains(&doc.to_string()) && !said.contains(&lab.to_string()), "{said}");
+    for (name, args) in [
+        ("read_portal", json!({ "portal_id": id })),
+        ("read_portal", json!({ "portal_id": id, "compact": true })),
+        ("read_portal", json!({ "portal_id": id, "item_id": item })),
+        ("preview_portal", json!({ "portal_id": id })),
+        ("arrange_portal_item", json!({ "portal_id": id, "item_id": item, "on_home": false })),
+        ("search", json!({ "query": "secret" })),
+    ] {
+        silent(w.tool(&narrow, name, args).await.unwrap_or_else(|e| e));
+    }
+    let seen = w.tool(&wide, "read_portal", json!({ "portal_id": id })).await.unwrap();
+    assert!(seen.contains("Bilan secret") && seen.contains(&lab.to_string()), "{seen}");
+    assert!(w.tool(&wide, "preview_portal", json!({ "portal_id": id })).await.unwrap().contains("Bilan secret"));
+    // Ni l'un ni l'autre n'en montre davantage.
+    for t in [&narrow, &wide] {
+        assert!(w.tool(t, "arrange_portal_item", json!({ "portal_id": id, "item_id": item, "with_subpages": true })).await.unwrap_err().contains("another workspace"));
+    }
+}
+
+#[sqlx::test]
 async fn a_portal_goes_online_only_by_the_persons_click_and_as_shown(pool: PgPool) {
     let w = world(&pool).await;
     let t = token(&pool, w.ana, "Claude", "mcp", &[w.ws], false).await;

@@ -1,6 +1,6 @@
 //! Le portail en préparation, dans l'interface du visiteur, pour qui le compose. Mêmes réponses que `site.rs`,
 //! tirées de ce que `prepare` publierait pour cette personne : un document qu'elle ne peut pas modifier n'y est
-//! que s'il est déjà en ligne.
+//! que s'il est déjà en ligne, et un document qu'elle ne peut pas lire n'y est pas.
 
 use axum::{
     body::Body,
@@ -41,15 +41,23 @@ async fn plan(state: &AppState, user: &AuthUser, ws: Uuid, id: Uuid, fresh: bool
     Ok(p)
 }
 
+/// Éléments montrés à cette personne.
+fn shown(p: &Plan) -> impl Iterator<Item = &build::Item> {
+    p.items.iter().filter(|i| !p.concealed.contains(&i.key))
+}
+
 fn paths(p: &Plan, ws: Uuid, id: Uuid) -> HashMap<String, String> {
     let base = format!("/w/{ws}/portal/{id}");
-    p.items.iter().map(|i| (i.key.clone(), visitor::item_path(&base, &i.title, &i.key))).collect()
+    shown(p).map(|i| (i.key.clone(), visitor::item_path(&base, &i.title, &i.key))).collect()
 }
 
 pub async fn site(State(state): State<AppState>, user: AuthUser, Path((ws, id)): Path<(Uuid, Uuid)>) -> ApiResult<Json<Value>> {
     let p = plan(&state, &user, ws, id, true).await?;
     let mut s = p.site.clone();
     s["nav"] = json!(visitor::live_nav(&s["nav"], &paths(&p, ws, id), &format!("/w/{ws}/portal/{id}")));
+    if s["home"]["key"].as_str().is_some_and(|k| p.concealed.contains(k)) {
+        s["home"]["key"] = Value::Null;
+    }
     s["logo"] = match &p.logo {
         Some(l) => json!(format!("/api/workspaces/{ws}/portals/{id}/draft/logo?v={}", &l.hash[..12])),
         None => Value::Null,
@@ -67,7 +75,7 @@ pub async fn logo(State(state): State<AppState>, user: AuthUser, Path((ws, id)):
 
 pub async fn item(State(state): State<AppState>, user: AuthUser, Path((ws, id, key)): Path<(Uuid, Uuid, String)>) -> ApiResult<Json<Value>> {
     let p = plan(&state, &user, ws, id, false).await?;
-    let i = p.items.iter().find(|i| i.key == key).ok_or(ApiError::NotFound)?;
+    let i = shown(&p).find(|i| i.key == key).ok_or(ApiError::NotFound)?;
     let (mut body, names) = match &i.content {
         Some(c) => (c.body.clone(), c.assets.iter().map(|a| a.name.clone()).collect::<Vec<_>>()),
         None => {
@@ -87,7 +95,7 @@ pub async fn item(State(state): State<AppState>, user: AuthUser, Path((ws, id, k
 
 pub async fn check(State(state): State<AppState>, user: AuthUser, Path((ws, id, key)): Path<(Uuid, Uuid, String)>, Json(given): Json<visitor::Answers>) -> ApiResult<Json<Value>> {
     let p = plan(&state, &user, ws, id, false).await?;
-    let i = p.items.iter().find(|i| i.key == key).ok_or(ApiError::NotFound)?;
+    let i = shown(&p).find(|i| i.key == key).ok_or(ApiError::NotFound)?;
     let body = match &i.content {
         Some(c) => c.body.clone(),
         None => sqlx::query_scalar("SELECT body FROM portal_contents WHERE portal_id = $1 AND hash = $2").bind(id).bind(&i.hash).fetch_optional(&state.pool).await?.ok_or(ApiError::NotFound)?,
@@ -100,9 +108,7 @@ pub async fn search(State(state): State<AppState>, user: AuthUser, Path((ws, id)
     let p = plan(&state, &user, ws, id, false).await?;
     let words = q.words();
     let paths = paths(&p, ws, id);
-    let hits: Vec<Value> = p
-        .items
-        .iter()
+    let hits: Vec<Value> = shown(&p)
         .filter(|_| !words.is_empty())
         .filter_map(|i| {
             let text = i.content.as_ref().map(|c| c.text.as_str()).unwrap_or("");
@@ -116,7 +122,7 @@ pub async fn search(State(state): State<AppState>, user: AuthUser, Path((ws, id)
 
 pub async fn file(State(state): State<AppState>, user: AuthUser, Path((ws, id, key, name)): Path<(Uuid, Uuid, String, String)>, headers: HeaderMap) -> ApiResult<Response> {
     let p = plan(&state, &user, ws, id, false).await?;
-    let i = p.items.iter().find(|i| i.key == key).ok_or(ApiError::NotFound)?;
+    let i = shown(&p).find(|i| i.key == key).ok_or(ApiError::NotFound)?;
     if let Some(c) = &i.content {
         let a = c.assets.iter().find(|a| a.name == name).ok_or(ApiError::NotFound)?;
         return match &a.origin {

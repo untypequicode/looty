@@ -36,10 +36,12 @@ pub struct Node {
     pub hidden: bool,
     /// Montré sur l'accueil en tuiles.
     pub on_home: bool,
+    /// Espace d'où vient le document, si ce n'est pas celui du portail.
+    pub source_workspace: Option<Uuid>,
 }
 
 pub async fn nodes_of(pool: &PgPool, portal: Uuid) -> ApiResult<Vec<Node>> {
-    Ok(sqlx::query_as("SELECT id, parent_id, position, kind, target_id, title, icon, with_subpages, offer_sources, runnable, hidden, on_home FROM portal_nodes WHERE portal_id = $1 ORDER BY position, created_at, id")
+    Ok(sqlx::query_as("SELECT id, parent_id, position, kind, target_id, title, icon, with_subpages, offer_sources, runnable, hidden, on_home, source_workspace FROM portal_nodes WHERE portal_id = $1 ORDER BY position, created_at, id")
         .bind(portal)
         .fetch_all(pool)
         .await?)
@@ -49,6 +51,7 @@ pub async fn nodes_of(pool: &PgPool, portal: Uuid) -> ApiResult<Vec<Node>> {
 #[derive(sqlx::FromRow, Clone, Debug)]
 pub struct PageMeta {
     pub id: Uuid,
+    pub workspace_id: Uuid,
     pub parent_id: Option<Uuid>,
     pub title: String,
     pub icon: Option<String>,
@@ -77,8 +80,39 @@ pub fn emoji(icon: Option<&str>) -> Option<String> {
     icon.map(str::trim).filter(|i| !i.is_empty() && i.chars().count() <= 8 && !i.contains(['/', ':', '<'])).map(str::to_string)
 }
 
-/// Les pages de l'espace (dans l'ordre de l'arbre) et l'accès de la personne à chacune.
+/// Espace d'où viennent des documents reliés, autre que celui du portail.
+#[derive(Serialize, Clone, Debug)]
+pub struct Origin {
+    pub id: Uuid,
+    pub name: String,
+    /// Pourquoi la personne ne peut rien en montrer : `no_share`, `personal_space`.
+    #[serde(skip)]
+    pub blocked: Option<&'static str>,
+}
+
+/// Cette personne peut-elle montrer des documents de `source` dans un portail de `ws` ? Il y faut le droit
+/// « partager », et ni l'un ni l'autre n'est un espace personnel. `None` : espace supprimé.
+pub async fn origin(pool: &PgPool, user: Uuid, ws: Uuid, source: Uuid) -> ApiResult<Option<Origin>> {
+    let row: Option<(String, bool)> = sqlx::query_as("SELECT name, EXISTS(SELECT 1 FROM workspaces x WHERE x.id IN ($1, $2) AND x.personal_of IS NOT NULL) FROM workspaces WHERE id = $1").bind(source).bind(ws).fetch_optional(pool).await?;
+    let Some((name, personal)) = row else { return Ok(None) };
+    let share = crate::access::member_perms(pool, user, source).await?.is_some_and(|(_, p)| p.share);
+    Ok(Some(Origin { id: source, name, blocked: if personal { Some("personal_space") } else { (!share).then_some("no_share") } }))
+}
+
+/// Page reliée qui n'est plus où elle était : pourquoi, et si la personne peut en connaître le titre.
+pub struct Gone {
+    pub reason: &'static str,
+    pub readable: bool,
+}
+
+/// Les pages de l'espace (dans l'ordre de l'arbre) et l'accès de la personne à chacune ; pour un portail
+/// (`for_portal`), celles aussi des espaces d'où viennent ses documents reliés.
 pub struct Space {
+    pub ws: Uuid,
+    /// Espaces d'origine, sauf celui du portail.
+    pub origins: HashMap<Uuid, Origin>,
+    /// Pages reliées à la corbeille, déplacées ou supprimées.
+    pub gone: HashMap<Uuid, Gone>,
     pub pages: HashMap<Uuid, PageMeta>,
     pub children: HashMap<Option<Uuid>, Vec<Uuid>>,
     pub levels: HashMap<Uuid, u8>,
@@ -87,7 +121,7 @@ pub struct Space {
 impl Space {
     pub async fn load(pool: &PgPool, user: Uuid, ws: Uuid) -> ApiResult<Space> {
         let rows: Vec<PageMeta> = sqlx::query_as(
-            "SELECT p.id, p.parent_id, p.title, p.icon, p.private_to, p.default_view, p.project_id, (SELECT kind FROM projects pr WHERE pr.id = p.project_id) AS project_kind
+            "SELECT p.id, p.workspace_id, p.parent_id, p.title, p.icon, p.private_to, p.default_view, p.project_id, (SELECT kind FROM projects pr WHERE pr.id = p.project_id) AS project_kind
              FROM pages p WHERE p.workspace_id = $1 ORDER BY p.position, p.created_at",
         )
         .bind(ws)
@@ -98,7 +132,55 @@ impl Space {
         for p in &rows {
             children.entry(p.parent_id).or_default().push(p.id);
         }
-        Ok(Space { pages: rows.into_iter().map(|p| (p.id, p)).collect(), children, levels })
+        Ok(Space { ws, origins: HashMap::new(), gone: HashMap::new(), pages: rows.into_iter().map(|p| (p.id, p)).collect(), children, levels })
+    }
+
+    /// L'espace du portail, et ceux d'où viennent ses documents reliés.
+    pub async fn for_portal(pool: &PgPool, user: Uuid, ws: Uuid, nodes: &[Node]) -> ApiResult<Space> {
+        let mut space = Space::load(pool, user, ws).await?;
+        for source in nodes.iter().filter_map(|n| n.source_workspace).filter(|s| *s != ws).collect::<HashSet<_>>() {
+            let Some(o) = origin(pool, user, ws, source).await? else { continue };
+            let other = Space::load(pool, user, source).await?;
+            space.origins.insert(source, o);
+            space.pages.extend(other.pages);
+            space.levels.extend(other.levels);
+            for (parent, list) in other.children {
+                space.children.entry(parent).or_default().extend(list);
+            }
+        }
+        for n in nodes.iter().filter(|n| n.kind == "page") {
+            let Some(t) = n.target_id else { continue };
+            let expected = n.source_workspace.unwrap_or(ws);
+            if space.pages.get(&t).is_some_and(|p| p.workspace_id == expected) {
+                continue;
+            }
+            let gone = match crate::access::page_level_trash_included(pool, user, t).await? {
+                Some((w, lv)) => Gone { reason: if w == expected { "trashed" } else { "moved" }, readable: lv >= level::READ },
+                // Supprimé : plus aucun droit à lire. Le titre d'un document d'un autre espace n'est donc plus dit.
+                None => Gone { reason: "deleted", readable: n.source_workspace.is_none() },
+            };
+            space.gone.insert(t, gone);
+        }
+        Ok(space)
+    }
+
+    /// Page à la place où elle a été reliée.
+    pub fn page(&self, id: Uuid) -> Option<&PageMeta> {
+        self.pages.get(&id).filter(|_| !self.gone.contains_key(&id))
+    }
+
+    /// La personne peut lire cette page (ou pouvait la lire avant la corbeille).
+    pub fn reads(&self, id: Uuid) -> bool {
+        self.gone.get(&id).map_or_else(|| self.level(id) >= level::READ, |g| g.readable)
+    }
+
+    fn is_foreign(&self, from: Option<Uuid>) -> bool {
+        from.is_some_and(|w| w != self.ws)
+    }
+
+    /// Ce qui empêche de montrer un document de cet espace, en plus du droit de le modifier.
+    fn blocked(&self, from: Option<Uuid>) -> Option<&'static str> {
+        if self.is_foreign(from) { from.and_then(|w| self.origins.get(&w)).map_or(Some("no_share"), |o| o.blocked) } else { None }
     }
 
     pub fn level(&self, page: Uuid) -> u8 {
@@ -186,10 +268,19 @@ pub struct Entry {
     pub title: String,
     pub icon: Option<String>,
     pub status: Status,
-    /// Pourquoi il est gardé ou laissé de côté : `excluded`, `no_right`, `trashed`, `deleted`, `moved`, `personal`, `unsupported`.
+    /// Pourquoi il est gardé ou laissé de côté : `excluded`, `no_right`, `trashed`, `deleted`, `moved`, `personal`, `unsupported`,
+    /// et pour un document d'un autre espace : `no_share`, `personal_space`.
     pub reason: Option<&'static str>,
     pub notes: Notes,
     pub children: Vec<Entry>,
+    /// Espace d'origine, si c'est un autre que celui du portail et que la personne peut lire le document.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub workspace: Option<Origin>,
+    /// La personne ne peut pas lire ce document : rien n'en est dit (`conceal`).
+    #[serde(skip)]
+    concealed: bool,
+    #[serde(skip)]
+    from: Option<Uuid>,
     #[serde(skip)]
     offer_sources: bool,
     #[serde(skip)]
@@ -206,6 +297,8 @@ pub struct Item {
     pub key: String,
     pub kind: String,
     pub source: Uuid,
+    /// Espace où le document a été lu.
+    pub space: Uuid,
     pub title: String,
     pub hash: String,
     /// `None` : contenu déjà gardé (version en ligne), rien à écrire.
@@ -241,6 +334,8 @@ impl Content {
 #[derive(Clone, Debug)]
 pub struct Base {
     pub key: String,
+    pub kind: String,
+    pub source: Uuid,
     pub title: String,
     pub hash: String,
 }
@@ -256,6 +351,8 @@ pub struct Plan {
     /// Empreinte de tout ce qui sera publié : la publication la redemande.
     pub digest: String,
     pub withdraw_rev: i64,
+    /// Clés des documents que la personne ne peut pas lire : gardés en ligne, jamais montrés dans ses réponses.
+    pub concealed: HashSet<String>,
     /// Octets à ajouter au portail.
     pub added_bytes: i64,
 }
@@ -268,6 +365,7 @@ struct PortalRow {
     appearance: Value,
     current_version: Option<Uuid>,
     withdraw_rev: i64,
+    open: bool,
 }
 
 fn new_key() -> String {
@@ -308,23 +406,23 @@ impl Keys<'_> {
 pub async fn prepare(state: &AppState, user: &AuthUser, portal: Uuid, exclude: &HashSet<String>) -> ApiResult<Plan> {
     let pool = &state.pool;
     let row: PortalRow = sqlx::query_as(
-        "SELECT p.workspace_id, p.title, p.icon, r.appearance, r.current_version, r.withdraw_rev FROM portals r JOIN pages p ON p.id = r.page_id WHERE r.page_id = $1",
+        "SELECT p.workspace_id, p.title, p.icon, r.appearance, r.current_version, r.withdraw_rev, portal_open(r) AS open FROM portals r JOIN pages p ON p.id = r.page_id WHERE r.page_id = $1",
     )
     .bind(portal)
     .fetch_optional(pool)
     .await?
     .ok_or(ApiError::NotFound)?;
-    let space = Space::load(pool, user.id, row.workspace_id).await?;
-    sync_own_pages(pool, portal, &space).await?;
+    sync_own_pages(pool, portal, &Space::load(pool, user.id, row.workspace_id).await?).await?;
     let nodes = nodes_of(pool, portal).await?;
+    let space = Space::for_portal(pool, user.id, row.workspace_id, &nodes).await?;
     let excluded_pages: HashSet<Uuid> = sqlx::query_scalar("SELECT page_id FROM portal_exclusions WHERE portal_id = $1").bind(portal).fetch_all(pool).await?.into_iter().collect();
     let base: HashMap<String, Base> = match row.current_version {
-        Some(v) => sqlx::query_as::<_, (String, String, String)>("SELECT key, title, content_hash FROM portal_items WHERE version_id = $1")
+        Some(v) => sqlx::query_as::<_, (String, String, Uuid, String, String)>("SELECT key, kind, source_id, title, content_hash FROM portal_items WHERE version_id = $1")
             .bind(v)
             .fetch_all(pool)
             .await?
             .into_iter()
-            .map(|(key, title, hash)| (key.clone(), Base { key, title, hash }))
+            .map(|(key, kind, source, title, hash)| (key.clone(), Base { key, kind, source, title, hash }))
             .collect(),
         None => HashMap::new(),
     };
@@ -337,10 +435,9 @@ pub async fn prepare(state: &AppState, user: &AuthUser, portal: Uuid, exclude: &
     if b.count > MAX_ITEMS {
         return Err(ApiError::bad_request("portal_too_many_items"));
     }
-    let missing = missing_reasons(pool, row.workspace_id, &nodes, &space).await?;
     let files: HashMap<Uuid, FileRef> = sqlx::query_as::<_, FileRef>("SELECT id, name, mime, size, hash FROM portal_files WHERE portal_id = $1 AND role = 'file'").bind(portal).fetch_all(pool).await?.into_iter().map(|f| (f.id, f)).collect();
     let studies = studies_of(pool, user.id, row.workspace_id, &nodes).await?;
-    settle(&mut entries, &space, &files, &studies, &missing, &mut keys, exclude, &base).await?;
+    settle(&mut entries, &space, &files, &studies, &mut keys, exclude, &base, row.open).await?;
 
     // 2. Liens internes : tout ce qui sera en ligne a une adresse dans le portail.
     let mut links = LinkMap { keys: HashMap::new(), base_url: state.base_url.clone() };
@@ -355,11 +452,26 @@ pub async fn prepare(state: &AppState, user: &AuthUser, portal: Uuid, exclude: &
 
     // 3. Contenus.
     let mut items = Vec::new();
-    let from = Sources { pool, portal, space: &space, files: &files, links: &links };
+    let preamble: String = sqlx::query_scalar("SELECT latex_preamble FROM workspaces WHERE id = $1").bind(row.workspace_id).fetch_one(pool).await?;
+    let styles = json!(crate::diagram_styles::load(pool, row.workspace_id).await?);
+    // Réglages de rendu d'un autre espace, quand ils diffèrent de ceux du portail : ses documents les emportent.
+    let mut settings = HashMap::new();
+    for w in space.origins.keys() {
+        let own = json!({ "latex_preamble": sqlx::query_scalar::<_, String>("SELECT latex_preamble FROM workspaces WHERE id = $1").bind(w).fetch_one(pool).await?, "diagram_styles": crate::diagram_styles::load(pool, *w).await? });
+        if own["latex_preamble"] != json!(preamble) || own["diagram_styles"] != styles {
+            settings.insert(*w, own);
+        }
+    }
+    let from = Sources { pool, portal, space: &space, files: &files, links: &links, settings: &settings };
     freeze_all(&from, &mut entries, &base, &mut items).await?;
     let online: HashSet<&str> = items.iter().map(|i: &Item| i.key.as_str()).collect();
     let mut removed: Vec<Base> = base.values().filter(|b| !online.contains(b.key.as_str())).cloned().collect();
     removed.sort_by(|a, b| a.title.cmp(&b.title));
+    for b in &mut removed {
+        if !super::reads_source(pool, user.id, &b.kind, b.source).await? {
+            b.title.clear();
+        }
+    }
 
     // 4. Le site : titre, menu, apparence, réglages de rendu de l'espace.
     let look = Appearance::read(&row.appearance);
@@ -376,7 +488,6 @@ pub async fn prepare(state: &AppState, user: &AuthUser, portal: Uuid, exclude: &
             .map(|(hash, mime, size)| Asset { name: "logo".into(), mime, size, origin: super::store::Origin::File(super::store::blob(portal, &hash)), hash }),
         None => None,
     };
-    let preamble: String = sqlx::query_scalar("SELECT latex_preamble FROM workspaces WHERE id = $1").bind(row.workspace_id).fetch_one(pool).await?;
     let mut site = json!({
         "title": row.title.trim(),
         "icon": emoji(row.icon.as_deref()),
@@ -389,7 +500,7 @@ pub async fn prepare(state: &AppState, user: &AuthUser, portal: Uuid, exclude: &
         "credit": look.credit,
         "logo": logo.as_ref().map(|l| json!({ "hash": l.hash, "mime": l.mime })),
         "latex_preamble": preamble,
-        "diagram_styles": crate::diagram_styles::load(pool, row.workspace_id).await?,
+        "diagram_styles": styles,
     });
     // Clés absentes par défaut (tuiles à plat, sans feuille de style) : une version d'avant reste identique.
     if look.tiles != "flat" {
@@ -417,7 +528,9 @@ pub async fn prepare(state: &AppState, user: &AuthUser, portal: Uuid, exclude: &
         }
     }
     let added_bytes = fresh.values().sum();
-    Ok(Plan { entries, removed, site_changed: before.as_ref() != Some(&site), site, logo, digest: hex::encode(h.finalize()), withdraw_rev: row.withdraw_rev, added_bytes, items })
+    let mut concealed = HashSet::new();
+    conceal(&mut entries, &mut concealed);
+    Ok(Plan { entries, concealed, removed, site_changed: before.as_ref() != Some(&site), site, logo, digest: hex::encode(h.finalize()), withdraw_rev: row.withdraw_rev, added_bytes, items })
 }
 
 struct Outline<'a> {
@@ -441,15 +554,15 @@ impl Outline<'_> {
                 self.count += 1;
                 let mut children = self.level(Some(n.id), depth + 1);
                 if let (true, "page", Some(p)) = (n.with_subpages, n.kind.as_str(), n.target_id) {
-                    children.extend(self.subpages(p, depth + 1));
+                    children.extend(self.subpages(p, n.source_workspace, depth + 1));
                 }
-                Entry { on_home: n.on_home, ..entry(&n.kind, Some(n.id), n.target_id, n.title.clone(), n.icon.clone(), n.offer_sources, n.runnable, children) }
+                Entry { on_home: n.on_home, from: n.source_workspace, ..entry(&n.kind, Some(n.id), n.target_id, n.title.clone(), n.icon.clone(), n.offer_sources, n.runnable, children) }
             })
             .collect()
     }
 
-    fn subpages(&mut self, page: Uuid, depth: usize) -> Vec<Entry> {
-        if depth > MAX_DEPTH {
+    fn subpages(&mut self, page: Uuid, from: Option<Uuid>, depth: usize) -> Vec<Entry> {
+        if depth > MAX_DEPTH || self.space.gone.contains_key(&page) {
             return vec![];
         }
         let ids = self.space.children.get(&Some(page)).cloned().unwrap_or_default();
@@ -461,15 +574,15 @@ impl Outline<'_> {
                 continue;
             }
             self.count += 1;
-            let children = self.subpages(id, depth + 1);
-            out.push(entry("page", None, Some(id), None, None, false, false, children));
+            let children = self.subpages(id, from, depth + 1);
+            out.push(Entry { from, ..entry("page", None, Some(id), None, None, false, false, children) });
         }
         out
     }
 }
 
 fn entry(kind: &str, node_id: Option<Uuid>, source: Option<Uuid>, title: Option<String>, icon: Option<String>, offer_sources: bool, runnable: bool, children: Vec<Entry>) -> Entry {
-    Entry { key: String::new(), kind: kind.into(), view: kind.into(), node_id, source, title: title.unwrap_or_default(), icon, status: Status::Section, reason: None, notes: Notes::default(), children, offer_sources, runnable, on_home: true, fresh: false }
+    Entry { key: String::new(), kind: kind.into(), view: kind.into(), node_id, source, title: title.unwrap_or_default(), icon, status: Status::Section, reason: None, notes: Notes::default(), children, offer_sources, runnable, on_home: true, fresh: false, workspace: None, concealed: false, from: None }
 }
 
 fn each(entries: &[Entry], f: &mut impl FnMut(&Entry)) {
@@ -479,42 +592,31 @@ fn each(entries: &[Entry], f: &mut impl FnMut(&Entry)) {
     }
 }
 
-/// Pages reliées qui ne sont plus dans l'espace : à la corbeille, déplacées ailleurs ou supprimées.
-async fn missing_reasons(pool: &PgPool, ws: Uuid, nodes: &[Node], space: &Space) -> ApiResult<HashMap<Uuid, &'static str>> {
-    let gone: Vec<Uuid> = nodes.iter().filter(|n| n.kind == "page").filter_map(|n| n.target_id).filter(|t| !space.pages.contains_key(t)).collect();
-    let rows: Vec<(Uuid, Uuid, bool)> = sqlx::query_as("SELECT id, workspace_id, deleted_at IS NOT NULL FROM pages_all WHERE id = ANY($1)").bind(&gone).fetch_all(pool).await?;
-    let mut out: HashMap<Uuid, &'static str> = gone.into_iter().map(|g| (g, "deleted")).collect();
-    for (id, w, trashed) in rows {
-        out.insert(id, if w != ws { "moved" } else if trashed { "trashed" } else { "deleted" });
-    }
-    Ok(out)
-}
-
 /// Donne à chaque entrée sa clé, son titre, et décide si elle sort : contenu frais, version en ligne gardée, ou rien.
-fn settle<'a>(entries: &'a mut [Entry], space: &'a Space, files: &'a HashMap<Uuid, FileRef>, studies: &'a HashMap<Uuid, StudyRef>, missing: &'a HashMap<Uuid, &'static str>, keys: &'a mut Keys<'_>, exclude: &'a HashSet<String>, base: &'a HashMap<String, Base>) -> std::pin::Pin<Box<dyn std::future::Future<Output = ApiResult<()>> + Send + 'a>> {
+fn settle<'a>(entries: &'a mut [Entry], space: &'a Space, files: &'a HashMap<Uuid, FileRef>, studies: &'a HashMap<Uuid, StudyRef>, keys: &'a mut Keys<'_>, exclude: &'a HashSet<String>, base: &'a HashMap<String, Base>, open: bool) -> std::pin::Pin<Box<dyn std::future::Future<Output = ApiResult<()>> + Send + 'a>> {
     Box::pin(async move {
         for e in entries.iter_mut() {
             let Some(source) = e.source else {
                 e.key = keys.of("section", e.node_id.unwrap_or_default()).await?;
                 e.icon = emoji(e.icon.as_deref());
-                settle(&mut e.children, space, files, studies, missing, keys, exclude, base).await?;
+                settle(&mut e.children, space, files, studies, keys, exclude, base, open).await?;
                 continue;
             };
             e.key = keys.of(&e.kind, source).await?;
             let online = base.get(&e.key);
-            let page = space.pages.get(&source);
+            let page = space.page(source);
             let lv = if e.kind == "study" { studies.get(&source).map_or(level::NONE, |s| s.level) } else { space.level(source) };
             let mut reason: Option<&'static str> = match (e.kind.as_str(), page) {
-                ("page", None) => Some(missing.get(&source).copied().unwrap_or("deleted")),
+                ("page", None) => Some(space.gone.get(&source).map_or("deleted", |g| g.reason)),
                 ("page", Some(p)) if p.private_to.is_some() => Some("personal"),
                 ("page", Some(_)) if lv < level::EDIT => Some("no_right"),
                 ("page", Some(p)) if p.view().is_none() => Some("unsupported"),
-                ("page", Some(_)) => None,
+                ("page", Some(_)) => space.blocked(e.from),
                 ("study", _) => match studies.get(&source) {
                     None => Some("deleted"),
                     Some(s) if s.gone.is_some() => s.gone,
                     Some(s) if s.level < level::EDIT => Some("no_right"),
-                    Some(_) => None,
+                    Some(_) => space.blocked(e.from),
                 },
                 ("file", _) if files.contains_key(&source) => None,
                 ("file", _) => Some("deleted"),
@@ -550,16 +652,40 @@ fn settle<'a>(entries: &'a mut [Entry], space: &'a Space, files: &'a HashMap<Uui
                 }
             }
             e.reason = reason;
+            let foreign = space.is_foreign(e.from);
+            e.concealed = match e.kind.as_str() {
+                "page" => !space.reads(source),
+                "study" => studies.get(&source).map_or(foreign, |s| s.level < level::READ),
+                _ => false,
+            };
+            e.workspace = e.from.filter(|_| foreign && !e.concealed).and_then(|w| space.origins.get(&w)).cloned();
             e.fresh = reason.is_none();
             e.status = match (reason, online) {
                 (None, _) => Status::New,
-                (Some("personal"), _) | (Some(_), None) => Status::LeftOut,
+                (Some("personal" | "personal_space"), _) | (Some(_), None) => Status::LeftOut,
+                // Hors ligne, rien n'est « gardé en ligne » : remettre un document d'un autre espace devant des
+                // visiteurs demande les mêmes droits que le publier.
+                (Some(r), Some(_)) if foreign && !open && r != "excluded" => Status::LeftOut,
                 (Some(_), Some(_)) => Status::Kept,
             };
-            settle(&mut e.children, space, files, studies, missing, keys, exclude, base).await?;
+            settle(&mut e.children, space, files, studies, keys, exclude, base, open).await?;
         }
         Ok(())
     })
+}
+
+/// Tait ce que la personne ne peut pas lire. Fait à la fin : la version préparée, elle, garde les vrais titres.
+fn conceal(entries: &mut [Entry], keys: &mut HashSet<String>) {
+    for e in entries {
+        if e.concealed {
+            keys.insert(e.key.clone());
+            e.title.clear();
+            e.icon = None;
+            e.view.clone_from(&e.kind);
+            e.notes = Notes::default();
+        }
+        conceal(&mut e.children, keys);
+    }
 }
 
 /// Entraînement relié, et le niveau de la personne (celui des documents de son rôle, ADR 0011).
@@ -578,22 +704,25 @@ pub async fn studies_of(pool: &PgPool, user: Uuid, ws: Uuid, nodes: &[Node]) -> 
     if ids.is_empty() {
         return Ok(HashMap::new());
     }
-    let member = crate::access::member_perms(pool, user, ws).await?;
+    let expected: HashMap<Uuid, Uuid> = nodes.iter().filter_map(|n| Some((n.target_id?, n.source_workspace.unwrap_or(ws)))).collect();
     let rows: Vec<(Uuid, String, String, Uuid, Option<Uuid>, bool)> = sqlx::query_as("SELECT id, title, kind, workspace_id, private_to, deleted_at IS NOT NULL FROM study_sets WHERE id = ANY($1)").bind(&ids).fetch_all(pool).await?;
+    let mut members = HashMap::new();
+    for w in rows.iter().map(|r| r.3).collect::<HashSet<_>>() {
+        members.insert(w, crate::access::member_perms(pool, user, w).await?);
+    }
     Ok(rows
         .into_iter()
         .map(|(id, title, kind, w, private, trashed)| {
             let gone = if private.is_some() {
                 Some("personal")
-            } else if w != ws {
+            } else if expected.get(&id) != Some(&w) {
                 Some("moved")
             } else if trashed {
                 Some("trashed")
             } else {
                 None
             };
-            let level = match crate::study::resolve_access(private, user, member) {
-                _ if w != ws || trashed => level::NONE,
+            let level = match crate::study::resolve_access(private, user, members[&w]) {
                 SetAccess::None => level::NONE,
                 SetAccess::View => level::READ,
                 SetAccess::Edit => level::EDIT,
@@ -619,6 +748,8 @@ struct Sources<'a> {
     space: &'a Space,
     files: &'a HashMap<Uuid, FileRef>,
     links: &'a LinkMap,
+    /// Par espace d'origine : préambule LaTeX et styles de diagramme, s'ils diffèrent de ceux du portail.
+    settings: &'a HashMap<Uuid, Value>,
 }
 
 fn freeze_all<'a>(from: &'a Sources<'a>, entries: &'a mut [Entry], base: &'a HashMap<String, Base>, items: &'a mut Vec<Item>) -> std::pin::Pin<Box<dyn std::future::Future<Output = ApiResult<()>> + Send + 'a>> {
@@ -626,8 +757,16 @@ fn freeze_all<'a>(from: &'a Sources<'a>, entries: &'a mut [Entry], base: &'a Has
         for e in entries.iter_mut() {
             if let Some(source) = e.source {
                 let online = base.get(&e.key);
+                let space = e.from.unwrap_or(from.space.ws);
                 if e.fresh {
-                    let (content, notes) = freeze(from, e, source).await?;
+                    let (mut content, notes) = freeze(from, e, source).await?;
+                    if let Some(s) = from.settings.get(&space) {
+                        content.body["latex_preamble"] = s["latex_preamble"].clone();
+                        content.body["diagram_styles"] = s["diagram_styles"].clone();
+                        if let Some(seed) = &mut content.seed {
+                            seed.extend_from_slice(s.to_string().as_bytes());
+                        }
+                    }
                     let hash = content.hash();
                     e.notes = notes;
                     e.status = match online {
@@ -635,9 +774,9 @@ fn freeze_all<'a>(from: &'a Sources<'a>, entries: &'a mut [Entry], base: &'a Has
                         Some(b) if b.hash == hash && b.title == e.title => Status::Unchanged,
                         Some(_) => Status::Changed,
                     };
-                    items.push(Item { key: e.key.clone(), kind: e.kind.clone(), source, title: e.title.clone(), hash, content: Some(content) });
+                    items.push(Item { key: e.key.clone(), kind: e.kind.clone(), source, space, title: e.title.clone(), hash, content: Some(content) });
                 } else if let (Status::Kept, Some(b)) = (e.status, online) {
-                    items.push(Item { key: e.key.clone(), kind: e.kind.clone(), source, title: e.title.clone(), hash: b.hash.clone(), content: None });
+                    items.push(Item { key: e.key.clone(), kind: e.kind.clone(), source, space, title: e.title.clone(), hash: b.hash.clone(), content: None });
                 }
             }
             freeze_all(from, &mut e.children, base, items).await?;

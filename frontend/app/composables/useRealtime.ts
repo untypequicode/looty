@@ -274,6 +274,10 @@ function handleEvent(qc: QueryClient, wsId: string, ev: any, selfId: string | un
       qc.invalidateQueries({ queryKey: ['ws', wsId, 'portal', ev.page_id] })
       qc.invalidateQueries({ queryKey: ['ws', wsId, 'portal-showing'] })
       break
+    case 'PORTAL_SHOWING_UPDATED':
+      qc.invalidateQueries({ queryKey: ['ws', wsId, 'portal-showing'] })
+      qc.invalidateQueries({ queryKey: ['public-links'] })
+      break
     case 'ANNOUNCEMENTS_UPDATED':
       qc.invalidateQueries({ queryKey: ['ws', wsId, 'announcements'] })
       break

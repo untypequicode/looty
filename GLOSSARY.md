@@ -83,7 +83,7 @@ Page écrite pour un *portail* et rangée sous lui dans l'arbre de l'espace. Pou
 _Avoid_: page dédiée, page du site
 
 **Document relié**:
-Élément de l'espace (page, projet, présentation, entraînement) montré dans un *portail* sans être déplacé ni dupliqué. Sa place et son titre dans le portail sont indépendants de l'espace.
+Élément d'un espace (page, projet, présentation, entraînement) montré dans un *portail* sans être déplacé ni dupliqué. Sa place et son titre dans le portail sont indépendants de l'espace. Il peut venir d'un autre espace que le portail, son *espace d'origine*, jamais d'un espace personnel : il faut alors pouvoir le modifier et le partager, pour le relier comme pour le publier.
 _Avoid_: raccourci, copie, document partagé
 
 **Version publiée**:

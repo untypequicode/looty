@@ -1,6 +1,6 @@
 # 0028 - Portals: a mini-site composed in the workspace tree, served only from a published version
 
-Status: accepted (issue #600)
+Status: accepted (issue #600). The rule on workspaces was changed by #615: see "Documents from other workspaces".
 
 GLOSSARY: *Portail*, *Page propre*, *Document relié*, *Fichier du portail*, *Version publiée*, *Aperçu de publication*, *Visiteur*.
 
@@ -11,7 +11,7 @@ Decision: **a portal is an item of the workspace tree, and visitors only ever re
 ## Composition
 
 - **In the tree.** A portal sits among pages, as trainings do (ADR 0011). Its own pages are ordinary pages stored under it, so live editing, history, trash and rights already work. The cost: members who can read the workspace's documents see a portal in preparation, unless it is personal.
-- **Linked documents** (pages, LaTeX and notebook projects, presentations, trainings) are neither moved nor duplicated. Their place and title in the portal are independent of the workspace. They come from the portal's own workspace only.
+- **Linked documents** (pages, LaTeX and notebook projects, presentations, trainings) are neither moved nor duplicated. Their place and title in the portal are independent of the workspace. They come from the portal's own workspace, or from another one under stricter rights (#615, see below).
 - **Sub-pages**: linking a page is "this page only" or "with its sub-pages". In the second case, sub-pages added later enter at the next publication, listed as new and can be unticked.
 - **Projects** show the compiled PDF, the notebook (read-only, unless visitors may run it) or the website. A per-project option, off by default, offers the sources for download.
 - **Files** are uploaded to the portal or copied from the Drive. The copy does not expire and goes away with the portal. The portals of a workspace share a storage limit separate from the Drive's: 1 GB by default, set by workspace administrators.
@@ -22,7 +22,7 @@ Decision: **a portal is an item of the workspace tree, and visitors only ever re
 
 - **Compose**: edit right on the portal, like a document.
 - **Publish, set the access, renew the address, cut**: the workspace's `share` right as well. Workspace administrators can always cut.
-- **Link a document**: edit right on that document, the rule of the public link. **The person who publishes needs it too**: a document they cannot edit is reported and left out, or keeps its online version. Otherwise someone could publish, without knowing it, a document that was never theirs to expose.
+- **Link a document**: edit right on that document, the rule of the public link. **The person who publishes needs it too**: a document they cannot edit is reported and left out, or keeps its online version. Otherwise someone could publish, without knowing it, a document that was never theirs to expose. A document from another workspace also needs the `share` right there, both to link and to publish.
 
 ## Publishing
 
@@ -37,7 +37,8 @@ What happens to an online document when its source changes:
 | Source edited | unchanged until the next publication |
 | The person who published it loses access or leaves | stays; another authorised person can update it |
 | Source moved to the trash | stays, with a warning in the portal |
-| Source made personal | withdrawn at once |
+| Source made personal, or moved to a personal space | withdrawn at once |
+| Source deleted for good, portal in another workspace | withdrawn at once |
 | Withdrawn by anyone who can edit the source, even without access to the portal | withdrawn at once |
 
 Everyone who can edit a document sees which portals show it. **A withdrawal applies to every kept version**: going back to an earlier one never brings the document back.
@@ -63,6 +64,23 @@ Cutting a portal, or moving it to the trash, closes all its addresses at once. R
 - Trainings are playable without an account. **Progress stays in the visitor's browser, for everyone**, signed in or not. Nobody else sees it, in line with ADR 0009. It does not follow the person to another device.
 - Appearance is guided: one of the ten themes, an accent colour, a logo, a home (an own page, or tiles made from the sections: each tile lists the shallowest documents of its section, flat with sub-sections as headings or as folds, and an item can be kept off the tiles while staying in the menu; each section also has an index page with the same list), a menu (tree on the left, or sections at the top; a drawer on phones), a footer text and a "Made with Looty" mention that can be turned off. The visitor only chooses light or dark.
 
+## Documents from other workspaces
+
+Changed by #615. Version 1 only linked documents of the portal's workspace. A portal can now show pages, projects, presentations and trainings of another workspace.
+
+- **Link and publish**: edit right on the document **and** the `share` right in its workspace, for the person who links and again for the person who publishes. A guest of that workspace has no `share` right. Showing more of the document (sub-pages, sources, running a notebook) and duplicating the portal count as linking.
+- **Rights lost later**: the online version stays, as for any document, and cannot be updated by that person. But the online version only counts while the portal is online. Putting back a portal that was cut or has ended, going back to a version that shows such a document differently, and opening the portal to more people (access, a later end date, copies, search engines) need the same rights on each document from elsewhere. Cutting, narrowing and withdrawing never do.
+- **Nothing said to those who cannot read it**: in every answer (composition, publication preview, visual preview and its search, visits, messages, MCP), a document the person cannot read has no title, no title given in the portal, no type, no workspace. This holds for documents of the portal's own workspace too. The published version still shows its title, since it is public to its visitors. When someone who cannot read it publishes, the real title goes online unchanged.
+- **The workspace of origin keeps control**: everyone who can edit the document, guests included, sees which portals show it and in which workspace, and withdraws it at once without any right on the portal. Its administrators have the list with the public links. The secret address is not given to people who cannot see the portal. In the trash, the document can still be withdrawn. Deleted for good, nobody could withdraw it any more, so it leaves the portal.
+- **Personal spaces are excluded both ways**: nothing is linked from one, and a portal in one only shows its own documents.
+- **A document moved to another workspace** must be linked again: the right was given for the former one. Meanwhile its online version stays, visible to its new administrators.
+- **Realtime events**: the workspace of origin receives `PORTAL_SHOWING_UPDATED`, without the portal or the document. The portal's workspace receives the usual event, which only names the portal.
+- **Restricted tokens**: an access token limited to some workspaces does not reach a portal that shows documents from outside them. An MCP client never links across workspaces, because an agreement covers one workspace; `read_portal` and `preview_portal` do not describe a document outside the token's workspaces.
+- **Rendering**: a document from elsewhere keeps the LaTeX preamble and the diagram styles of its workspace, frozen with it when they differ from the portal's.
+- **Storage** counts in the portal's workspace.
+
+Implementation: `portal_nodes.source_workspace` records the workspace the link was allowed for (null: the portal's own). `build.rs` merges the page trees of these workspaces (`Space::for_portal`), decides in `settle` and hides in `conceal`, after the real version is built.
+
 ## MCP
 
 This extends ADR 0027 without changing its protocol or its tokens.
@@ -76,6 +94,8 @@ This extends ADR 0027 without changing its protocol or its tokens.
 - **Pages hidden from the tree, in a separate "Portals" section.** Cleaner sidebar, but rights, history, trash and editing would need a second path.
 - **Reading live, like the public link.** No copy to store, but each edit goes out at once, and an image deleted in the workspace breaks the portal.
 - **Publishing document by document.** Finer, but the menu and links could point to pages that are not online. Excluding a document covers the need.
+- **Edit right alone for a document from another workspace** (#615). Simpler, but members without `share` cannot publish anything of their workspace; a portal elsewhere would be a way round.
+- **Approval by an administrator of the workspace of origin** (#615). Safer, but heavier than the public link, which asks for the same two rights. They see the document online and can withdraw it.
 - **Read access is enough to link.** Easier, but any reader could expose someone else's work.
 - **Withdrawing a trashed document at once.** Safer, but tidying the workspace would silently break a site others rely on. Withdrawing is one explicit click.
 - **Keeping progress on the server for signed-in visitors.** Two behaviours for one screen, and answers tied to a frozen copy of the training.
@@ -118,4 +138,4 @@ This extends ADR 0027 without changing its protocol or its tokens.
 
 Wanted by the owner, but not in the first version. Nothing above should make these impossible.
 
-- **Extensions of the same model**: a domain per portal, documents from several workspaces.
+- **Extensions of the same model**: a domain per portal. Documents from several workspaces are done (#615).
