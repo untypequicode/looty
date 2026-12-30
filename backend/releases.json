@@ -4,6 +4,27 @@
   "releases": [
     {
       "platform": "web",
+      "version": "0.129.0",
+      "date": "2026-12-30",
+      "title": {
+        "en": "Portals can show documents from other workspaces",
+        "fr": "Un portail peut montrer des documents d’autres espaces"
+      },
+      "notes": {
+        "en": [
+          "**Link a document from another workspace** to a portal: choose the workspace in *Link documents*. You need to be able to edit the document and to share in its workspace, and so does the person who publishes. Personal spaces stay apart.",
+          "**The document’s workspace keeps control**: everyone who can edit it sees which portal shows it and can withdraw it at once. Its administrators find the list in the workspace settings, under *Public links*.",
+          "**Nothing said to those who cannot read it**: while composing a portal, a document you cannot read no longer shows any title, not even the one it has in the portal."
+        ],
+        "fr": [
+          "**Reliez un document d’un autre espace** à un portail : choisissez l’espace dans *Relier des documents*. Il faut pouvoir modifier le document et partager dans son espace, et la personne qui publie aussi. Les espaces personnels restent à part.",
+          "**L’espace du document garde la main** : toute personne qui peut le modifier voit quel portail le montre et peut l’en retirer aussitôt. Ses administrateurs en trouvent la liste dans les paramètres de l’espace, sous *Liens publics*.",
+          "**Rien n’est dit à qui ne peut pas le lire** : pendant la composition d’un portail, un document que vous ne pouvez pas lire n’affiche plus aucun titre, pas même celui qu’il a dans le portail."
+        ]
+      }
+    },
+    {
+      "platform": "web",
       "version": "0.128.0",
       "date": "2026-12-30",
       "title": {
