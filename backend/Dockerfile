@@ -24,8 +24,9 @@ WORKDIR /app
 # xz-utils : `tlmgr --usermode` ajoute les paquets manquants dans uploads/latex (ADR 0025).
 # texlive-font-utils et ghostscript : epstopdf convertit les images EPS avant la compilation (pas de shell escape).
 # Image plus légère sans : docker build --build-arg WITH_LATEX=0
+# fonts-dejavu-core : les textes d'un dessin rendu en image pour un client MCP (sans police, ils disparaissent).
 ARG WITH_LATEX=1
-RUN apt-get update && apt-get install -y --no-install-recommends libssl3t64 ca-certificates \
+RUN apt-get update && apt-get install -y --no-install-recommends libssl3t64 ca-certificates fonts-dejavu-core \
  && if [ "$WITH_LATEX" = "1" ]; then apt-get install -y --no-install-recommends \
       texlive-latex-base texlive-latex-recommended texlive-latex-extra texlive-fonts-recommended \
       texlive-lang-french texlive-lang-english texlive-xetex texlive-luatex texlive-bibtex-extra texlive-science texlive-pictures biber lmodern \

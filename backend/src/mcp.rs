@@ -17,6 +17,7 @@ mod authoring;
 mod files;
 mod images;
 mod reading;
+mod scene;
 #[cfg(test)]
 mod tests;
 mod tools;

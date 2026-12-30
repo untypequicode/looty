@@ -31,7 +31,7 @@ A new token only reads. When a write tool is called without an agreement, the se
 
 ## Tools
 
-- Read: workspaces, search, pages (as Markdown, one or twenty at a time, with their images, and the text of their PDFs and drawings), tasks, boards, events, projects. An SVG can be drawn as PNG on the server (`resvg`). Only images embedded in it (`data:`) are loaded: the library's default would open any file path the drawing names, private uploads of other people included.
+- Read: workspaces, search, pages (as Markdown, one or twenty at a time, with their images, and the text of their PDFs and drawings), tasks, boards, events, projects. An SVG can be drawn as PNG on the server (`resvg`), and so can an Excalidraw drawing, through a simplified SVG (`mcp/scene.rs`): the exact rendering only exists in the browser, but handwriting cannot be told in words. Only images embedded in it (`data:`) are loaded: the library's default would open any file path the drawing names, private uploads of other people included.
 - Write: create a page or a hierarchy of pages, append to it, correct or rewrite it, add an image to it, rename it, move it to the trash; create a project, write its files, compile a LaTeX project; create, change and move a task; create an event; create a portal, arrange it and choose its look (ADR 0028); create a training.
 - Never: deleting for good, permissions, administration, mail, Moodle, Drive files, someone's answers to a training.
 

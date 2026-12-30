@@ -43,6 +43,9 @@ cleanup() {
 	# Une seule fois (EXIT suit INT et TERM) : un second passage recréerait $dir en root avec docker run.
 	trap - EXIT INT TERM
 	if [ "$status" -ne 0 ]; then
+		# « address already in use » : qui tient les ports 80 et 443 (le nom du processus demande root).
+		echo "Ports 80 and 443 on this machine:" >&2
+		{ sudo -n ss -Htulnp 'sport = :80 or sport = :443' || ss -Htuln 'sport = :80 or sport = :443'; } >&2 || true
 		compose logs --tail 80 || true
 		[ "$proxy" != traefik ] || traefik logs --tail 40 || true
 	fi

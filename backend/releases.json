@@ -4,6 +4,25 @@
   "releases": [
     {
       "platform": "web",
+      "version": "0.128.0",
+      "date": "2026-12-30",
+      "title": {
+        "en": "Claude sees your hand-drawn sketches",
+        "fr": "Claude voit vos dessins à main levée"
+      },
+      "notes": {
+        "en": [
+          "**A connected AI tool can get an Excalidraw drawing as an image**, handwriting and free strokes included. Before, it only read the texts and the arrows.",
+          "In an imported page, it follows images and files whose address starts with `uploads/`, even when the image stayed as text. A file that never reached Looty is reported as missing."
+        ],
+        "fr": [
+          "**Un outil d’IA relié peut recevoir un dessin Excalidraw en image**, écriture manuscrite et traits libres compris. Avant, il n’en lisait que les textes et les flèches.",
+          "Dans une page importée, il suit les images et fichiers dont l’adresse commence par `uploads/`, même quand l’image est restée du texte. Un fichier qui n’est jamais arrivé dans Looty est signalé comme manquant."
+        ]
+      }
+    },
+    {
+      "platform": "web",
       "version": "0.127.0",
       "date": "2026-12-30",
       "title": {

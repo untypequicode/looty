@@ -189,7 +189,7 @@ pub static TOOLS: &[Tool] = &[
     Tool {
         name: "read_page",
         title: "Read a page",
-        description: "Read a page as Markdown. `not_shown` lists what the page holds and Markdown cannot carry (images, embeds…); `images` numbers its images with their description and `type` (image/png, image/svg+xml…), see read_page_image; one marked `outside_looty` is hosted on another site and cannot be fetched. `attachments` numbers the PDF and drawings placed in the page, and the images and PDF its text links to, see read_page_attachment. `latex_macros` gives the workspace's own LaTeX commands when the page uses them. A long page comes in parts: call again with `start` set to the returned `next_start`.",
+        description: "Read a page as Markdown. `not_shown` lists what the page holds and Markdown cannot carry (images, embeds…); `images` numbers its images with their description and `type` (image/png, image/svg+xml…), see read_page_image; one marked `outside_looty` is hosted on another site and cannot be fetched. `attachments` numbers the PDF and drawings placed in the page, and the images and PDF its text links to, see read_page_attachment; one marked `missing` is named by the page but Looty does not have the file. `latex_macros` gives the workspace's own LaTeX commands when the page uses them. A long page comes in parts: call again with `start` set to the returned `next_start`.",
         level: Level::Read,
         writes_page: false,
         schema: || object(json!({ "page_id": id("Page"), "start": { "type": "integer", "minimum": 0, "description": "Character to start from (default 0)" } }), &["page_id"]),
@@ -225,10 +225,10 @@ pub static TOOLS: &[Tool] = &[
     Tool {
         name: "read_page_attachment",
         title: "Read a PDF or drawing of a page",
-        description: "Read a PDF or a drawing placed in a page, by its number in the `attachments` of read_page. A PDF gives its text page by page (a scan without a text layer cannot be read); a drawing gives the texts of its shapes and the arrows between them; an image linked from the text (an SVG drawing, a photo) comes as with read_page_image. A long text comes in parts: call again with `start` set to the returned `next_start`.",
+        description: "Read a PDF or a drawing placed in a page, by its number in the `attachments` of read_page. A PDF gives its text page by page (a scan without a text layer cannot be read); a drawing gives the texts of its shapes and the arrows between them, or with `as_png` an image of it (handwriting, sketches); an image linked from the text (an SVG drawing, a photo) comes as with read_page_image. A long text comes in parts: call again with `start` set to the returned `next_start`.",
         level: Level::Read,
         writes_page: false,
-        schema: || object(json!({ "page_id": id("Page"), "number": { "type": "integer", "minimum": 1, "description": "Which attachment (default 1)" }, "start": { "type": "integer", "minimum": 0, "description": "Character to start from (default 0)" }, "as_png": { "type": "boolean", "description": "A linked SVG drawing: get it drawn as a PNG image" } }), &["page_id"]),
+        schema: || object(json!({ "page_id": id("Page"), "number": { "type": "integer", "minimum": 1, "description": "Which attachment (default 1)" }, "start": { "type": "integer", "minimum": 0, "description": "Character to start from (default 0)" }, "as_png": { "type": "boolean", "description": "A drawing, or a linked SVG: get it drawn as a PNG image" } }), &["page_id"]),
         refs: &[need("page_id", Kind::Page)],
         allowed: None,
         publishes: None,

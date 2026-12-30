@@ -21,7 +21,7 @@ const MAX_IMAGE: u64 = 4 * 1024 * 1024;
 const MAX_MACROS: usize = 6000;
 const MAX_SVG: usize = 60_000;
 /// SVG rendu en PNG au plus.
-const MAX_SVG_FILE: u64 = 8 * 1024 * 1024;
+pub(super) const MAX_SVG_FILE: u64 = 8 * 1024 * 1024;
 
 fn number(c: &Call<'_>, arg: &str) -> ApiResult<Option<usize>> {
     match c.args.get(arg) {
@@ -131,7 +131,7 @@ async fn one(c: &Call<'_>, page: Uuid, start: usize, budget: usize) -> ApiResult
         }
         let files = super::attachments::of(c, page).await?;
         if !files.is_empty() {
-            v["attachments"] = json!(super::attachments::listed(&files));
+            v["attachments"] = json!(super::attachments::listed(&files).await);
         }
     }
     if start.saturating_add(budget) < md.chars().count() {
@@ -178,10 +178,11 @@ pub(super) async fn read_pages(c: &Call<'_>) -> ApiResult<Value> {
 
 async fn images_of(c: &Call<'_>, page: Uuid) -> ApiResult<Vec<(String, String)>> {
     let (state, html): (Option<Vec<u8>>, Option<String>) = sqlx::query_as("SELECT yjs_state, content FROM pages WHERE id = $1").bind(page).fetch_one(c.pool()).await?;
-    match state.filter(|s| !s.is_empty()) {
-        Some(s) => ai_pages::images(&s).map_err(|e| ApiError::Internal(format!("yjs decode: {e}"))),
-        None => Ok(ai_pages::html_images(html.as_deref().unwrap_or(""))),
-    }
+    let all = match state.filter(|s| !s.is_empty()) {
+        Some(s) => ai_pages::images(&s).map_err(|e| ApiError::Internal(format!("yjs decode: {e}")))?,
+        None => ai_pages::html_images(html.as_deref().unwrap_or("")),
+    };
+    Ok(all.into_iter().map(|(src, alt)| (local_upload(&c.state.base_url, &src).unwrap_or(src), alt)).collect())
 }
 
 /// Un fichier envoyé, cité par une page, doit être à la portée du jeton par lui-même : une page peut citer le
@@ -272,7 +273,7 @@ pub(super) async fn first_bytes(path: &std::path::Path) -> ApiResult<Vec<u8>> {
 
 /// Rendu PNG d'un SVG, sur fond blanc, 2 000 pixels au plus de côté. Seules les images incluses (`data:`) sont
 /// chargées : par défaut, usvg ouvrirait tout chemin du disque nommé dans le dessin, fichiers privés d'autres compris.
-fn rendered(svg: &[u8]) -> Result<Vec<u8>, String> {
+pub(super) fn rendered(svg: &[u8]) -> Result<Vec<u8>, String> {
     use resvg::{tiny_skia, usvg};
     static FONTS: std::sync::LazyLock<usvg::FontdbResolver> = std::sync::LazyLock::new(usvg::FontdbResolver::system);
     let resolvers = usvg::Resolvers {
@@ -289,6 +290,21 @@ fn rendered(svg: &[u8]) -> Result<Vec<u8>, String> {
     pixmap.encode_png().map_err(|e| e.to_string())
 }
 
+/// Un SVG dessiné en PNG, avec ce qu'il faut en savoir.
+pub(super) async fn drawn(svg: Vec<u8>, note: &str) -> ApiResult<Value> {
+    let png = tokio::task::spawn_blocking(move || rendered(&svg)).await.map_err(|e| ApiError::Internal(e.to_string()))?.map_err(|e| ApiError::bad_request(format!("this drawing cannot be drawn: {e}")))?;
+    Ok(json!({ "note": note, IMAGE: { "mime": "image/png", "data": base64::engine::general_purpose::STANDARD.encode(png) } }))
+}
+
+/// Adresse d'un fichier envoyé de cette instance, ramenée à `/uploads/…` : complète, ou sans `/` au début (pages
+/// importées). `None` si le fichier est ailleurs.
+pub(super) fn local_upload(base: &str, src: &str) -> Option<String> {
+    let local = src.strip_prefix(base.trim_end_matches('/')).unwrap_or(src);
+    let local = local.strip_prefix("./").or_else(|| local.strip_prefix('/')).unwrap_or(local);
+    let name = local.strip_prefix("uploads/")?;
+    Some(format!("/uploads/{}", crate::text::percent_decode(name.split(['?', '#']).next().unwrap_or(name))))
+}
+
 /// Une image sur le disque, telle qu'un client la lit : PNG, JPEG, GIF ou WebP en image, SVG en source, par
 /// morceaux à partir de `start`, ou en PNG (`as_png`) : un dessin d'1 Mo ferait sinon 17 morceaux.
 pub(super) async fn picture(path: &std::path::Path, name: &str, start: usize, as_png: bool) -> ApiResult<Value> {
@@ -298,8 +314,7 @@ pub(super) async fn picture(path: &std::path::Path, name: &str, start: usize, as
             return Err(ApiError::bad_request("this drawing is over 8 MB, too large to draw here"));
         }
         let bytes = tokio::fs::read(path).await.map_err(|_| ApiError::NotFound)?;
-        let png = tokio::task::spawn_blocking(move || rendered(&bytes)).await.map_err(|e| ApiError::Internal(e.to_string()))?.map_err(|e| ApiError::bad_request(format!("this drawing cannot be drawn: {e}")))?;
-        return Ok(json!({ "note": "Drawn from the SVG on a white background. Text in a font this server lacks may be missing: read the source for it.", IMAGE: { "mime": "image/png", "data": base64::engine::general_purpose::STANDARD.encode(png) } }));
+        return drawn(bytes, "Drawn from the SVG on a white background. Text in a font this server lacks may be missing: read the source for it.").await;
     }
     if mime == "image/svg+xml" {
         let svg = tokio::fs::read_to_string(path).await.map_err(|_| ApiError::NotFound)?;

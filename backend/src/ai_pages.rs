@@ -1144,6 +1144,17 @@ pub fn images(state: &[u8]) -> Result<Vec<(String, String)>, String> {
     Ok(out)
 }
 
+/// Fichiers envoyés cités par un `![texte](uploads/…)` resté tel quel dans le texte, après un import.
+fn written_links(text: &str) -> Vec<(&'static str, String, String)> {
+    text.match_indices("](")
+        .filter_map(|(i, _)| {
+            let src = text[i + 2..].split(')').next().filter(|s| s.contains("uploads/") && text[i + 2 + s.len()..].starts_with(')'))?;
+            let name = text[..i].rsplit('[').next().unwrap_or("");
+            Some(("link", src.trim().to_string(), name.to_string()))
+        })
+        .collect()
+}
+
 /// PDF et dessins d'une page, dans l'ordre : (genre, adresse du PDF ou scène du dessin, nom). Les liens du texte vers
 /// un fichier envoyé sont en `link` (adresse, texte du lien) : à l'appelant de dire lesquels il lit.
 pub fn attachments(state: &[u8]) -> Result<Vec<(&'static str, String, String)>, String> {
@@ -1160,8 +1171,11 @@ pub fn attachments(state: &[u8]) -> Result<Vec<(&'static str, String, String)>, 
                             },
                             _ => None,
                         });
-                        if let Some(h) = href.filter(|h| h.contains("uploads/")) {
-                            out.push(("link", h, d.insert.to_string(txn)));
+                        let text = d.insert.to_string(txn);
+                        match href {
+                            Some(h) if h.contains("uploads/") => out.push(("link", h, text)),
+                            Some(_) => {}
+                            None => out.extend(written_links(&text)),
                         }
                     }
                     continue;
@@ -1188,18 +1202,25 @@ pub fn html_attachments(html: &str) -> Vec<(&'static str, String, String)> {
     let toks = html::tokenize(html);
     toks.iter()
         .enumerate()
-        .filter_map(|(i, t)| {
-            let html::Tok::Open(name, a) = t else { return None };
+        .flat_map(|(i, t)| {
+            let (name, a) = match t {
+                html::Tok::Open(name, a) => (name, a),
+                html::Tok::Text(s) => return written_links(s),
+                _ => return vec![],
+            };
+            let link = || {
+                let href = html::attr(a, "href").filter(|h| h.contains("uploads/"))?;
+                let text = toks.get(i + 1).and_then(|t| if let html::Tok::Text(s) = t { Some(s.clone()) } else { None }).unwrap_or_default();
+                Some(("link", href.to_string(), text))
+            };
             match html::attr(a, "data-type") {
                 Some("pdf") => Some(("pdf", html::attr(a, "data-src").unwrap_or("").to_string(), html::attr(a, "data-name").unwrap_or("").to_string())),
                 Some("excalidraw") => Some(("drawing", html::attr(a, "data-scene").unwrap_or("").to_string(), String::new())),
-                _ if name == "a" => {
-                    let href = html::attr(a, "href").filter(|h| h.contains("uploads/"))?;
-                    let text = toks.get(i + 1).and_then(|t| if let html::Tok::Text(s) = t { Some(s.clone()) } else { None }).unwrap_or_default();
-                    Some(("link", href.to_string(), text))
-                }
+                _ if name == "a" => link(),
                 _ => None,
             }
+            .into_iter()
+            .collect()
         })
         .collect()
 }

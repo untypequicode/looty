@@ -6,7 +6,7 @@ use std::collections::HashMap;
 use std::path::PathBuf;
 use uuid::Uuid;
 
-use super::reading::upload_in_reach;
+use super::reading::{local_upload, upload_in_reach};
 use super::tools::Call;
 use crate::access::require_page_read;
 use crate::ai_pages::{self, MAX_READ_CHARS};
@@ -20,40 +20,53 @@ pub(super) async fn of(c: &Call<'_>, page: Uuid) -> ApiResult<Vec<(&'static str,
         None => ai_pages::html_attachments(html.as_deref().unwrap_or("")),
     };
     // Un lien du texte vers un fichier envoyé de cette instance : un dessin, une image ou un PDF à lire.
-    let base = c.state.base_url.trim_end_matches('/').to_string();
     let mut out: Vec<(&'static str, String, String)> = Vec::new();
     for (kind, src, name) in all {
-        if kind != "link" {
+        if kind == "drawing" {
             out.push((kind, src, name));
             continue;
         }
-        let local = src.strip_prefix(&base).unwrap_or(&src);
-        let Some(file) = local.strip_prefix("/uploads/").or_else(|| local.strip_prefix("uploads/")).map(|f| f.split(['?', '#']).next().unwrap_or(f).to_string()) else { continue };
-        let kind = match file.rsplit('.').next().map(str::to_ascii_lowercase).as_deref() {
+        let local = local_upload(&c.state.base_url, &src);
+        if kind != "link" {
+            out.push((kind, local.unwrap_or(src), name));
+            continue;
+        }
+        let Some(src) = local else { continue };
+        let kind = match src.rsplit('.').next().map(str::to_ascii_lowercase).as_deref() {
             Some("pdf") => "pdf",
             Some("svg" | "png" | "jpg" | "jpeg" | "gif" | "webp") => "image",
             _ => continue,
         };
-        let src = format!("/uploads/{file}");
         if !out.iter().any(|(_, s, _)| *s == src) {
-            out.push((kind, src, name.trim().to_string()));
+            // Sans texte de lien : le nom du fichier.
+            let name = if name.trim().is_empty() { src.rsplit('/').next().unwrap_or("").to_string() } else { name.trim().to_string() };
+            out.push((kind, src, name));
         }
     }
     Ok(out)
 }
 
 /// Ce que `read_page` en dit.
-pub(super) fn listed(list: &[(&'static str, String, String)]) -> Vec<Value> {
-    list.iter()
-        .enumerate()
-        .map(|(i, (kind, src, name))| {
-            let mut v = json!({ "number": i + 1, "type": kind, "name": name });
-            if *kind != "drawing" && !src.starts_with("/uploads/") {
-                v["outside_looty"] = json!(true);
+pub(super) async fn listed(list: &[(&'static str, String, String)]) -> Vec<Value> {
+    let mut out = Vec::new();
+    for (i, (kind, src, name)) in list.iter().enumerate() {
+        let mut v = json!({ "number": i + 1, "type": kind, "name": name });
+        if *kind != "drawing" {
+            match src.strip_prefix("/uploads/") {
+                None => v["outside_looty"] = json!(true),
+                // Une page importée peut citer un fichier que l'import n'a pas apporté.
+                Some(file) if missing(file).await => v["missing"] = json!(true),
+                Some(_) => {}
             }
-            v
-        })
-        .collect()
+        }
+        out.push(v);
+    }
+    out
+}
+
+/// Aucun fichier envoyé à ce nom : un nom à dossiers n'en est jamais un, et n'est pas cherché sur le disque.
+async fn missing(file: &str) -> bool {
+    !crate::upload::is_safe_name(file) || tokio::fs::metadata(PathBuf::from(crate::upload::UPLOAD_DIR).join(file)).await.is_err()
 }
 
 pub(super) async fn read(c: &Call<'_>) -> ApiResult<Value> {
@@ -69,6 +82,23 @@ pub(super) async fn read(c: &Call<'_>) -> ApiResult<Value> {
     };
     let list = of(c, page).await?;
     let (kind, src, name) = list.get(n - 1).cloned().ok_or_else(|| ApiError::bad_request(format!("this page has {} attachment(s), numbered from 1", list.len())))?;
+    let as_png = c.args.get("as_png").and_then(Value::as_bool).unwrap_or(false);
+    if let Some(file) = src.strip_prefix("/uploads/").filter(|_| kind != "drawing") {
+        if missing(file).await {
+            return Err(ApiError::bad_request("the page names this file, but Looty does not have it: an import did not bring it, or it was removed. The person can add it to the page in Looty"));
+        }
+    }
+    if kind == "drawing" && as_png {
+        if src.len() as u64 > super::reading::MAX_SVG_FILE {
+            return Err(ApiError::bad_request("this drawing is over 8 MB, too large to draw here"));
+        }
+        let svg = super::scene::svg(&src).ok_or_else(|| ApiError::bad_request("this drawing is empty"))?;
+        let mut v = super::reading::drawn(svg.into_bytes(), "Simplified drawing of the scene on a white background: lines, fonts and fills differ a little from the page. Call again without as_png for the exact texts.").await?;
+        v["page_id"] = json!(page);
+        v["number"] = json!(n);
+        v["type"] = json!(kind);
+        return Ok(v);
+    }
     let text = if kind == "drawing" {
         drawing(&src)
     } else if kind == "image" {
@@ -76,7 +106,7 @@ pub(super) async fn read(c: &Call<'_>) -> ApiResult<Value> {
         let file = src.trim_start_matches("/uploads/").to_string();
         upload_in_reach(c, page, ws, &file).await?;
         let path = PathBuf::from(crate::upload::UPLOAD_DIR).join(&file);
-        let mut v = super::reading::picture(&path, &file, start, c.args.get("as_png").and_then(Value::as_bool).unwrap_or(false)).await?;
+        let mut v = super::reading::picture(&path, &file, start, as_png).await?;
         v["page_id"] = json!(page);
         v["number"] = json!(n);
         v["type"] = json!(kind);
@@ -147,7 +177,7 @@ pub(super) fn drawing(scene: &str) -> String {
     }
     let free = all.iter().filter(|e| matches!(e["type"].as_str(), Some("freedraw" | "image"))).count() + lines;
     if free > 0 {
-        out.push(format!("Also {free} free stroke(s), picture(s) or line(s) not attached to shapes, which cannot be described here."));
+        out.push(format!("Also {free} free stroke(s), picture(s) or line(s) not attached to shapes, which words cannot describe: give `as_png` to see the drawing."));
     }
     if out.is_empty() {
         "This drawing is empty.".into()

@@ -1565,6 +1565,10 @@ async fn a_pdf_and_a_drawing_of_a_page_are_read_as_text(pool: PgPool) {
     assert!(one["text"].as_str().unwrap().contains("--- page 2 ---\nExercice 2 sur les arbres"), "{one}");
     let two = w.json(&t, "read_page_attachment", json!({ "page_id": p, "number": 2 })).await;
     assert!(two["text"].as_str().unwrap().contains("- s → t"), "{two}");
+    // Le même dessin en image, pour ce que les mots ne disent pas.
+    let auth = format!("Bearer {t}");
+    let (_, seen) = w.rpc(&[("authorization", &auth)], "tools/call", json!({ "name": "read_page_attachment", "arguments": { "page_id": p, "number": 2, "as_png": true } })).await;
+    assert_eq!(seen["result"]["content"][1]["mimeType"], "image/png", "{seen}");
     assert_eq!(w.tool(&t, "read_page_attachment", json!({ "page_id": p, "number": 3 })).await.unwrap_err(), NOT_FOUND);
     assert!(w.tool(&t, "read_page_attachment", json!({ "page_id": p, "number": 4 })).await.unwrap_err().contains("outside Looty"));
     assert!(w.tool(&t, "read_page_attachment", json!({ "page_id": p, "number": 5 })).await.unwrap_err().contains("4 attachment"));
@@ -1618,6 +1622,35 @@ async fn untyped_project_images_and_drawings_linked_from_a_page_are_read(pool: P
     // Écrit dans l'éditeur : le lien est une marque du texte.
     let q = page(&pool, w.ws, w.ana, "Notes 2", &format!("Voir [le schéma](/uploads/{svg_name})"), None).await;
     assert_eq!(w.json(&t, "read_page", json!({ "page_id": q })).await["attachments"][0]["type"], "image");
+}
+
+/// Pages importées (#621) : adresse sans `/` au début, ou image Markdown restée du texte, dont le fichier n'est pas venu.
+#[sqlx::test]
+async fn relative_addresses_are_followed_and_a_missing_file_is_said_missing(pool: PgPool) {
+    let w = world(&pool).await;
+    let t = token(&pool, w.ana, "Claude", "mcp", &[w.ws], false).await;
+    let p = page(&pool, w.ws, w.ana, "Polynômes", "", None).await;
+    let png = image(&w, w.ws, Some(p), w.ana, b"\x89PNG\r\n\x1a\n...").await;
+    let lost = "uploads/a231d505/b7/shapes%20at%2024-10-03%2008.14.51.svg";
+    let html = format!(r#"<p>![]({lost})</p><p>![Schéma](uploads/{png}) et ![ailleurs](https://example.org/a.png)</p><img src="uploads/{png}" alt="Photo">"#);
+    sqlx::query("UPDATE pages_all SET yjs_state = NULL, content = $2 WHERE id = $1").bind(p).bind(html).execute(&pool).await.unwrap();
+    let listed = json!([{ "number": 1, "type": "image", "name": "shapes at 24-10-03 08.14.51.svg", "missing": true }, { "number": 2, "type": "image", "name": "Schéma" }]);
+    let read = w.json(&t, "read_page", json!({ "page_id": p })).await;
+    assert_eq!((&read["attachments"], &read["images"]), (&listed, &json!([{ "number": 1, "description": "Photo", "type": "image/png" }])));
+    assert!(w.tool(&t, "read_page_attachment", json!({ "page_id": p, "as_png": true })).await.unwrap_err().contains("does not have it"));
+    let auth = format!("Bearer {t}");
+    for (tool, args) in [("read_page_attachment", json!({ "page_id": p, "number": 2 })), ("read_page_image", json!({ "page_id": p }))] {
+        let (_, b) = w.rpc(&[("authorization", &auth)], "tools/call", json!({ "name": tool, "arguments": args })).await;
+        assert_eq!(b["result"]["content"][1]["mimeType"], "image/png", "{tool}: {b}");
+    }
+    // La même page ouverte dans l'éditeur : le texte est dans l'état Yjs.
+    let q = page(&pool, w.ws, w.ana, "Polynômes 2", "", None).await;
+    let state = crate::ai_pages::blocks_to_state(&[crate::ai_pages::Block::Para(vec![crate::ai_pages::Inline::Text(format!("![]({lost}) ![Schéma](uploads/{png})"), vec![])])]);
+    sqlx::query("UPDATE pages_all SET yjs_state = $2 WHERE id = $1").bind(q).bind(state).execute(&pool).await.unwrap();
+    assert_eq!(w.json(&t, "read_page", json!({ "page_id": q })).await["attachments"], listed);
+    // Un chemin qui sort du dossier des envois n'est jamais ouvert.
+    sqlx::query("UPDATE pages_all SET yjs_state = NULL, content = '<a href=\"uploads/..%2F..%2Fsecret.png\">x</a>' WHERE id = $1").bind(q).execute(&pool).await.unwrap();
+    assert_eq!(w.json(&t, "read_page", json!({ "page_id": q })).await["attachments"][0]["missing"], true);
 }
 
 #[sqlx::test]
