@@ -38,24 +38,30 @@
   const T = fr ? {
     title: 'Connexion à votre Looty', intro: 'Saisissez l’adresse du serveur Looty de votre équipe.', label: 'Adresse du serveur', connect: 'Se connecter',
     invalid_url: 'Adresse invalide.', unreachable: 'Serveur injoignable. Vérifiez l’adresse et votre connexion.', not_looty: 'Ce serveur ne répond pas comme un serveur Looty.', checking: 'Vérification…',
+    pending: (n) => `${n} modification${n > 1 ? 's' : ''} faite${n > 1 ? 's' : ''} hors ligne sur l’ancien serveur ${n > 1 ? 'n’ont' : 'n’a'} pas encore été envoyée${n > 1 ? 's' : ''}. Changer de serveur les supprime.`, discard: 'Supprimer et changer de serveur',
   } : {
     title: 'Connect to your Looty', intro: 'Enter the address of your team\'s Looty server.', label: 'Server address', connect: 'Connect',
     invalid_url: 'Invalid address.', unreachable: 'Server unreachable. Check the address and your connection.', not_looty: 'This server doesn\'t respond like a Looty server.', checking: 'Checking…',
+    pending: (n) => `${n} change${n > 1 ? 's' : ''} made offline on the previous server ${n > 1 ? 'have' : 'has'} not been sent yet. Changing server deletes ${n > 1 ? 'them' : 'it'}.`, discard: 'Delete and change server',
   }
   document.documentElement.lang = fr ? 'fr' : 'en'
   document.querySelectorAll('[data-i18n]').forEach((el) => { el.textContent = T[el.dataset.i18n] })
   const f = document.getElementById('f'), go = document.getElementById('go'), err = document.getElementById('err')
+  // Confirmation demandée pour cette adresse seulement : une autre saisie la redemande.
+  let discard = false
+  document.getElementById('server').addEventListener('input', () => { discard = false; go.textContent = T.connect; err.textContent = '' })
   f.addEventListener('submit', async (e) => {
     e.preventDefault()
     go.disabled = true; go.textContent = T.checking; err.textContent = ''
     try {
-      const r = await fetch('/__looty/setup', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ server: document.getElementById('server').value }) })
+      const r = await fetch('/__looty/setup', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ server: document.getElementById('server').value, discard }) })
       const j = await r.json()
+      if (r.status === 409) { discard = true; err.textContent = T.pending(j.pending); go.disabled = false; go.textContent = T.discard; return }
       if (!r.ok) throw new Error(T[j.error] || j.error)
       location.href = '/'
     } catch (x) {
       err.textContent = x.message
-      go.disabled = false; go.textContent = T.connect
+      discard = false; go.disabled = false; go.textContent = T.connect
     }
   })
 </script>

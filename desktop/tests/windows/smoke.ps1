@@ -90,6 +90,22 @@ Check 'looty:// link opens the page in the running app' (Wait-Until { (Server-Lo
 Check 'still a single instance' (@(Looty-Processes | Where-Object { $_.MainWindowHandle -ne 0 }).Count -le 1)
 Screenshot '2-looty-link'
 
+# --- Déconnexion, puis changement de serveur : plus de copie locale des documents ---
+$cacheRoot = Join-Path $env:LOCALAPPDATA 'looty'
+function Cached-Page([string] $path) { @(Get-ChildItem $cacheRoot -Recurse -Filter '*.meta' -ErrorAction SilentlyContinue | Where-Object { (Get-Content $_.FullName -Raw) -like "*$path*" }).Count -gt 0 }
+Check 'document kept on the device while signed in' (Wait-Until { (Server-Log) -match 'dbs=keep%2Clooty-page%3Ap42&at=%2Fw%2Fw1%2Fdoc%2Fp42' } 30)
+Check 'page in the offline copy while signed in' (Wait-Until { Cached-Page '/w/w1/doc/p42' } 15)
+Start-Process 'looty://w/w1/sign-out' | Out-Null
+Check 'signing out deletes the local documents, nothing else' (Wait-Until { (Server-Log) -match 'dbs=keep&at=%2Fafter-sign-out' } 30) (Server-Log)
+Check 'signing out deletes the offline copy' (-not (Cached-Page '/w/w1/doc/p42'))
+$before = (Server-Log).Length
+Start-Process 'looty://w/w1/doc/p42' | Out-Null
+Check 'document kept again after signing back in' (Wait-Until { (Server-Log).Substring($before) -match 'dbs=keep%2Clooty-page%3Ap42&at=%2Fw%2Fw1%2Fdoc%2Fp42' } 30)
+Start-Process 'looty://w/w1/change-server' | Out-Null
+Check 'changing server deletes the local documents' (Wait-Until { (Server-Log) -match 'dbs=keep&at=%2Fafter-change' } 30) (Server-Log)
+Check 'changing server deletes the offline copy of the previous one' (-not (Cached-Page '/w/w1/doc/p42'))
+Check 'removal confirmed by the page' (Wait-Until { -not (Test-Path (Join-Path $env:APPDATA 'looty\wipe-documents')) } 15)
+
 # --- Session gardée après redémarrage, et chiffrée sur le disque ---
 Stop-Looty
 # Clé de chiffrement dans le gestionnaire d'identifiants Windows : session.enc ; session.json

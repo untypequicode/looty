@@ -719,6 +719,7 @@ fn main() {
             let nav_handle = handle.clone();
             let popup_handle = handle.clone();
             let dl_handle = handle.clone();
+            let wipe_origin = proxy_state.local_origin();
             let main_window = WebviewWindowBuilder::new(app, "main", WebviewUrl::External(boot))
                 .title("Looty")
                 .inner_size(1280.0, 820.0)
@@ -735,6 +736,13 @@ fn main() {
                     tauri::webview::NewWindowResponse::Deny
                 })
                 .on_download(move |_webview, event| on_download(&dl_handle, event))
+                // Après une déconnexion ou un changement de serveur : copies locales des documents supprimées.
+                .on_page_load(move |w, load| {
+                    let local = load.url().origin().ascii_serialization() == wipe_origin;
+                    if local && load.event() == tauri::webview::PageLoadEvent::Finished && config::document_wipe_pending() {
+                        let _ = w.eval(config::WIPE_DOCUMENTS_JS);
+                    }
+                })
                 .build()?;
             enable_spellcheck(&main_window);
             enable_media(&main_window, proxy_state.local_origin());

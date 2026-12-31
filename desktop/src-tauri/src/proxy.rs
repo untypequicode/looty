@@ -329,6 +329,7 @@ async fn handle(State(p): State<Shared>, req: Request) -> Response {
             Ok(r) => {
                 if path.starts_with("/api/auth/logout") {
                     p.offline.clear();
+                    config::request_document_wipe();
                 }
                 return r;
             }
@@ -578,9 +579,20 @@ async fn local_route(p: &Shared, rest: &str, req: Request) -> Response {
                 Ok(b) => b,
                 Err(_) => return StatusCode::BAD_REQUEST.into_response(),
             };
-            let url = serde_json::from_slice::<serde_json::Value>(&body).ok().and_then(|v| v["server"].as_str().map(str::to_string)).unwrap_or_default();
+            let asked = serde_json::from_slice::<serde_json::Value>(&body).unwrap_or_default();
+            let url = asked["server"].as_str().unwrap_or_default().to_string();
             match check_server(&p.client, &url).await {
                 Ok(server) => {
+                    // Autre serveur : rien du précédent ne reste sur l'appareil. Des modifications pas encore
+                    // envoyées seraient perdues : la page demande d'abord confirmation.
+                    if p.config.read().unwrap().server.as_ref().is_some_and(|old| *old != server) {
+                        let pending = p.offline.pending();
+                        if pending > 0 && asked["discard"] != true {
+                            return (StatusCode::CONFLICT, axum::Json(serde_json::json!({ "error": "pending", "pending": pending }))).into_response();
+                        }
+                        p.offline.clear();
+                        config::request_document_wipe();
+                    }
                     config::clear_jar(&p.jar);
                     {
                         let mut cfg = p.config.write().unwrap();
@@ -592,6 +604,10 @@ async fn local_route(p: &Shared, rest: &str, req: Request) -> Response {
                 }
                 Err(code) => (StatusCode::BAD_REQUEST, axum::Json(serde_json::json!({ "error": code }))).into_response(),
             }
+        }
+        (Method::POST, "documents-wiped") => {
+            config::document_wipe_done();
+            StatusCode::NO_CONTENT.into_response()
         }
         (Method::GET, "sso-wait") => html(include_str!("sso-wait.html")),
         (Method::GET, "quick-add") => html(include_str!("quick-add.html")),

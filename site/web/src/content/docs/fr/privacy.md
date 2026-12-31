@@ -27,9 +27,9 @@ L’application a besoin de l’adresse d’un serveur et d’un compte sur ce s
 | --- | --- | --- |
 | Adresse du serveur et préférences | Se connecter et retenir vos choix | Jusqu’à ce que vous les changiez ou les supprimiez |
 | Cookies de session | Rester connecté | Chiffrés avec une clé gardée dans le Gestionnaire d’identification de Windows ou le trousseau de Linux. Sans trousseau disponible, ils sont gardés en clair dans votre dossier personnel. Ils ne sont plus valables après la déconnexion, et sont supprimés quand vous changez de serveur |
-| Copie hors ligne de ce que vous avez ouvert : tableaux, tâches, documents, agendas, mail, fichiers | Lire sans connexion | Non chiffrée par Looty. Depuis la version 0.10.0, ce qui n’a pas servi depuis 30 jours est retiré et le total est limité à 500 Mo. Supprimée quand vous vous déconnectez |
-| Modifications faites hors ligne | Les envoyer au retour du serveur | Jusqu’à leur envoi ou jusqu’à la déconnexion |
-| Copies locales des documents ouverts dans l’éditeur, et réglages d’affichage | Modifier hors ligne et fusionner | Dans le stockage de la vue web de l’application. **La déconnexion ne les supprime pas** |
+| Copie hors ligne de ce que vous avez ouvert : tableaux, tâches, documents, agendas, mail, fichiers | Lire sans connexion | Non chiffrée par Looty. Depuis la version 0.10.0, ce qui n’a pas servi depuis 30 jours est retiré et le total est limité à 500 Mo. Supprimée quand vous vous déconnectez ou changez de serveur |
+| Modifications faites hors ligne | Les envoyer au retour du serveur | Jusqu’à leur envoi, ou jusqu’à la déconnexion ou au changement de serveur (l’application demande d’abord s’il en reste) |
+| Copies locales des documents ouverts dans l’éditeur, et réglages d’affichage | Modifier hors ligne et fusionner | Dans le stockage de la vue web de l’application. Les documents sont supprimés quand vous vous déconnectez ou changez de serveur, **depuis la version 0.10.2**. Les réglages d’affichage restent |
 | Journal technique | Comprendre un problème | 3 fichiers quotidiens au plus. Jamais envoyé |
 
 La copie hors ligne n’est pas chiffrée par Looty : protégez votre ordinateur avec un mot de passe de session et le chiffrement du disque.
@@ -38,7 +38,7 @@ L’application Android garde aussi une copie hors ligne de votre contenu et vot
 
 ### Supprimer les données de votre appareil
 
-1. **Déconnectez-vous** dans l’application : la copie hors ligne est supprimée. Faites-le avant de changer de serveur, car changer de serveur ne supprime pas la copie du précédent.
+1. **Déconnectez-vous** dans l’application : la copie hors ligne et les documents locaux sont supprimés. Il faut être connecté au serveur. Avant la version 0.10.2, les documents ouverts dans l’éditeur restaient, et changer de serveur ne supprimait pas la copie du précédent : mettez d’abord l’application à jour.
 2. Désinstallez l’application. Sous Windows, cochez l’option qui supprime les données de l’application : elle retire le stockage de la vue web.
 3. Supprimez ce qui reste, si vous le souhaitez. Sous Windows : les dossiers `looty` dans `%APPDATA%` et `%LOCALAPPDATA%`. Sous Linux : `looty` dans `~/.config`, `~/.local/share`, `~/.local/state` et `~/.cache`, et `~/.local/share/app.looty.desktop`.
 

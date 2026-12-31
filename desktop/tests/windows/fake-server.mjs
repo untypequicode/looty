@@ -19,6 +19,23 @@ const page = (path) => `<!doctype html><html><head><meta charset="utf-8"><title>
     .then(() => fetch('/api/auth/me')).then((r) => r.json())
     .then((me) => me.authenticated ? me : fetch('/api/test-login', { method: 'POST' }).then(() => ({ authenticated: 'new' })))
     .then((me) => { document.getElementById('state').textContent = 'signed in: ' + me.authenticated; fetch('/api/hit?from=signed-in') })
+    .then(() => localData())
+  // Copies locales de l'éditeur (Editor.vue) : créées par une page « /doc/ », effacées par l'application après une
+  // déconnexion (« /sign-out ») ou un changement de serveur (« /change-server »). La base « keep » n'est pas concernée.
+  const open = (name) => new Promise((ok) => { const q = indexedDB.open(name); q.onsuccess = () => { q.result.close(); ok() } })
+  const names = async () => (await indexedDB.databases()).map((d) => d.name).sort().join(',')
+  async function localData() {
+    const p = location.pathname
+    if (p.includes('/doc/')) { await open('looty-page:p42'); await open('keep') }
+    if (p.endsWith('/sign-out')) { await fetch('/api/auth/logout', { method: 'POST' }); location.href = '/after-sign-out'; return }
+    if (p.endsWith('/change-server')) {
+      const r = await fetch('/__looty/setup', { method: 'POST', body: JSON.stringify({ server: 'http://localhost:${port}' }) })
+      if (r.ok) location.href = '/after-change'
+      return
+    }
+    // L'effacement suit le chargement de la page : l'état est relevé pendant quelques secondes.
+    for (let i = 0; i < 10; i++) { await fetch('/api/hit?dbs=' + encodeURIComponent(await names()) + '&at=' + encodeURIComponent(p)); await new Promise((r) => setTimeout(r, 500)) }
+  }
 </script></body></html>`
 
 const json = (res, v, headers = {}) => { res.writeHead(200, { 'Content-Type': 'application/json', ...headers }); res.end(JSON.stringify(v)) }
@@ -31,6 +48,7 @@ http.createServer((req, res) => {
     case '/api/health': return json(res, { status: 'ok', desktop_sso: false })
     case '/api/test-login': return json(res, { ok: true }, { 'Set-Cookie': `looty_session=${SESSION}; Path=/; HttpOnly; SameSite=Lax; Max-Age=86400` })
     case '/api/auth/me': return json(res, signedIn ? { authenticated: true, user: { id: 'u1', name: 'Windows Test', email: 'win@test' } } : { authenticated: false })
+    case '/api/auth/logout': return json(res, { ok: true }, { 'Set-Cookie': 'looty_session=; Path=/; HttpOnly; Max-Age=0' })
     case '/api/hit': return json(res, { ok: true })
     case '/api/workspaces': return json(res, signedIn ? { workspaces: [{ id: 'w1', name: 'Test space' }] } : { workspaces: [] })
     case '/api/user/notifications': return json(res, { events: [] })

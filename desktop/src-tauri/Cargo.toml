@@ -1,6 +1,6 @@
 [package]
 name = "looty-desktop"
-version = "0.10.1"
+version = "0.10.2"
 description = "Looty desktop app"
 edition = "2021"
 license = "GPL-3.0-only"

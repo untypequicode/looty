@@ -27,9 +27,9 @@ The app needs a server address and an account on that server. It keeps on your c
 | --- | --- | --- |
 | Server address and preferences | Connect and remember your choices | Until you change or delete them |
 | Session cookies | Stay signed in | Encrypted with a key kept in the Windows Credential Manager or the Linux keyring. If no keyring is available, they are stored unencrypted in your user folder. No longer valid once you sign out, deleted when you change server |
-| Offline copy of what you opened: boards, tasks, documents, calendars, mail, files | Read without a connection | Not encrypted by Looty. Since version 0.10.0, entries unused for 30 days are removed and the total is limited to 500 MB. Deleted when you sign out |
-| Changes made offline | Send them when the server is back | Until they are sent, or until you sign out |
-| Local copies of documents opened in the editor, and display settings | Edit offline and merge | In the storage of the app's web view. **Signing out does not delete them** |
+| Offline copy of what you opened: boards, tasks, documents, calendars, mail, files | Read without a connection | Not encrypted by Looty. Since version 0.10.0, entries unused for 30 days are removed and the total is limited to 500 MB. Deleted when you sign out or change server |
+| Changes made offline | Send them when the server is back | Until they are sent, or until you sign out or change server (the app asks first if some are waiting) |
+| Local copies of documents opened in the editor, and display settings | Edit offline and merge | In the storage of the app's web view. The documents are deleted when you sign out or change server, **since version 0.10.2**. The display settings stay |
 | Technical log | Diagnose a problem | At most 3 daily files. Never sent |
 
 The offline copy is not encrypted by Looty: protect your computer with a session password and disk encryption.
@@ -38,7 +38,7 @@ The Android app also keeps an offline copy of your content and your session on t
 
 ### Delete the data on your device
 
-1. **Sign out** in the app: this deletes the offline copy. Do it before you change server, because changing server does not delete the copy of the previous one.
+1. **Sign out** in the app: this deletes the offline copy and the local documents. You must be connected to the server. Before version 0.10.2, the documents opened in the editor stayed, and changing server did not delete the copy of the previous one: update the app first.
 2. Uninstall the app. On Windows, tick the option that deletes the application data: it removes the storage of the web view.
 3. Delete what is left, if you wish. On Windows: the `looty` folders in `%APPDATA%` and `%LOCALAPPDATA%`. On Linux: `looty` in `~/.config`, `~/.local/share`, `~/.local/state` and `~/.cache`, and `~/.local/share/app.looty.desktop`.
 

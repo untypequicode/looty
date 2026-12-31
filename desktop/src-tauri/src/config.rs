@@ -213,6 +213,40 @@ pub fn migrate_plain_session(jar: &Jar) {
     }
 }
 
+// ---------------------------------------------------------------------------
+// Copies locales de l'éditeur (IndexedDB de la vue web)
+// ---------------------------------------------------------------------------
+//
+// Seule une page peut supprimer ces bases : la demande est notée dans un fichier (elle survit à un
+// arrêt), exécutée au chargement de page suivant, puis levée quand la page confirme l'effacement.
+
+fn wipe_path() -> PathBuf {
+    data_dir().join("wipe-documents")
+}
+
+pub fn request_document_wipe() {
+    if let Err(e) = write_private(&wipe_path(), b"") {
+        tracing::warn!("cannot request the removal of local documents: {e}");
+    }
+}
+
+pub fn document_wipe_pending() -> bool {
+    wipe_path().exists()
+}
+
+pub fn document_wipe_done() {
+    let _ = std::fs::remove_file(wipe_path());
+}
+
+/// Script de la page : supprime les bases `looty-page:<id>` (voir Editor.vue), puis confirme.
+pub const WIPE_DOCUMENTS_JS: &str = r#"(async () => {
+  try {
+    const names = (await indexedDB.databases()).map((d) => d.name).filter((n) => n && n.startsWith('looty-page:'))
+    await Promise.all(names.map((n) => new Promise((ok, ko) => { const q = indexedDB.deleteDatabase(n); q.onsuccess = ok; q.onerror = ko })))
+    await fetch('/__looty/documents-wiped', { method: 'POST' })
+  } catch (e) { console.warn('local documents not removed', e) }
+})()"#;
+
 pub fn clear_jar(jar: &Jar) {
     if let Ok(mut s) = jar.lock() {
         s.clear();
