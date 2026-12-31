@@ -85,7 +85,7 @@ jobs:
         run: |
           python3 -m venv "$RUNNER_TEMP/venv"
           "$RUNNER_TEMP/venv/bin/pip" install --quiet jsonschema PyYAML
-          for t in version installer defaultLocale; do curl -sfL "https://aka.ms/winget-manifest.$t.1.10.0.schema.json" -o "$RUNNER_TEMP/$t.json"; done
+          for t in version installer defaultLocale; do curl -sfL "https://aka.ms/winget-manifest.$t.1.28.0.schema.json" -o "$RUNNER_TEMP/$t.json"; done
           "$RUNNER_TEMP/venv/bin/python" - "$RUNNER_TEMP" <<'PY'
           import glob, json, sys, yaml, jsonschema
           tmp = sys.argv[1]

@@ -87,7 +87,7 @@ export default defineConfig({
           { slug: 'docs/host/security' },
         ] },
         { label: 'Reference', translations: { fr: 'Référence' }, items: [{ slug: 'docs/reference/environment' }] },
-        { label: 'FAQ', translations: { fr: 'FAQ' }, items: [{ slug: 'docs/faq' }] },
+        { label: 'FAQ', translations: { fr: 'FAQ' }, items: [{ slug: 'docs/faq' }, { slug: 'privacy' }] },
         { label: 'Looty compared', translations: { fr: 'Looty face aux autres' }, items: [{ slug: 'docs/compare' }, { label: 'Comparisons', translations: { fr: 'Comparaisons' }, items: [{ autogenerate: { directory: 'docs/compare/vs' } }] }] },
       ],
     }),

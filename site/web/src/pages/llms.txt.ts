@@ -32,6 +32,7 @@ ${section('docs/compare', 'Looty compared')}
 ## Optional
 
 - [FAQ](${url('/docs/faq/')}): frequently asked questions
+- [Privacy policy](${url('/privacy/')}): what the apps store, send and keep
 - [Themes](${url('/themes/')}): the ten interface themes
 `
   return new Response(body, { headers: { 'Content-Type': 'text/plain; charset=utf-8' } })

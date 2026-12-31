@@ -31,7 +31,7 @@ sha = String(sha).toUpperCase()
 if (!/^[0-9A-F]{64}$/.test(sha)) { console.error('SHA-256 must be 64 hex characters'); process.exit(1) }
 
 const ID = 'untypequicode.Looty'
-const SCHEMA = '1.10.0'
+const SCHEMA = '1.28.0'
 const head = (type, extra = '') => `# yaml-language-server: $schema=https://aka.ms/winget-manifest.${type}.${SCHEMA}.schema.json\n\nPackageIdentifier: ${ID}\nPackageVersion: ${version}\n${extra}`
 const tail = (type) => `ManifestType: ${type}\nManifestVersion: ${SCHEMA}\n`
 const q = (s) => JSON.stringify(s) // JSON est du YAML valide : guillemets et échappements sûrs
@@ -60,6 +60,7 @@ Installers:
 Publisher: Looty contributors
 PublisherUrl: ${repository}
 PublisherSupportUrl: ${repository}/issues
+PrivacyUrl: ${site}/privacy/
 PackageName: Looty
 PackageUrl: ${site}
 License: GPL-3.0

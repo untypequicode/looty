@@ -74,7 +74,7 @@ Likely review remarks: the app shows an empty window without a server (explain i
 
 Package id `untypequicode.Looty`, installer type `nullsoft` (Tauri NSIS), per-user scope, `/S` silent switch, x64, URL `https://github.com/untypequicode/looty/releases/download/desktop-vX.Y.Z/Looty_X.Y.Z_x64-setup.exe`.
 
-First submission (**owner**), because `wingetcreate update` needs an existing package. The manifests for the latest desktop release (0.8.4, schema-validated against the Microsoft 1.10.0 JSON schemas) are in `packaging/winget/manifests/u/untypequicode/Looty/0.8.4/`; regenerate them with `node scripts/winget-manifest.mjs X.Y.Z packaging/winget --download` if a newer desktop release exists. One command does the rest, asking for confirmation before each GitHub action (fork `microsoft/winget-pkgs`, branch, push, PR):
+First submission (**owner**), because `wingetcreate update` needs an existing package. The manifests for the latest desktop release (0.8.4, schema-validated against the Microsoft 1.28.0 JSON schemas) are in `packaging/winget/manifests/u/untypequicode/Looty/0.8.4/`; regenerate them with `node scripts/winget-manifest.mjs X.Y.Z packaging/winget --download` if a newer desktop release exists. One command does the rest, asking for confirmation before each GitHub action (fork `microsoft/winget-pkgs`, branch, push, PR):
 
 ```sh
 gh auth status   # logged in as the account that will own the fork
@@ -93,4 +93,4 @@ From then on `release.yml` runs `winget.yml` after each desktop release: it uplo
 
 ## Verification status
 
-F-Droid: see [packaging-fdroid.md](packaging-fdroid.md). Done offline: `appstreamcli validate`, `desktop-file-validate`, yamllint, winget manifests against the Microsoft 1.10.0 JSON schemas. The Flatpak build itself and `flatpak-builder-lint` run in the "Packaging" workflow; see the PR checks. `wingetcreate` and the real winget validation cannot run outside Windows/CI.
+F-Droid: see [packaging-fdroid.md](packaging-fdroid.md). Done offline: `appstreamcli validate`, `desktop-file-validate`, yamllint, winget manifests against the Microsoft 1.28.0 JSON schemas. The Flatpak build itself and `flatpak-builder-lint` run in the "Packaging" workflow; see the PR checks. `wingetcreate` and the real winget validation cannot run outside Windows/CI.
