@@ -62,7 +62,7 @@ Quand l'administrateur a activé les tunnels PC (`LOOTY_TUNNELS=on`), une person
 1. Dans le notebook, ouvrez la fenêtre **Moteur**, choisissez **Serveur Jupyter**, puis **Utiliser mon PC**.
 2. Choisissez le service (Jupyter avec Python, R ou d'autres noyaux) et l'adresse de Jupyter sur votre PC (`http://127.0.0.1:8888` par défaut), lisez l'avertissement et cochez la confirmation. Looty crée le **jeton de tunnel** et l'affiche **une seule fois**, avec la ligne à lancer sur le PC et l'adresse de l'instance déjà remplie : `nix run`, Docker Compose (`docker-compose.bridge.yml`) ou le binaire téléchargé. Le jeton ne s'affiche plus ensuite : révoquez le tunnel et créez-en un autre si vous le perdez.
 3. La fenêtre montre le statut en direct : en attente de l'agent, connecté (machine, latence) ou déconnecté. Les noyaux de votre Jupyter sont listés comme ceux de n'importe quel serveur Jupyter.
-4. **Déconnecter et révoquer** coupe la connexion immédiatement. Tous vos tunnels sont listés, avec un bouton de révocation, dans **Paramètres, Tunnels PC**.
+4. **Déconnecter et révoquer** coupe la connexion immédiatement. Tous vos tunnels sont listés, avec un bouton de révocation, dans **Paramètres → Données et avancé → Tunnels PC**.
 
 Si le PC se déconnecte, les notebooks affichent un message clair et rien n'est redirigé en silence : relancez l'agent, ou passez le notebook sur le moteur du navigateur (Pyodide ou R) en attendant.
 

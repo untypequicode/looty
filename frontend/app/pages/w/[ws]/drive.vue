@@ -7,7 +7,7 @@ import { useQueryClient } from '@tanstack/vue-query'
 import type { MenuItem } from '~/components/ui/Menu.vue'
 import { api, errorMessage } from '~/composables/api'
 import { useI18n } from '~/composables/useI18n'
-import { useWorkspace } from '~/composables/useWorkspace'
+import { useWorkspace, links } from '~/composables/useWorkspace'
 import { confirmDialog, promptDialog } from '~/composables/useConfirm'
 import { toast } from '~/composables/useToast'
 import { useDrive, fileSize, type DriveItem } from '~/composables/useProjects'
@@ -221,9 +221,10 @@ useHead({ title: () => t('drive.title') })
           <UiButton size="sm" variant="ghost" :icon="Timer" class="ph-keep" :title="t('drive.keepFor')">{{ dayLabel(days) }}</UiButton>
         </UiCombobox>
         <UiTooltip :text="t('drive.newTextTip')"><UiButton size="sm" variant="ghost" :icon="ClipboardPaste" @click="openText()">{{ t('drive.newText') }}</UiButton></UiTooltip>
+        <UiTooltip :text="t('drive.uploadFolder')"><UiButton size="sm" variant="ghost" :icon="FolderInput" :aria-label="t('drive.uploadFolder')" @click="folderInput?.click()" /></UiTooltip>
         <UiButton size="sm" variant="primary" :icon="Upload" @click="fileInput?.click()">{{ t('drive.upload') }}</UiButton>
       </template>
-      <UiTooltip v-if="isAdmin" :text="t('drive.settings')"><UiButton size="sm" variant="ghost" :icon="Settings" :aria-label="t('drive.settings')" @click="navigateTo(`/w/${wsId}/settings/workspace`)" /></UiTooltip>
+      <UiTooltip v-if="isAdmin" :text="t('drive.settings')"><UiButton size="sm" variant="ghost" :icon="Settings" :aria-label="t('drive.settings')" @click="navigateTo(links.settings(wsId, 'drive'))" /></UiTooltip>
     </AppPageHeader>
     <input ref="fileInput" type="file" multiple hidden @change="send(($event.target as HTMLInputElement).files ?? [])" />
     <input ref="folderInput" type="file" multiple hidden webkitdirectory @change="send(($event.target as HTMLInputElement).files ?? [])" />
@@ -255,11 +256,7 @@ useHead({ title: () => t('drive.title') })
       <div v-if="isLoading" class="dv-list"><div v-for="i in 5" :key="i" class="skeleton" style="height: 44px; margin: 4px 0" /></div>
       <p v-else-if="error" class="dv-empty">{{ errorMessage(error) }}</p>
       <UiEmpty v-else-if="!data?.items.length" :icon="HardDrive" :title="q ? t('drive.noResults') : t('drive.emptyTitle')" :description="q ? '' : t('drive.emptyHint')">
-        <div v-if="data?.can_upload && !q" class="dv-empty-actions">
-          <UiButton variant="primary" :icon="Upload" @click="fileInput?.click()">{{ t('drive.upload') }}</UiButton>
-          <UiButton :icon="FolderInput" @click="folderInput?.click()">{{ t('drive.uploadFolder') }}</UiButton>
-          <UiButton :icon="ClipboardPaste" @click="openText()">{{ t('drive.newText') }}</UiButton>
-        </div>
+        <UiButton v-if="data?.can_upload && !q" variant="primary" :icon="Upload" @click="fileInput?.click()">{{ t('drive.upload') }}</UiButton>
       </UiEmpty>
       <div v-else class="spanel dv-panel">
       <table class="dv-table">
@@ -336,7 +333,6 @@ useHead({ title: () => t('drive.title') })
 .dv-more { width: 26px; height: 26px; display: grid; place-items: center; border-radius: var(--r-sm); color: var(--text-2); }
 .dv-more:hover { background: var(--bg-active); color: var(--text); }
 .dv-empty { color: var(--text-2); text-align: center; padding: 24px; }
-.dv-empty-actions { display: flex; gap: 8px; }
 .faint { color: var(--text-2); }
 .dv-drop { position: absolute; inset: 8px; z-index: 30; border: 2px dashed var(--accent); border-radius: var(--r-lg); background: color-mix(in srgb, var(--accent) 8%, var(--bg) 80%); display: flex; align-items: center; justify-content: center; gap: 10px; font-weight: 500; color: var(--accent-text); pointer-events: none; }
 @media (max-width: 767px) { .hide-sm { display: none; } }

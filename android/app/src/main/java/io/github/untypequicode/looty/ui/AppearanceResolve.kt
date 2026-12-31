@@ -17,9 +17,12 @@ object Appearance {
     data class Level(val theme: String? = null, val accent: String? = null)
     data class Resolved(val theme: String, val accent: String)
 
-    /** Le niveau le plus proche gagne : la personne dans l'espace, l'espace, l'instance, puis le thème intégré. */
-    fun resolve(member: Level?, workspace: Level?, instance: Level?): Resolved {
-        val levels = listOf(member, workspace, instance)
+    /**
+     * Le niveau le plus proche gagne : la personne dans l'espace, la personne partout, l'espace, l'instance, puis le
+     * thème intégré. Le serveur rend déjà ce résultat avec chaque espace ; ce calcul sert hors ligne et juste après un choix.
+     */
+    fun resolve(member: Level?, account: Level?, workspace: Level?, instance: Level?): Resolved {
+        val levels = listOf(member, account, workspace, instance)
         return Resolved(
             theme = levels.map { it?.theme }.firstOrNull { isTheme(it) } ?: BUILT_IN_THEME,
             accent = levels.map { it?.accent }.firstOrNull { isAccent(it) } ?: BUILT_IN_ACCENT,

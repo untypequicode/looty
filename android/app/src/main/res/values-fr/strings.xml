@@ -136,7 +136,7 @@
     <string name="no_due">Aucune</string>
     <string name="created">Tâche créée</string>
     <string name="workspace">Espace</string>
-    <string name="open_web">Plus dans Looty</string>
+    <string name="tools">Outils</string>
     <string name="calendar">Calendrier</string>
     <string name="mail">Mail</string>
     <string name="boards">Tableaux</string>
@@ -860,10 +860,15 @@
     <string name="theme_dark">Sombre</string>
     <string name="theme_hint">Utilisé aussi sur le site.</string>
     <string name="appearance_mode">Clair ou sombre</string>
-    <string name="look_title">Thème pour cet espace</string>
+    <string name="look_title">Thème</string>
+    <string name="look_everywhere">Tous mes espaces</string>
+    <string name="look_here">Cet espace</string>
+    <string name="look_everywhere_hint">Enregistré avec votre compte, sur le site aussi. Un thème choisi pour un espace y reste prioritaire.</string>
+    <string name="like_each_workspace">Celui de chaque espace</string>
+    <string name="like_account">Comme mon compte</string>
     <string name="accent_title">Couleur d’accent</string>
     <string name="like_workspace">Comme l’espace</string>
-    <string name="look_hint">Enregistré pour vous dans cet espace, comme sur le site. « Comme l’espace » suit l’espace, puis l’instance.</string>
+    <string name="look_hint">Enregistré pour vous dans cet espace, comme sur le site. Sans choix, le thème de votre compte s’applique, puis celui de l’espace.</string>
     <string name="phone_colors">Couleurs du téléphone</string>
     <string name="phone_colors_hint">Utilise les couleurs de votre téléphone (Android 12 et plus) à la place du thème Looty.</string>
     <string name="look_nocturne">Nocturne</string>

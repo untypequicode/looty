@@ -71,5 +71,5 @@ How to bring any screen of Looty (web app, presentation site, Android app) to th
    - Postgres: `docker run -d --name looty-dev-pg -e POSTGRES_DB=looty_db -e POSTGRES_USER=postgres -e POSTGRES_PASSWORD=postgres -p 127.0.0.1:55432:5432 postgres:18-alpine`
    - backend, from `backend/`: `nix develop ..#default --command bash -c 'DATABASE_URL=postgres://postgres:postgres@127.0.0.1:55432/looty_db LOOTY_DEMO=true PORT=8090 BASE_URL=http://localhost:3300 cargo run'`
    - web, from `frontend/`: `BACKEND_URL=http://127.0.0.1:8090 npx nuxi dev --port 3300`
-   - Open `http://localhost:3300`, pick a demo character, then switch themes in Settings → Preferences → Appearance.
+   - Open `http://localhost:3300`, pick a demo character, then switch themes in Settings → Appearance & comfort.
 6. Open a pull request whose body says `Closes #<issue>` and lists the class names exposed for themes. Bump the version and add release notes only if you ship a release (see `RELEASING.md`).

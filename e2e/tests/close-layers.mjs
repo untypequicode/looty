@@ -1,4 +1,4 @@
-// Fermeture des fenêtres : Échap et le clic à côté ne ferment que ce qui est au-dessus, et jamais une fenêtre verrouillée.
+// Fermeture des fenêtres : Échap et le clic à côté ne ferment que ce qui est au-dessus.
 import { B, WS, OUT, ok, launch, login } from '../lib/index.mjs'
 const { browser, page: p, errors } = await launch(1400, 950)
 await login(p)
@@ -13,8 +13,7 @@ const task = {
   is_completed: false, labels: [], assignees: [], validations: [], created_at: now, updated_at: now,
 }
 const doc = { id: PAGE, workspace_id: WS, title: 'Page à lire', content: '<h2>Un</h2><p>Texte</p><h2>Deux</h2>', position: 0, my_level: 'manage', created_at: now, updated_at: now }
-let modesChosen = true
-await p.route(`**/api/workspaces/${WS}/prefs`, (r) => json(r, modesChosen ? { modes: { docs: 'write', boards: 'write', calendar: 'write' }, modesChosen } : {}))
+await p.route(`**/api/workspaces/${WS}/prefs`, (r) => json(r, { modes: { docs: 'write', boards: 'write', calendar: 'write' }, modesChosen: true }))
 await p.route(`**/api/boards/${BOARD}`, (r) => json(r, { id: BOARD, workspace_id: WS, name: 'Tableau', labels: [], columns: [{ id: COL, board_id: BOARD, name: 'À faire', position: 0, tasks: [task] }] }))
 await p.route(`**/api/boards/tasks/${TASK}/attachments`, (r) => json(r, [{ id: 'a1', task_id: TASK, uploaded_by: 'u1', filename: 'schéma.svg', file_path: 'uploads/e2e-image.svg', mime_type: 'image/svg+xml', size_bytes: 200, created_at: now }]))
 await p.route('**/uploads/e2e-image.svg', (r) => r.fulfill({ contentType: 'image/svg+xml', body: svg }))
@@ -88,14 +87,6 @@ await p.locator('.rd-bar button').filter({ has: p.locator('svg') }).nth(0).click
 await outline.waitFor(); await p.waitForTimeout(400)
 await p.mouse.click(1200, 700)
 ok('reader: a click beside closes the outline', await gone(outline))
-
-// 5. « Sur quoi travaillez-vous ? » : un choix est demandé.
-modesChosen = false
-await go('')
-const choice = p.locator('.wo')
-await choice.waitFor()
-await p.keyboard.press('Escape'); await p.waitForTimeout(500)
-ok('first visit: Escape does not skip the choice', await choice.count() === 1)
 
 ok('no page errors', errors.length === 0, errors.join(' | '))
 await browser.close()

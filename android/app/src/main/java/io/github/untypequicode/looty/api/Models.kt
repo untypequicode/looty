@@ -4,10 +4,10 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 
-@Serializable data class User(val id: String, val name: String = "", val email: String = "", val avatar_url: String? = null, val theme: String? = null, val locale: String? = null, val is_super_admin: Boolean = false)
+@Serializable data class User(val id: String, val name: String = "", val email: String = "", val avatar_url: String? = null, val theme: String? = null, val locale: String? = null, val is_super_admin: Boolean = false, val look: String? = null, val accent: String? = null)
 @Serializable data class Me(val authenticated: Boolean = false, val user: User? = null)
-@Serializable data class Workspace(val id: String, val name: String, val role: String = "member", val personal: Boolean = false, val theme: String? = null, val accent: String? = null)
-/** Défauts d'apparence de l'instance (`appearance` de GET /api/settings). */
+@Serializable data class Workspace(val id: String, val name: String, val role: String = "member", val personal: Boolean = false, val theme: String? = null, val accent: String? = null, val appearance: PublicAppearance? = null)
+/** Thème et accent : défauts de l'instance (GET /api/settings) ou résultat pour la personne dans un espace (GET /api/workspaces). */
 @Serializable data class PublicAppearance(val theme: String? = null, val accent: String? = null, val mode: String? = null)
 @Serializable data class PublicSettings(val appearance: PublicAppearance? = null)
 @Serializable data class Workspaces(val workspaces: List<Workspace> = emptyList())

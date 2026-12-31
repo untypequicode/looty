@@ -60,6 +60,9 @@ struct File {
     releases: Vec<Release>,
 }
 
+/// Version du serveur. Notée comme vue à la création d'un compte : « Nouveautés » ne concerne que les versions suivantes.
+pub const CURRENT: &str = env!("CARGO_PKG_VERSION");
+
 fn file() -> &'static File {
     static F: OnceLock<File> = OnceLock::new();
     F.get_or_init(|| {
@@ -111,7 +114,7 @@ async fn list(
 ) -> ApiResult<axum::response::Response> {
     use axum::response::IntoResponse;
     let f = file();
-    let server = env!("CARGO_PKG_VERSION");
+    let server = CURRENT;
     let site = site();
     // Avec un site : page de téléchargement du site (le dépôt peut être privé) ; sinon page de publication GitHub.
     let download = |platform: &str| {
@@ -124,7 +127,8 @@ async fn list(
             serde_json::json!({ "version": r.version, "date": r.date, "url": url })
         })
     };
-    // « Nouveautés » : à chaque nouvelle version web, sauf pour un compte créé après celle-ci.
+    // « Nouveautés » : à chaque nouvelle version web. Un compte sans version vue date d'avant qu'on la note
+    // à la création : sa date le départage.
     let (last_seen, show) = match user {
         Some(u) => {
             let row: Option<(Option<String>, DateTime<Utc>)> =

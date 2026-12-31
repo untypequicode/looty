@@ -32,6 +32,7 @@ const router = useRouter()
 const { t, locale } = useI18n()
 const { wsId, isAdmin, members } = useWorkspace()
 const { openInAppItems } = useAppHandoff()
+const openAside = useOpenAside(wsId)
 // Droits du rôle et mode d'édition personnel (tableaux).
 const { can, allows } = useAccess(wsId)
 const canWrite = computed(() => can.value.editTasks)
@@ -169,7 +170,7 @@ const { data: myIntake } = useMyIntake()
 function copyMailAddress() {
   navigator.clipboard.writeText(boardMail.value!.address)
   if (!myIntake.value?.enabled || myIntake.value.emails.some((e) => e.verified)) return toast.success(t('mailIntake.addressCopied'))
-  toast(t('mailIntake.copiedNotKnown'), { duration: 10_000, action: { label: t('mailIntake.confirmMine'), run: () => navigateTo(links.settings(wsId.value, 'security')) } })
+  toast(t('mailIntake.copiedNotKnown'), { duration: 10_000, action: { label: t('mailIntake.confirmMine'), run: () => navigateTo(links.settings(wsId.value, 'mail-tasks')) } })
 }
 const settingsTab = ref<'extensions' | undefined>(settingsOpen.value ? 'extensions' : undefined)
 const settingsExt = ref<BoardExtension['key'] | null>(route.query.gh === 'settings' ? 'github' : null)
@@ -242,6 +243,7 @@ const ctxItems = computed<MenuItem[]>(() => {
   if (!tk) return []
   return [
     { label: t('common.open'), icon: ExternalLink, shortcut: 'enter', onSelect: () => openTask(tk) },
+    ...openAside(links.task(wsId.value, boardId.value, tk.id)),
     ...(canValidate.value ? [{ label: tk.is_completed ? t('task.reopen') : t('task.markDone'), icon: CircleCheck, shortcut: 'x', onSelect: () => onToggle(tk) }] : []),
     ...(canWrite.value ? [
       { divider: true },

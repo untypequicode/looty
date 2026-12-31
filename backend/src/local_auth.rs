@@ -438,8 +438,8 @@ pub(crate) async fn insert_user(pool: &PgPool, email: &str, name: &str, hash: &s
     let (dl, tz) = instance_defaults(pool).await;
     let locale = locale.filter(|l| matches!(*l, "fr" | "en")).map(str::to_string).or(dl);
     Ok(sqlx::query_scalar(
-        "INSERT INTO users (email, name, is_super_admin, password_hash, email_verified_at, locale, timezone)
-         VALUES ($1, $2, $3, $4, CASE WHEN $5 THEN NOW() END, $6, $7) RETURNING id",
+        "INSERT INTO users (email, name, is_super_admin, password_hash, email_verified_at, locale, timezone, last_seen_release)
+         VALUES ($1, $2, $3, $4, CASE WHEN $5 THEN NOW() END, $6, $7, $8) RETURNING id",
     )
     .bind(email)
     .bind(name)
@@ -448,6 +448,7 @@ pub(crate) async fn insert_user(pool: &PgPool, email: &str, name: &str, hash: &s
     .bind(verified)
     .bind(locale)
     .bind(tz)
+    .bind(crate::releases::CURRENT)
     .fetch_one(pool)
     .await?)
 }
@@ -490,8 +491,8 @@ async fn register(State(state): State<AppState>, headers: HeaderMap, session: Se
     let (dl, tz) = instance_defaults(&state.pool).await;
     let locale = p.locale.as_deref().filter(|l| matches!(*l, "fr" | "en")).map(str::to_string).or(dl);
     let id: Uuid = sqlx::query_scalar(
-        "INSERT INTO users (email, name, is_super_admin, password_hash, email_verified_at, locale, timezone)
-         VALUES ($1, $2, $3, $4, CASE WHEN $3 THEN NOW() END, $5, $6) RETURNING id",
+        "INSERT INTO users (email, name, is_super_admin, password_hash, email_verified_at, locale, timezone, last_seen_release)
+         VALUES ($1, $2, $3, $4, CASE WHEN $3 THEN NOW() END, $5, $6, $7) RETURNING id",
     )
     .bind(&email)
     .bind(&name)
@@ -499,6 +500,7 @@ async fn register(State(state): State<AppState>, headers: HeaderMap, session: Se
     .bind(&hash)
     .bind(locale.clone())
     .bind(tz)
+    .bind(crate::releases::CURRENT)
     .fetch_one(&mut *tx)
     .await?;
     tx.commit().await?;
@@ -1163,6 +1165,9 @@ mod tests {
         let good = c.state.setup_code.to_lowercase();
         let (s, r) = c.call("POST", "/api/auth/local/register", Some(body(Some(&good)))).await;
         assert_eq!((s, r["status"].as_str()), (200, Some("totp_enrol")), "{r}");
+        // Un compte neuf n'a pas de « Nouveautés » à lire, même le jour d'une version.
+        let seen: Option<String> = sqlx::query_scalar("SELECT last_seen_release FROM users").fetch_one(&pool).await.unwrap();
+        assert_eq!(seen.as_deref(), Some(crate::releases::CURRENT));
         // Un administrateur n'entre pas tant que le second facteur n'est pas configuré.
         assert_eq!(c.me().await["authenticated"], false);
         let (secret, recovery) = enrol(&mut c).await;

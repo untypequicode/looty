@@ -42,14 +42,16 @@ const { can } = useAccess(wsId)
 const { toggleReading } = useReadingMode(wsId)
 const canWrite = computed(() => can.value.editTasks)
 const { user } = useAuth()
-const { sidebarOpen, sidebarCollapsed, commandOpen, shortcutsOpen, openCreateTask, createBoardOpen, createTaskOpen } = useUi()
+const { sidebarOpen, sidebarCollapsed, commandOpen, shortcutsOpen, openCreateTask, createBoardOpen, createTaskOpen, createEventOpen, createEventDefaults, importOpen } = useUi()
 // Dialogues chargés à la demande : montés à la première ouverture, puis gardés (les animations de fermeture restent).
-const everOpen = reactive({ command: false, notepad: false, board: false, shortcuts: false, task: false, move: false, study: false })
+const everOpen = reactive({ command: false, notepad: false, board: false, shortcuts: false, task: false, move: false, study: false, event: false, import: false })
 watch(commandOpen, (v) => { if (v) everOpen.command = true }, { immediate: true })
 watch(notepadOpen, (v) => { if (v) everOpen.notepad = true }, { immediate: true })
 watch(createBoardOpen, (v) => { if (v) everOpen.board = true }, { immediate: true })
 watch(shortcutsOpen, (v) => { if (v) everOpen.shortcuts = true }, { immediate: true })
 watch(createTaskOpen, (v) => { if (v) everOpen.task = true }, { immediate: true })
+watch(createEventOpen, (v) => { if (v) everOpen.event = true }, { immediate: true })
+watch(importOpen, (v) => { if (v) everOpen.import = true }, { immediate: true })
 watch(moveRequest, (v) => { if (v) everOpen.move = true }, { immediate: true })
 watch(studyCreateRequest, (v) => { if (v) everOpen.study = true }, { immediate: true })
 // Échap pendant le chargement d'un de ces dialogues : son calque n'existe pas encore, celui-ci referme à sa place.
@@ -59,6 +61,8 @@ whileLoading(() => commandOpen.value, () => { commandOpen.value = false })
 whileLoading(() => createBoardOpen.value, () => { createBoardOpen.value = false })
 whileLoading(() => shortcutsOpen.value, () => { shortcutsOpen.value = false })
 whileLoading(() => createTaskOpen.value, () => { createTaskOpen.value = false })
+whileLoading(() => createEventOpen.value, () => { createEventOpen.value = false })
+whileLoading(() => importOpen.value, () => { importOpen.value = false })
 whileLoading(() => !!moveRequest.value, () => { moveRequest.value = null })
 whileLoading(() => !!studyCreateRequest.value, () => { studyCreateRequest.value = null })
 const { unread } = useNotifications()
@@ -388,6 +392,8 @@ function onEdgeStart(e: TouchEvent) {
       <LazyAppNotepad v-if="!isPane && everOpen.notepad" />
       <AppWorkOnDialog v-if="!isPane" />
       <LazyAppCreateBoardDialog v-if="everOpen.board" />
+      <LazyCalendarEventDialog v-if="everOpen.event" v-model:open="createEventOpen" :defaults="createEventDefaults" />
+      <LazyDocImportDialog v-if="everOpen.import" v-model:open="importOpen" />
     </AppShellScope>
     <AppWhatsNewDialog v-if="!isPane" />
     <LazyAppUpdateCheckDialog v-if="askUpdates" />

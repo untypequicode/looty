@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { CalendarDays, ChevronDown, ChevronLeft, ChevronRight, Plus, RefreshCw, Trash2, MoreHorizontal, AlertTriangle, MapPin, ExternalLink, CheckCircle2, Circle, PanelLeft, Users, Lock, Pencil, CalendarPlus, Repeat, Share2, MessageSquare, Kanban, Filter, Link2, X } from 'lucide-vue-next'
+import { CalendarDays, ChevronDown, ChevronLeft, ChevronRight, Plus, RefreshCw, Trash2, MoreHorizontal, AlertTriangle, MapPin, ExternalLink, CheckCircle2, Circle, PanelLeft, Users, Lock, Pencil, CalendarPlus, Repeat, Share2, MessageSquare, Kanban, Filter, Link2, Settings, X } from 'lucide-vue-next'
 import { useLocalStorage } from '@vueuse/core'
 import type { MenuItem } from '~/components/ui/Menu.vue'
+import { nextHalfHour } from '~/composables/useUi'
 import { api } from '~/composables/api'
 import { useAccess } from '~/composables/useAccess'
 import { useWorkspace, links } from '~/composables/useWorkspace'
@@ -120,7 +121,7 @@ const evEdit = ref<EventDetail | null>(null)
 const evDefaults = ref<{ start: Date; allDay?: boolean } | null>(null)
 function newEvent(start?: Date, allDay = false) {
   if (!canWrite.value) return
-  const d = start ?? (() => { const n = new Date(); n.setMinutes(n.getMinutes() < 30 ? 30 : 60, 0, 0); return n })()
+  const d = start ?? nextHalfHour()
   evEdit.value = null
   evDefaults.value = { start: d, allDay }
   evOpen.value = true
@@ -312,6 +313,7 @@ useHead({ title: () => t('calendar.title') })
         <UiButton size="sm" class="cal-views-menu ph-keep" :icon-right="ChevronDown">{{ viewOptions.find((o) => o.value === view)?.label }}</UiButton>
       </UiMenu>
       <UiTooltip :text="t('calendar.addTitle')"><UiButton size="sm" variant="ghost" :icon="CalendarPlus" :aria-label="t('calendar.addTitle')" @click="addOpen = true" /></UiTooltip>
+      <UiTooltip :text="t('settings.nav.calendars')"><UiButton size="sm" variant="ghost" :icon="Settings" :aria-label="t('settings.nav.calendars')" :to="links.settings(wsId, 'calendars')" /></UiTooltip>
       <AppEditToggle area="calendar" />
       <UiButton v-if="canWrite" size="sm" variant="primary" :icon="Plus" :aria-label="t('event.new')" @click="newEvent()"><span class="cal-new">{{ t('event.new') }}</span></UiButton>
     </AppPageHeader>
@@ -429,6 +431,7 @@ useHead({ title: () => t('calendar.title') })
       <div v-else class="ag">
         <UiEmpty v-if="!agenda.length" :icon="CalendarDays" :title="t('calendar.nothing')" :description="(calendars?.length ?? 0) ? '' : t('calendar.nothingHint')">
           <UiButton v-if="canWrite" variant="primary" :icon="Plus" @click="newEvent()">{{ t('event.new') }}</UiButton>
+          <AppCreateButton v-else action="event" />
         </UiEmpty>
         <section v-for="g in agenda" :key="+g.day" class="ag-day">
           <h3 :class="{ today: sameDay(g.day, today) }">{{ fmt({ weekday: 'long', day: 'numeric', month: 'long' }, g.day) }}</h3>

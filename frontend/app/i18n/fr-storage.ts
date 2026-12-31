@@ -56,6 +56,7 @@ export default {
     googleReturning: 'Transmission de votre choix à Looty…', googleDone: 'C’est fait : revenez dans Looty. Vous pouvez fermer cette page.',
     googleOffRow: 'Pas encore activé sur cette instance. Vous seul, comme administrateur, voyez cette ligne.', googleSetUp: 'Activer Google Drive',
     admin: {
+      nav: 'Google Drive',
       hint: 'Permet à chacun de joindre des fichiers de son Google Drive aux pages et aux tâches. Looty n’atteint que les fichiers choisis.',
       ok: 'Google accepte le client : Google Drive est proposé à tout le monde.', off: 'Pas encore activé.',
       status: 'État', check: 'Vérifier',

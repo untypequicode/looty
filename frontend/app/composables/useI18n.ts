@@ -72,6 +72,10 @@ import frPortal from '~/i18n/fr-portal'
 import enPortal from '~/i18n/en-portal'
 import frStorage from '~/i18n/fr-storage'
 import enStorage from '~/i18n/en-storage'
+import frShell from '~/i18n/fr-shell'
+import enShell from '~/i18n/en-shell'
+import frWelcome from '~/i18n/fr-welcome'
+import enWelcome from '~/i18n/en-welcome'
 
 export type Locale = 'fr' | 'en'
 type Messages = Record<string, any>
@@ -85,7 +89,7 @@ function merge(...parts: Messages[]): Messages {
   return out
 }
 
-const dictionaries: Record<Locale, Messages> = { fr: merge(frCore, frBoard, frDocs, frSettings, frEmbeds, frCaldav, frTransfer, frNotify, frOffline, frCalendar, frMail, frMoodle, frProjects, frFeatures, frTools, frCanvas, frSlides, frSlidesCollab, frSlidesStyle, frSlidesDiagram, frSlidesSuggest, frPresent, frPersonal, frAnnouncements, frKeywords, frStudy, frAi, frData, frIntegrations, frAccounts, frCalls, frShare, frUpdates, frPortal, frMcp, frStorage), en: merge(enCore, enBoard, enDocs, enSettings, enEmbeds, enCaldav, enTransfer, enNotify, enOffline, enCalendar, enMail, enMoodle, enProjects, enFeatures, enTools, enCanvas, enSlides, enSlidesCollab, enSlidesStyle, enSlidesDiagram, enSlidesSuggest, enPresent, enPersonal, enAnnouncements, enKeywords, enStudy, enAi, enData, enIntegrations, enAccounts, enCalls, enShare, enUpdates, enPortal, enMcp, enStorage) }
+const dictionaries: Record<Locale, Messages> = { fr: merge(frCore, frBoard, frDocs, frSettings, frEmbeds, frCaldav, frTransfer, frNotify, frOffline, frCalendar, frMail, frMoodle, frProjects, frFeatures, frTools, frCanvas, frSlides, frSlidesCollab, frSlidesStyle, frSlidesDiagram, frSlidesSuggest, frPresent, frPersonal, frAnnouncements, frKeywords, frStudy, frAi, frData, frIntegrations, frAccounts, frCalls, frShare, frUpdates, frPortal, frMcp, frStorage, frShell, frWelcome), en: merge(enCore, enBoard, enDocs, enSettings, enEmbeds, enCaldav, enTransfer, enNotify, enOffline, enCalendar, enMail, enMoodle, enProjects, enFeatures, enTools, enCanvas, enSlides, enSlidesCollab, enSlidesStyle, enSlidesDiagram, enSlidesSuggest, enPresent, enPersonal, enAnnouncements, enKeywords, enStudy, enAi, enData, enIntegrations, enAccounts, enCalls, enShare, enUpdates, enPortal, enMcp, enStorage, enShell, enWelcome) }
 export const LOCALES: { code: Locale; label: string }[] = [
   { code: 'fr', label: 'Français' },
   { code: 'en', label: 'English' },

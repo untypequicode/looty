@@ -101,9 +101,11 @@ async function addToDocs(p: ProjectSummary) {
   qc.invalidateQueries({ queryKey: wsKeys.pages(wsId.value) })
   navigateTo(links.doc(wsId.value, r.page_id))
 }
+const openAside = useOpenAside(wsId)
 const menuFor = ref<string | null>(null)
 function cardMenu(p: ProjectSummary): MenuItem[] {
   return [
+    ...openAside(openOf(p)),
     { label: t('projects.openFull'), icon: ExternalLink, onSelect: () => navigateTo(`/w/${wsId.value}/projects/${p.id}`) },
     ...(p.page_id
       ? [{ label: t('projects.openInDocs'), icon: FileText, onSelect: () => navigateTo(links.doc(wsId.value, p.page_id!)) }]
@@ -140,7 +142,9 @@ useHead({ title: () => t('projects.title') })
 
       <h2 v-if="shown.length" class="pl-h"><FolderCode :size="15" />{{ search ? t('projects.results') : t('projects.recent') }}</h2>
       <div v-if="isLoading" class="pl-grid"><div v-for="i in 4" :key="i" class="skeleton" style="height: 190px" /></div>
-      <UiEmpty v-else-if="!shown.length" :icon="FolderCode" :title="search ? t('projects.noResults') : t('projects.emptyTitle')" :description="search ? '' : t('projects.emptyHint')" />
+      <UiEmpty v-else-if="!shown.length" :icon="FolderCode" :title="search ? t('projects.noResults') : t('projects.emptyTitle')" :description="search ? '' : t('projects.emptyHint')">
+        <UiButton v-if="canCreate && !search" variant="primary" :icon="Plus" @click="startCreate()">{{ t('projects.new') }}</UiButton>
+      </UiEmpty>
       <div v-else class="pl-grid">
         <article v-for="p in shown" :key="p.id" class="pl-card" :class="p.kind">
           <NuxtLink :to="openOf(p)" class="pl-card-link" :aria-label="p.name" />

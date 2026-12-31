@@ -26,46 +26,40 @@ async function copy(text: string) {
   await navigator.clipboard.writeText(text)
   toast.success(t('common.copied'))
 }
-// Lien venu des réglages personnels : la section n'existe pas encore quand la page s'ouvre.
-const root = ref<HTMLElement | null>(null)
-onMounted(() => { if (useRoute().hash === '#google-drive') root.value?.scrollIntoView() })
 </script>
 
 <template>
-  <div id="google-drive" ref="root" class="gd">
-    <SettingsSection title="Google Drive" :icon="HardDrive" :description="t('extStorage.admin.hint')">
-      <template #actions>
-        <a class="gd-guide" :href="guide" target="_blank" rel="noopener"><BookOpen :size="14" aria-hidden="true" /> {{ t('extStorage.admin.guide') }}</a>
-        <UiButton size="sm" :icon="RefreshCw" :loading="isFetching" @click="refetch()">{{ t('extStorage.admin.check') }}</UiButton>
+  <SettingsSection anchor="google-drive" title="Google Drive" :icon="HardDrive" :description="t('extStorage.admin.hint')">
+    <template #actions>
+      <a class="gd-guide" :href="guide" target="_blank" rel="noopener"><BookOpen :size="14" aria-hidden="true" /> {{ t('extStorage.admin.guide') }}</a>
+      <UiButton size="sm" :icon="RefreshCw" :loading="isFetching" @click="refetch()">{{ t('extStorage.admin.check') }}</UiButton>
+    </template>
+    <SettingsRow :label="t('extStorage.admin.status')">
+      <template #text>
+        <p v-if="error" class="gd-state bad" role="alert">{{ errorMessage(error) }}</p>
+        <p v-else-if="data" class="gd-state" :class="look.tone" role="status" :data-code="data.code">
+          <component :is="look.icon" :size="15" aria-hidden="true" />
+          <span v-if="data.code === 'google_drive_ok'">{{ t('extStorage.admin.ok') }}</span>
+          <span v-else>{{ t(data.code === 'google_drive_off' ? 'extStorage.admin.off' : `doctor.msg.${data.code}`) }} <code v-if="data.detail">{{ data.detail }}</code></span>
+        </p>
       </template>
-      <SettingsRow :label="t('extStorage.admin.status')">
-        <template #text>
-          <p v-if="error" class="gd-state bad" role="alert">{{ errorMessage(error) }}</p>
-          <p v-else-if="data" class="gd-state" :class="look.tone" role="status" :data-code="data.code">
-            <component :is="look.icon" :size="15" aria-hidden="true" />
-            <span v-if="data.code === 'google_drive_ok'">{{ t('extStorage.admin.ok') }}</span>
-            <span v-else>{{ t(data.code === 'google_drive_off' ? 'extStorage.admin.off' : `doctor.msg.${data.code}`) }} <code v-if="data.detail">{{ data.detail }}</code></span>
-          </p>
-        </template>
-      </SettingsRow>
-      <SettingsRow v-if="data" :label="t('extStorage.admin.redirect')" :hint="t(accepted ? 'extStorage.admin.redirectHint' : 'extStorage.admin.needsHttps')" stacked>
-        <code class="gd-value">{{ data.redirect_uri }}</code>
-        <UiButton size="sm" :icon="Copy" @click="copy(data.redirect_uri)">{{ t('common.copy') }}</UiButton>
-      </SettingsRow>
-      <SettingsRow v-if="data && data.code !== 'google_drive_ok'" :label="t('extStorage.admin.variables')" :hint="t('extStorage.admin.variablesHint')" stacked>
-        <code class="gd-value">{{ ENV }}</code>
-        <UiButton size="sm" :icon="Copy" @click="copy(ENV)">{{ t('common.copy') }}</UiButton>
-      </SettingsRow>
-      <SettingsRow v-if="data && ['google_drive_off', 'google_drive_half'].includes(data.code)" label="docker-compose.yml" :hint="t('extStorage.admin.compose')" stacked>
-        <code class="gd-value">{{ COMPOSE }}</code>
-        <UiButton size="sm" :icon="Copy" @click="copy(COMPOSE)">{{ t('common.copy') }}</UiButton>
-      </SettingsRow>
-    </SettingsSection>
-  </div>
+    </SettingsRow>
+    <SettingsRow v-if="data" :label="t('extStorage.admin.redirect')" :hint="t(accepted ? 'extStorage.admin.redirectHint' : 'extStorage.admin.needsHttps')" stacked>
+      <code class="gd-value">{{ data.redirect_uri }}</code>
+      <UiButton size="sm" :icon="Copy" @click="copy(data.redirect_uri)">{{ t('common.copy') }}</UiButton>
+    </SettingsRow>
+    <SettingsRow v-if="data && data.code !== 'google_drive_ok'" :label="t('extStorage.admin.variables')" :hint="t('extStorage.admin.variablesHint')" stacked>
+      <code class="gd-value">{{ ENV }}</code>
+      <UiButton size="sm" :icon="Copy" @click="copy(ENV)">{{ t('common.copy') }}</UiButton>
+    </SettingsRow>
+    <SettingsRow v-if="data && ['google_drive_off', 'google_drive_half'].includes(data.code)" label="docker-compose.yml" :hint="t('extStorage.admin.compose')" stacked>
+      <code class="gd-value">{{ COMPOSE }}</code>
+      <UiButton size="sm" :icon="Copy" @click="copy(COMPOSE)">{{ t('common.copy') }}</UiButton>
+    </SettingsRow>
+  </SettingsSection>
 </template>
 
 <style scoped>
-.gd { margin: 20px 0; scroll-margin-top: 20px; }
 .gd-guide { display: inline-flex; align-items: center; gap: 5px; color: var(--accent-text); font-size: var(--fs-sm); font-weight: 500; }
 .gd-guide:hover { text-decoration: underline; text-underline-offset: 2px; }
 .gd-guide:focus-visible { outline: 2px solid var(--border-focus); outline-offset: 2px; border-radius: var(--r-xs); }

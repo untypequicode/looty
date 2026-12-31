@@ -99,7 +99,7 @@ server {
 Faites-le si possible **avant** que le proxy ne serve le domaine : d’ici là, il montrerait la page de connexion de Looty.
 
 - Depuis le portail : onglet **Accès**, *Nom de domaine*.
-- Depuis **Administration > Liens publics**, avec le bouton en forme de globe d’un portail en ligne.
+- Depuis **Administration > Utilisateurs et espaces > Liens publics**, avec le bouton en forme de globe d’un portail en ligne.
 
 Ouvrez ensuite `https://cours.exemple.fr`. Le changement peut prendre dix secondes. Pour vérifier que rien d’autre ne répond :
 
@@ -119,7 +119,7 @@ Les visiteurs qui ouvrent l’adresse habituelle sont menés au domaine, au mêm
 
 **Retirez le domaine**, aux mêmes endroits. Le portail reste ouvert à son adresse habituelle, qui ne redirige plus.
 
-Un domaine retiré, ou dont le portail a été supprimé, reste listé dans **Administration > Liens publics** et ne montre rien, ni portail ni Looty. Une fois son enregistrement DNS ou sa route supprimés, **Oublier** l’enlève de la liste. L’oublier alors qu’il mène encore à votre serveur y ouvrirait tout Looty.
+Un domaine retiré, ou dont le portail a été supprimé, reste listé dans **Administration > Utilisateurs et espaces > Liens publics** et ne montre rien, ni portail ni Looty. Une fois son enregistrement DNS ou sa route supprimés, **Oublier** l’enlève de la liste. L’oublier alors qu’il mène encore à votre serveur y ouvrirait tout Looty.
 
 ## Bon à savoir
 

@@ -125,7 +125,7 @@ watch(open, (o) => {
     const en = new Date(+s + 3600000)
     Object.assign(form, { title: '', allDay: !!props.defaults?.allDay, startDate: dateStr(s), startTime: timeStr(s), endDate: dateStr(en), endTime: timeStr(en), freq: 'none', interval: 1, until: '', location: '', description: '' })
   }
-})
+}, { immediate: true })
 // Début déplacé : la fin suit (même durée).
 watch(() => [form.startDate, form.startTime], ([d, tm], [od, ot]) => {
   if (!open.value || !od || !d) return

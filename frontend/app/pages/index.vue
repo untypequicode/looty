@@ -30,7 +30,7 @@ onMounted(async () => {
 async function startPersonal() {
   const p = await api<{ id: string }>('/api/workspaces/personal')
   await qc.invalidateQueries({ queryKey: wsKeys.list })
-  navigateTo(links.home(p.id))
+  navigateTo(`${links.start(p.id)}?first`)
 }
 
 async function create() {
@@ -39,7 +39,7 @@ async function create() {
   try {
     const r = await api<{ workspace: Workspace }>('/api/workspaces', { method: 'POST', body: { name: name.value.trim() } })
     await qc.invalidateQueries({ queryKey: wsKeys.list })
-    navigateTo(links.home(r.workspace.id))
+    navigateTo(`${links.start(r.workspace.id)}?first`)
   } finally {
     creating.value = false
   }

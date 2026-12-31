@@ -80,13 +80,13 @@ async function setAppNotif(v: boolean) {
 
 <template>
   <SettingsSection :title="t('settings.notify.channels')" :description="t('settings.notify.channelsHint')">
-    <SettingsRow :label="t('settings.notify.emailLabel')" :hint="prefs?.email_available ? t('settings.notify.emailHint', { email: prefs?.email ?? '' }) : t('settings.notify.emailUnavailable')">
+    <SettingsRow anchor="notify-email" :label="t('settings.notify.emailLabel')" :hint="prefs?.email_available ? t('settings.notify.emailHint', { email: prefs?.email ?? '' }) : t('settings.notify.emailUnavailable')">
       <UiSwitch :model-value="!!prefs?.email_enabled && !!prefs?.email_available" :disabled="!prefs?.email_available" @update:model-value="(v: boolean) => save({ email_enabled: v })" />
     </SettingsRow>
-    <SettingsRow v-if="isDesktop && appNotif !== null" :label="t('settings.notify.appLabel')" :hint="t('settings.notify.appHint')">
+    <SettingsRow anchor="notify-push" v-if="isDesktop && appNotif !== null" :label="t('settings.notify.appLabel')" :hint="t('settings.notify.appHint')">
       <UiSwitch :model-value="appNotif" @update:model-value="setAppNotif" />
     </SettingsRow>
-    <SettingsRow v-else :label="t('settings.notify.pushLabel')" :hint="push.state.value === 'unsupported' ? (iosBrowser ? t('settings.notify.pushIos') : t('settings.notify.pushUnsupported')) : push.state.value === 'denied' ? t('settings.notify.pushDenied') : t('settings.notify.pushHint')">
+    <SettingsRow anchor="notify-push" v-else :label="t('settings.notify.pushLabel')" :hint="push.state.value === 'unsupported' ? (iosBrowser ? t('settings.notify.pushIos') : t('settings.notify.pushUnsupported')) : push.state.value === 'denied' ? t('settings.notify.pushDenied') : t('settings.notify.pushHint')">
       <span v-if="push.state.value === 'on'" class="ok">{{ t('settings.notify.pushOnHere') }}</span>
       <UiButton v-else-if="push.state.value === 'unsupported' && desktop === 'default'" size="sm" @click="enableDesktop">{{ t('settings.notify.enableDesktop') }}</UiButton>
       <span v-else-if="push.state.value === 'unsupported' && desktop === 'granted'" class="ok">{{ t('settings.notify.desktopOn') }}</span>
@@ -94,7 +94,7 @@ async function setAppNotif(v: boolean) {
     </SettingsRow>
   </SettingsSection>
 
-  <SettingsSection :title="t('settings.notify.events')" :description="t('settings.notify.eventsHint')">
+  <SettingsSection anchor="notify-events" :title="t('settings.notify.events')" :description="t('settings.notify.eventsHint')">
     <div class="matrix">
       <div class="mx-head">
         <span />
@@ -114,7 +114,7 @@ async function setAppNotif(v: boolean) {
     <p class="note">{{ t('settings.notify.emailDelayNote') }}</p>
   </SettingsSection>
 
-  <SettingsSection :title="t('settings.notify.devices')" :description="t('settings.notify.devicesHint')">
+  <SettingsSection anchor="notify-devices" :title="t('settings.notify.devices')" :description="t('settings.notify.devicesHint')">
     <template v-if="anyPush" #actions><UiButton size="sm" variant="ghost" :icon="Send" @click="testPush">{{ t('settings.notify.test') }}</UiButton></template>
     <SettingsRow v-for="d in devices ?? []" :key="d.id" :label="d.device || d.endpoint_host" :hint="`${d.endpoint === here ? t('settings.notify.thisDevice') + ' · ' : ''}${d.last_used_at ? t('settings.security.lastUsed', { time: relativeTime(d.last_used_at) }) : t('settings.security.neverUsed')}`">
       <template #text><span class="dev-ico"><MonitorSmartphone v-if="d.endpoint === here" :size="14" /></span></template>

@@ -41,7 +41,7 @@ export default {
     groupTitle: 'Validations collectives', groupTasks: 'Participer aux validations collectives', groupTasksHint: 'Quand une tâche doit être validée par chaque assigné, les autres ne vous attendent plus. La tâche reste ouverte pour vous tant que vous ne l’avez pas validée.',
     groupTasksOff: 'Ne participe pas aux validations collectives', groupTasksOffShort: 'Hors validations collectives',
     workOnTitle: 'Sur quoi travaillez-vous dans {name} ?', workOnHint: 'Les parties cochées s’ouvrent en lecture seule (un clic pour modifier). Les autres sont restreintes pour éviter de les modifier par erreur.',
-    workOnNote: 'Modifiable à tout moment dans Réglages → Ma participation.', workOnSave: 'Enregistrer mon choix',
+    workOnNote: 'Modifiable à tout moment dans Paramètres → Équipe et accès → Ma participation.', workOnSave: 'Enregistrer mon choix',
     areas: { docs: 'Documents', boards: 'Tableaux et tâches', calendar: 'Calendrier', docsHint: 'Écrire et modifier des pages', boardsHint: 'Créer et mettre à jour des tâches (la validation reste possible)', calendarHint: 'Créer et modifier les événements de l’espace' },
     levels: { none: 'Masqué', read: 'Lecture', comment: 'Commentaire', validate: 'Validation', edit: 'Modification', manage: 'Gestion' },
   },

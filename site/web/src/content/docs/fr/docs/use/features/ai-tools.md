@@ -10,7 +10,7 @@ L’outil ne lit **que les espaces que vous choisissez**, et n’écrit **que pe
 
 ## Relier un outil
 
-1. Dans Looty, ouvrez **Paramètres > Claude et autres outils**, puis **Relier un outil**.
+1. Dans Looty, ouvrez **Paramètres > Connexions > Claude et autres outils**, puis **Relier un outil**.
 2. Donnez-lui un nom (il apparaît dans l’historique), cochez les espaces qu’il pourra lire et choisissez quand la connexion expire (90 jours par défaut).
 3. Copiez l’adresse et la clé dans l’outil, comme ci-dessous. La clé n’est affichée qu’une fois.
 
@@ -73,7 +73,7 @@ Tout autre outil convient s’il accepte une adresse **Streamable HTTP** et un e
 
 La première fois que l’outil veut écrire, Looty refuse et lui donne un lien. Ouvrez-le, connecté à Looty : vous voyez quel outil demande, pour quel espace, et vous choisissez combien de temps il pourra écrire, **de 15 minutes à 24 heures**. Dites ensuite à l’outil de continuer.
 
-L’accord ne vaut que pour cet outil et cet espace. Quand il se termine, l’outil peut encore lire. Vous pouvez l’arrêter plus tôt dans **Paramètres > Claude et autres outils**.
+L’accord ne vaut que pour cet outil et cet espace. Quand il se termine, l’outil peut encore lire. Vous pouvez l’arrêter plus tôt dans **Paramètres > Connexions > Claude et autres outils**.
 
 | Avec votre accord | Jamais |
 | --- | --- |

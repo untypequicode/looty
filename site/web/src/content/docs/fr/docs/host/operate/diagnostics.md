@@ -6,7 +6,7 @@ description: "Diagnostiquer une instance Looty : page Diagnostic de l’administ
 
 ## La page Diagnostic et `looty doctor`
 
-*Administration > Diagnostic* vérifie que l’instance est bien installée, et indique OK, un avertissement ou une erreur pour chaque point, avec un lien vers le [guide de dépannage](/fr/docs/host/operate/troubleshooting/) :
+*Administration > Santé et statistiques > Diagnostic* vérifie que l’instance est bien installée, et indique OK, un avertissement ou une erreur pour chaque point, avec un lien vers le [guide de dépannage](/fr/docs/host/operate/troubleshooting/) :
 
 - `BASE_URL` correspond à l’adresse que vous utilisez, HTTPS et le certificat sont valides, le proxy transmet `Host`, `X-Forwarded-Proto` et `X-Forwarded-For` ;
 - les WebSocket `/api/ws` (temps réel) et `/collab` (édition en direct) s’ouvrent depuis votre navigateur ;

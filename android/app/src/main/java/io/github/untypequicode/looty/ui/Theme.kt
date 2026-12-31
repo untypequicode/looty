@@ -37,6 +37,10 @@ object AppTheme {
     var accent by mutableStateOf(Appearance.BUILT_IN_ACCENT); private set
     var phoneColors by mutableStateOf(false); private set
     var member by mutableStateOf(Level()); private set
+    /** Choix de la personne pour tous ses espaces. */
+    var account by mutableStateOf(Level()); private set
+    /** Résultat rendu par le serveur pour l'espace ouvert (null : serveur plus ancien, ou choix changé depuis). */
+    private var served: Level? = null
     private var loaded = false
     private var instance = Level()
     private var workspace = Level()
@@ -75,8 +79,9 @@ object AppTheme {
     }
 
     /** Choix de l'espace ouvert ; le choix gardé de la personne dans cet espace est repris tout de suite. */
-    fun setWorkspace(ctx: Context, id: String, theme: String?, accent: String?) {
+    fun setWorkspace(ctx: Context, id: String, theme: String?, accent: String?, resolved: Level?) {
         load(ctx)
+        served = resolved
         wsId = id
         workspace = Level(theme, accent)
         val raw = sp(ctx).getString("ap_member_$id", null)?.split("|")
@@ -88,11 +93,25 @@ object AppTheme {
     fun setMember(ctx: Context, id: String, theme: String?, accent: String?) {
         load(ctx)
         sp(ctx).edit().putString("ap_member_$id", "${theme.orEmpty()}|${accent.orEmpty()}").apply()
-        if (id == wsId) { member = Level(theme, accent); recompute(ctx) }
+        if (id == wsId) {
+            val next = Level(theme, accent)
+            if (next != member) served = null
+            member = next
+            recompute(ctx)
+        }
+    }
+
+    /** Choix de la personne pour tous ses espaces (`look` et `accent` de GET /api/auth/me). */
+    fun setAccount(ctx: Context, theme: String?, accent: String?) {
+        load(ctx)
+        val next = Level(theme, accent)
+        if (next != account) served = null
+        account = next
+        recompute(ctx)
     }
 
     private fun recompute(ctx: Context) {
-        val r = Appearance.resolve(member, workspace, instance)
+        val r = served?.let { Appearance.resolve(it, null, null, null) } ?: Appearance.resolve(member, account, workspace, instance)
         look = r.theme; accent = r.accent
         sp(ctx).edit().putString("look", r.theme).putString("accent", r.accent).apply()
     }

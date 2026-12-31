@@ -8,7 +8,7 @@ Attach files you keep elsewhere to a document or a task, without downloading the
 
 ## Connect a storage
 
-In *Settings > Security > External storage*, or directly from the window where you choose files, select **Connect a storage**. The address of the server is usually enough: Looty finds the WebDAV folder.
+In *Settings > Connections > External storage*, or directly from the window where you choose files, select **Connect a storage**. The address of the server is usually enough: Looty finds the WebDAV folder.
 
 | Service | What you need |
 |---|---|
@@ -38,7 +38,7 @@ A file that cannot be copied is attached as a link. Looty remembers your last fo
 
 ## Reconnect or disconnect
 
-**Reconnect**, in *Settings > Security*, replaces a password or a token that changed or expired. Looty also offers it when the storage refuses the connection.
+**Reconnect**, in *Settings > Connections > External storage*, replaces a password or a token that changed or expired. Looty also offers it when the storage refuses the connection.
 
 **Disconnect** removes the account from Looty and, for Nextcloud, revokes the app password. Links and copies already added stay in place.
 

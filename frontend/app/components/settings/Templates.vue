@@ -32,7 +32,7 @@ function hintOf(x: { kind: 'board' | 'page'; columns?: string[]; extensions?: st
 </script>
 
 <template>
-  <SettingsSection :description="t('tpl.description')">
+  <SettingsSection anchor="own-templates" :title="t('tpl.nav')" :description="t('tpl.description')">
     <div v-if="!own.length" class="empty"><LayoutTemplate :size="16" /> {{ t('tpl.empty') }}</div>
     <SettingsRow v-for="x in own" :key="x.id" :label="x.name" :hint="hintOf(x)">
       <UiButton v-if="isAdmin" size="sm" variant="ghost" :icon="Trash2" :aria-label="t('common.delete')" @click="remove(x)" />

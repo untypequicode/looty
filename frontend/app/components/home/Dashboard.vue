@@ -136,7 +136,7 @@ const overdueTasks = computed(() => (myTasks.value ?? []).filter((tk) => tk.due_
 const toApprove = computed(() => (myTasks.value ?? []).filter((tk) => tk.is_per_person && tk.assigned_to_me && !tk.done_by_me).slice(0, 7))
 const favoritePages = computed(() => (pages.data.value ?? []).filter((p) => p.is_favorite).slice(0, 8))
 const { notifications } = useNotifications()
-const announcements = useAnnouncements(wsId, computed(() => dash.has('announcements')))
+const announcements = useAnnouncements(wsId, computed(() => !dash.saved.value || dash.has('announcements')))
 const topAnnouncements = computed(() => announcements.list.value.filter((a) => !a.expired && a.for_me).slice(0, 4))
 const unreadNotifs = computed(() => (notifications.value ?? []).filter((n) => !n.read_at).slice(0, 6))
 const { data: mailAccounts } = useMailAccounts()
@@ -176,6 +176,10 @@ const evTime = (e: { all_day: boolean; starts_at: string }) => {
     </AppPageHeader>
   
     <div ref="root" class="home">
+      <div v-if="dash.saved.value" class="home-cards">
+        <HomeWelcomeCard />
+        <SettingsFinishSetup v-if="user?.is_super_admin" home />
+      </div>
       <!-- Accueil par défaut, comme la maquette validée : salutation, puis deux colonnes calmes.
            Dès que la personne personnalise son accueil, la grille de widgets ci-dessous prend le relais. -->
       <div v-if="!dash.saved.value" class="sim">
@@ -183,6 +187,8 @@ const evTime = (e: { all_day: boolean; starts_at: string }) => {
           <p class="greet-date">{{ today }}</p>
           <h1 class="greet-title">{{ greeting }}</h1>
         </header>
+        <HomeWelcomeCard />
+        <SettingsFinishSetup v-if="user?.is_super_admin" home />
         <section v-if="showClasses && (classNow.length || classNext.length)" class="sim-classes" data-reveal>
           <div v-for="c in [...classNow, ...classNext].slice(0, 3)" :key="c.id + c.starts_at" class="srow">
             <span class="stime">{{ hm(c.starts_at) }}</span>
@@ -202,9 +208,9 @@ const evTime = (e: { all_day: boolean; starts_at: string }) => {
                 <span v-if="e.location" class="smeta truncate">{{ e.location }}</span>
               </NuxtLink>
               <NuxtLink v-for="tk in overdueTasks.slice(0, 3)" :key="tk.id" :to="links.task(wsId, tk.board_id, tk.id)" class="srow late">
-                <span class="stime"><AlertTriangle :size="14" /></span>
+                <span class="stime"><TaskQuickCheck :task="tk" /></span>
                 <span class="stitle truncate">{{ tk.title }}</span>
-                <span class="smeta">{{ t('home.lateSince', { date: formatDate(tk.due_date!) }) }}</span>
+                <TaskQuickDue :task="tk" late class="sdue" />
               </NuxtLink>
               <p v-if="!nextEvents.length && !overdueTasks.length" class="sempty">{{ t('home.noEvents') }}</p>
             </section>
@@ -212,14 +218,22 @@ const evTime = (e: { all_day: boolean; starts_at: string }) => {
               <header class="spanel-h"><CheckCircle2 :size="15" /><h2>{{ t('nav.myTasks') }}</h2><NuxtLink :to="links.myTasks(wsId)" class="smore">{{ t('home.seeAll') }} <ArrowRight :size="13" /></NuxtLink></header>
               <div v-if="loadingTasks" class="sbody"><div v-for="i in 3" :key="i" class="skeleton row-skel" /></div>
               <NuxtLink v-for="tk in upcoming.slice(0, 6)" v-else :key="tk.id" :to="links.task(wsId, tk.board_id, tk.id)" class="srow" :class="dueClass(tk.due_date)">
-                <span class="scheck" />
+                <TaskQuickCheck :task="tk" />
                 <span class="stitle truncate">{{ tk.title }}</span>
-                <span v-if="tk.due_date" class="sdue"><CalendarDays :size="12" /><UiFlap :text="formatDate(tk.due_date)" /></span>
+                <TaskQuickDue :task="tk" class="sdue" />
               </NuxtLink>
-              <p v-if="!loadingTasks && !upcoming.length" class="sempty">{{ t('home.noTasks') }}</p>
+              <p v-if="!loadingTasks && !upcoming.length" class="sempty">{{ t('home.noTasks') }} <AppCreateButton action="task" size="sm" /></p>
             </section>
           </div>
           <div class="scol">
+            <section v-if="topAnnouncements.length" class="spanel home-panel" data-reveal>
+              <header class="spanel-h"><Megaphone :size="15" /><h2>{{ t('dashboard.widgets.announcements') }}</h2><NuxtLink :to="links.announcements(wsId)" class="smore">{{ t('home.seeAll') }} <ArrowRight :size="13" /></NuxtLink></header>
+              <NuxtLink v-for="a in topAnnouncements.slice(0, 3)" :key="a.id" :to="links.announcements(wsId)" class="srow" :class="{ 'ann-unread': !a.read }">
+                <Pin v-if="a.pinned" :size="14" class="ann-pin" /><Megaphone v-else :size="14" class="ann-pin" />
+                <span class="stitle truncate">{{ a.title }}</span>
+                <span class="smeta when">{{ relativeTime(a.created_at) }}</span>
+              </NuxtLink>
+            </section>
             <section class="spanel home-panel" data-reveal>
               <header class="spanel-h"><FileText :size="15" /><h2>{{ t('home.recentDocs') }}</h2></header>
               <NuxtLink v-for="p in docList.slice(0, 5)" :key="p.id" :to="links.doc(wsId, p.id)" class="srow">
@@ -227,7 +241,7 @@ const evTime = (e: { all_day: boolean; starts_at: string }) => {
                 <span class="stitle truncate">{{ p.title || t('docs.untitled') }}</span>
                 <span class="smeta when">{{ relativeTime(docTab === 'viewed' ? p.last_viewed_at : p.updated_at) }}</span>
               </NuxtLink>
-              <p v-if="!docList.length" class="sempty">{{ t('home.noDocs') }}</p>
+              <p v-if="!docList.length" class="sempty">{{ t('home.noDocs') }} <AppCreateButton action="doc" size="sm" /></p>
             </section>
             <section class="spanel home-panel" data-reveal>
               <header class="spanel-h"><Activity :size="15" /><h2>{{ t('home.activity') }}</h2><NuxtLink :to="`/w/${wsId}/activity`" class="smore">{{ t('home.seeAll') }} <ArrowRight :size="13" /></NuxtLink></header>
@@ -313,9 +327,9 @@ const evTime = (e: { all_day: boolean; starts_at: string }) => {
                 <span v-if="e.location" class="task-board truncate"><MapPin :size="11" /> {{ e.location }}</span>
               </NuxtLink>
               <NuxtLink v-for="tk in overdueTasks.slice(0, 3)" :key="tk.id" :to="links.task(wsId, tk.board_id, tk.id)" class="task-row late">
-                <span class="task-due time"><AlertTriangle :size="13" /></span>
+                <span class="task-due time"><TaskQuickCheck :task="tk" /></span>
                 <span class="task-title truncate">{{ tk.title }}</span>
-                <span class="task-board truncate overdue">{{ formatDate(tk.due_date!) }}</span>
+                <TaskQuickDue :task="tk" late class="task-due overdue" />
               </NuxtLink>
             </div>
           </AppGridPanel>
@@ -328,10 +342,11 @@ const evTime = (e: { all_day: boolean; starts_at: string }) => {
             </div>
             <div v-else class="panel-body">
               <NuxtLink v-for="tk in (w.i === 'overdue' ? overdueTasks : w.i === 'toApprove' ? toApprove : upcoming)" :key="tk.id" :to="links.task(wsId, tk.board_id, tk.id)" class="task-row">
+                <TaskQuickCheck :task="tk" />
                 <TaskPriorityIcon :priority="tk.priority" :size="14" />
                 <span class="task-title truncate">{{ tk.title }}</span>
                 <span class="task-board truncate">{{ tk.board_name }} · {{ tk.column_name }}</span>
-                <span v-if="tk.due_date" class="task-due" :class="dueClass(tk.due_date)">{{ formatDate(tk.due_date) }}</span>
+                <TaskQuickDue :task="tk" class="task-due" :class="dueClass(tk.due_date)" />
               </NuxtLink>
             </div>
           </AppGridPanel>
@@ -569,7 +584,6 @@ const evTime = (e: { all_day: boolean; starts_at: string }) => {
 .task-board { color: var(--text-3); font-size: var(--fs-sm); max-width: 40%; }
 .task-due { font-size: var(--fs-sm); color: var(--text-2); font-variant-numeric: tabular-nums; flex: none; }
 .task-due.time { order: -1; flex: none; min-width: 92px; white-space: nowrap; font-family: var(--font-mono); font-size: var(--fs-xs, 12px); }
-.task-row.late .task-due.time { color: var(--red); }
 .overdue { color: var(--red) !important; }
 .soon { color: var(--orange) !important; }
 .doc-icon { width: 18px; display: grid; place-items: center; color: var(--text-3); flex: none; }
@@ -608,6 +622,9 @@ const evTime = (e: { all_day: boolean; starts_at: string }) => {
 .ann-unread .task-title { font-weight: 600; }
 
 /* ----- Accueil par défaut (maquette validée) ----- */
+.home-cards { display: grid; gap: 16px; }
+.home-cards:not(:empty) { margin-bottom: 16px; }
+.ann-unread .stitle { font-weight: 600; }
 .sim { display: grid; gap: 20px; max-width: 1040px; }
 .greet-date { margin: 0 0 4px; font-size: var(--fs-md); color: var(--text-2); text-transform: capitalize; }
 .greet-title { margin: 0; font-family: var(--font-display); font-size: 32px; line-height: 1.1; font-weight: 650; letter-spacing: -0.02em; color: var(--text); }
@@ -626,13 +643,12 @@ a.srow:hover { background: var(--bg-hover); }
 .stitle { flex: 1; min-width: 0; }
 .stitle b { font-weight: 600; }
 .smeta { flex: none; margin-left: auto; max-width: 45%; font-size: var(--fs-sm); color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.srow.late .stime, .srow.late .smeta { color: var(--red); font-weight: 600; }
-.scheck { flex: none; width: 14px; height: 14px; border-radius: 50%; border: 1.5px solid var(--text-3); }
+.srow.late .sdue { color: var(--red); font-weight: 600; }
 .sdue { flex: none; margin-left: auto; display: inline-flex; align-items: center; gap: 4px; font-size: var(--fs-sm); color: var(--text-2); }
 .srow.soon .sdue { color: var(--orange); font-weight: 600; }
 .srow.overdue .sdue { color: var(--red); font-weight: 600; }
 .sicon { flex: none; width: 18px; display: inline-grid; place-items: center; color: var(--text-2); }
-.sempty { margin: 0; padding: 14px 16px; border-top: 1px solid var(--border); font-size: var(--fs-md); color: var(--text-3); }
+.sempty { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin: 0; padding: 14px 16px; border-top: 1px solid var(--border); font-size: var(--fs-md); color: var(--text-3); }
 .sbody { display: grid; gap: 8px; padding: 10px 16px; }
 @media (max-width: 899px) { .sgrid { grid-template-columns: minmax(0, 1fr); } }
 </style>

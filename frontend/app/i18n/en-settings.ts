@@ -17,7 +17,20 @@ export default {
     backToApp: 'Back to app',
     help: { title: 'Help', guide: 'User guide', host: 'Hosting guide' },
     groups: { account: 'My account', workspace: 'Workspace', admin: 'Administration' },
-    nav: { profile: 'Profile', preferences: 'Preferences', security: 'Security & access', general: 'General', members: 'Members', overview: 'Overview', users: 'Users', workspaces: 'Workspaces', auth: 'Authentication', instance: 'Instance' },
+    nav: {
+      profileSecurity: 'Profile & security', comfort: 'Appearance & comfort', connections: 'Connections', services: 'Mail and GitHub', dataAdvanced: 'Data & advanced',
+      generalLook: 'General & appearance', spaceTools: 'Workspace tools', team: 'Team & access', members: 'Members', templates: 'Templates, import & export', integrations: 'Integrations & activity',
+      health: 'Health & statistics', overview: 'Overview', people: 'Users & workspaces', users: 'Users', workspaces: 'Workspaces',
+      auth: 'Authentication', providers: 'Providers', servicesStorage: 'Services & storage', instance: 'Instance', githubAccount: 'GitHub account',
+    },
+    search: 'Search settings', searchNone: 'No setting matches.',
+    scope: { device: 'This device', account: 'Your account', member: 'You, in this workspace', workspace: 'Whole workspace', instance: 'Whole instance' },
+    appliesTo: {
+      account: 'For you, in all your workspaces', member: 'For you, in the workspace {name}', workspace: 'For every member of {name}',
+      personal: 'For your personal space', instance: 'For the whole instance', device: 'On this device',
+    },
+    toolsIntro: 'Every tool is already available to all members. This page sets how they work; it does not turn anything on or off.',
+    mailboxes: { title: 'Mailboxes', hint: 'Read and send your email from Looty. A mailbox is added and set up on the Mail screen.', open: 'Open', none: 'No mailbox connected', add: 'Connect a mailbox' },
     profile: {
       title: 'Profile', description: 'This information is visible to members of your workspaces.', avatar: 'Profile picture',
       avatarHint: 'PNG, JPG or WebP, preferably square.', name: 'Full name', email: 'Email address',
@@ -30,6 +43,7 @@ export default {
       enabled: 'Enabled', blocked: 'Blocked by the browser',
       defaultReminder: 'Default task reminder', defaultReminderHint: 'Used for tasks assigned to you that have no reminder of their own, before their due date.',
       timezone: 'Time zone', timezoneHint: 'Times shown in notification emails.', timezoneDetect: 'Use this device’s',
+      navigation: 'Navigation', arrange: 'Customize', reminders: 'Reminders',
     },
     security: {
       accounts: 'Connected accounts', accountsHint: 'Providers you can sign in with.', unknownProvider: 'Deleted provider',
@@ -107,10 +121,11 @@ export default {
     },
   },
   appearance: {
+    accountTitle: 'Your account theme', accountHint: 'Used in all your workspaces, on the website and the Android app.', hereTitle: 'Another theme in this workspace', hereChoose: 'Choose', fromAccount: 'Same as your account ({name})', fromEachWorkspace: 'Each workspace’s own (here {name})',
     themeTitle: 'Theme', accentTitle: 'Colour', wsSection: 'Workspace appearance',
     memberHint: 'For you, in this workspace. Other members keep their own.',
     wsHint: 'Theme and colour offered to every member. Each person can pick their own in their preferences.',
-    fromWorkspace: 'Same as the workspace ({name})', fromInstance: 'Default ({name})', noWorkspace: 'Open a workspace to choose its theme.',
+    fromWorkspace: 'Same as the workspace ({name})', fromInstance: 'Default ({name})',
     themes: { nocturne: 'Nocturne', sumi: 'Sumi', grille: 'Grid', metro: 'Metro', cocon: 'Cocoon', riso: 'Riso', surligneur: 'Highlighter', departs: 'Departures', tampon: 'Stamp', graphite: 'Graphite' },
     accents: { theme: 'Theme colour', indigo: 'Looty indigo', orange: 'Orange', bleu: 'Blue', vert: 'Green', jaune: 'Yellow', noir: 'Black' },
   },

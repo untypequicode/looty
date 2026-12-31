@@ -98,7 +98,7 @@ const hours = Array.from({ length: 24 }, (_, h) => ({ value: String(h), label: `
     <p v-if="data" class="bk-dir">{{ t('backups.directory', { dir: data.directory }) }}</p>
   </SettingsSection>
 
-  <SettingsSection :title="t('backups.scheduleTitle')" :description="t('backups.scheduleHint', { tz: data?.timezone ?? 'UTC' })">
+  <SettingsSection anchor="backup-schedule" :title="t('backups.scheduleTitle')" :description="t('backups.scheduleHint', { tz: data?.timezone ?? 'UTC' })">
     <SettingsRow :label="t('backups.frequency')" :hint="data?.last_at ? t('backups.lastAt', { time: relativeTime(data.last_at) }) : ''">
       <UiSegmented v-model="schedule" size="md" :options="[{ value: 'off', label: t('backups.off') }, { value: 'daily', label: t('backups.daily') }, { value: 'weekly', label: t('backups.weekly') }]" />
     </SettingsRow>

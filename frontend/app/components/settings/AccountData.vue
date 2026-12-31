@@ -48,12 +48,12 @@ async function cancelDeletion() {
 </script>
 
 <template>
-  <SettingsSection :title="t('data.exportTitle')">
+  <SettingsSection anchor="export-account" :title="t('data.exportTitle')">
     <SettingsRow :label="t('data.exportTitle')" :hint="t('data.exportHint')">
       <UiButton size="sm" :icon="Download" @click="download">{{ t('data.exportButton') }}</UiButton>
     </SettingsRow>
   </SettingsSection>
-  <SettingsSection v-if="data" :title="t('data.deleteTitle')" danger>
+  <SettingsSection anchor="delete-account" v-if="data" :title="t('data.deleteTitle')" danger>
     <template v-if="data.scheduled_at">
       <SettingsRow :label="t('data.deleteScheduled', { date: formatDate(data.scheduled_at) })" :hint="t('data.deleteHint')">
         <UiButton size="sm" :icon="Undo2" :loading="busy" @click="cancelDeletion">{{ t('data.deleteCancel') }}</UiButton>

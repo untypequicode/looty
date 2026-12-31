@@ -6,11 +6,11 @@ description: "Set up Looty optional services: SMTP email, Web Push and UnifiedPu
 
 ## Email (SMTP)
 
-Set it up in *Administration > Email* (recommended), or with variables as a fallback: `SMTP_HOST`, `SMTP_FROM` (both required to enable it), `SMTP_PORT`, `SMTP_SECURITY` (`starttls`, `tls`, `none`), `SMTP_USERNAME`, `SMTP_PASSWORD`, `SMTP_FROM_NAME`. The compose files pass these from `.env`.
+Set it up in *Administration > Services & storage > Email* (recommended), or with variables as a fallback: `SMTP_HOST`, `SMTP_FROM` (both required to enable it), `SMTP_PORT`, `SMTP_SECURITY` (`starttls`, `tls`, `none`), `SMTP_USERNAME`, `SMTP_PASSWORD`, `SMTP_FROM_NAME`. The compose files pass these from `.env`.
 
 ## Tasks by email (IMAP)
 
-Members can write to a mailbox reserved for Looty and find a task (see [Mail](/docs/use/features/mail/)). Set it up in *Administration > Email*:
+Members can write to a mailbox reserved for Looty and find a task (see [Mail](/docs/use/features/mail/)). Set it up in *Administration > Services & storage > Email*:
 
 Set up [sending email](#email-smtp) first: that account sends the test message, and the links that confirm members' other addresses.
 

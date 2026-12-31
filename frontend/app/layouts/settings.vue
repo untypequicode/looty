@@ -1,90 +1,51 @@
 <script setup lang="ts">
-import { ChevronLeft, AtSign, UserRound, SlidersHorizontal, KeyRound, CalendarSync, Bell, Mail, Building2, Users, LayoutDashboard, UserCog, Building, ShieldCheck, Server, Menu, HardDrive, ChartLine, Globe, Archive, Bot, DatabaseBackup, Activity, LayoutTemplate, Webhook, Stethoscope, BookOpen, ExternalLink, Laptop, Github, Plug } from 'lucide-vue-next'
-import { useQuery } from '@tanstack/vue-query'
-import { api } from '~/composables/api'
+import type { Component } from 'vue'
+import { Activity, Bell, BookOpen, Building2, ChevronLeft, DatabaseBackup, ExternalLink, HardDrive, LayoutTemplate, Menu, Plug, Search, Server, ShieldCheck, SlidersHorizontal, UserCog, UserRound, Users, Webhook, Wrench } from 'lucide-vue-next'
+import { useSettings } from '~/composables/useSettings'
 import { useWorkspace, links } from '~/composables/useWorkspace'
 import { useAuth } from '~/composables/useAuth'
-import { useI18n, currentLocale } from '~/composables/useI18n'
+import { useI18n } from '~/composables/useI18n'
+import { docsSite } from '~/utils/docsSite'
 import { useShortcuts } from '~/composables/useShortcuts'
 
 const route = useRoute()
-const { wsId, workspace, isAdmin } = useWorkspace()
+const { wsId, workspace } = useWorkspace()
 const { user } = useAuth()
 const { t } = useI18n()
 const navOpen = ref(false)
 const personal = computed(() => !!workspace.data.value?.personal)
 watch(() => route.fullPath, () => (navOpen.value = false))
 
-// Tunnels PC : l'entrée n'existe que si l'administrateur a activé la fonction (LOOTY_TUNNELS).
-const { data: tunnelsInfo } = useQuery({ queryKey: ['tunnels'], queryFn: () => api<{ enabled: boolean }>('/api/tunnels', { silent: true }), staleTime: 60_000 })
-const tunnelsOn = computed(() => !!tunnelsInfo.value?.enabled)
-
+const { entries, search } = useSettings()
+const ICONS: Record<string, Component> = {
+  profile: UserRound, preferences: SlidersHorizontal, notifications: Bell, connections: Plug, data: DatabaseBackup,
+  workspace: Building2, tools: Wrench, team: Users, templates: LayoutTemplate, integrations: Webhook,
+  admin: Activity, 'admin-users': UserCog, 'admin-auth': ShieldCheck, 'admin-services': HardDrive, 'admin-instance': Server,
+}
 const groups = computed(() => [
-  {
-    title: t('settings.groups.account'),
-    items: [
-      { key: 'profile', label: t('settings.nav.profile'), icon: UserRound },
-      { key: 'preferences', label: t('settings.nav.preferences'), icon: SlidersHorizontal },
-      { key: 'security', label: t('settings.nav.security'), icon: KeyRound },
-      { key: 'notifications', label: t('settings.nav.notifications'), icon: Bell },
-      { key: 'calendars', label: t('settings.nav.calendars'), icon: CalendarSync },
-      { key: 'ai', label: t('ai.settings.title'), icon: Bot },
-      { key: 'mcp', label: t('mcp.title'), icon: Plug },
-      ...(tunnelsOn.value ? [{ key: 'tunnels', label: t('tunnel.nav'), icon: Laptop }] : []),
-      { key: 'data', label: t('data.nav'), icon: DatabaseBackup },
-    ],
-  },
-  {
-    title: personal.value ? t('personal.title') : workspace.data.value?.name ?? t('settings.groups.workspace'),
-    // Espace perso : la personne y est seule, pas de membres, groupes ni rôles.
-    items: personal.value
-      ? [{ key: 'workspace', label: t('settings.nav.general'), icon: Building2 }]
-      : [
-          { key: 'workspace', label: t('settings.nav.general'), icon: Building2 },
-          { key: 'my-space', label: t('access.mySpace'), icon: UserCog },
-          { key: 'members', label: t('settings.nav.members'), icon: Users },
-          { key: 'groups', label: t('memberGroups.title'), icon: AtSign },
-          { key: 'roles', label: t('rolesUi.title'), icon: ShieldCheck },
-          ...(isAdmin.value
-            ? [
-                { key: 'templates', label: t('tpl.nav'), icon: LayoutTemplate },
-                { key: 'webhooks', label: t('integ.hooks.nav'), icon: Webhook },
-                { key: 'space-overview', label: t('insights.spaceOverview'), icon: ChartLine },
-              ]
-            : []),
-        ],
-  },
-  ...(user.value?.is_super_admin
-    ? [{
-        title: t('settings.groups.admin'),
-        items: [
-          { key: 'admin', label: t('settings.nav.overview'), icon: LayoutDashboard },
-          { key: 'admin-users', label: t('settings.nav.users'), icon: UserCog },
-          { key: 'admin-workspaces', label: t('settings.nav.workspaces'), icon: Building },
-          { key: 'admin-auth', label: t('settings.nav.auth'), icon: ShieldCheck },
-          { key: 'admin-email', label: t('settings.nav.email'), icon: Mail },
-          { key: 'admin-analytics', label: t('insights.title'), icon: ChartLine },
-          { key: 'admin-links', label: t('links.title'), icon: Globe },
-          { key: 'admin-backups', label: t('backups.title'), icon: Archive },
-          { key: 'admin-storage', label: t('storage.title'), icon: HardDrive },
-          { key: 'admin-status', label: t('adminStatus.title'), icon: Activity },
-          { key: 'admin-instance', label: t('settings.nav.instance'), icon: Server },
-          { key: 'admin-local', label: t('localAdmin.title'), icon: KeyRound },
-          { key: 'admin-doctor', label: t('doctor.title'), icon: Stethoscope },
-          { key: 'admin-sharing', label: t('adminSharing.title'), icon: Users },
-          { key: 'admin-github', label: t('github.title'), icon: Github },
-        ],
-      }]
-    : []),
-])
+  { key: 'account', title: t('settings.groups.account') },
+  { key: 'space', title: personal.value ? t('personal.title') : workspace.data.value?.name ?? t('settings.groups.workspace') },
+  { key: 'admin', title: t('settings.groups.admin') },
+].map((g) => ({ ...g, items: entries.value.filter((e) => e.group === g.key) })).filter((g) => g.items.length))
+
+const query = ref('')
+const hits = computed(() => search(query.value).slice(0, 12))
+const box = ref<HTMLElement | null>(null)
+function openFirst() { if (hits.value[0]) open(hits.value[0].id) }
+function open(id: string) { query.value = ''; navigateTo(links.settings(wsId.value, id)) }
+/** Flèches : du champ à la liste, puis d'un résultat à l'autre. */
+function step(e: KeyboardEvent, d: number) {
+  const all = [...(box.value?.querySelectorAll<HTMLElement>('input, .st-hit') ?? [])]
+  const next = all[all.indexOf(document.activeElement as HTMLElement) + d]
+  if (next) { e.preventDefault(); next.focus() }
+}
 // Aide : la documentation du site officiel, dans la langue de l'interface (le guide d'hébergement : administrateurs).
 const docs = computed(() => {
-  const base = `https://looty.untypequicode.fr${currentLocale() === 'fr' ? '/fr' : ''}/docs/`
-  return [{ href: `${base}use/`, label: t('settings.help.guide') }, ...(user.value?.is_super_admin ? [{ href: `${base}host/`, label: t('settings.help.host') }] : [])]
+  return [{ href: docsSite('use/'), label: t('settings.help.guide') }, ...(user.value?.is_super_admin ? [{ href: docsSite('host/'), label: t('settings.help.host') }] : [])]
 })
 const current = computed(() => (route.params.section as string) || 'profile')
 
-useShortcuts([{ keys: 'escape', handler: () => { if (document.querySelector('[role=dialog]')) return false; navigateTo(links.home(wsId.value)) } }])
+useShortcuts([{ keys: 'escape', handler: () => { if (query.value) { query.value = ''; return }; if (document.querySelector('[role=dialog]')) return false; navigateTo(links.home(wsId.value)) } }])
 </script>
 
 <template>
@@ -92,13 +53,24 @@ useShortcuts([{ keys: 'escape', handler: () => { if (document.querySelector('[ro
     <Transition name="fade"><div v-if="navOpen" class="st-overlay" @click="navOpen = false" /></Transition>
     <nav class="st-nav sidebar" :class="{ open: navOpen }" :aria-label="t('nav.settings')">
       <NuxtLink :to="links.home(wsId)" class="st-back sb-item"><ChevronLeft :size="16" class="sb-icon" /> <span class="sb-label">{{ t('settings.backToApp') }}</span></NuxtLink>
-      <section v-for="g in groups" :key="g.title" class="st-group">
+      <div ref="box" class="st-find" role="search" @keydown.down="step($event, 1)" @keydown.up="step($event, -1)">
+        <UiInput v-model="query" size="sm" :icon="Search" :placeholder="t('settings.search')" :aria-label="t('settings.search')" @keydown.enter="openFirst" @keydown.esc.stop="query = ''" />
+        <div v-if="query.trim()" class="st-hits" aria-live="polite">
+          <NuxtLink v-for="h in hits" :key="h.id" :to="links.settings(wsId, h.id)" class="st-hit" @click="query = ''">
+            <span class="st-hit-label">{{ h.label }}</span>
+            <span class="st-hit-place">{{ [h.place, t(`settings.scope.${h.scope}`)].filter(Boolean).join(' · ') }}</span>
+          </NuxtLink>
+          <p v-if="!hits.length" class="st-none">{{ t('settings.searchNone') }}</p>
+        </div>
+      </div>
+      <template v-if="!query.trim()">
+      <section v-for="g in groups" :key="g.key" class="st-group">
         <div class="st-group-title sb-section-title truncate">{{ g.title }}</div>
         <NuxtLink
-          v-for="i in g.items" :key="i.key" :to="links.settings(wsId, i.key)" class="st-item sb-item" :class="{ active: current === i.key }"
-          :aria-current="current === i.key ? 'page' : undefined"
+          v-for="i in g.items" :key="i.id" :to="links.settings(wsId, i.id)" class="st-item sb-item" :class="{ active: current === i.id }"
+          :aria-current="current === i.id ? 'page' : undefined"
         >
-          <component :is="i.icon" :size="15" class="sb-icon" /> <span class="sb-label truncate">{{ i.label }}</span>
+          <component :is="ICONS[i.id]" :size="15" class="sb-icon" /> <span class="sb-label truncate">{{ t(i.label) }}</span>
         </NuxtLink>
       </section>
       <section class="st-group">
@@ -107,6 +79,7 @@ useShortcuts([{ keys: 'escape', handler: () => { if (document.querySelector('[ro
           <BookOpen :size="15" class="sb-icon" /> <span class="sb-label truncate">{{ d.label }}</span> <ExternalLink :size="12" class="st-ext" />
         </a>
       </section>
+      </template>
     </nav>
     <main class="st-main">
       <button class="st-menu" @click="navOpen = true"><Menu :size="18" /> {{ t('nav.settings') }}</button>
@@ -120,6 +93,15 @@ useShortcuts([{ keys: 'escape', handler: () => { if (document.querySelector('[ro
 /* Même grammaire que la barre latérale de l'app (.sidebar, .sb-item, .sb-icon, .sb-label) : les signatures des thèmes s'y appliquent aussi. */
 .st-app { display: grid; grid-template-columns: var(--sidebar-w) minmax(0, 1fr); height: calc(100dvh - var(--demo-banner-h, 0px)); background: var(--bg); }
 .st-nav { display: flex; flex-direction: column; gap: 1px; background: var(--bg-sidebar); color: var(--text); border-right: 1px solid var(--border); padding: calc(10px + var(--safe-top)) 8px 24px; overflow-y: auto; }
+.st-find { margin-top: 8px; }
+.st-find + .st-group { margin-top: 14px; }
+.st-hits { display: flex; flex-direction: column; gap: 1px; margin-top: 8px; }
+.st-hit { display: flex; flex-direction: column; gap: 1px; padding: 7px 9px; border-radius: var(--r-md); color: var(--text); }
+.st-hit:hover { background: var(--bg-hover); }
+.st-hit:focus-visible { outline: none; background: var(--bg-active); box-shadow: 0 0 0 2px var(--border-focus); }
+.st-hit-label { font-size: var(--fs-md); font-weight: 500; }
+.st-hit-place { color: var(--text-2); font-size: var(--fs-xs); line-height: 1.4; }
+.st-none { margin: 0; padding: 8px 9px; color: var(--text-2); font-size: var(--fs-sm); }
 .st-group { display: flex; flex-direction: column; gap: 1px; }
 .st-group + .st-group, .st-back + .st-group { margin-top: 14px; }
 .st-group-title { height: 26px; display: flex; align-items: center; padding: 0 9px; font-size: 11px; font-weight: 600; color: var(--text-3); }

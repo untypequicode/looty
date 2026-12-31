@@ -10,7 +10,7 @@ The tool reads **only the workspaces you choose**, and writes **only while you a
 
 ## Connect a tool
 
-1. In Looty, open **Settings > Claude and other tools**, then **Connect a tool**.
+1. In Looty, open **Settings > Connections > Claude and other tools**, then **Connect a tool**.
 2. Give it a name (it appears in the history), tick the workspaces it can read, and choose when the connection expires (90 days by default).
 3. Copy the address and the key into the tool, as shown below. The key is displayed once.
 
@@ -73,7 +73,7 @@ Any other tool works if it accepts a **Streamable HTTP** address and a fixed hea
 
 The first time the tool wants to write, Looty refuses and gives it a link. Open the link, signed in to Looty: you see which tool asks, for which workspace, and choose how long it may write, **from 15 minutes to 24 hours**. Then tell the tool to continue.
 
-The agreement is worth for that tool and that workspace only. When it ends, the tool can still read. You can stop it earlier in **Settings > Claude and other tools**.
+The agreement is worth for that tool and that workspace only. When it ends, the tool can still read. You can stop it earlier in **Settings > Connections > Claude and other tools**.
 
 | With your agreement | Never |
 | --- | --- |

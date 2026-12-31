@@ -58,7 +58,7 @@ async function save() {
 
 <template>
   <SettingsUpdateCheck v-if="!setup" />
-  <SettingsSection :title="t('settings.instance.branding')">
+  <SettingsSection anchor="branding" :title="t('settings.instance.branding')">
     <SettingsRow :label="t('settings.instance.appName')" :hint="t('settings.instance.appNameHint')">
       <UiInput v-model="form.app_name" style="width: 240px" maxlength="60" />
     </SettingsRow>
@@ -70,11 +70,11 @@ async function save() {
     </SettingsRow>
   </SettingsSection>
   <SettingsSection :title="t('settings.instance.access')">
-    <SettingsRow :label="t('settings.instance.signups')" :hint="t('settings.instance.signupsHint')">
+    <SettingsRow anchor="signups" :label="t('settings.instance.signups')" :hint="t('settings.instance.signupsHint')">
       <UiSwitch v-model="form.allow_public_signups" />
     </SettingsRow>
   </SettingsSection>
-  <SettingsSection :title="t('settings.instance.calls')" :description="t('settings.instance.callsHint')">
+  <SettingsSection anchor="calls" :title="t('settings.instance.calls')" :description="t('settings.instance.callsHint')">
     <SettingsRow :label="t('settings.instance.callsEnabled')" :hint="t('settings.instance.callsEnabledHint')">
       <UiSwitch v-model="form.calls_enabled" />
     </SettingsRow>
@@ -88,13 +88,13 @@ async function save() {
       <UiSwitch v-model="form.calls_screen_share" :disabled="!form.calls_enabled" />
     </SettingsRow>
   </SettingsSection>
-  <SettingsSection :title="t('mcp.admin.title')">
+  <SettingsSection anchor="mcp-admin" :title="t('mcp.admin.title')">
     <SettingsRow :label="t('mcp.admin.enabled')" :hint="t('mcp.admin.enabledHint')">
       <UiSwitch v-model="form.mcp_enabled" data-testid="mcp-enabled" />
     </SettingsRow>
   </SettingsSection>
   <SettingsAdminGoogleDrive v-if="!setup" />
-  <SettingsSection :title="t('settings.instance.tunnels')" :description="t('settings.instance.tunnelsHint')">
+  <SettingsSection anchor="tunnels-admin" :title="t('settings.instance.tunnels')" :description="t('settings.instance.tunnelsHint')">
     <SettingsRow :label="t('settings.instance.tunnelsEnabled')" :hint="t('settings.instance.tunnelsEnabledHint')">
       <UiSwitch v-model="form.tunnels_enabled" />
     </SettingsRow>
@@ -117,7 +117,7 @@ async function save() {
       <UiInput :model-value="form.tunnels_audit_days" type="number" min="1" max="365" style="width: 90px" @update:model-value="num('tunnels_audit_days')" />
     </SettingsRow>
   </SettingsSection>
-  <SettingsSection :title="t('portal.links.title')">
+  <SettingsSection anchor="portals-admin" :title="t('portal.links.title')">
     <SettingsRow :label="t('portal.admin.title')" :hint="t('portal.admin.hint')">
       <UiSwitch v-model="form.portals_without_account" data-testid="portals-without-account" />
     </SettingsRow>
@@ -125,7 +125,7 @@ async function save() {
       <UiSwitch v-model="form.portals_custom_css" data-testid="portals-custom-css" />
     </SettingsRow>
   </SettingsSection>
-  <SettingsSection :title="t('settings.instance.latex')" :description="t('settings.instance.latexHint')">
+  <SettingsSection anchor="latex-admin" :title="t('settings.instance.latex')" :description="t('settings.instance.latexHint')">
     <SettingsRow :label="t('settings.instance.latexInstall')" :hint="latex && !latex.available ? t('settings.instance.latexUnavailable') : t('settings.instance.latexInstallHint')">
       <UiSwitch v-model="form.latex_install_enabled" data-testid="latex-install-enabled" />
     </SettingsRow>
@@ -140,7 +140,7 @@ async function save() {
     </SettingsRow>
   </SettingsSection>
   <SettingsTunnelAudit />
-  <SettingsSection :title="t('settings.instance.defaults')" :description="t('settings.instance.defaultsHint')">
+  <SettingsSection anchor="defaults" :title="t('settings.instance.defaults')" :description="t('settings.instance.defaultsHint')">
     <SettingsRow :label="t('settings.instance.defaultLocale')">
       <UiCombobox v-model:open="localeOpen" :model-value="form.default_locale ?? ''" :items="localeItems" :width="200" placement="bottom-end" @update:model-value="(v) => (form.default_locale = v ? (String(v) as 'fr' | 'en') : null)">
         <button class="tz-select set-select">{{ localeItems.find((i) => i.value === (form.default_locale ?? ''))?.label }}</button>
@@ -152,7 +152,7 @@ async function save() {
       </UiCombobox>
     </SettingsRow>
   </SettingsSection>
-  <SettingsSection :title="t('settings.instance.analytics')" :description="t('settings.instance.analyticsHint')">
+  <SettingsSection anchor="umami" :title="t('settings.instance.analytics')" :description="t('settings.instance.analyticsHint')">
     <SettingsRow label="Website ID"><UiInput v-model="form.umami_website_id" placeholder="xxxxxxxx-xxxx-…" style="width: 280px" /></SettingsRow>
     <SettingsRow :label="t('settings.instance.scriptUrl')"><UiInput v-model="form.umami_script_url" placeholder="https://analytics.example.com/script.js" style="width: 280px" /></SettingsRow>
   </SettingsSection>

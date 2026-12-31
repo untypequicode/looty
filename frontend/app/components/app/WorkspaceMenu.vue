@@ -56,7 +56,7 @@ async function createWorkspace() {
     await qc.invalidateQueries({ queryKey: ['workspaces'] })
     createOpen.value = false
     newName.value = ''
-    navigateTo(links.home(r.workspace.id))
+    navigateTo(links.start(r.workspace.id))
   } finally {
     creating.value = false
   }

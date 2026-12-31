@@ -2,7 +2,7 @@
 //!
 //! L'assistant s'affiche à l'administrateur tant que `global_settings.setup_completed_at` est vide. Les instances qui
 //! ont déjà des comptes l'ont reçu rempli par la migration. Chaque étape utilise une route de l'administration
-//! (nom, langue et fuseau : `/api/admin/settings` ; e-mails : `/api/admin/mail`), donc se refait depuis la page
+//! (nom, langue et fuseau : `/api/admin/settings`), donc se refait depuis la page
 //! d'administration ; la page `/setup` reste ouverte aux administrateurs.
 
 use axum::{extract::State, routing::{get, post}, Json, Router};

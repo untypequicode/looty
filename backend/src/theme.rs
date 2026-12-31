@@ -3,19 +3,25 @@
 //! Tous les thèmes sont disponibles sur chaque instance. Le thème affiché se résout, du plus
 //! proche au plus général :
 //! 1. le choix de la personne dans l'espace (`workspace_members.prefs` : clés `theme`, `accent`) ;
-//! 2. le choix de l'administrateur de l'espace (`workspaces.theme`, `workspaces.accent`) ;
-//! 3. les valeurs par défaut de l'instance (`LOOTY_DEFAULT_THEME`, `LOOTY_DEFAULT_ACCENT`,
+//! 2. le choix de la personne pour tous ses espaces (`users.look`, `users.accent` ; `users.theme` est
+//!    le mode clair ou sombre) ;
+//! 3. le choix de l'administrateur de l'espace (`workspaces.theme`, `workspaces.accent`) ;
+//! 4. les valeurs par défaut de l'instance (`LOOTY_DEFAULT_THEME`, `LOOTY_DEFAULT_ACCENT`,
 //!    `LOOTY_DEFAULT_THEME_MODE`) ;
-//! 4. à défaut, le thème intégré (`nocturne`, accent `indigo`, mode `system`).
+//! 5. à défaut, le thème intégré (`nocturne`, accent `indigo`, mode `system`).
 //!
-//! Le serveur ne fait que stocker et valider des identifiants ; l'interface applique le thème.
+//! Le serveur stocke et valide des identifiants, et rend le résultat avec chaque espace (`appearance`) :
+//! l'application Android l'applique tel quel. Le site résout aussi de son côté, pour montrer un choix sans attendre.
+//! Les deux suivent les mêmes cas (`frontend/tests/fixtures/appearance-cases.json`).
 
 use axum::{
     extract::{Path, State},
     http::StatusCode,
     Json,
 };
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
+use sqlx::PgPool;
+use std::collections::HashMap;
 use uuid::Uuid;
 
 use crate::access::{require_ws_admin, AuthUser};
@@ -85,7 +91,53 @@ pub struct AppearancePayload {
     accent: Option<String>,
 }
 
-fn check(value: Option<String>, allowed: &[&str]) -> ApiResult<Option<String>> {
+/// Thème et couleur affichés, une fois tous les niveaux pris en compte.
+#[derive(Serialize, Clone, Debug, PartialEq)]
+pub struct Appearance {
+    pub theme: String,
+    pub accent: String,
+}
+
+/// Premier choix connu, du niveau le plus proche au plus général ; une valeur inconnue est ignorée.
+fn first_known(levels: &[Option<&str>], allowed: &[&str], fallback: &str) -> String {
+    levels.iter().flatten().find(|v| allowed.contains(*v)).unwrap_or(&fallback).to_string()
+}
+
+#[derive(sqlx::FromRow)]
+struct Levels {
+    id: Uuid,
+    my_theme: Option<String>,
+    my_accent: Option<String>,
+    look: Option<String>,
+    accent: Option<String>,
+    ws_theme: Option<String>,
+    ws_accent: Option<String>,
+}
+
+/// Apparence de ces espaces pour cette personne.
+pub async fn resolved(pool: &PgPool, user: Uuid, workspaces: &[Uuid]) -> ApiResult<HashMap<Uuid, Appearance>> {
+    let rows: Vec<Levels> = sqlx::query_as(
+        "SELECT w.id, m.prefs->>'theme' AS my_theme, m.prefs->>'accent' AS my_accent, u.look, u.accent, w.theme AS ws_theme, w.accent AS ws_accent
+         FROM workspaces w JOIN users u ON u.id = $1
+         LEFT JOIN workspace_members m ON m.workspace_id = w.id AND m.user_id = u.id::text
+         WHERE w.id = ANY($2)",
+    )
+    .bind(user)
+    .bind(workspaces)
+    .fetch_all(pool)
+    .await?;
+    let d = defaults();
+    Ok(rows
+        .into_iter()
+        .map(|l| {
+            let theme = first_known(&[l.my_theme.as_deref(), l.look.as_deref(), l.ws_theme.as_deref(), Some(&d.theme)], THEMES, DEFAULT_THEME);
+            let accent = first_known(&[l.my_accent.as_deref(), l.accent.as_deref(), l.ws_accent.as_deref(), Some(&d.accent)], ACCENTS, DEFAULT_ACCENT);
+            (l.id, Appearance { theme, accent })
+        })
+        .collect())
+}
+
+pub fn check(value: Option<String>, allowed: &[&str]) -> ApiResult<Option<String>> {
     match value {
         Some(v) if allowed.contains(&v.as_str()) => Ok(Some(v)),
         Some(_) => Err(ApiError::bad_request("invalid_value")),
@@ -137,6 +189,34 @@ mod tests {
     fn an_unknown_value_falls_back_instead_of_failing() {
         let d = Defaults::from_env(env(&[("LOOTY_DEFAULT_THEME", "linear"), ("LOOTY_DEFAULT_ACCENT", "#ff0000"), ("LOOTY_DEFAULT_THEME_MODE", "")]));
         assert_eq!((d.theme.as_str(), d.accent.as_str(), d.mode.as_str()), ("nocturne", "indigo", "system"));
+    }
+
+    /// Mêmes cas que le site (frontend/tests/appearance.test.ts) et l'application Android.
+    #[test]
+    fn levels_resolve_as_on_the_site() {
+        let cases: Vec<serde_json::Value> = serde_json::from_str(include_str!("../../frontend/tests/fixtures/appearance-cases.json")).unwrap();
+        for c in cases {
+            let pick = |key: &str, allowed, fallback| {
+                let levels: Vec<Option<&str>> = c["levels"].as_array().unwrap().iter().map(|l| l[key].as_str()).collect();
+                first_known(&levels, allowed, fallback)
+            };
+            assert_eq!(pick("theme", THEMES, DEFAULT_THEME), c["theme"], "{}", c["why"]);
+            assert_eq!(pick("accent", ACCENTS, DEFAULT_ACCENT), c["accent"], "{}", c["why"]);
+        }
+    }
+
+    #[sqlx::test]
+    async fn the_account_look_applies_to_every_workspace_until_one_differs(pool: PgPool) {
+        let user: Uuid = sqlx::query_scalar("INSERT INTO users (email, name, look, accent) VALUES ('a@example.org', 'a', 'sumi', 'vert') RETURNING id").fetch_one(&pool).await.unwrap();
+        let mut ws = vec![];
+        for prefs in ["{}", r#"{"theme": "riso"}"#] {
+            let id: Uuid = sqlx::query_scalar("INSERT INTO workspaces (name, theme) VALUES ('W', 'metro') RETURNING id").fetch_one(&pool).await.unwrap();
+            sqlx::query("INSERT INTO workspace_members (workspace_id, user_id, role, prefs) VALUES ($1, $2, 'owner', $3::jsonb)").bind(id).bind(user.to_string()).bind(prefs).execute(&pool).await.unwrap();
+            ws.push(id);
+        }
+        let look = |theme: &str| Appearance { theme: theme.into(), accent: "vert".into() };
+        let r = resolved(&pool, user, &ws).await.unwrap();
+        assert_eq!((r[&ws[0]].clone(), r[&ws[1]].clone()), (look("sumi"), look("riso")));
     }
 
     #[test]

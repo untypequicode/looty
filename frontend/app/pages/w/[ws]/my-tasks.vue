@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { CircleUserRound, CheckCircle2, Circle } from 'lucide-vue-next'
+import { CircleUserRound, CheckCircle2 } from 'lucide-vue-next'
 import { useLocalStorage } from '@vueuse/core'
-import { useQuery, useQueryClient } from '@tanstack/vue-query'
+import { useQuery } from '@tanstack/vue-query'
 import type { MyTask } from '~/types'
-import { useMyTasks, useWorkspace, wsKeys } from '~/composables/useWorkspace'
-import { confirmBlockedTask, useBoardQuery } from '~/composables/useBoard'
+import { useMyTasks, useWorkspace } from '~/composables/useWorkspace'
+import { useBoardQuery } from '~/composables/useBoard'
+import { useQuickTask } from '~/composables/useQuickTask'
 import { useAccess } from '~/composables/useAccess'
 import { useI18n } from '~/composables/useI18n'
 import { api } from '~/composables/api'
@@ -17,10 +18,10 @@ const { data: tasks, isLoading } = useMyTasks(scope)
 const { wsId, member } = useWorkspace()
 const { t, formatDate } = useI18n()
 const dueRel = useDueRel()
-const qc = useQueryClient()
 const route = useRoute()
 const router = useRouter()
 const { can } = useAccess(wsId)
+const { isDone } = useQuickTask(wsId)
 const groupBy = ref<'due' | 'board'>('due')
 
 const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()
@@ -66,23 +67,6 @@ function closeTask() {
   router.push({ query: rest })
 }
 
-const completing = ref<Set<string>>(new Set())
-/** Tâche individuelle d'un autre : je ne peux pas valider à sa place. */
-const canCheck = (tk: MyTask) => tk.assigned_to_me || !tk.is_per_person
-const isDone = (tk: MyTask) => completing.value.has(tk.id) !== tk.done_by_me
-async function complete(tk: MyTask, e: MouseEvent) {
-  const button = e.currentTarget as Element
-  if (tk.is_blocked && !tk.done_by_me && !(await confirmBlockedTask(tk.id))) return
-  completing.value = new Set([...completing.value, tk.id])
-  motion.pulse(button)
-  try {
-    await api(`/api/boards/tasks/${tk.id}/toggle_validation`, { method: 'PUT' })
-    setTimeout(() => qc.invalidateQueries({ queryKey: wsKeys.myTasks(wsId.value) }), 450)
-  } catch {
-    completing.value.delete(tk.id)
-  }
-}
-
 const root = ref<HTMLElement | null>(null)
 // La liste se décale en douceur quand le panneau s'ouvre ou se ferme (pas quand il change de tâche).
 const PANEL_WIDTH = 940
@@ -110,7 +94,7 @@ useHead({ title: () => t('nav.myTasks') })
     <div class="mt-area">
     <div ref="root" class="mt">
       <div v-if="isLoading" class="mt-inner"><div v-for="i in 6" :key="i" class="skeleton" style="height: 38px; margin: 6px 0" /></div>
-      <UiEmpty v-else-if="!tasks?.length" :icon="CheckCircle2" :title="scope === 'all' ? t('myTasks.emptyAll') : t('myTasks.empty')" :description="scope === 'all' ? '' : t('myTasks.emptyHint')" />
+      <UiEmpty v-else-if="!tasks?.length" :icon="CheckCircle2" :title="scope === 'all' ? t('myTasks.emptyAll') : t('myTasks.empty')" :description="scope === 'all' ? '' : t('myTasks.emptyHint')"><AppCreateButton action="task" /></UiEmpty>
       <div v-else class="mt-inner">
         <div class="mt-head" aria-hidden="true">
           <span class="mt-h-sp" />
@@ -124,11 +108,7 @@ useHead({ title: () => t('nav.myTasks') })
         <section v-for="g in groups" :key="g.key" class="mt-group">
           <h2 class="mt-group-title" :class="g.tone">{{ g.label }} <span class="faint tabular">{{ g.items.length }}</span></h2>
           <NuxtLink v-for="tk in g.items" :key="tk.id" :to="openTaskQuery(tk.id)" :data-task-id="tk.id" class="mt-row" :class="{ done: isDone(tk), open: tk.id === taskId }">
-            <button v-if="canCheck(tk)" class="mt-check" :aria-label="tk.done_by_me ? t('task.reopen') : t('task.markDone')" @click.prevent.stop="complete(tk, $event)">
-              <CheckCircle2 v-if="isDone(tk)" :size="16" class="ok" />
-              <Circle v-else :size="16" />
-            </button>
-            <span v-else class="mt-check" />
+            <TaskQuickCheck :task="tk" class="mt-check" />
             <TaskPriorityIcon :priority="tk.priority" :size="14" />
             <span class="mt-title truncate">{{ tk.title }}</span>
             <span class="mt-labels">
@@ -178,9 +158,6 @@ useHead({ title: () => t('nav.myTasks') })
 .mt-people { display: flex; flex: none; width: 54px; order: 6; }
 .mt-people > * + * { margin-left: -5px; }
 .mt-row.done .mt-title { text-decoration: line-through; }
-.mt-check { width: 22px; height: 22px; display: grid; place-items: center; color: var(--text-3); border-radius: 50%; flex: none; }
-.mt-check:hover { color: var(--accent); }
-.ok { color: var(--accent); }
 .mt-title { flex: 1; min-width: 0; font-weight: 500; order: 1; }
 .mt-col { font-size: var(--fs-sm); color: var(--text-3); padding: 1px 7px; border-radius: var(--r-full); border: 1px solid var(--border); flex: none; order: 5; width: 92px; box-sizing: border-box; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mt-board { font-size: var(--fs-sm); color: var(--text-2); width: 150px; flex: none; order: 2; }

@@ -61,7 +61,13 @@ async fn update_profile(
 
 #[derive(Deserialize)]
 struct PreferencesRequest {
+    /// Mode clair ou sombre ; le thème est `look`.
     theme: Option<String>,
+    /// Thème et couleur pour tous ses espaces (`null` : comme chaque espace).
+    #[serde(default, deserialize_with = "crate::board::double_option")]
+    look: Option<Option<String>>,
+    #[serde(default, deserialize_with = "crate::board::double_option")]
+    accent: Option<Option<String>>,
     locale: Option<String>,
     /// Fuseau horaire IANA (« Europe/Paris »).
     timezone: Option<String>,
@@ -95,13 +101,20 @@ async fn update_preferences(
             return Err(ApiError::bad_request("invalid_timezone"));
         }
     }
-    sqlx::query("UPDATE users SET theme = COALESCE($1, theme), locale = COALESCE($2, locale), timezone = COALESCE($4, timezone), default_reminder_minutes = CASE WHEN $5 THEN $6 ELSE default_reminder_minutes END, updated_at = NOW() WHERE id = $3")
+    let (set_look, set_accent) = (p.look.is_some(), p.accent.is_some());
+    let look = crate::theme::check(p.look.flatten(), crate::theme::THEMES)?;
+    let accent = crate::theme::check(p.accent.flatten(), crate::theme::ACCENTS)?;
+    sqlx::query("UPDATE users SET look = CASE WHEN $7 THEN $8 ELSE look END, accent = CASE WHEN $9 THEN $10 ELSE accent END, theme = COALESCE($1, theme), locale = COALESCE($2, locale), timezone = COALESCE($4, timezone), default_reminder_minutes = CASE WHEN $5 THEN $6 ELSE default_reminder_minutes END, updated_at = NOW() WHERE id = $3")
         .bind(p.theme)
         .bind(p.locale)
         .bind(user.id)
         .bind(p.timezone)
         .bind(p.default_reminder_minutes.is_some())
         .bind(p.default_reminder_minutes.flatten())
+        .bind(set_look)
+        .bind(look)
+        .bind(set_accent)
+        .bind(accent)
         .execute(&pool)
         .await?;
     Ok(StatusCode::NO_CONTENT)

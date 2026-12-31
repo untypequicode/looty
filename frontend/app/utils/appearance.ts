@@ -29,11 +29,11 @@ export function isAccent(v: unknown): v is AccentId {
 interface Level { theme?: unknown; accent?: unknown }
 
 /**
- * Le niveau le plus proche gagne : la personne dans l'espace, puis l'espace, puis l'instance,
- * puis le thème intégré. Une valeur inconnue (ou un thème pas encore livré) est ignorée.
+ * Le niveau le plus proche gagne : la personne dans l'espace, la personne partout, l'espace, l'instance,
+ * puis le thème intégré (même ordre que backend/src/theme.rs). Une valeur inconnue (ou un thème pas encore livré) est ignorée.
  */
-export function resolveAppearance(member?: Level | null, workspace?: Level | null, instance?: Level | null): { theme: ThemeId; accent: AccentId } {
-  const levels = [member, workspace, instance]
+export function resolveAppearance(member?: Level | null, account?: Level | null, workspace?: Level | null, instance?: Level | null): { theme: ThemeId; accent: AccentId } {
+  const levels = [member, account, workspace, instance]
   const theme = levels.map((l) => l?.theme).find(isTheme) ?? BUILT_IN.theme
   const accent = levels.map((l) => l?.accent).find(isAccent) ?? BUILT_IN.accent
   return { theme, accent }

@@ -99,7 +99,7 @@ server {
 Do this **before** the proxy serves the domain if you can: until then, the domain would show the sign-in page of Looty.
 
 - From the portal: **Access** tab, *Domain name*.
-- From **Administration > Public links**, with the globe button of a portal that is online.
+- From **Administration > Users & workspaces > Public links**, with the globe button of a portal that is online.
 
 Then open `https://courses.example.org`. The change can take ten seconds. To check that nothing else answers:
 
@@ -119,7 +119,7 @@ Visitors who open the usual address are sent to the domain, at the same document
 
 **Remove the domain**, in the same places. The portal stays open at its usual address, which stops redirecting.
 
-A domain that was removed, or whose portal was deleted, stays listed in **Administration > Public links** and shows nothing, neither a portal nor Looty. Once its DNS record or its route is gone, **Forget** takes it off the list. Forgetting it while it still leads to your server would open the whole of Looty there.
+A domain that was removed, or whose portal was deleted, stays listed in **Administration > Users & workspaces > Public links** and shows nothing, neither a portal nor Looty. Once its DNS record or its route is gone, **Forget** takes it off the list. Forgetting it while it still leads to your server would open the whole of Looty there.
 
 ## Good to know
 

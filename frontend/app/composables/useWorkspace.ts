@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/vue-query'
 import type { BoardSummary, Page, Workspace, WorkspaceMember, MyTask } from '~/types'
 import { api } from './api'
 import { useAccess } from './useAccess'
+import { settingsPath } from '~/utils/settingsRegistry'
 
 export const wsKeys = {
   list: ['workspaces'] as const,
@@ -123,6 +124,7 @@ export function useMyTasks(scope: Ref<'mine' | 'all'> = ref('mine')) {
 /** Liens canoniques : chaque ressource a sa propre URL partageable. */
 export const links = {
   home: (ws: string) => `/w/${ws}`,
+  start: (ws: string) => `/w/${ws}/start`,
   inbox: (ws: string) => `/w/${ws}/inbox`,
   myTasks: (ws: string) => `/w/${ws}/my-tasks`,
   docs: (ws: string) => `/w/${ws}/docs`,
@@ -139,5 +141,6 @@ export const links = {
   doc: (ws: string, page: string, anchor?: string) => `/w/${ws}/doc/${page}${anchor ? `#${anchor}` : ''}`,
   /** Vue de lecture (cours). */
   read: (ws: string, page: string) => `/w/${ws}/read/${page}`,
-  settings: (ws: string, section = 'profile') => `/w/${ws}/settings/${section}`,
+  /** `id` : entrée, onglet ou réglage (utils/settingsRegistry.ts). */
+  settings: (ws: string, id = 'profile') => `/w/${ws}/settings/${settingsPath(id)}`,
 }

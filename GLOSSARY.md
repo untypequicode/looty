@@ -216,6 +216,18 @@ _Avoid_: alias, surnom, thème
 
 ## Navigation
 
+**Outils**:
+Tiroir de la barre latérale qui range les écrans moins courants. Un écran y est masqué de la barre, jamais désactivé : il reste ouvert à la recherche et à ses liens. Chaque personne déplace ce qu'elle veut entre la barre et ce tiroir. À ne pas confondre avec les « Outils de l'espace » des paramètres, qui règlent Moodle, le Drive, LaTeX et les diagrammes.
+_Avoid_: modules, extensions, applications
+
+**Bien démarrer**:
+Carte de l'accueil, propre à chaque personne dans chaque espace : quatre actions au plus, selon qu'elle a créé l'espace ou l'a rejoint. Elle disparaît une fois ces actions faites, ou dès qu'on la masque. À ne pas confondre avec « Finir la configuration », qui s'adresse à l'administrateur de l'instance.
+_Avoid_: onboarding, tutoriel, visite guidée
+
+**Portée d'un réglage**:
+À quoi un réglage s'applique : cet appareil, le compte, la personne dans un espace, l'espace, ou l'instance. Les paramètres l'affichent.
+_Avoid_: niveau, périmètre
+
 **Onglet**:
 Page ouverte dans la barre d'onglets d'un espace, qui garde son propre chemin même quand on en change. Naviguer dans l'onglet actif change sa page, comme dans un navigateur.
 _Avoid_: fenêtre, page ouverte
@@ -436,7 +448,7 @@ Code à 6 chiffres d'une application d'authentification (TOTP), demandé après 
 _Avoid_: 2FA, MFA, authentification forte
 
 **Assistant de premier lancement**:
-Suite d'étapes (connexion, nom et langue de l'instance, e-mails, notifications push, premier espace et invitations) proposée à l'administrateur d'une instance neuve, une seule fois. Chaque étape se refait ensuite depuis l'administration.
+Suite de trois étapes (nom et langue de l'instance, premier espace et invitations, vérification) proposée à l'administrateur d'une instance neuve, une seule fois. Chaque étape se refait ensuite depuis l'administration.
 _Avoid_: installateur, onboarding (réservé à l'accueil des membres)
 
 **Diagnostic**:

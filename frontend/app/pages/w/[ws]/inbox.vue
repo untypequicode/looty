@@ -96,7 +96,7 @@ useHead({ title: () => t('nav.inbox') })
       <InboxMailConfirm />
 
       <div v-if="isLoading" class="list spanel"><div v-for="i in 6" :key="i" class="skeleton" style="height: 52px; margin: 6px 12px" /></div>
-      <UiEmpty v-else-if="!list.length && !pending?.length" :icon="Bell" :title="filter === 'unread' ? t('inbox.allCaughtUp') : t('inbox.empty')" :description="t('inbox.emptyHint')" />
+      <UiEmpty v-else-if="!list.length && !pending?.length" :icon="Bell" :title="filter === 'unread' ? t('inbox.allCaughtUp') : t('inbox.empty')" :description="t('inbox.emptyHint')"><UiButton :to="links.settings(wsId, 'notifications')">{{ t('welcome.notify') }}</UiButton></UiEmpty>
       <div v-else-if="list.length" class="list spanel">
         <div v-for="n in list" :key="n.id" class="n-wrap">
         <button class="n-row" :class="{ unread: !n.read_at }" @click="open(n)">

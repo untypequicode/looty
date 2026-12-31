@@ -112,7 +112,7 @@ async function cleanOrphans() {
       </div>
     </SettingsSection>
 
-    <SettingsSection :title="t('storage.filesTitle')">
+    <SettingsSection anchor="storage-files" :title="t('storage.filesTitle')">
       <template #actions>
         <UiSegmented v-model="view" :options="[{ value: 'largest', label: t('storage.largest') }, { value: 'orphans', label: `${t('storage.orphans')} · ${data.orphan_count}` }, { value: 'unattributed', label: `${t('storage.unattributed')} · ${data.unattributed_files ?? 0}` }]" />
       </template>

@@ -41,7 +41,7 @@ export default {
     groupTitle: 'Group approvals', groupTasks: 'Take part in group approvals', groupTasksHint: 'When a task must be approved by every assignee, the others no longer wait for you. The task stays open for you until you approve it.',
     groupTasksOff: 'Does not take part in group approvals', groupTasksOffShort: 'No group approvals',
     workOnTitle: 'What do you work on in {name}?', workOnHint: 'Parts you work on open read-only (one click to edit). The others are restricted so you don’t edit them by mistake.',
-    workOnNote: 'You can change this at any time in Settings → My participation.', workOnSave: 'Save my choice',
+    workOnNote: 'You can change this at any time in Settings → Team & access → My participation.', workOnSave: 'Save my choice',
     areas: { docs: 'Documents', boards: 'Boards and tasks', calendar: 'Calendar', docsHint: 'Write and edit pages', boardsHint: 'Create and update tasks (approving stays possible anyway)', calendarHint: 'Create and edit workspace events' },
     levels: { none: 'Hidden', read: 'Read', comment: 'Comment', validate: 'Approve', edit: 'Edit', manage: 'Manage' },
   },

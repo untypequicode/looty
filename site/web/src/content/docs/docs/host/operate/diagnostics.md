@@ -6,7 +6,7 @@ description: "Check a self-hosted Looty instance with the Diagnostic page and th
 
 ## The Diagnostic page and `looty doctor`
 
-*Administration > Diagnostic* checks that the instance is installed properly, and shows OK, a warning or an error for each point with a link to the [troubleshooting guide](/docs/host/operate/troubleshooting/):
+*Administration > Health & statistics > Diagnostic* checks that the instance is installed properly, and shows OK, a warning or an error for each point with a link to the [troubleshooting guide](/docs/host/operate/troubleshooting/):
 
 - `BASE_URL` matches the address you use, HTTPS and the certificate are valid, the proxy forwards `Host`, `X-Forwarded-Proto` and `X-Forwarded-For`;
 - the WebSockets `/api/ws` (real time) and `/collab` (live editing) open from your browser;

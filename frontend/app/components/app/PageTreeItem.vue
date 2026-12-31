@@ -1,8 +1,7 @@
 <script setup lang="ts">
-import { ChevronRight, Plus, MoreHorizontal, Star, StarOff, Copy, Trash2, Link2, Pencil, SquareArrowOutUpRight, UsersRound, Globe, Columns2, FolderInput, LockKeyhole, BookCheck, Bot } from 'lucide-vue-next'
+import { ChevronRight, Plus, MoreHorizontal, Star, StarOff, Copy, Trash2, Link2, Pencil, UsersRound, Globe, FolderInput, LockKeyhole, BookCheck, Bot } from 'lucide-vue-next'
 import { openMovePage, draggingPage, useMovePage } from '~/composables/useMovePage'
-import { useBreakpoint } from '~/composables/useBreakpoint'
-import { useTabs, tabsEnabled } from '~/composables/useTabs'
+import { useOpenAside } from '~/composables/useOpenAside'
 import type { PageNode } from '~/composables/usePages'
 import type { MenuItem } from '~/components/ui/Menu.vue'
 import { usePages, pageKindIcon } from '~/composables/usePages'
@@ -67,14 +66,12 @@ const chooserOpen = ref(false)
 function addChild() { chooserOpen.value = true }
 function onChildCreated() { expanded.value = true }
 
-const { isTablet } = useBreakpoint()
 const menuOpen = ref(false)
-const tabsApi = useTabs(useWorkspace().wsId)
+const openAside = useOpenAside(useWorkspace().wsId)
 const { items: studyMenuItems } = useStudyMenu(wsId)
 const studyMenu = computed<MenuItem[]>(() => studyMenuItems(props.node, { rename: startRename }))
 const menuItems = computed<MenuItem[]>(() => isStudy.value ? studyMenu.value : [
-  ...(tabsEnabled.value ? [{ label: translate('tabs.openInNew'), icon: SquareArrowOutUpRight, onSelect: () => tabsApi.open(to.value) }] : []),
-  ...(tabsEnabled.value && !isTablet.value ? [{ label: translate('tabs.openSide'), icon: Columns2, onSelect: () => tabsApi.openSidePath(to.value) }] : []),
+  ...openAside(to.value),
   { label: props.node.is_favorite ? translate('docs.unfavorite') : translate('docs.favorite'), icon: props.node.is_favorite ? StarOff : Star, onSelect: () => toggleFavorite(props.node) },
   { label: translate('common.copyLink'), icon: Link2, onSelect: () => { navigator.clipboard.writeText(location.origin + to.value); toast.success(translate('common.linkCopied')) } },
   { label: translate('ai.ask'), icon: Bot, onSelect: () => { void askAi(wsId.value, { kind: 'page', id: props.node.id, title: props.node.title }) } },

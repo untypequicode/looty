@@ -1,7 +1,7 @@
 export default {
   transfer: {
     importTitle: 'Importer des documents', importHere: 'Importer ici…', import: 'Importer',
-    importHint: 'Exports de Notion (zip Markdown et CSV), d’Obsidian (dossier en zip), d’Outline ou de Trello (JSON du tableau), et fichiers Markdown ou HTML. L’arborescence, les images et les liens sont conservés ; ce qui n’a pas pu être repris est listé à la fin.',
+    importHint: 'L’arborescence, les images et les liens sont conservés ; ce qui n’a pas pu être repris est listé à la fin.',
     dropTitle: 'Déposez un fichier ou cliquez pour parcourir', dropHint: '.zip de Notion, d’Obsidian, d’Outline ou de Looty, .json de Trello, .md, .html — plusieurs fichiers possibles',
     found: '{docs} document(s), {cols} collection(s) / dossier(s)', foundTrello: '{lists} liste(s), {cards} carte(s)',
     importedBoard: 'Tableau créé avec {n} tâche(s)', reportTitle: '{count} élément(s) n’ont pas pu être repris tels quels',

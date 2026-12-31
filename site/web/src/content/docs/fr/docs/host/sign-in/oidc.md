@@ -21,7 +21,7 @@ OIDC_CLIENT_SECRET=...
 OIDC_PROVIDER_ID=<uuid>   # facultatif mais pratique
 ```
 
-Looty lit ces variables **seulement à son tout premier démarrage** ; ensuite, le fournisseur se modifie dans *Administration > Fournisseurs d’authentification*. Le premier compte qui se connecte devient l’administrateur. Un fournisseur dont le certificat vient d’une autorité interne demande `OIDC_CA_FILE`.
+Looty lit ces variables **seulement à son tout premier démarrage** ; ensuite, le fournisseur se modifie dans *Administration > Authentification > Fournisseurs*. Le premier compte qui se connecte devient l’administrateur. Un fournisseur dont le certificat vient d’une autorité interne demande `OIDC_CA_FILE`.
 
 ## Guides par fournisseur
 

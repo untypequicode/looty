@@ -8,7 +8,7 @@ Joignez à un document ou à une tâche des fichiers rangés ailleurs, sans les 
 
 ## Connecter un stockage
 
-Dans *Réglages > Sécurité > Stockages externes*, ou directement dans la fenêtre où vous choisissez vos fichiers, sélectionnez **Connecter un stockage**. L’adresse du serveur suffit en général : Looty trouve le dossier WebDAV.
+Dans *Paramètres > Connexions > Stockages externes*, ou directement dans la fenêtre où vous choisissez vos fichiers, sélectionnez **Connecter un stockage**. L’adresse du serveur suffit en général : Looty trouve le dossier WebDAV.
 
 | Service | Ce qu’il faut |
 |---|---|
@@ -38,7 +38,7 @@ Un fichier impossible à copier est joint par un lien. Looty retient dans ce nav
 
 ## Reconnecter ou déconnecter
 
-**Reconnecter**, dans *Réglages > Sécurité*, remplace un mot de passe ou un jeton changé ou expiré. Looty le propose aussi quand le stockage refuse la connexion.
+**Reconnecter**, dans *Paramètres > Connexions > Stockages externes*, remplace un mot de passe ou un jeton changé ou expiré. Looty le propose aussi quand le stockage refuse la connexion.
 
 **Déconnecter** retire le compte de Looty et, pour Nextcloud, révoque le mot de passe d’application. Les liens et les copies déjà ajoutés restent en place.
 

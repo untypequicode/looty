@@ -22,6 +22,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
+import io.github.untypequicode.looty.ui.Appearance
 import io.github.untypequicode.looty.ui.AppTheme
 import io.github.untypequicode.looty.offline.*
 import kotlinx.serialization.json.buildJsonObject
@@ -259,28 +260,50 @@ class AppState(app: Application) : AndroidViewModel(app) {
     }
 
     /**
-     * Thème et accent de l'espace ouvert : l'espace (déjà dans la session gardée) tout de suite, puis les défauts de
-     * l'instance et le choix de la personne dans l'espace. Hors ligne, les dernières valeurs gardées restent.
+     * Thème et accent de l'espace ouvert : le résultat rendu par le serveur (déjà dans la session gardée) tout de suite, puis
+     * chaque niveau, pour l'écran des réglages et pour un changement hors ligne, et enfin le résultat à jour, qui l'emporte.
+     * Hors ligne, les dernières valeurs gardées restent.
      */
     fun loadAppearance() {
         val w = ws ?: return
         val app = getApplication<Application>()
-        (session as? Session.Ready)?.workspaces?.firstOrNull { it.id == w }?.let { AppTheme.setWorkspace(app, w, it.theme, it.accent) }
+        applyAppearance()
         viewModelScope.launch {
             runCatching { api.get<PublicSettings>("/api/settings") }.getOrNull()?.appearance?.let { AppTheme.setInstance(app, it.theme, it.accent, it.mode) }
             runCatching { api.get<JsonObject>("/api/workspaces/$w/prefs") }.getOrNull()?.let { o ->
                 AppTheme.setMember(app, w, (o["theme"] as? JsonPrimitive)?.contentOrNull, (o["accent"] as? JsonPrimitive)?.contentOrNull)
             }
+            refreshMe()
+            val list = runCatching { api.get<Workspaces>("/api/workspaces") }.getOrNull()?.workspaces ?: return@launch
+            (session as? Session.Ready)?.let { session = it.copy(workspaces = list) }
+            applyAppearance()
         }
+    }
+
+    private fun applyAppearance() {
+        val s = session as? Session.Ready ?: return
+        val app = getApplication<Application>()
+        AppTheme.setAccount(app, s.me.look, s.me.accent)
+        s.workspaces.firstOrNull { it.id == s.workspaceId }?.let { AppTheme.setWorkspace(app, it.id, it.theme, it.accent, it.appearance?.let { a -> Appearance.Level(a.theme, a.accent) }) }
     }
 
     /** Écrit le thème et l'accent de la personne dans l'espace ouvert (null : comme l'espace). */
     suspend fun saveAppearance(theme: String?, accent: String?): Boolean {
         val w = ws ?: return false
         val ok = runCatching { api.send("PATCH", "/api/workspaces/$w/prefs", buildJsonObject { put("theme", theme); put("accent", accent) }) }.onFailure(::fail).isSuccess
-        if (ok) AppTheme.setMember(getApplication<Application>(), w, theme, accent)
+        if (ok) { AppTheme.setMember(getApplication<Application>(), w, theme, accent); forgetServedAppearance() }
         return ok
     }
+
+    /** Écrit le thème et l'accent de la personne pour tous ses espaces (null : comme chaque espace). */
+    suspend fun saveAccountAppearance(theme: String?, accent: String?): Boolean {
+        val ok = runCatching { api.send("PUT", "/api/user/preferences", buildJsonObject { put("look", theme); put("accent", accent) }) }.onFailure(::fail).isSuccess
+        if (ok) { AppTheme.setAccount(getApplication<Application>(), theme, accent); forgetServedAppearance(); refreshMe() }
+        return ok
+    }
+
+    /** Après un choix, le résultat reçu avec les espaces est périmé jusqu'au prochain chargement. */
+    private fun forgetServedAppearance() { (session as? Session.Ready)?.let { s -> session = s.copy(workspaces = s.workspaces.map { it.copy(appearance = null) }) } }
 
     /** Retour sur l'application : rechargement seulement si le dernier date de plus d'une minute. */
     fun refreshIfStale() { if (System.currentTimeMillis() - lastRefresh >= 60_000L) refreshAll() }

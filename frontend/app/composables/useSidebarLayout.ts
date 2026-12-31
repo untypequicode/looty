@@ -1,9 +1,11 @@
 import { computed, ref, type Component, type Ref } from 'vue'
-import { useMemberPrefs } from './usePrefs'
+import { useMemberPrefs, useUserPrefs } from './usePrefs'
+import { useNavDefs } from './useNavDefs'
+import { SECTION_KEYS, inBar, ordered, place, type SidebarPrefs } from '~/utils/sidebarLayout'
 
 /**
  * Barre latérale personnalisable, propre à chaque espace (préférences du membre) :
- * ordre et visibilité des liens principaux et des sections (favoris, tableaux, documents).
+ * place et ordre des liens principaux, ordre et visibilité des sections (favoris, tableaux, documents).
  */
 export interface NavDef {
   icon: Component
@@ -13,35 +15,42 @@ export interface NavDef {
   badge?: () => number | undefined
   /** Masqué par le rôle (ex. tableaux non visibles). */
   when?: () => boolean
-  /** Absent tant que la personne ne l'ajoute pas. */
-  hiddenByDefault?: boolean
+  /** Dans la barre d'office ; sinon dans « Outils ». */
+  main?: () => boolean
+  /** Ancienne barre : absent tant que la personne ne l'ajoute pas. */
+  hiddenInV1?: boolean
 }
-export interface SidebarPrefs { order?: string[]; hidden?: string[]; shown?: string[]; sectionOrder?: string[]; sectionHidden?: string[] }
 interface Prefs { sidebar?: SidebarPrefs; [k: string]: unknown }
 
-export const SECTION_KEYS = ['personal', 'favorites', 'boards', 'docs'] as const
 const customizeOpen = ref(false)
-/** Définitions enregistrées par la barre latérale (lues par la fenêtre de personnalisation). */
-const registry = ref<Record<string, NavDef>>({})
 
-function ordered(keys: string[], order: string[] | undefined) {
-  const pos = new Map((order ?? []).map((k, i) => [k, i]))
-  return [...keys].sort((a, b) => (pos.get(a) ?? 1000 + keys.indexOf(a)) - (pos.get(b) ?? 1000 + keys.indexOf(b)))
+/** Version de la barre, propre au compte. 1 : l'ancienne, gardée par les comptes d'avant la nouvelle. */
+export function useSidebarVersion() {
+  const { prefs, update } = useUserPrefs()
+  return {
+    legacy: computed(() => prefs.value.sidebarV === 1),
+    /** Venu de l'ancienne barre : peut y revenir. */
+    switched: computed(() => prefs.value.sidebarV === 2),
+    /** La nouvelle barre est proposée tant que la personne ne l'a ni prise ni refusée. */
+    offered: computed(() => prefs.value.sidebarV === 1 && prefs.value.sidebarNew !== false),
+    setLegacy: (v: boolean) => update({ sidebarV: v ? 1 : 2 }),
+    dismiss: () => update({ sidebarNew: false }),
+  }
 }
 
-export function useSidebarLayout(wsId: Ref<string>, defs?: Record<string, NavDef>, sectionWhen?: Record<string, () => boolean>) {
-  if (defs) registry.value = defs
+export function useSidebarLayout(wsId: Ref<string>, sectionWhen?: Record<string, () => boolean>) {
+  const defs = useNavDefs(wsId)
+  const { legacy } = useSidebarVersion()
   const { prefs, update } = useMemberPrefs<Prefs>(wsId)
   const sb = computed<SidebarPrefs>(() => prefs.value?.sidebar ?? {})
-  const isHidden = (k: string) => {
-    const d = registry.value[k]
-    if (sb.value.hidden?.includes(k)) return true
-    if (d?.hiddenByDefault && !sb.value.shown?.includes(k)) return true
-    return false
-  }
-  const items = computed(() => ordered(Object.keys(registry.value), sb.value.order)
-    .filter((k) => !isHidden(k) && (registry.value[k]!.when?.() ?? true))
-    .map((k) => { const d = registry.value[k]!; return { key: k, icon: d.icon, label: d.label(), to: d.to(), exact: d.exact, badge: d.badge?.() } }))
+  const byDefault = (k: string) => (legacy.value ? !defs[k]?.hiddenInV1 : !!defs[k]?.main?.())
+  const isInBar = (k: string) => inBar(k, byDefault(k), sb.value)
+  const available = computed(() => Object.keys(defs).filter((k) => defs[k]!.when?.() ?? true))
+  const all = computed(() => ordered(available.value, sb.value.order)
+    .map((k) => { const d = defs[k]!; return { key: k, icon: d.icon, label: d.label(), to: d.to(), exact: d.exact, badge: d.badge?.() } }))
+  const items = computed(() => all.value.filter((i) => isInBar(i.key)))
+  /** Le reste : le tiroir « Outils ». */
+  const tools = computed(() => (legacy.value ? [] : all.value.filter((i) => !isInBar(i.key))))
   /** Ordre d'affichage de chaque section visible (undefined = masquée). */
   const sections = computed<Record<string, number | undefined>>(() => {
     const out: Record<string, number | undefined> = {}
@@ -50,7 +59,9 @@ export function useSidebarLayout(wsId: Ref<string>, defs?: Record<string, NavDef
     })
     return out
   })
-  async function save(next: SidebarPrefs) { await update({ sidebar: next }) }
-  async function reset() { await update({ sidebar: null }) }
-  return { items, sections, customizeOpen, registry, sb, isHidden, ordered, save, reset }
+  const save = (next: SidebarPrefs) => update({ sidebar: next })
+  const reset = () => update({ sidebar: null })
+  const move = (k: string, bar: boolean) => save(place(sb.value, k, bar, byDefault(k)))
+  const hideSection = (k: string) => save({ ...sb.value, sectionHidden: [...(sb.value.sectionHidden ?? []), k] })
+  return { defs, all, items, tools, sections, customizeOpen, sb, byDefault, isInBar, save, reset, move, hideSection }
 }

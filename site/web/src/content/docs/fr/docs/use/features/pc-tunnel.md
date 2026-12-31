@@ -39,7 +39,7 @@ L'administrateur doit avoir activé les tunnels PC (désactivés par défaut). S
 3. Looty crée le **jeton de tunnel** (`lty_tun_...`) et l'affiche **une seule fois**, avec la ligne à lancer sur votre PC, l'adresse de l'instance déjà remplie. Copiez-la. Si vous perdez le jeton, révoquez le tunnel et créez-en un autre.
 4. Lancez la ligne sur votre PC (ci-dessous). La fenêtre montre le statut en direct : en attente de l'agent, puis connecté (nom de la machine, latence).
 5. Les noyaux de votre Jupyter apparaissent comme ceux de n'importe quel serveur Jupyter : choisissez-en un (par exemple Python 3, ou `ir` pour R) et exécutez vos cellules.
-6. Pour arrêter, faites Ctrl+C sur le PC, ou utilisez **Déconnecter et révoquer** dans Looty, qui coupe la connexion immédiatement. Tous vos tunnels sont listés, avec un bouton de révocation, dans **Paramètres, Tunnels PC**.
+6. Pour arrêter, faites Ctrl+C sur le PC, ou utilisez **Déconnecter et révoquer** dans Looty, qui coupe la connexion immédiatement. Tous vos tunnels sont listés, avec un bouton de révocation, dans **Paramètres → Données et avancé → Tunnels PC**.
 
 ## Les commandes
 

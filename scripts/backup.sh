@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Sauvegarde de la base (pg_dump) et des fichiers envoyés (backend/uploads) dans ./backups ; garde les 7 dernières.
 # À lancer depuis la racine du dépôt (là où se trouvent docker-compose*.yml et .env). L'administration de Looty propose
-# aussi des sauvegardes complètes et planifiées (Administration → Sauvegardes).
+# aussi des sauvegardes complètes et planifiées (Administration → Services et stockage → Sauvegardes).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 # Mêmes identifiants que docker compose (.env), sinon les valeurs par défaut des fichiers compose.

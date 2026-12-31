@@ -29,7 +29,7 @@ function copy() {
       <p class="tm-tip">{{ t('mailIntake.boardTip') }}</p>
     </div>
     <template #footer>
-      <UiButton variant="ghost" :icon="Settings2" @click="open = false; navigateTo(links.settings(wsId, 'security'))">{{ t('mailIntake.manage') }}</UiButton>
+      <UiButton variant="ghost" :icon="Settings2" @click="open = false; navigateTo(links.settings(wsId, 'mail-tasks'))">{{ t('mailIntake.manage') }}</UiButton>
       <UiButton @click="open = false">{{ t('common.close') }}</UiButton>
     </template>
   </UiDialog>

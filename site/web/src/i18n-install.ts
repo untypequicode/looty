@@ -22,7 +22,7 @@ const en = {
   },
   options: {
     legend: 'Options', smtp: 'Send e-mail (SMTP)', smtpHost: 'SMTP server', smtpPort: 'Port', smtpUser: 'Username', smtpPassword: 'Password', smtpFrom: 'Sender address',
-    smtpHint: 'You can also set this later in Administration > E-mail. The password goes into the zip only.',
+    smtpHint: 'You can also set this later in Administration > Services & storage > Email. The password goes into the zip only.',
     jupyter: 'Allow Jupyter servers on a private network', jupyterHint: 'Lets projects reach a Jupyter server on your local network or over http (JUPYTER_ALLOW_PRIVATE).',
     backup: 'Daily database backup', backupHint: 'NixOS: a dump in /var/backup/postgresql. With Compose, see the backup guide.',
     dbBackup: 'Automatic database backup', dbBackupHint: 'Adds a service that dumps the database every 24 hours into data/db-backups and keeps the last 7. Uploaded files and .env are yours to copy.',
@@ -61,7 +61,7 @@ const fr: typeof en = {
   },
   options: {
     legend: 'Options', smtp: 'Envoyer des e-mails (SMTP)', smtpHost: 'Serveur SMTP', smtpPort: 'Port', smtpUser: 'Utilisateur', smtpPassword: 'Mot de passe', smtpFrom: 'Adresse d’expédition',
-    smtpHint: 'Vous pouvez aussi le régler plus tard dans Administration > E-mail. Le mot de passe va dans le zip seulement.',
+    smtpHint: 'Vous pouvez aussi le régler plus tard dans Administration > Services et stockage > E-mail. Le mot de passe va dans le zip seulement.',
     jupyter: 'Autoriser les serveurs Jupyter en réseau privé', jupyterHint: 'Permet aux projets de joindre un serveur Jupyter de votre réseau local ou en http (JUPYTER_ALLOW_PRIVATE).',
     backup: 'Sauvegarde quotidienne de la base', backupHint: 'NixOS : un export dans /var/backup/postgresql. Avec Compose, voir le guide des sauvegardes.',
     dbBackup: 'Sauvegarde automatique de la base', dbBackupHint: 'Ajoute un service qui exporte la base toutes les 24 heures dans data/db-backups et garde les 7 derniers. Les fichiers envoyés et .env sont à copier vous-même.',

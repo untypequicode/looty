@@ -35,6 +35,7 @@ const tiles = computed(() => {
 </script>
 
 <template>
+  <SettingsFinishSetup class="ss ov-finish" />
   <SettingsSection :description="t('settings.admin.overviewHint')">
     <template v-if="tiles.length">
       <SettingsStat v-for="tl in tiles" :key="tl.key" :icon="tl.icon" :label="tl.label" :value="tl.value.toLocaleString()" :sub="tl.sub" />
@@ -48,6 +49,7 @@ const tiles = computed(() => {
 </template>
 
 <style scoped>
+.ov-finish { margin-bottom: 20px; }
 .ov-loading { display: grid; gap: 10px; padding: 14px 16px; }
 .ov-loading .skeleton { height: 22px; border-radius: var(--r-sm); }
 .ov-chart { height: 220px; margin: 16px; border-radius: var(--r-md); }

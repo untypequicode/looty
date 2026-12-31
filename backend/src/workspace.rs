@@ -40,6 +40,9 @@ pub struct WorkspaceResponse {
     /// Couleur d'accent choisie par les administrateurs (`None` : défaut de l'instance).
     #[sqlx(default)]
     pub accent: Option<String>,
+    /// Thème et couleur à afficher pour la personne, tous niveaux pris en compte (voir theme.rs).
+    #[sqlx(skip)]
+    pub appearance: Option<crate::theme::Appearance>,
 }
 
 #[derive(Deserialize)]
@@ -100,7 +103,7 @@ fn validate_name(name: &str) -> ApiResult<String> {
 }
 
 async fn list_workspaces(State(pool): State<PgPool>, user: AuthUser) -> ApiResult<Json<serde_json::Value>> {
-    let ws: Vec<WorkspaceResponse> = sqlx::query_as(
+    let mut ws: Vec<WorkspaceResponse> = sqlx::query_as(
         "SELECT w.id, w.name, wm.role, w.created_at, w.updated_at, w.calendar_color, w.personal_of IS NOT NULL AS personal, w.theme, w.accent
          FROM workspaces w JOIN workspace_members wm ON w.id = wm.workspace_id
          WHERE wm.user_id = $1
@@ -117,6 +120,10 @@ async fn list_workspaces(State(pool): State<PgPool>, user: AuthUser) -> ApiResul
     .bind(user.id)
     .fetch_all(&pool)
     .await?;
+    let mut looks = crate::theme::resolved(&pool, user.id, &ws.iter().map(|w| w.id).collect::<Vec<_>>()).await?;
+    for w in &mut ws {
+        w.appearance = looks.remove(&w.id);
+    }
     Ok(Json(serde_json::json!({ "workspaces": ws })))
 }
 
@@ -142,7 +149,13 @@ async fn get_workspace(
         personal,
         theme,
         accent,
+        appearance: crate::theme::resolved(&pool, user.id, &[workspace_id]).await?.remove(&workspace_id),
     }))
+}
+
+/// Préférences de qui crée un espace : il le remplit, donc rien n'y est en lecture seule ; et la carte « Bien démarrer ».
+pub fn creator_prefs() -> serde_json::Value {
+    serde_json::json!({ "welcome": true, "modes": { "docs": "write", "boards": "write", "calendar": "write" }, "modesChosen": true })
 }
 
 /// Espace perso du compte : créé à la première demande, la personne en est la seule membre.
@@ -153,9 +166,10 @@ async fn personal_space(State(pool): State<PgPool>, user: AuthUser) -> ApiResult
         .execute(&mut *tx)
         .await?;
     let id: Uuid = sqlx::query_scalar("SELECT id FROM workspaces WHERE personal_of = $1").bind(user.id).fetch_one(&mut *tx).await?;
-    sqlx::query("INSERT INTO workspace_members (workspace_id, user_id, role) VALUES ($1, $2, 'owner') ON CONFLICT DO NOTHING")
+    sqlx::query("INSERT INTO workspace_members (workspace_id, user_id, role, prefs) VALUES ($1, $2, 'owner', $3) ON CONFLICT DO NOTHING")
         .bind(id)
         .bind(user.id.to_string())
+        .bind(creator_prefs())
         .execute(&mut *tx)
         .await?;
     tx.commit().await?;
@@ -187,9 +201,10 @@ async fn create_workspace(
             .bind(&name)
             .fetch_one(&mut *tx)
             .await?;
-    sqlx::query("INSERT INTO workspace_members (workspace_id, user_id, role) VALUES ($1, $2, 'owner')")
+    sqlx::query("INSERT INTO workspace_members (workspace_id, user_id, role, prefs) VALUES ($1, $2, 'owner', $3)")
         .bind(workspace.id)
         .bind(user.id.to_string())
+        .bind(creator_prefs())
         .execute(&mut *tx)
         .await?;
     tx.commit().await?;
@@ -1225,6 +1240,25 @@ mod tests {
         let mut results = vec![hit(ids[2], "page", Some(ids[1]))];
         fill_paths(&pool, ws, &visible, &mut results).await.unwrap();
         assert!(results[0].path.is_empty());
+    }
+
+    #[sqlx::test]
+    async fn a_creator_edits_at_once_and_a_newcomer_gets_the_welcome_card(pool: PgPool) {
+        let mut users = vec![];
+        for name in ["a", "b"] {
+            let id: Uuid = sqlx::query_scalar("INSERT INTO users (email, name) VALUES ($1, $1) RETURNING id").bind(name).fetch_one(&pool).await.unwrap();
+            users.push(id);
+        }
+        let as_user = |id: Uuid| AuthUser { id, is_super_admin: false };
+        let Json(v) = create_workspace(State(pool.clone()), as_user(users[0]), Json(NamePayload { name: "W".into() })).await.unwrap();
+        let ws: Uuid = serde_json::from_value(v["workspace"]["id"].clone()).unwrap();
+        sqlx::query("INSERT INTO workspace_members (workspace_id, user_id, role) VALUES ($1, $2, 'member')").bind(ws).bind(users[1].to_string()).execute(&pool).await.unwrap();
+        let own = personal_space(State(pool.clone()), as_user(users[0])).await.unwrap().0;
+        let mine: Uuid = serde_json::from_value(own["id"].clone()).unwrap();
+        for (ws, user, expected) in [(ws, users[0], creator_prefs()), (ws, users[1], serde_json::json!({ "welcome": true })), (mine, users[0], creator_prefs())] {
+            let prefs: serde_json::Value = sqlx::query_scalar("SELECT prefs FROM workspace_members WHERE workspace_id = $1 AND user_id = $2").bind(ws).bind(user.to_string()).fetch_one(&pool).await.unwrap();
+            assert_eq!(prefs, expected);
+        }
     }
 
     #[sqlx::test]

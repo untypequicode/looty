@@ -6,11 +6,11 @@ description: "Configurer les services facultatifs de Looty : e-mails SMTP, notif
 
 ## E-mails (SMTP)
 
-À configurer dans *Administration > E-mail* (recommandé), ou par variables en repli : `SMTP_HOST`, `SMTP_FROM` (les deux pour l’activer), `SMTP_PORT`, `SMTP_SECURITY` (`starttls`, `tls`, `none`), `SMTP_USERNAME`, `SMTP_PASSWORD`, `SMTP_FROM_NAME`. Les fichiers compose les transmettent depuis `.env`.
+À configurer dans *Administration > Services et stockage > E-mail* (recommandé), ou par variables en repli : `SMTP_HOST`, `SMTP_FROM` (les deux pour l’activer), `SMTP_PORT`, `SMTP_SECURITY` (`starttls`, `tls`, `none`), `SMTP_USERNAME`, `SMTP_PASSWORD`, `SMTP_FROM_NAME`. Les fichiers compose les transmettent depuis `.env`.
 
 ## Tâches par mail (IMAP)
 
-Les membres peuvent écrire à une boîte réservée à Looty et retrouver une tâche (voir [Mail](/fr/docs/use/features/mail/)). Configurez-la dans *Administration > E-mail* :
+Les membres peuvent écrire à une boîte réservée à Looty et retrouver une tâche (voir [Mail](/fr/docs/use/features/mail/)). Configurez-la dans *Administration > Services et stockage > E-mail* :
 
 Configurez d’abord l’[envoi d’e-mails](#e-mails-smtp) : c’est ce compte qui envoie le message d’essai, et les liens qui confirment les autres adresses des membres.
 

@@ -45,7 +45,7 @@ ok('nothing on the page names it', !(await bob.page.content()).includes('confide
 
 // Dans l'espace d'origine : la liste de l'administration, puis le retrait depuis le document.
 await alice.goto(`${B}/w/${lab.id}/settings/space-overview`)
-await alice.locator('.so-tabs').getByRole('button', { name: /Liens publics|Public links/ }).or(alice.locator('.so-tabs').getByRole('radio', { name: /Liens publics|Public links/ })).or(alice.locator('.so-tabs').getByRole('tab', { name: /Liens publics|Public links/ })).first().click()
+await alice.locator('.settings-tab', { hasText: /Liens publics|Public links/ }).click()
 await alice.waitForSelector('[data-testid=shown-elsewhere]')
 ok('administrators of its workspace see it online elsewhere', /Vitrine/.test(await alice.locator('[data-testid=shown-elsewhere]').innerText()))
 await alice.goto(`${B}/w/${lab.id}/doc/${report.id}`)

@@ -463,14 +463,15 @@ async fn resolve_user(
                 }
             }
             sqlx::query_scalar(
-                "INSERT INTO users (email, name, avatar_url, is_super_admin, locale, timezone)
-                 VALUES ($1, $2, $3, $4, (SELECT default_locale FROM global_settings WHERE id = 1), (SELECT default_timezone FROM global_settings WHERE id = 1))
+                "INSERT INTO users (email, name, avatar_url, is_super_admin, locale, timezone, last_seen_release)
+                 VALUES ($1, $2, $3, $4, (SELECT default_locale FROM global_settings WHERE id = 1), (SELECT default_timezone FROM global_settings WHERE id = 1), $5)
                  RETURNING id",
             )
             .bind(email)
             .bind(name)
             .bind(picture)
             .bind(first)
+            .bind(crate::releases::CURRENT)
             .fetch_one(pool)
             .await
             .map_err(db)?
@@ -497,7 +498,11 @@ pub struct UserProfile {
     pub email: String,
     pub name: String,
     pub avatar_url: Option<String>,
+    /// Mode clair ou sombre.
     pub theme: Option<String>,
+    /// Thème et couleur pour tous ses espaces (voir theme.rs).
+    pub look: Option<String>,
+    pub accent: Option<String>,
     pub locale: Option<String>,
     /// Fuseau horaire IANA (heures des e-mails).
     pub timezone: Option<String>,
@@ -513,7 +518,7 @@ async fn me_handler(State(state): State<AppState>, user: Option<AuthUser>) -> Ap
         return Ok(Json(serde_json::json!({ "authenticated": false })));
     };
     let profile: UserProfile = sqlx::query_as(
-        "SELECT id, email, name, avatar_url, theme, locale, timezone, default_reminder_minutes, is_super_admin, prefs FROM users WHERE id = $1",
+        "SELECT id, email, name, avatar_url, theme, look, accent, locale, timezone, default_reminder_minutes, is_super_admin, prefs FROM users WHERE id = $1",
     )
     .bind(user.id)
     .fetch_one(&state.pool)
@@ -552,12 +557,13 @@ async fn dev_login_handler(
         .await
         .unwrap_or(false);
     let id: Result<Uuid, _> = sqlx::query_scalar(
-        "INSERT INTO users (email, name, is_super_admin) VALUES ($1, $2, $3)
+        "INSERT INTO users (email, name, is_super_admin, last_seen_release) VALUES ($1, $2, $3, $4)
          ON CONFLICT (email) DO UPDATE SET email = EXCLUDED.email RETURNING id",
     )
     .bind(&email)
     .bind(&name)
     .bind(first)
+    .bind(crate::releases::CURRENT)
     .fetch_one(&state.pool)
     .await;
     let Ok(id) = id else { return login_error("database_error") };

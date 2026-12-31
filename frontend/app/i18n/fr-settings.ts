@@ -17,7 +17,20 @@ export default {
     backToApp: 'Retour à l’application',
     help: { title: 'Aide', guide: 'Guide d’utilisation', host: 'Guide d’hébergement' },
     groups: { account: 'Mon compte', workspace: 'Espace de travail', admin: 'Administration' },
-    nav: { profile: 'Profil', preferences: 'Préférences', security: 'Sécurité & accès', general: 'Général', members: 'Membres', overview: 'Vue d’ensemble', users: 'Utilisateurs', workspaces: 'Espaces de travail', auth: 'Authentification', instance: 'Instance' },
+    nav: {
+      profileSecurity: 'Profil et sécurité', comfort: 'Apparence et confort', connections: 'Connexions', services: 'Mail et GitHub', dataAdvanced: 'Données et avancé',
+      generalLook: 'Général et apparence', spaceTools: 'Outils de l’espace', team: 'Équipe et accès', members: 'Membres', templates: 'Modèles, import et export', integrations: 'Intégrations et activité',
+      health: 'Santé et statistiques', overview: 'Vue d’ensemble', people: 'Utilisateurs et espaces', users: 'Utilisateurs', workspaces: 'Espaces de travail',
+      auth: 'Authentification', providers: 'Fournisseurs', servicesStorage: 'Services et stockage', instance: 'Instance', githubAccount: 'Compte GitHub',
+    },
+    search: 'Rechercher un réglage', searchNone: 'Aucun réglage ne correspond.',
+    scope: { device: 'Cet appareil', account: 'Votre compte', member: 'Vous, dans cet espace', workspace: 'Tout l’espace', instance: 'Toute l’instance' },
+    appliesTo: {
+      account: 'Pour vous, dans tous vos espaces', member: 'Pour vous, dans l’espace {name}', workspace: 'Pour tous les membres de {name}',
+      personal: 'Pour votre espace perso', instance: 'Pour toute l’instance', device: 'Sur cet appareil',
+    },
+    toolsIntro: 'Chaque outil est déjà disponible pour tous les membres. Ici se règle son fonctionnement ; rien ne s’active ni ne se désactive.',
+    mailboxes: { title: 'Boîtes mail', hint: 'Lisez et envoyez vos mails depuis Looty. Une boîte s’ajoute et se règle dans l’écran Mail.', open: 'Ouvrir', none: 'Aucune boîte reliée', add: 'Relier une boîte' },
     profile: {
       title: 'Profil', description: 'Ces informations sont visibles par les membres de vos espaces.', avatar: 'Photo de profil',
       avatarHint: 'PNG, JPG ou WebP, carré de préférence.', name: 'Nom complet', email: 'Adresse e-mail',
@@ -30,6 +43,7 @@ export default {
       enabled: 'Activées', blocked: 'Bloquées par le navigateur',
       defaultReminder: 'Rappel de tâche par défaut', defaultReminderHint: 'Utilisé pour les tâches qui vous sont assignées et n’ont pas de rappel propre, avant leur échéance.',
       timezone: 'Fuseau horaire', timezoneHint: 'Heures affichées dans les e-mails de notification.', timezoneDetect: 'Utiliser celui de cet appareil',
+      navigation: 'Navigation', arrange: 'Personnaliser', reminders: 'Rappels',
     },
     security: {
       accounts: 'Comptes connectés', accountsHint: 'Fournisseurs avec lesquels vous pouvez vous connecter.', unknownProvider: 'Fournisseur supprimé',
@@ -107,10 +121,11 @@ export default {
     },
   },
   appearance: {
+    accountTitle: 'Thème de votre compte', accountHint: 'Suivi dans tous vos espaces, sur le site et l’application Android.', hereTitle: 'Un autre thème dans cet espace', hereChoose: 'Choisir', fromAccount: 'Comme votre compte ({name})', fromEachWorkspace: 'Celui de chaque espace (ici {name})',
     themeTitle: 'Thème', accentTitle: 'Couleur', wsSection: 'Apparence de l’espace',
     memberHint: 'Pour vous, dans cet espace. Les autres membres gardent le leur.',
     wsHint: 'Thème et couleur proposés à tous les membres. Chacun peut choisir les siens dans ses préférences.',
-    fromWorkspace: 'Comme l’espace ({name})', fromInstance: 'Par défaut ({name})', noWorkspace: 'Ouvrez un espace pour choisir son thème.',
+    fromWorkspace: 'Comme l’espace ({name})', fromInstance: 'Par défaut ({name})',
     themes: { nocturne: 'Nocturne', sumi: 'Sumi', grille: 'Grille', metro: 'Métro', cocon: 'Cocon', riso: 'Riso', surligneur: 'Surligneur', departs: 'Départs', tampon: 'Tampon', graphite: 'Graphite' },
     accents: { theme: 'Couleur du thème', indigo: 'Indigo Looty', orange: 'Orange', bleu: 'Bleu', vert: 'Vert', jaune: 'Jaune', noir: 'Noir' },
   },

@@ -62,7 +62,7 @@ When the administrator has turned on PC tunnels (`LOOTY_TUNNELS=on`), a person w
 1. In the notebook, open the **Engine** dialog, pick **Jupyter server**, then **Use my PC**.
 2. Choose the service (Jupyter with Python, R or other kernels) and the address of Jupyter on your PC (`http://127.0.0.1:8888` by default), read the warning and tick the confirmation. Looty creates the **tunnel token** and shows it **once**, with the line to run on the PC and the instance address already filled in: `nix run`, Docker Compose (`docker-compose.bridge.yml`) or the downloaded binary. The token is not shown again: revoke the tunnel and create another if you lose it.
 3. The dialog shows the live status: waiting for the agent, connected (machine, latency) or disconnected. The kernels of your Jupyter are listed like those of any Jupyter server.
-4. **Disconnect and revoke** cuts the connection immediately. All your tunnels are listed, with a revoke button, in **Settings, PC tunnels**.
+4. **Disconnect and revoke** cuts the connection immediately. All your tunnels are listed, with a revoke button, in **Settings → Data & advanced → PC tunnels**.
 
 If the PC goes offline, notebooks show a clear message and nothing is rerouted silently: relaunch the agent, or switch the notebook to the browser engine (Pyodide or R) in the meantime.
 

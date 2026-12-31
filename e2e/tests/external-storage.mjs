@@ -15,7 +15,7 @@ const button = (name) => dialog.getByRole('button', { name })
 const row = (name) => dialog.locator('.sp-row', { hasText: name })
 
 // Connexion depuis les réglages.
-await p.goto(`${B}/w/${WS}/settings/security`, { waitUntil: 'networkidle' })
+await p.goto(`${B}/w/${WS}/settings/external-storage`, { waitUntil: 'networkidle' })
 await p.getByRole('button', { name: /^(Connecter un stockage|Connect a storage)$/ }).click()
 await dialog.getByRole('textbox').fill(`${cloud.state.base}/index.php/apps/files`)
 await shot('connect')
@@ -121,7 +121,7 @@ ok('accès révoqué : reconnexion proposée', await button(/^(Reconnecter|Recon
 cloud.state.revoked = false
 await p.keyboard.press('Escape')
 
-await p.goto(`${B}/w/${WS}/settings/security`, { waitUntil: 'networkidle' })
+await p.goto(`${B}/w/${WS}/settings/external-storage`, { waitUntil: 'networkidle' })
 await account.getByRole('button', { name: /^(Reconnecter|Reconnect)$/ }).click()
 ok('reconnexion préremplie avec l’adresse du compte', (await dialog.getByRole('textbox').inputValue()).startsWith(cloud.state.base))
 await shot('reconnect')

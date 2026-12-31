@@ -264,9 +264,10 @@ async fn set_file(state: &AppState, user: &AuthUser, id: Uuid, owner: Option<Uui
 pub async fn personal_space(pool: &sqlx::PgPool, user: Uuid) -> ApiResult<Uuid> {
     sqlx::query("INSERT INTO workspaces (name, personal_of) VALUES ('Perso', $1) ON CONFLICT (personal_of) DO NOTHING").bind(user).execute(pool).await?;
     let id: Uuid = sqlx::query_scalar("SELECT id FROM workspaces WHERE personal_of = $1").bind(user).fetch_one(pool).await?;
-    sqlx::query("INSERT INTO workspace_members (workspace_id, user_id, role) VALUES ($1, $2, 'owner') ON CONFLICT DO NOTHING")
+    sqlx::query("INSERT INTO workspace_members (workspace_id, user_id, role, prefs) VALUES ($1, $2, 'owner', $3) ON CONFLICT DO NOTHING")
         .bind(id)
         .bind(user.to_string())
+        .bind(crate::workspace::creator_prefs())
         .execute(pool)
         .await?;
     Ok(id)

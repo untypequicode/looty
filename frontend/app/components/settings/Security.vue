@@ -66,18 +66,14 @@ function copy() { navigator.clipboard.writeText(created.value!); toast.success(t
 
 <template>
   <SettingsLocalSecurity />
-  <SettingsSection :title="t('settings.security.accounts')" :description="t('settings.security.accountsHint')">
+  <SettingsSection anchor="security" :title="t('settings.security.accounts')" :description="t('settings.security.accountsHint')">
     <SettingsRow v-for="i in identities ?? []" :key="i.provider" :label="i.provider_name || t('settings.security.unknownProvider')" :hint="t('settings.security.linkedOn', { date: formatDate(i.created_at) })">
       <ShieldCheck :size="16" class="ok" />
       <UiButton v-if="(identities?.length ?? 0) > 1" size="sm" variant="ghost" :icon="Link2Off" @click="unlink(i.provider)">{{ t('settings.security.unlink') }}</UiButton>
     </SettingsRow>
   </SettingsSection>
 
-  <SettingsGithubAccount />
-  <SettingsExternalStorage />
-  <SettingsMailIntake />
-
-  <SettingsSection :title="t('settings.security.tokens')" :description="t('settings.security.tokensHint')">
+  <SettingsSection anchor="tokens" :title="t('settings.security.tokens')" :description="t('settings.security.tokensHint')">
     <template #actions><UiButton size="sm" :icon="Plus" @click="createOpen = true">{{ t('settings.security.newToken') }}</UiButton></template>
     <SettingsRow v-for="tk in apiTokens" :key="tk.id" :label="tk.name" :hint="[t('settings.security.createdOn', { date: formatDate(tk.created_at) }), tk.last_used_at ? t('settings.security.lastUsed', { time: relativeTime(tk.last_used_at) }) : t('settings.security.neverUsed'), ...limits(tk)].join(' · ')">
       <UiButton size="sm" variant="ghost" :icon="Trash2" @click="revoke(tk)">{{ t('common.revoke') }}</UiButton>

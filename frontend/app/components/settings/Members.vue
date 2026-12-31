@@ -142,7 +142,7 @@ const expiryItems = computed(() => [
     </div>
   </SettingsSection>
 
-  <SettingsSection v-if="can.invite" :title="t('settings.members.invites')" :description="t('settings.members.invitesHint')">
+  <SettingsSection anchor="invites" v-if="can.invite" :title="t('settings.members.invites')" :description="t('settings.members.invitesHint')">
     <SettingsRow v-for="i in invites ?? []" :key="i.id" :label="roleName(i.role_id, i.role)" :hint="[
       t('settings.members.createdBy', { name: i.created_by_name ?? '?', time: relativeTime(i.created_at) }),
       i.expires_at ? t('settings.members.expires', { date: formatDate(i.expires_at) }) : t('settings.members.noExpiry'),

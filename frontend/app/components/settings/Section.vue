@@ -1,17 +1,19 @@
 <script setup lang="ts">
 import type { Component } from 'vue'
+import { useSettingAnchor } from '~/composables/useSettingAnchor'
 
 /** Section de réglages : une carte calme, son en-tête (icône, titre, texte, actions) puis des lignes séparées d'un filet. */
-defineProps<{ title?: string; description?: string; danger?: boolean; icon?: Component }>()
+const props = defineProps<{ title?: string; description?: string; danger?: boolean; icon?: Component; anchor?: string }>()
+const { el, found, scope } = useSettingAnchor(() => props.anchor)
 </script>
 
 <template>
-  <section class="ss" :class="{ danger }">
+  <section :id="anchor" ref="el" class="ss" :class="{ danger, found }">
     <div class="ss-card">
       <header v-if="title || description || $slots.actions" class="ss-head">
         <component :is="icon" v-if="icon" :size="16" class="ss-icon" />
         <div class="ss-text">
-          <h2 v-if="title" class="ss-title">{{ title }}</h2>
+          <h2 v-if="title" class="ss-title">{{ title }} <span v-if="scope" class="set-scope">{{ scope }}</span></h2>
           <p v-if="description" class="ss-desc">{{ description }}</p>
         </div>
         <div v-if="$slots.actions" class="ss-actions"><slot name="actions" /></div>
@@ -24,6 +26,7 @@ defineProps<{ title?: string; description?: string; danger?: boolean; icon?: Com
 <style scoped>
 .ss + .ss { margin-top: 20px; }
 .ss-card { border-radius: var(--r-md); background: var(--bg-card); border: 1px solid var(--border); box-shadow: var(--shadow-card); overflow: hidden; }
+.ss.found .ss-card { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
 .ss-head { display: flex; align-items: flex-start; gap: 10px; padding: 14px 16px 12px; }
 .ss-icon { flex: none; margin-top: 2px; color: var(--text-2); }
 .ss-text { flex: 1; min-width: 0; }
@@ -40,6 +43,8 @@ defineProps<{ title?: string; description?: string; danger?: boolean; icon?: Com
 </style>
 
 <style>
+/* Portée d'un réglage, quand elle diffère de celle de la page. */
+.set-scope { display: inline-block; margin-left: 4px; padding: 0 7px; border: 1px solid var(--border); border-radius: var(--r-full); color: var(--text-2); font-family: var(--font); font-size: var(--fs-xs); font-weight: 500; line-height: 18px; letter-spacing: 0; vertical-align: middle; white-space: nowrap; }
 /* Déclencheur de liste déroulante commun aux réglages (bouton d'un UiCombobox ou <select> natif). */
 .set-select {
   position: relative;

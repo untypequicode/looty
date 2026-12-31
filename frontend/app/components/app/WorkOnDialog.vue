@@ -2,34 +2,34 @@
 import { FileText, Kanban, CalendarDays, Check } from 'lucide-vue-next'
 import { useWorkspace } from '~/composables/useWorkspace'
 import { useAccess, type Area } from '~/composables/useAccess'
+import { workOnOpen as open } from '~/composables/useWelcome'
 import { useI18n } from '~/composables/useI18n'
 
 /**
- * Première visite d'un espace : « Sur quoi travaillez-vous ? ». Les domaines cochés passent
+ * « Sur quoi travaillez-vous ? », ouvert depuis la carte « Bien démarrer ». Les domaines cochés passent
  * en mode lecture (un clic pour modifier), les autres en mode restreint (déverrouillage
  * temporaire). Modifiable ensuite dans les réglages de l'espace.
  */
 const { wsId, workspace } = useWorkspace()
 const { t } = useI18n()
-const { chooseAreas, allows, modesChosen, prefsLoaded, perms } = useAccess(wsId)
+const { chooseAreas, allows } = useAccess(wsId)
 const areas = computed(() => ([
   { key: 'docs' as Area, icon: FileText, label: t('access.areas.docs'), hint: t('access.areas.docsHint') },
   { key: 'boards' as Area, icon: Kanban, label: t('access.areas.boards'), hint: t('access.areas.boardsHint') },
   { key: 'calendar' as Area, icon: CalendarDays, label: t('access.areas.calendar'), hint: t('access.areas.calendarHint') },
 ]).filter((a) => allows(a.key, 'edit')))
-const open = computed(() => prefsLoaded.value && !!perms.value && !modesChosen.value && areas.value.length > 0)
 const picked = ref<Area[]>([])
 watch(areas, (a) => { if (!picked.value.length) picked.value = a.map((x) => x.key) }, { immediate: true })
 function toggle(a: Area) { picked.value = picked.value.includes(a) ? picked.value.filter((x) => x !== a) : [...picked.value, a] }
 const saving = ref(false)
 async function save() {
   saving.value = true
-  try { await chooseAreas(picked.value) } finally { saving.value = false }
+  try { await chooseAreas(picked.value); open.value = false } finally { saving.value = false }
 }
 </script>
 
 <template>
-  <UiDialog :open="open" :title="t('access.workOnTitle', { name: workspace.data.value?.name ?? '' })" :description="t('access.workOnHint')" :width="520" :closable="false">
+  <UiDialog v-model:open="open" :title="t('access.workOnTitle', { name: workspace.data.value?.name ?? '' })" :description="t('access.workOnHint')" :width="520">
     <div class="wo">
       <button v-for="a in areas" :key="a.key" class="wo-card" :class="{ on: picked.includes(a.key) }" :aria-pressed="picked.includes(a.key)" @click="toggle(a.key)">
         <component :is="a.icon" :size="20" />

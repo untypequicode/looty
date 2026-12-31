@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Trash2, RotateCcw, FileText, Kanban, X, BookCheck } from 'lucide-vue-next'
-import { useWorkspace } from '~/composables/useWorkspace'
+import { useWorkspace, links } from '~/composables/useWorkspace'
 import { useI18n } from '~/composables/useI18n'
 import { api } from '~/composables/api'
 import { confirmDialog } from '~/composables/useConfirm'
@@ -55,7 +55,7 @@ useHead({ title: () => t('trash.title') })
       <div class="tr-inner">
         <p v-if="data" class="tr-hint">
           {{ data.retention_days ? t('trash.hint', { days: data.retention_days }) : t('trash.disabled') }}
-          <NuxtLink v-if="isAdmin" :to="`/w/${wsId}/settings/workspace`">{{ t('trash.change') }}</NuxtLink>
+          <NuxtLink v-if="isAdmin" :to="links.settings(wsId, 'trash')">{{ t('trash.change') }}</NuxtLink>
         </p>
         <div v-if="isLoading"><div v-for="i in 5" :key="i" class="skeleton" style="height: 48px; margin: 6px 0" /></div>
         <template v-else-if="tab === 'tasks'">

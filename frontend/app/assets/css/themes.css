@@ -93,10 +93,10 @@
 }
 :root[data-look='nocturne'] .card-check.partial svg { display: none; }
 /* Cases rondes des listes (accueil, mes tâches, agenda du document) : anneau qui s'accentue au survol */
-:root[data-look='nocturne'] .scheck,
+:root[data-look='nocturne'] .qc,
 :root[data-look='nocturne'] .mt-check,
 :root[data-look='nocturne'] .ag-check { transition: color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease); }
-:root[data-look='nocturne'] a.srow:hover .scheck { border-color: var(--accent); }
+:root[data-look='nocturne'] a.srow:hover button.qc { color: var(--accent); }
 :root[data-look='nocturne'] .ag-check:hover { color: var(--accent-text); }
 :root[data-look='nocturne'] .ag-row.done .ag-check { color: var(--accent-text); }
 /* Repère courant : entrée active du sommaire du document */

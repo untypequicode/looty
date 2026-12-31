@@ -184,7 +184,7 @@ async function onCreateLabel(name: string, color: string) {
 <template>
   <UiDialog v-model:open="createTaskOpen" :width="full ? 900 : 640" :closable="true">
     <template v-if="!boardItems.length">
-      <UiEmpty :icon="Kanban" :title="t('board.noBoards')" :description="t('board.noBoardsHint')" />
+      <UiEmpty :icon="Kanban" :title="t('board.noBoards')" :description="t('board.noBoardsHint')"><AppCreateButton action="board" @click="createTaskOpen = false" /></UiEmpty>
     </template>
     <form v-else class="ct" :class="{ full }" @submit.prevent="submit" @keydown.meta.enter.prevent="submit" @keydown.ctrl.enter.prevent="submit">
       <div class="ct-path">

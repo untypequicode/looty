@@ -106,7 +106,9 @@ useHead({ title: () => t('announcements.title') })
 
     <div class="page-body page-read an-list">
       <div v-if="ann.query.isLoading.value"><div v-for="i in 3" :key="i" class="skeleton" style="height: 96px; margin: 10px 0" /></div>
-      <UiEmpty v-else-if="!shown.length" :icon="Megaphone" :title="t('announcements.empty')" :description="ann.canManage.value ? t('announcements.emptyManage') : t('announcements.emptyHint')" />
+      <UiEmpty v-else-if="!shown.length" :icon="Megaphone" :title="t('announcements.empty')" :description="ann.canManage.value ? t('announcements.emptyManage') : t('announcements.emptyHint')">
+        <UiButton v-if="ann.canManage.value" variant="primary" :icon="Plus" @click="edit(null)">{{ t('announcements.new') }}</UiButton>
+      </UiEmpty>
       <article v-for="a in shown" :key="a.id" class="an" :class="{ unread: !a.read && !a.expired && a.for_me, expired: a.expired, pinned: a.pinned }">
         <header class="an-head">
           <UiAvatar :name="a.author_name ?? undefined" :src="a.author_id ? member(a.author_id)?.avatar_url : undefined" :size="26" />

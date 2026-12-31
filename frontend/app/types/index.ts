@@ -6,6 +6,9 @@ export interface User {
   name: string
   avatar_url?: string | null
   theme?: 'system' | 'light' | 'dark' | null
+  /** Thème et couleur pour tous ses espaces (null : comme chaque espace) ; `theme` est le mode clair ou sombre. */
+  look?: string | null
+  accent?: string | null
   locale?: 'fr' | 'en' | null
   /** Fuseau horaire IANA (heures des e-mails). */
   timezone?: string | null

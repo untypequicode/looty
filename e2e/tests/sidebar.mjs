@@ -1,0 +1,60 @@
+// Barre latérale : courte par défaut, « Outils » pour le reste, clic droit, usages, et ancienne barre des comptes déjà présents.
+import { B, WS, OUT, ok, launch, login, api } from '../lib/index.mjs'
+const { browser, page: p, errors } = await launch(1300, 900)
+await login(p)
+const user = (body) => api(p, '/api/user/prefs', 'PATCH', body)
+const labels = (sel) => p.locator(`.sb-scroll > .sb-group > ${sel}`).evaluateAll((l) => l.map((a) => a.getAttribute('href')?.split('/').slice(3).join('/')))
+const home = async () => { await p.goto(`${B}/w/${WS}`, { waitUntil: 'networkidle' }) }
+
+await user({ sidebarV: null, sidebarNew: null })
+await api(p, `/api/workspaces/${WS}/prefs`, 'PATCH', { sidebar: null })
+await home()
+const mail = (await api(p, '/api/mail/accounts')).length > 0
+const start = ['', 'inbox', 'my-tasks', 'calendar', ...(mail ? ['mail'] : []), 'moodle']
+ok('a short sidebar, plus Moodle once its address is set', JSON.stringify(await labels('a')) === JSON.stringify(start), JSON.stringify(await labels('a')))
+await p.locator('.sb-tools').click()
+const opened = await labels('a')
+ok('Tools holds the other screens', ['drive', 'projects', 'graph', 'trash', 'announcements'].every((k) => opened.includes(k)), JSON.stringify(opened))
+await p.screenshot({ path: OUT + 'sidebar.png' })
+
+await p.locator('.sb-item[href$="/drive"]').hover()
+await p.locator('.sb-item[href$="/drive"] .sb-act').click()
+await p.locator('.sb-tools').click()
+ok('a pinned tool stays in the bar', (await labels('a')).includes('drive'))
+await p.locator('.sb-item[href$="/moodle"]').click({ button: 'right' })
+await p.locator('.menu-item', { hasText: /Ranger dans Outils|Move to Tools/ }).click()
+await p.waitForTimeout(400)
+ok('right click moves a link to Tools', !(await labels('a')).includes('moodle'))
+await p.reload({ waitUntil: 'networkidle' })
+ok('it stays there after a reload, though configured', !(await labels('a')).includes('moodle') && (await labels('a')).includes('drive'))
+
+await p.locator('.sb-help').click()
+ok('the help menu holds the rest of the footer', await p.locator('.ui-menu .menu-item').count() >= 5)
+await p.locator('.menu-item', { hasText: /Personnaliser|Customize/ }).click()
+await p.locator('.sc-usage').first().click()
+const bar = p.locator('[data-list=bar]'), rest = p.locator('[data-list=rest]')
+ok('a use fills the lists', await bar.locator('[data-key=docs]').isVisible() && await rest.locator('[data-key=calendar]').isVisible())
+const grip = await rest.locator('[data-key=calendar] .sc-grip').boundingBox(), to = await bar.locator('[data-key=home]').boundingBox()
+await p.mouse.move(grip.x + 5, grip.y + 7); await p.mouse.down()
+for (let i = 1; i <= 12; i++) { await p.mouse.move(grip.x + 5, grip.y + 7 + ((to.y + 20 - grip.y) * i) / 12); await p.waitForTimeout(25) }
+await p.mouse.up(); await p.waitForTimeout(300)
+ok('a link is dragged from Tools to the bar', await bar.locator('[data-key=calendar]').isVisible() && await bar.locator('[data-key=calendar] svg').count() === 5)
+await p.screenshot({ path: OUT + 'sidebar-customize.png' })
+await p.locator('[role=dialog] .btn', { hasText: /Enregistrer|Save/ }).click()
+await p.waitForTimeout(500)
+const after = await labels('a')
+ok('the choice is applied', after.includes('docs') && after.includes('calendar') && !after.includes('my-tasks'), JSON.stringify(after))
+
+// Compte d'avant la nouvelle barre : rien ne change tant qu'il ne la demande pas.
+await user({ sidebarV: 1 })
+await api(p, `/api/workspaces/${WS}/prefs`, 'PATCH', { sidebar: null })
+await home()
+ok('an existing account keeps its sidebar', !(await p.locator('.sb-tools').count()) && (await labels('a')).includes('drive') && await p.locator('.sb-perso-link').count() === 6)
+await p.screenshot({ path: OUT + 'sidebar-legacy.png' })
+await p.locator('.sb-new .btn').click()
+await p.locator('.sb-tools').waitFor()
+ok('the new sidebar is one click away', !(await p.locator('.sb-new').count()))
+await user({ sidebarV: null, sidebarNew: null })
+await api(p, `/api/workspaces/${WS}/prefs`, 'PATCH', { sidebar: null })
+ok('no page errors', errors.length === 0, errors.join(' | '))
+await browser.close()

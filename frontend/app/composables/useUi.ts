@@ -47,9 +47,20 @@ export interface CreateTaskDefaults {
   issue?: number | null
 }
 const createTaskOpen = ref(false)
+/** Fenêtre d'import (Notion, Obsidian, Trello…) et nouvel événement, depuis n'importe quel écran. */
+const importOpen = ref(false)
+const createEventOpen = ref(false)
+const createEventDefaults = ref<{ start: Date; allDay?: boolean } | null>(null)
 const createTaskDefaults = ref<CreateTaskDefaults>({})
 /** Bloc-notes personnel (reste ouvert d'une page à l'autre). */
 export const notepadOpen = ref(false)
+
+/** Début proposé d'un nouvel événement. */
+export function nextHalfHour() {
+  const d = new Date()
+  d.setMinutes(d.getMinutes() < 30 ? 30 : 60, 0, 0)
+  return d
+}
 
 export function useUi() {
   const sidebarCollapsed = useLocalStorage('looty.sidebar.collapsed', false)
@@ -59,6 +70,11 @@ export function useUi() {
   function openCreateTask(defaults: CreateTaskDefaults = {}) {
     createTaskDefaults.value = defaults
     createTaskOpen.value = true
+  }
+
+  function openCreateEvent(start = nextHalfHour(), allDay = false) {
+    createEventDefaults.value = { start, allDay }
+    createEventOpen.value = true
   }
 
   function openCommand(query = '') {
@@ -79,6 +95,10 @@ export function useUi() {
     createTaskOpen,
     createTaskDefaults,
     openCreateTask,
+    openCreateEvent,
+    createEventOpen,
+    createEventDefaults,
+    importOpen,
     expandedPages,
     sectionsCollapsed,
     pageCommands,

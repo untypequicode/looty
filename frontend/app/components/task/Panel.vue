@@ -45,6 +45,7 @@ const { wsId, member, boards } = useWorkspace()
 const { user } = useAuth()
 const { t, formatDate, relativeTime } = useI18n()
 const { openInAppItems } = useAppHandoff()
+const openAside = useOpenAside(wsId)
 const { isMobile } = useBreakpoint()
 const boardId = computed(() => props.board.id)
 const actions = useBoardActions(boardId)
@@ -284,6 +285,7 @@ const personalItems = computed<MenuItem[]>(() => {
   return [{ divider: true }, { label: t('personalItem.makePersonal'), icon: LockKeyhole, onSelect: () => setPersonal('task', tk.id, true, tk.title) }]
 })
 const menu = computed<MenuItem[]>(() => [
+  ...openAside(links.task(wsId.value, props.board.id, props.taskId)),
   { label: t('common.copyLink'), icon: Link2, shortcut: ['mod', '.'], onSelect: copyLink },
   { label: t('task.copyId'), icon: Copy, onSelect: () => { navigator.clipboard.writeText(props.taskId); toast.success(t('common.copied')) } },
   ...(task.value?.github ? [{ label: t('github.copyBranchHint'), icon: GitBranch, shortcut: 'b', onSelect: copyBranch }] : []),

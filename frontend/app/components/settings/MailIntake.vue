@@ -48,7 +48,7 @@ const hint = (e: IntakeEmail) => t(e.verified ? `mailIntake.source.${e.source}` 
 </script>
 
 <template>
-  <SettingsSection v-if="data?.enabled" :title="t('mailIntake.title')" :description="t('mailIntake.description')" :icon="Mail">
+  <SettingsSection anchor="mail-tasks" v-if="data?.enabled" :title="t('mailIntake.title')" :description="t('mailIntake.description')" :icon="Mail">
     <SettingsRow :label="t('mailIntake.address')" :hint="t('mailIntake.addressHint')">
       <code class="mi-address">{{ data.address }}</code>
       <UiButton size="sm" variant="ghost" :icon="Copy" :aria-label="t('common.copy')" @click="copy" />

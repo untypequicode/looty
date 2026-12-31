@@ -8,7 +8,7 @@ Trois moyens, combinables :
 
 - **Automatique avec Compose** : cochez *Sauvegarde automatique de la base* dans le [générateur de configuration](/fr/install/) (ou `install.sh --backup`). Un service `db-backup` exporte la base toutes les 24 heures dans `data/db-backups` et garde les 7 derniers. Les fichiers envoyés (`backend/uploads`), `.env` et `LOOTY_SECRET_KEY` n’y sont pas : copiez-les, avec les exports, hors de la machine.
 
-- **Depuis l’app** : *Administration > Sauvegardes* fait des sauvegardes complètes et planifiées.
+- **Depuis l’app** : *Administration > Services et stockage > Sauvegardes* fait des sauvegardes complètes et planifiées.
 - **Avec les scripts**, lancés depuis le dossier de votre fichier compose (là où est `.env`) :
 
 ```sh

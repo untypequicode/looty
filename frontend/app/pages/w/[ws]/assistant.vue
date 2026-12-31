@@ -308,7 +308,7 @@ const empty = computed(() => !visible.value.length && !streaming.value)
     </AppPageHeader>
     <div v-if="connections && !connections.length" class="as-solo">
       <UiEmpty :icon="Bot" :title="t('ai.chat.noConnectionTitle')" :description="t('ai.chat.noConnectionHint')">
-        <UiButton variant="primary" :to="`/w/${wsId}/settings/ai`">{{ t('ai.chat.setUp') }}</UiButton>
+        <UiButton variant="primary" :to="links.settings(wsId, 'ai')">{{ t('ai.chat.setUp') }}</UiButton>
       </UiEmpty>
     </div>
     <div v-else class="as" :class="{ 'list-open': listOpen }">

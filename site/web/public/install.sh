@@ -255,7 +255,7 @@ else
 	fi
 	smtp=
 	if [ "$interactive" = 1 ]; then
-		printf 'Configure outgoing e-mail (SMTP) now? You can do it later in Administration > E-mail. [y/N]: ' > /dev/tty
+		printf 'Configure outgoing e-mail (SMTP) now? You can do it later in Administration > Services & storage > Email. [y/N]: ' > /dev/tty
 		read -r smtp < /dev/tty || smtp=
 	fi
 

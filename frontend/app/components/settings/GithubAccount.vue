@@ -47,7 +47,7 @@ async function removeToken() {
 </script>
 
 <template>
-  <SettingsSection v-if="data?.available" title="GitHub" :icon="Github" :description="`${t('github.accountHint')} ${t('github.scope')}`">
+  <SettingsSection anchor="github-account" v-if="data?.available" title="GitHub" :icon="Github" :description="`${t('github.accountHint')} ${t('github.scope')}`">
     <SettingsRow :label="data.account ? `@${data.account.login}` : t('github.notConnected')" :hint="data.account?.broken ? t('errors.github_reconnect') : undefined">
       <TriangleAlert v-if="data.account?.broken" :size="16" class="warn" aria-hidden="true" />
       <UiButton v-if="data.account" size="sm" variant="ghost" :icon="Link2Off" @click="disconnect">{{ t('github.disconnect') }}</UiButton>

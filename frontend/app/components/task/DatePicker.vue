@@ -101,8 +101,8 @@ function shift(m: number) { view.value = new Date(view.value.getFullYear(), view
 <style scoped>
 /* Famille des sélecteurs flottants : raccourcis en pastilles, mois en police de titre, chiffres alignés. */
 .dp { padding: 10px; }
-.dp-quick { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding-bottom: 10px; margin-bottom: 6px; border-bottom: 1px solid var(--border); }
-.dp-q { height: 28px; padding: 0 8px; border-radius: var(--r-sm); border: 1px solid var(--border); color: var(--text); font-size: var(--fs-sm); text-align: left; transition: background var(--dur-fast), border-color var(--dur-fast); }
+.dp-quick { display: grid; grid-template-columns: auto auto; gap: 6px; padding-bottom: 10px; margin-bottom: 6px; border-bottom: 1px solid var(--border); }
+.dp-q { white-space: nowrap; height: 28px; padding: 0 8px; border-radius: var(--r-sm); border: 1px solid var(--border); color: var(--text); font-size: var(--fs-sm); text-align: left; transition: background var(--dur-fast), border-color var(--dur-fast); }
 .dp-q:hover { background: var(--bg-hover); border-color: var(--border-strong); }
 .dp-head { display: flex; align-items: center; justify-content: space-between; margin: 2px 0 4px; }
 .dp-month { font-family: var(--font-display); font-weight: var(--colh-w, 600); text-transform: capitalize; font-size: var(--fs-lg); }

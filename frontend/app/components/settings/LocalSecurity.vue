@@ -51,12 +51,12 @@ async function confirmAction() {
 
 <template>
   <template v-if="data?.enabled && data.local">
-    <SettingsSection :title="t('local.sec.password')">
+    <SettingsSection anchor="password" :title="t('local.sec.password')">
       <SettingsRow :label="t('local.sec.current')"><UiInput v-model="current" type="password" autocomplete="current-password" style="width: 240px" /></SettingsRow>
       <SettingsRow :label="t('local.newPassword')" :hint="t('local.passwordHint')"><UiInput v-model="next" type="password" autocomplete="new-password" style="width: 240px" /></SettingsRow>
       <SettingsRow><UiButton size="sm" variant="primary" :icon="KeyRound" :loading="pwBusy" :disabled="!current || !next" @click="changePassword">{{ t('local.sec.change') }}</UiButton></SettingsRow>
     </SettingsSection>
-    <SettingsSection :title="t('local.sec.totp')" :description="t('local.sec.totpHint')">
+    <SettingsSection anchor="two-factor" :title="t('local.sec.totp')" :description="t('local.sec.totpHint')">
       <template v-if="enrolling"><div class="box"><AuthTotpEnrol @done="enrolled" /></div></template>
       <template v-else-if="!data.totp">
         <SettingsRow :label="t('local.sec.totpOffLabel')" :hint="data.totp_required ? t('local.sec.required') : undefined">

@@ -1,31 +1,27 @@
 package io.github.untypequicode.looty.ui
 
 import io.github.untypequicode.looty.ui.Appearance.Level
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.File
 
 class AppearanceTest {
-    @Test fun builtInWhenNothingIsChosen() {
-        assertEquals(Appearance.Resolved("nocturne", "indigo"), Appearance.resolve(null, null, null))
-    }
-
-    @Test fun closestLevelWins() {
-        val r = Appearance.resolve(Level("sumi", "vert"), Level("metro", "noir"), Level("riso", "bleu"))
-        assertEquals(Appearance.Resolved("sumi", "vert"), r)
-        assertEquals(Appearance.Resolved("metro", "noir"), Appearance.resolve(Level(), Level("metro", "noir"), Level("riso", "bleu")))
-        assertEquals(Appearance.Resolved("riso", "bleu"), Appearance.resolve(null, Level(), Level("riso", "bleu")))
-    }
-
-    @Test fun themeAndAccentResolveIndependently() {
-        val r = Appearance.resolve(Level(theme = "cocon"), Level(accent = "orange"), Level("riso", "bleu"))
-        assertEquals(Appearance.Resolved("cocon", "orange"), r)
-    }
-
-    @Test fun unknownValuesAreSkipped() {
-        val r = Appearance.resolve(Level("inconnu", "rose"), Level("tampon", "theme"), Level("riso", "bleu"))
-        assertEquals(Appearance.Resolved("tampon", "theme"), r)
-        assertEquals(Appearance.Resolved("nocturne", "indigo"), Appearance.resolve(Level("x", "y"), Level("z", ""), null))
+    /** Mêmes cas que le site et le serveur (dossier du module : android/app). */
+    @Test fun levelsResolveAsOnTheWebsite() {
+        val cases = Json.parseToJsonElement(File("../../frontend/tests/fixtures/appearance-cases.json").readText()).jsonArray
+        fun JsonElement.text(key: String) = (this as? JsonObject)?.get(key)?.jsonPrimitive?.content
+        for (c in cases) {
+            val levels = c.jsonObject.getValue("levels").jsonArray.map { l -> Level(l.text("theme"), l.text("accent")) }
+            val r = Appearance.resolve(levels[0], levels[1], levels[2], levels[3])
+            assertEquals(c.text("why"), Appearance.Resolved(c.text("theme")!!, c.text("accent")!!), r)
+        }
     }
 
     @Test fun modeIsValidated() {

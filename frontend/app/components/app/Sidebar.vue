@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import {
-  Bot, NotebookPen, Home, Inbox, CircleUserRound, FileText, CalendarDays, Mail, Waypoints, Search, SquarePen, Plus, ChevronRight, Star, Kanban,
-  MoreHorizontal, Pencil, Trash2, Link2, PanelLeftClose, Settings, Keyboard, BookOpen, PencilLine, SquareArrowOutUpRight, History, PanelLeftDashed, Users,
-  GraduationCap, FolderCode, HardDrive, Eye, PenTool, Megaphone, LockKeyhole, UsersRound, BookCheck,
+  NotebookPen, Home, FileText, CalendarDays, Mail, Search, Plus, ChevronRight, Star, Kanban,
+  MoreHorizontal, Pencil, Trash2, Link2, PanelLeftClose, EyeOff, ArrowRight, Settings, Keyboard, BookOpen, PencilLine, PanelLeftDashed,
+  FolderCode, HardDrive, Eye, PenTool, LockKeyhole, UsersRound, Wrench, Pin, CircleQuestionMark, Sparkles, LifeBuoy, X,
 } from 'lucide-vue-next'
 import type { MenuItem } from '~/components/ui/Menu.vue'
 import { useWorkspace, links, wsKeys } from '~/composables/useWorkspace'
@@ -12,23 +12,20 @@ import { draggingPage, useMovePage } from '~/composables/useMovePage'
 import { api } from '~/composables/api'
 import { useQueryClient } from '@tanstack/vue-query'
 import { useAccess } from '~/composables/useAccess'
-import { useSidebarLayout } from '~/composables/useSidebarLayout'
+import { useSidebarLayout, useSidebarVersion } from '~/composables/useSidebarLayout'
+import { docsSite } from '~/utils/docsSite'
 import { usePages } from '~/composables/usePages'
 import { useBoards } from '~/composables/useBoards'
-import { useNotifications } from '~/composables/useNotifications'
-import { useAnnouncements } from '~/composables/useAnnouncements'
 import { useReadingMode } from '~/composables/useReadMode'
-import { useMailAccounts, mailUnread } from '~/composables/useMail'
-import { useMoodle } from '~/composables/useMoodle'
 import { useUi, notepadOpen } from '~/composables/useUi'
 import { presence } from '~/composables/useRealtime'
 import { following } from '~/composables/useRealtime'
-import { useTabs, tabsEnabled } from '~/composables/useTabs'
+import { useOpenAside } from '~/composables/useOpenAside'
 import { useAuth } from '~/composables/useAuth'
 import { toast } from '~/composables/useToast'
 import { translate as t } from '~/composables/useI18n'
 
-const { wsId, boards, pages, members, guests, canWriteRole, isGuest, role, workspace } = useWorkspace()
+const { wsId, boards, pages, members, guests, isGuest, workspace } = useWorkspace()
 const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform)
 const isPersonalSpace = computed(() => !!workspace.data.value?.personal)
 const { can } = useAccess(wsId)
@@ -36,39 +33,64 @@ const { can } = useAccess(wsId)
 const seesSomeDocs = computed(() => can.value.seeDocs || isGuest.value || (pages.data.value?.length ?? 0) > 0)
 const { reading, toggleReading, canToggle } = useReadingMode(wsId)
 const canEditDocs = computed(() => can.value.editDocs)
-const canEditTasks = computed(() => can.value.editTasks)
 const canManageBoards = computed(() => can.value.manageBoards)
 
 // --- Barre latérale personnalisable (par espace) ---
-const { items: navItems, sections, customizeOpen } = useSidebarLayout(wsId, {
-  home: { icon: Home, label: () => t('nav.home'), to: () => links.home(wsId.value), exact: true },
-  inbox: { icon: Inbox, label: () => t('nav.inbox'), to: () => links.inbox(wsId.value), badge: () => unread.value || undefined },
-  announcements: { icon: Megaphone, label: () => t('announcements.title'), to: () => links.announcements(wsId.value), badge: () => announcements.unread.value || undefined, when: () => !isGuest.value },
-  myTasks: { icon: CircleUserRound, label: () => t('nav.myTasks'), to: () => links.myTasks(wsId.value), when: () => can.value.seeBoards },
-  calendar: { icon: CalendarDays, label: () => t('calendar.title'), to: () => links.calendar(wsId.value), when: () => !isGuest.value },
-  mail: { icon: Mail, label: () => t('nav.mail'), to: () => links.mail(wsId.value), badge: () => mailUnread(mailAccounts.value) || undefined, when: () => !isGuest.value },
-  moodle: { icon: GraduationCap, label: () => t('nav.moodle'), to: () => links.moodle(wsId.value), when: () => !isGuest.value && !!moodleInfo.value?.url },
-  study: { icon: BookCheck, label: () => t('nav.study'), to: () => links.study(wsId.value), when: () => !isGuest.value },
-  assistant: { icon: Bot, label: () => t('nav.aiAssistant'), to: () => links.assistant(wsId.value), when: () => !isGuest.value },
-  projects: { icon: FolderCode, label: () => t('projects.title'), to: () => `/w/${wsId.value}/projects`, when: () => !isGuest.value && can.value.seeDocs },
-  drive: { icon: HardDrive, label: () => t('drive.title'), to: () => `/w/${wsId.value}/drive`, when: () => !isGuest.value && can.value.seeDocs },
-  docs: { icon: FileText, label: () => t('nav.allDocs'), to: () => links.docs(wsId.value), exact: true, when: () => seesSomeDocs.value },
-  canvas: { icon: PenTool, label: () => t('canvas.section'), to: () => `/w/${wsId.value}/canvas`, when: () => seesSomeDocs.value },
-  graph: { icon: Waypoints, label: () => t('graph.title'), to: () => `/w/${wsId.value}/graph`, when: () => !isGuest.value },
-  activity: { icon: History, label: () => t('feed.title'), to: () => `/w/${wsId.value}/activity`, hiddenByDefault: true, when: () => !isGuest.value },
-  trash: { icon: Trash2, label: () => t('trash.title'), to: () => `/w/${wsId.value}/trash`, hiddenByDefault: true, when: () => !isGuest.value },
-}, { favorites: () => !isGuest.value, boards: () => can.value.seeBoards, docs: () => seesSomeDocs.value })
+const { items: navItems, tools, sections, customizeOpen, sb, save, move: movePin, hideSection } = useSidebarLayout(wsId, { favorites: () => !isGuest.value, boards: () => can.value.seeBoards, docs: () => seesSomeDocs.value })
 /** Sections visibles, dans l'ordre choisi. */
 const sectionOrder = computed(() => Object.entries(sections.value).filter(([, v]) => v !== undefined).sort((a, b) => a[1]! - b[1]!).map(([k]) => k))
+const { legacy, offered, setLegacy, dismiss } = useSidebarVersion()
+const toolsUnread = computed(() => tools.value.reduce((n, i) => n + (i.badge ?? 0), 0))
+const route = useRoute()
+/** Tiroir replié : l'écran ouvert y reste visible. */
+const shownTools = computed(() => (sectionsCollapsed.value.tools === false ? tools.value : tools.value.filter((i) => route.path === i.to || (!i.exact && route.path.startsWith(`${i.to}/`)))))
+
+// Clic droit (ou touche Menu) sur un lien ou un titre de section.
+const barMenuAt = ref<{ x: number; y: number } | null>(null)
+const barMenuOpen = ref(false)
+const barMenu = ref<MenuItem[]>([])
+function openBarMenu(e: MouseEvent, items: MenuItem[]) {
+  if (isGuest.value) return
+  e.preventDefault()
+  const r = (e.currentTarget as HTMLElement).getBoundingClientRect()
+  barMenuAt.value = e.clientX || e.clientY ? { x: e.clientX, y: e.clientY } : { x: r.left + 24, y: r.bottom }
+  barMenu.value = [...items, { divider: true }, { label: t('sidebarLayout.customize'), icon: PanelLeftDashed, onSelect: () => (customizeOpen.value = true) }]
+  barMenuOpen.value = true
+}
+function withUndo(message: string, change: () => unknown) {
+  const before = sb.value
+  change()
+  toast(message, { action: { label: t('trash.undo'), run: () => save(before) } })
+}
+const navMenu = (e: MouseEvent, it: { key: string; label: string; to: string }, inBar: boolean) => openBarMenu(e, [
+  ...openAside(it.to),
+  inBar
+    ? { label: legacy.value ? t('sidebarLayout.hide') : t('shell.toTools'), icon: EyeOff, onSelect: () => withUndo(t(legacy.value ? 'shell.hidden' : 'shell.movedToTools', { name: it.label }), () => movePin(it.key, false)) }
+    : { label: t('shell.pin'), icon: Pin, onSelect: () => movePin(it.key, true) },
+])
+const sectionMenu = (e: MouseEvent, key: string, name: string) => openBarMenu(e, [
+  { label: t('shell.hideSection'), icon: EyeOff, onSelect: () => withUndo(t('shell.hidden', { name }), () => hideSection(key)) },
+])
+
+const helpOpen = ref(false)
+const helpMenu = computed<MenuItem[]>(() => [
+  { label: t('nav.shortcuts'), icon: Keyboard, shortcut: '?', onSelect: () => (shortcutsOpen.value = true) },
+  ...(isGuest.value ? [] : [{ label: t('sidebarLayout.customize'), icon: PanelLeftDashed, onSelect: () => (customizeOpen.value = true) }]),
+  ...(canToggle.value ? [{ label: t('shell.readMode'), icon: BookOpen, checked: reading.value, shortcut: ['mod', 'shift', 'E'], onSelect: toggleReading }] : []),
+  ...(isGuest.value ? [] : [{ label: t('trash.title'), icon: Trash2, onSelect: () => navigateTo(`/w/${wsId.value}/trash`) }]),
+  { divider: true },
+  { label: t('releases.whatsNew'), icon: Sparkles, onSelect: () => navigateTo(`/w/${wsId.value}/whats-new`) },
+  { label: t('shell.documentation'), icon: LifeBuoy, onSelect: () => window.open(docsSite('use/'), '_blank', 'noopener') },
+])
+function tryNew() {
+  setLegacy(false)
+  toast(t('shell.newBarOn'), { duration: 8000, action: { label: t('trash.undo'), run: () => setLegacy(true) } })
+}
 const { tree, favorites, createAndOpen } = usePages()
 const { renameBoard, deleteBoard } = useBoards()
-const { unread } = useNotifications()
-const announcements = useAnnouncements(wsId, computed(() => role.value != null && !isGuest.value))
-const { data: mailAccounts } = useMailAccounts()
-const { data: moodleInfo } = useMoodle(wsId, computed(() => role.value != null && !isGuest.value))
 const cardFor = ref<string | null>(null)
 const moreOpen = ref(false)
-const { commandOpen, createBoardOpen, createBoardIn, sectionsCollapsed, sidebarCollapsed, sidebarOpen, shortcutsOpen, openCreateTask } = useUi()
+const { commandOpen, createBoardOpen, createBoardIn, sectionsCollapsed, sidebarCollapsed, sidebarOpen, shortcutsOpen } = useUi()
 const { user } = useAuth()
 
 function toggleSection(k: string) {
@@ -96,7 +118,7 @@ async function commitRenameBoard() {
   if (id && b && boardDraft.value.trim() && boardDraft.value.trim() !== b.name) await renameBoard(id, boardDraft.value.trim())
 }
 
-const tabsApi = useTabs(wsId)
+const openAside = useOpenAside(wsId)
 const { setPersonal } = usePersonal()
 function boardMenu(b: { id: string; name: string; private_to?: string | null }): MenuItem[] {
   // Partagé ↔ personnel : l'auteur le rend personnel, le propriétaire le repartage.
@@ -104,7 +126,7 @@ function boardMenu(b: { id: string; name: string; private_to?: string | null }):
     ? [{ label: t('personalItem.makeShared'), icon: UsersRound, onSelect: () => setPersonal('board', b.id, false) }]
     : canManageBoards.value ? [{ label: t('personalItem.makePersonal'), icon: LockKeyhole, onSelect: () => setPersonal('board', b.id, true, b.name) }] : []
   return [
-    ...(tabsEnabled.value ? [{ label: t('tabs.openInNew'), icon: SquareArrowOutUpRight, onSelect: () => tabsApi.open(links.board(wsId.value, b.id)) }] : []),
+    ...openAside(links.board(wsId.value, b.id)),
     { label: t('common.copyLink'), icon: Link2, onSelect: () => { navigator.clipboard.writeText(location.origin + links.board(wsId.value, b.id)); toast.success(t('common.linkCopied')) } },
     ...(canManageBoards.value
       ? [
@@ -119,7 +141,6 @@ function boardMenu(b: { id: string; name: string; private_to?: string | null }):
 const boardMenuOpen = ref<Record<string, boolean>>({})
 
 // Ferme le tiroir mobile à la navigation
-const route = useRoute()
 watch(() => route.fullPath, () => (sidebarOpen.value = false))
 
 // --- Espace perso : raccourcis, tableaux et documents racine, création directe ---
@@ -200,13 +221,29 @@ async function onRootDrop(e: DragEvent) {
         <UiButton class="collapse-btn" variant="ghost" size="sm" :icon="PanelLeftClose" @click="sidebarCollapsed = true" />
       </UiTooltip>
     </div>
-    <button class="sb-search" @click="commandOpen = true">
-      <Search :size="14" /><span>{{ t('nav.search') }}</span><kbd>{{ isMac ? '⌘ K' : 'Ctrl K' }}</kbd>
-    </button>
+    <div class="sb-find">
+      <button class="sb-search" @click="commandOpen = true">
+        <Search :size="14" /><span>{{ t('nav.search') }}</span><kbd>{{ isMac ? '⌘ K' : 'Ctrl K' }}</kbd>
+      </button>
+      <AppCreateMenu />
+    </div>
 
     <div class="sb-scroll">
       <div class="sb-group">
-        <AppSidebarItem v-for="it in navItems" :key="it.key" :to="it.to" :icon="it.icon" :label="it.label" :badge="it.badge" :exact="it.exact" />
+        <AppSidebarItem v-for="it in navItems" :key="it.key" :to="it.to" :icon="it.icon" :label="it.label" :badge="it.badge" :exact="it.exact" @contextmenu="navMenu($event, it, true)" />
+        <template v-if="tools.length">
+          <button class="sb-tools" :aria-expanded="sectionsCollapsed.tools === false" @click="sectionsCollapsed = { ...sectionsCollapsed, tools: sectionsCollapsed.tools === false }">
+            <Wrench :size="15" :stroke-width="1.9" class="sb-tools-icon" />
+            <span class="truncate">{{ t('shell.tools') }}</span>
+            <span v-if="toolsUnread && sectionsCollapsed.tools !== false" class="sb-tools-badge" :aria-label="t('shell.toolsUnread', { n: toolsUnread })">{{ toolsUnread }}</span>
+            <ChevronRight :size="13" class="sb-tools-chevron" :class="{ open: sectionsCollapsed.tools === false }" />
+          </button>
+          <AppSidebarItem v-for="it in shownTools" :key="it.key" :to="it.to" :icon="it.icon" :label="it.label" :badge="it.badge" :exact="it.exact" :depth="1" @contextmenu="navMenu($event, it, false)">
+            <template v-if="!isGuest" #actions>
+              <button class="sb-act" :aria-label="t('shell.pinName', { name: it.label })" :title="t('shell.pin')" @click="movePin(it.key, true)"><Pin :size="13" /></button>
+            </template>
+          </AppSidebarItem>
+        </template>
       </div>
 
       <!-- Favoris -->
@@ -216,17 +253,18 @@ async function onRootDrop(e: DragEvent) {
         v-if="sec === 'personal' && personal.id.value && !personal.inside.value" class="sb-section sb-personal" :class="{ dropping: personalDrop }"
         @dragover="onPersonalOver" @dragleave.self="personalDrop = false" @drop.prevent="onPersonalDrop"
       >
-        <div class="sb-section-head">
+        <div class="sb-section-head" @contextmenu="sectionMenu($event, 'personal', t('personal.title'))">
           <button class="sb-section-title" @click="toggleSection('personal')">
             <span>{{ t('personal.title') }}</span>
             <ChevronRight :size="12" class="sb-chevron" :class="{ open: !sectionsCollapsed.personal }" />
           </button>
+          <NuxtLink v-if="!legacy" :to="links.home(personal.id.value)" class="sb-section-open" :aria-label="t('shell.openPersonal')" :title="t('shell.openPersonal')"><ArrowRight :size="14" /></NuxtLink>
           <UiMenu v-model:open="personalAddOpen" :items="personalAdd" placement="bottom-start">
             <button class="sb-section-add" :aria-label="t('personal.new')"><Plus :size="14" /></button>
           </UiMenu>
         </div>
         <div v-show="!sectionsCollapsed.personal" class="sb-group">
-          <div class="sb-perso-links">
+          <div v-if="legacy" class="sb-perso-links">
             <UiTooltip v-for="l in personalLinks" :key="l.to" :text="l.label">
               <NuxtLink :to="l.to" class="sb-perso-link" :aria-label="l.label"><component :is="l.icon" :size="15" :stroke-width="1.9" /></NuxtLink>
             </UiTooltip>
@@ -242,7 +280,7 @@ async function onRootDrop(e: DragEvent) {
       </section>
 
       <section v-else-if="sec === 'favorites' && favorites.length" class="sb-section">
-        <button class="sb-section-head" @click="toggleSection('favorites')">
+        <button class="sb-section-head" @click="toggleSection('favorites')" @contextmenu="sectionMenu($event, 'favorites', t('nav.favorites'))">
           <span>{{ t('nav.favorites') }}</span>
           <ChevronRight :size="12" class="sb-chevron" :class="{ open: !sectionsCollapsed.favorites }" />
         </button>
@@ -253,7 +291,7 @@ async function onRootDrop(e: DragEvent) {
 
       <!-- Tableaux -->
       <section v-else-if="sec === 'boards'" class="sb-section">
-        <div class="sb-section-head">
+        <div class="sb-section-head" @contextmenu="sectionMenu($event, 'boards', t('nav.boards'))">
           <button class="sb-section-title" @click="toggleSection('boards')">
             <span>{{ t('nav.boards') }}</span>
             <ChevronRight :size="12" class="sb-chevron" :class="{ open: !sectionsCollapsed.boards }" />
@@ -289,7 +327,7 @@ async function onRootDrop(e: DragEvent) {
 
       <!-- Documents -->
       <section v-else-if="sec === 'docs'" class="sb-section">
-        <div class="sb-section-head">
+        <div class="sb-section-head" @contextmenu="sectionMenu($event, 'docs', t('nav.docs'))">
           <button class="sb-section-title" @click="toggleSection('docs')">
             <span>{{ t('nav.docs') }}</span>
             <ChevronRight :size="12" class="sb-chevron" :class="{ open: !sectionsCollapsed.docs }" />
@@ -313,6 +351,11 @@ async function onRootDrop(e: DragEvent) {
       </template>
     </div>
 
+    <div v-if="offered" class="sb-new">
+      <span>{{ t('shell.newBar') }}</span>
+      <UiButton size="xs" @click="tryNew">{{ t('shell.tryNewBar') }}</UiButton>
+      <button class="sb-act" :aria-label="t('common.close')" @click="dismiss"><X :size="13" /></button>
+    </div>
     <div class="sb-bottom">
       <div v-if="online.length" class="sb-presence">
         <UiPopover v-for="m in online.slice(0, PRESENCE_MAX)" :key="m.user_id" :open="cardFor === m.user_id" :width="300" placement="top-start" @update:open="(o: boolean) => (cardFor = o ? m.user_id : null)">
@@ -331,6 +374,7 @@ async function onRootDrop(e: DragEvent) {
           </div>
         </UiPopover>
       </div>
+      <template v-if="legacy">
       <div class="spacer" />
       <UiTooltip v-if="canToggle" :text="reading ? t('readMode.toEdit') : t('readMode.toRead')" :shortcut="['mod', 'shift', 'E']" placement="top">
         <UiButton variant="ghost" size="sm" :icon="reading ? PencilLine : BookOpen" :class="{ 'rm-on': reading }" :aria-pressed="reading" :aria-label="reading ? t('readMode.toEdit') : t('readMode.toRead')" @click="toggleReading" />
@@ -350,7 +394,18 @@ async function onRootDrop(e: DragEvent) {
       <UiTooltip :text="t('nav.settings')" placement="top">
         <UiButton variant="ghost" size="sm" :icon="Settings" :to="links.settings(wsId)" />
       </UiTooltip>
+      </template>
+      <template v-else>
+        <NuxtLink :to="links.settings(wsId)" class="sb-settings"><Settings :size="15" :stroke-width="1.9" /><span class="truncate">{{ t('nav.settings') }}</span></NuxtLink>
+        <UiTooltip :text="t('notepad.open')" :shortcut="['mod', 'alt', 'N']" placement="top">
+          <button class="sb-foot" :class="{ 'rm-on': notepadOpen }" :aria-pressed="notepadOpen" :aria-label="t('notepad.open')" @click="notepadOpen = !notepadOpen"><NotebookPen :size="16" /></button>
+        </UiTooltip>
+        <UiMenu v-model:open="helpOpen" :items="helpMenu" placement="top-end" :width="270">
+          <button class="sb-foot sb-help" :aria-label="t('shell.help')" :title="t('shell.help')" aria-haspopup="menu" :aria-expanded="helpOpen"><CircleQuestionMark :size="16" /></button>
+        </UiMenu>
+      </template>
     </div>
+    <UiMenu v-model:open="barMenuOpen" :items="barMenu" :virtual-rect="barMenuAt" :width="230" />
     <AppSidebarCustomize v-model:open="customizeOpen" />
   </nav>
 </template>
@@ -432,6 +487,22 @@ async function onRootDrop(e: DragEvent) {
 .sb-perso-links { display: flex; gap: 2px; padding: 2px 4px 4px; }
 .sb-perso-link { width: 30px; height: 28px; display: grid; place-items: center; border-radius: var(--r-sm); color: var(--text-3); transition: background var(--dur-fast), color var(--dur-fast); }
 .sb-perso-link:hover { background: var(--bg-hover); color: var(--text); }
+.sb-tools { display: flex; align-items: center; gap: 9px; width: 100%; height: 30px; padding: 0 9px; border-radius: var(--r-md); color: var(--text-2); font-size: var(--fs-md); font-weight: 500; text-align: left; transition: background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease); }
+.sb-tools:hover { background: var(--bg-hover); color: var(--text); }
+.sb-tools > .truncate { flex: 1; }
+.sb-tools-icon, .sb-tools-chevron { flex: none; color: var(--text-3); }
+.sb-tools-chevron { transition: transform var(--dur) var(--ease); }
+.sb-tools-chevron.open { transform: rotate(90deg); }
+.sb-tools-badge { min-width: 18px; height: 18px; padding: 0 5px; display: grid; place-items: center; border-radius: var(--r-full); background: var(--accent); color: var(--text-on-accent); font-size: 10.5px; font-weight: 600; }
+.sb-section-open { width: 22px; height: 22px; display: grid; place-items: center; border-radius: var(--r-xs); color: var(--text-3); }
+.sb-section-open:hover { background: var(--bg-active); color: var(--text); }
+.sb-settings { flex: 1; min-width: 0; display: flex; align-items: center; gap: 9px; height: 30px; padding: 0 9px; border-radius: var(--r-md); color: var(--text-2); font-size: var(--fs-md); font-weight: 500; }
+.sb-foot { width: 30px; height: 30px; display: grid; place-items: center; border-radius: var(--r-md); color: var(--text-2); }
+.sb-settings:hover, .sb-foot:hover { background: var(--bg-hover); color: var(--text); }
+.sb-foot.rm-on { color: var(--accent); background: var(--accent-soft); }
+.sb-new { display: flex; align-items: center; gap: 6px; margin: 0 8px 8px; padding: 6px 6px 6px 10px; border: 1px solid var(--border); border-radius: var(--r-md); background: var(--bg-card); color: var(--text-2); font-size: var(--fs-sm); }
+.sb-new > span { flex: 1; min-width: 0; }
+.sb-tools:focus-visible, .sb-settings:focus-visible, .sb-foot:focus-visible, .sb-section-open:focus-visible, .sb-act:focus-visible { outline: 2px solid var(--border-focus); outline-offset: -2px; }
 .tree { min-height: 8px; border-radius: var(--r-sm); }
 .tree.root-drop { box-shadow: inset 0 -2px 0 var(--accent); }
 .rm-on { color: var(--accent); background: var(--accent-soft); }
@@ -460,6 +531,9 @@ async function onRootDrop(e: DragEvent) {
 .sb-more { font-size: var(--fs-sm); margin-left: 6px; }
 @media (pointer: coarse) {
   .sb-section-add, .sb-chevron { opacity: 1; }
+  .sb-tools, .sb-settings { height: 38px; font-size: var(--fs-lg); }
+  .sb-foot { width: 38px; height: 38px; }
+  .sb-section-open { width: 32px; height: 32px; }
 }
 @media (max-width: 1023px) {
   .collapse-btn { display: none; }
@@ -470,7 +544,8 @@ async function onRootDrop(e: DragEvent) {
 .sb-top :deep(.ws-trigger .ws-logo), .sb-top :deep(.ws-trigger .avatar) { display: none; }
 .sb-top :deep(.ws-trigger) { gap: 4px; padding: 0 6px; color: var(--text-2); max-width: 120px; }
 .sb-top :deep(.ws-name) { font-size: var(--fs-sm); }
-.sb-search { display: flex; align-items: center; gap: 8px; margin: 6px 10px 10px; padding: 0 10px; height: 32px; border-radius: var(--r-md); background: var(--bg-hover); color: var(--text-3); font-size: var(--fs-md); text-align: left; }
+.sb-find { display: flex; align-items: center; gap: 6px; margin: 6px 10px 10px; }
+.sb-search { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; padding: 0 10px; height: 32px; border-radius: var(--r-md); background: var(--bg-hover); color: var(--text-3); font-size: var(--fs-md); text-align: left; }
 .sb-search:hover { background: var(--bg-active); color: var(--text-2); }
 .sb-search span { flex: 1; }
 .sb-search kbd { font-family: var(--font-mono); font-size: var(--fs-xs); color: var(--text-3); background: none; border: 0; }

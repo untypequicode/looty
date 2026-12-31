@@ -122,6 +122,7 @@ async function run() {
       </ul>
     </div>
     <div v-else class="tf">
+      <DocImportHelp v-if="!files.length" />
       <input ref="input" type="file" multiple accept=".zip,.md,.markdown,.html,.htm,.json,.csv" hidden @change="choose(($event.target as HTMLInputElement).files); ($event.target as HTMLInputElement).value = ''" />
 
       <button

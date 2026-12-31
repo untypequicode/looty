@@ -43,7 +43,7 @@ async function revoke(tk: Token) {
 </script>
 
 <template>
-  <SettingsSection :title="t('settings.davServer.title')" :description="t('settings.davServer.description')">
+  <SettingsSection anchor="caldav-server" :title="t('settings.davServer.title')" :description="t('settings.davServer.description')">
     <template #actions><UiButton size="sm" variant="primary" :icon="Plus" @click="createOpen = true">{{ t('settings.davServer.newPassword') }}</UiButton></template>
     <SettingsRow :label="t('settings.davServer.server')" :hint="t('settings.davServer.serverHint')">
       <code class="val">{{ serverUrl }}</code>

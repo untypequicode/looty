@@ -137,7 +137,7 @@
     <string name="no_due">None</string>
     <string name="created">Task created</string>
     <string name="workspace">Workspace</string>
-    <string name="open_web">More in Looty</string>
+    <string name="tools">Tools</string>
     <string name="calendar">Calendar</string>
     <string name="mail">Mail</string>
     <string name="boards">Boards</string>
@@ -858,10 +858,15 @@
     <string name="theme_dark">Dark</string>
     <string name="theme_hint">Also used on the website.</string>
     <string name="appearance_mode">Light or dark</string>
-    <string name="look_title">Theme for this workspace</string>
+    <string name="look_title">Theme</string>
+    <string name="look_everywhere">All my workspaces</string>
+    <string name="look_here">This workspace</string>
+    <string name="look_everywhere_hint">Saved with your account, on the website too. A theme chosen for one workspace wins there.</string>
+    <string name="like_each_workspace">Each workspace\'s own</string>
+    <string name="like_account">Like my account</string>
     <string name="accent_title">Accent colour</string>
     <string name="like_workspace">Like the workspace</string>
-    <string name="look_hint">Saved for you in this workspace, like on the website. \"Like the workspace\" follows the workspace, then the instance.</string>
+    <string name="look_hint">Saved for you in this workspace, like on the website. Without a choice, your account theme applies, then the workspace\'s.</string>
     <string name="phone_colors">Phone colours</string>
     <string name="phone_colors_hint">Use the colours of your phone (Android 12 and later) instead of the Looty theme.</string>
     <string name="look_nocturne">Nocturne</string>

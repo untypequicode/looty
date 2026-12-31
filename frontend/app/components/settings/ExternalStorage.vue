@@ -29,7 +29,7 @@ async function disconnect(a: StorageAccount) {
 </script>
 
 <template>
-  <SettingsSection v-if="!isDemo" :title="t('extStorage.title')" :icon="Cloud" :description="t('extStorage.description')">
+  <SettingsSection :title="t('extStorage.title')" :icon="Cloud" :description="t('extStorage.description')">
     <template #actions><UiButton size="sm" :icon="Plus" @click="connect()">{{ t('extStorage.connect') }}</UiButton></template>
     <SettingsRow v-for="a in storages?.accounts ?? []" :key="a.id" :label="a.name" :hint="`${a.kind === 'other' ? 'WebDAV' : t(`extStorage.services.${a.kind}`)} · ${a.username}`">
       <UiButton size="sm" variant="ghost" :icon="KeyRound" @click="connect(a)">{{ t('extStorage.reconnect') }}</UiButton>
@@ -37,7 +37,7 @@ async function disconnect(a: StorageAccount) {
     </SettingsRow>
     <SettingsRow v-if="storages?.google" label="Google Drive" :hint="t('extStorage.googleRow')" />
     <SettingsRow v-else-if="storages && user?.is_super_admin" label="Google Drive" :hint="t('extStorage.googleOffRow')">
-      <NuxtLink :to="{ path: links.settings(wsId, 'admin-instance'), hash: '#google-drive' }" class="es-link">{{ t('extStorage.googleSetUp') }}</NuxtLink>
+      <NuxtLink :to="links.settings(wsId, 'google-drive')" class="es-link">{{ t('extStorage.googleSetUp') }}</NuxtLink>
     </SettingsRow>
     <StorageConnectDialog v-model:open="connecting" :account="account" />
   </SettingsSection>

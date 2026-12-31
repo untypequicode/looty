@@ -165,7 +165,7 @@ pub fn document() -> Value {
         "info": {
             "title": "Looty API",
             "version": env!("CARGO_PKG_VERSION"),
-            "description": "Integrations with a personal access token (Settings > Security). Send it as `Authorization: Bearer looty_...`. A token acts as its owner and never exceeds their rights; it can also be read-only, limited to some workspaces, and expire. Webhook deliveries are described under /docs (signature header X-Looty-Signature)."
+            "description": "Integrations with a personal access token (Settings > Profile & security > API tokens). Send it as `Authorization: Bearer looty_...`. A token acts as its owner and never exceeds their rights; it can also be read-only, limited to some workspaces, and expire. Webhook deliveries are described under /docs (signature header X-Looty-Signature)."
         },
         "servers": [{ "url": "/" }],
         "security": [{ "bearerAuth": [] }],

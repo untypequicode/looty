@@ -53,7 +53,7 @@ services:
       LOOTY_DEFAULT_THEME: ${LOOTY_DEFAULT_THEME:-}
       LOOTY_DEFAULT_ACCENT: ${LOOTY_DEFAULT_ACCENT:-}
       LOOTY_DEFAULT_THEME_MODE: ${LOOTY_DEFAULT_THEME_MODE:-}
-      # E-mails : à configurer dans Administration > E-mail, ou ici (repli).
+      # E-mails : à configurer dans Administration > Services et stockage > E-mail, ou ici (repli).
       SMTP_HOST: ${SMTP_HOST:-}
       SMTP_PORT: ${SMTP_PORT:-}
       SMTP_SECURITY: ${SMTP_SECURITY:-}

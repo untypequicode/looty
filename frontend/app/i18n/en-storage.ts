@@ -56,6 +56,7 @@ export default {
     googleReturning: 'Sending your choice to Looty…', googleDone: 'Done: go back to Looty. You can close this page.',
     googleOffRow: 'Not turned on for this instance yet. You only see this line because you are an administrator.', googleSetUp: 'Turn on Google Drive',
     admin: {
+      nav: 'Google Drive',
       hint: 'Lets people attach files from their Google Drive to pages and tasks. Looty only reaches the files they choose.',
       ok: 'Google accepts the client: Google Drive is offered to everyone.', off: 'Not turned on yet.',
       status: 'Status', check: 'Check',

@@ -36,13 +36,13 @@ async function save() {
 
 <template>
   <SettingsSection :description="t('settings.profile.description')">
-    <SettingsRow :label="t('settings.profile.avatar')" :hint="t('settings.profile.avatarHint')">
+    <SettingsRow anchor="avatar" :label="t('settings.profile.avatar')" :hint="t('settings.profile.avatarHint')">
       <UiAvatar :name="name" :src="avatar" :size="48" />
       <UiButton size="sm" :icon="Upload" :loading="uploading" @click="fileInput?.click()">{{ t('common.upload') }}</UiButton>
       <UiButton v-if="avatar" size="sm" variant="ghost" :icon="Trash2" :aria-label="t('common.remove')" @click="avatar = null" />
       <input ref="fileInput" type="file" accept="image/*" hidden @change="onFile" />
     </SettingsRow>
-    <SettingsRow :label="t('settings.profile.name')">
+    <SettingsRow anchor="name" :label="t('settings.profile.name')">
       <UiInput v-model="name" style="width: 260px" maxlength="80" />
     </SettingsRow>
     <SettingsRow :label="t('settings.profile.email')" :hint="t('settings.profile.emailHint')">

@@ -97,8 +97,8 @@ await b.p.locator('.cb-peer .cb-off').first().waitFor({ timeout: 10000 }).then((
 
 // L'appel survit à un changement de page.
 const before = await b.p.evaluate(() => performance.timeOrigin)
-await b.p.locator(`a[href="/w/${WS}/docs"]`).first().click()
-await b.p.waitForURL(/\/docs$/)
+await b.p.locator(`a[href="/w/${WS}/my-tasks"]`).first().click()
+await b.p.waitForURL(/\/my-tasks$/)
 ok('navigation sans rechargement', (await b.p.evaluate(() => performance.timeOrigin)) === before)
 ok('ouvrir une page réduit l’appel en vignette', (await b.p.locator('.cm').waitFor({ timeout: 5000 }).then(() => true, () => false)) && (await b.p.locator('.cw').waitFor({ state: 'detached', timeout: 3000 }).then(() => true, () => false)))
 const box = async () => b.p.locator('.cm').boundingBox()

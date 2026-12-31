@@ -69,7 +69,7 @@ This page is generated from `docs/env-vars.json` and checked in CI against the c
 
 | Variable | Service | Role | Default | Required | Example | Since | Compose |
 |---|---|---|---|---|---|---|---|
-| `SMTP_HOST` | backend | Outgoing mail server. Fallback: email is better configured in Administration > Email. With SMTP_HOST and SMTP_FROM unset, email is off. | – | no | `smtp.example.org` | 0.1.0 | yes |
+| `SMTP_HOST` | backend | Outgoing mail server. Fallback: email is better configured in Administration > Services & storage > Email. With SMTP_HOST and SMTP_FROM unset, email is off. | – | no | `smtp.example.org` | 0.1.0 | yes |
 | `SMTP_FROM` | backend | Sender address. | – | with SMTP_HOST | `looty@example.org` | 0.1.0 | yes |
 | `SMTP_FROM_NAME` | backend | Sender name. | `Looty` | no | `Looty` | 0.1.0 | yes |
 | `SMTP_PORT` | backend | Mail server port. | `587 (starttls), 465 (tls), 25 (none)` | no | `587` | 0.1.0 | yes |

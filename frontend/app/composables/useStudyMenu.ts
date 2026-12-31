@@ -1,10 +1,9 @@
 import type { Ref } from 'vue'
-import { Bot, Columns2, Copy, FolderInput, Link2, LockKeyhole, Pencil, SquareArrowOutUpRight, Trash2, UsersRound } from 'lucide-vue-next'
+import { Bot, Copy, FolderInput, Link2, LockKeyhole, Pencil, Trash2, UsersRound } from 'lucide-vue-next'
 import type { MenuItem } from '~/components/ui/Menu.vue'
 import { links } from './useWorkspace'
 import { openMovePage } from './useMovePage'
-import { useTabs, tabsEnabled } from './useTabs'
-import { useBreakpoint } from './useBreakpoint'
+import { useOpenAside } from './useOpenAside'
 import { useAuth } from './useAuth'
 import { usePersonal } from './usePersonalItems'
 import { useStudyActions } from './useStudy'
@@ -25,8 +24,7 @@ export function useStudyMenu(ws: Ref<string>) {
   const actions = useStudyActions()
   const { setPersonal } = usePersonal()
   const { user } = useAuth()
-  const tabsApi = useTabs(ws)
-  const { isTablet } = useBreakpoint()
+  const openAside = useOpenAside(ws)
 
   async function renameDialog(s: StudyMenuTarget) {
     const title = await promptDialog({ title: t('common.rename'), initial: s.title, placeholder: t('study.titlePlaceholder'), confirmLabel: t('common.rename') })
@@ -44,8 +42,7 @@ export function useStudyMenu(ws: Ref<string>) {
       ? s.private_to === user.value?.id ? [{ label: t('personalItem.makeShared'), icon: UsersRound, onSelect: () => setPersonal('study', s.id, false) }] : []
       : author === user.value?.id ? [{ label: t('personalItem.makePersonal'), icon: LockKeyhole, onSelect: () => setPersonal('study', s.id, true, s.title) }] : []
     return [
-      ...(tabsEnabled.value ? [{ label: t('tabs.openInNew'), icon: SquareArrowOutUpRight, onSelect: () => tabsApi.open(to) }] : []),
-      ...(tabsEnabled.value && !isTablet.value ? [{ label: t('tabs.openSide'), icon: Columns2, onSelect: () => tabsApi.openSidePath(to) }] : []),
+      ...openAside(to),
       { label: t('common.copyLink'), icon: Link2, onSelect: () => { navigator.clipboard.writeText(location.origin + to); toast.success(t('common.linkCopied')) } },
       { label: t('ai.ask'), icon: Bot, onSelect: () => { void askAi(ws.value, { kind: 'study', id: s.id, title: s.title }) } },
       ...(s.can_edit !== false

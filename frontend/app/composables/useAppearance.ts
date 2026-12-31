@@ -23,7 +23,7 @@ export function usePublicSettings() {
 
 /**
  * Tient le thème et l'accent de <html> à jour pour l'espace ouvert :
- * choix de la personne dans l'espace › choix de l'espace › défaut de l'instance.
+ * choix de la personne dans l'espace › pour tous ses espaces › choix de l'espace › défaut de l'instance.
  * À appeler une fois, dans app.vue.
  */
 export function useAppearance() {
@@ -42,7 +42,8 @@ export function useAppearance() {
     const inst = settings.value?.appearance
     const ws = wsId.value ? workspace.value : null
     const member = wsId.value ? prefs.value : null
-    const r = resolveAppearance(member, ws, inst)
+    const mine = me.value?.user
+    const r = resolveAppearance(member, mine && { theme: mine.look, accent: mine.accent }, ws, inst)
     setAppearance(r.theme, r.accent)
     // Le mode : choix de l'appareil, sinon celui du compte (auth.global), sinon l'instance.
     const account = me.value?.user?.theme

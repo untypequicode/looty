@@ -40,7 +40,7 @@ const placeholder = '\\usepackage{physics}\n\\newcommand{\\R}{\\mathbb{R}}\n\\ne
 </script>
 
 <template>
-  <SettingsSection :title="t('settings.latex.title')" :description="t('settings.latex.description')">
+  <SettingsSection anchor="latex" :title="t('settings.latex.title')" :description="t('settings.latex.description')">
     <div class="lp">
       <textarea v-model="text" class="lp-text" :readonly="!isAdmin" spellcheck="false" :placeholder="placeholder" rows="8" />
       <div v-if="analysis.parsed.error" class="lp-note warn"><AlertTriangle :size="13" /> {{ analysis.parsed.error }}</div>

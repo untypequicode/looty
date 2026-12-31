@@ -21,7 +21,7 @@ OIDC_CLIENT_SECRET=...
 OIDC_PROVIDER_ID=<uuid>   # optional but handy
 ```
 
-Looty reads these variables **only on its very first start**; afterwards, edit the provider in *Administration > Authentication providers*. The first account to sign in becomes the administrator. A provider whose certificate comes from an internal authority needs `OIDC_CA_FILE`.
+Looty reads these variables **only on its very first start**; afterwards, edit the provider in *Administration > Authentication > Providers*. The first account to sign in becomes the administrator. A provider whose certificate comes from an internal authority needs `OIDC_CA_FILE`.
 
 ## Provider guides
 

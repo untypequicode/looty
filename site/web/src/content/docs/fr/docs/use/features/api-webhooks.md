@@ -8,7 +8,7 @@ Looty a une API HTTP documentée pour les intégrations. La spécification **Ope
 
 ## Jetons d’accès personnels
 
-Créez-en un dans **Réglages > Sécurité et accès > Jetons d’API**. Envoyez-le avec `Authorization: Bearer looty_...`.
+Créez-en un dans **Paramètres > Profil et sécurité > Jetons d’API**. Envoyez-le avec `Authorization: Bearer looty_...`.
 
 ```sh
 curl -H "Authorization: Bearer looty_..." https://looty.example.org/api/workspaces
@@ -28,7 +28,7 @@ Le jeton n’est affiché qu’une fois, à la création : seule son empreinte e
 
 Ces messages vont de Looty vers vos outils. Pour créer des tâches depuis un autre outil, utilisez un [webhook entrant](/fr/docs/use/features/incoming-webhooks/).
 
-Les administrateurs d’un espace ajoutent des webhooks dans **Réglages > Webhooks** : une adresse `https://` et les événements à envoyer.
+Les administrateurs d’un espace ajoutent des webhooks dans **Paramètres > Intégrations et activité > Webhooks** : une adresse `https://` et les événements à envoyer.
 
 | Événement | Envoyé quand |
 | --- | --- |

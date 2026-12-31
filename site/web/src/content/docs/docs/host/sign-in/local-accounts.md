@@ -16,7 +16,7 @@ LOOTY_LOCAL_SIGNUP=closed    # closed (default: an administrator invites) or ope
 ## How they behave
 
 - **First account.** On an empty instance the first account becomes the administrator. To stop a stranger from taking it before you, the sign-in page asks for a **setup code** printed in the backend logs at start: `docker compose logs backend | grep "setup"`.
-- **Sign-up is closed.** Administrators invite people in *Administration > Local accounts*: the person gets a link (by email when SMTP is set up, otherwise you copy it) to choose a password. With `LOOTY_LOCAL_SIGNUP=open`, anyone can create an account and must confirm their email address (or an administrator confirms it).
+- **Sign-up is closed.** Administrators invite people in *Administration > Authentication > Local accounts*: the person gets a link (by email when SMTP is set up, otherwise you copy it) to choose a password. With `LOOTY_LOCAL_SIGNUP=open`, anyone can create an account and must confirm their email address (or an administrator confirms it).
 - **Passwords** are hashed with argon2id, must have 12 characters or more, and are checked offline against a list of very common passwords.
 - **Attempts are limited** per account and per IP address: five failures lock the account for 15 minutes, with the same answer whether it exists or not. Put Looty behind a proxy that sets `X-Forwarded-For`, or the limit by address sees only the proxy.
 - **Forgotten password.** With SMTP, a one-hour link is emailed. Without it, an administrator copies a reset link from *Local accounts*. Resetting closes the person's other sessions.

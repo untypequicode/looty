@@ -9,7 +9,7 @@ import { useAppHandoff } from '~/composables/useAppHandoff'
 import { api, errorMessage, moodleOffline } from '~/composables/api'
 import { fileSize } from '~/composables/useProjects'
 import { useI18n } from '~/composables/useI18n'
-import { useWorkspace } from '~/composables/useWorkspace'
+import { useWorkspace, links } from '~/composables/useWorkspace'
 import { useBreakpoint } from '~/composables/useBreakpoint'
 import { useUi } from '~/composables/useUi'
 import { confirmDialog } from '~/composables/useConfirm'
@@ -255,7 +255,7 @@ const moreItems = computed<MenuItem[]>(() => [
   { label: t('moodle.syncCalendar'), icon: RefreshCw, onSelect: syncCalendar },
   { label: conn.value?.notify ? t('moodle.notifyOff') : t('moodle.notifyOn'), icon: conn.value?.notify ? BellOff : Bell, onSelect: toggleNotify },
   ...(board.customized.value ? [{ label: t('moodle.board.reset'), icon: LayoutDashboard, onSelect: resetBoard }] : []),
-  ...(overview.value?.can_configure ? [{ label: t('moodle.platformSettings'), icon: Settings, onSelect: () => navigateTo(`/w/${wsId.value}/settings/workspace`) }] : []),
+  ...(overview.value?.can_configure ? [{ label: t('moodle.platformSettings'), icon: Settings, onSelect: () => navigateTo(links.settings(wsId.value, 'moodle')) }] : []),
   { divider: true },
   { label: t('moodle.offlineCount', { count: overview.value?.offline_items ?? 0, size: fileSize(overview.value?.offline_bytes ?? 0) }), icon: CloudOff, disabled: true },
   { divider: true },

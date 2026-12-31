@@ -39,7 +39,7 @@ The administrator must have turned PC tunnels on (they are off by default). If y
 3. Looty creates the **tunnel token** (`lty_tun_...`) and shows it **once**, together with the line to run on your PC, with your instance address already filled in. Copy it. If you lose the token, revoke the tunnel and create another.
 4. Run the line on your PC (below). The dialog shows the live status: waiting for the agent, then connected (machine name, latency).
 5. The kernels of your Jupyter appear like those of any Jupyter server: pick one (for example Python 3 or `ir` for R) and run your cells.
-6. To stop, press Ctrl+C on the PC, or use **Disconnect and revoke** in Looty, which cuts the connection immediately. All your tunnels are listed, with a revoke button, in **Settings, PC tunnels**.
+6. To stop, press Ctrl+C on the PC, or use **Disconnect and revoke** in Looty, which cuts the connection immediately. All your tunnels are listed, with a revoke button, in **Settings → Data & advanced → PC tunnels**.
 
 ## The commands
 

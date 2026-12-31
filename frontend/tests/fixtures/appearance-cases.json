@@ -1,0 +1,9 @@
+[
+  { "why": "nothing chosen: the built-in look", "levels": [null, null, null, null], "theme": "nocturne", "accent": "indigo" },
+  { "why": "the instance default", "levels": [null, null, null, { "theme": "graphite", "accent": "vert" }], "theme": "graphite", "accent": "vert" },
+  { "why": "the workspace beats the instance", "levels": [null, null, { "theme": "metro", "accent": "orange" }, { "theme": "graphite", "accent": "vert" }], "theme": "metro", "accent": "orange" },
+  { "why": "the account beats the workspace", "levels": [null, { "theme": "sumi", "accent": "theme" }, { "theme": "metro", "accent": "orange" }, null], "theme": "sumi", "accent": "theme" },
+  { "why": "the person in this workspace beats their account", "levels": [{ "theme": "riso" }, { "theme": "sumi", "accent": "bleu" }, { "theme": "metro", "accent": "orange" }, null], "theme": "riso", "accent": "bleu" },
+  { "why": "theme and accent are resolved apart", "levels": [{ "accent": "noir" }, { "theme": "cocon" }, { "theme": "metro", "accent": "orange" }, null], "theme": "cocon", "accent": "noir" },
+  { "why": "unknown values are skipped", "levels": [{ "theme": "linear", "accent": "#ff0000" }, { "theme": "Sumi" }, { "theme": "tampon" }, { "theme": "graphite" }], "theme": "tampon", "accent": "indigo" }
+]

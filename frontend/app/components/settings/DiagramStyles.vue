@@ -96,13 +96,11 @@ async function save() {
 function reset() { settings.value = clone(data.value); editing.value = null }
 
 // Lien « Gérer les styles… » depuis un bloc : défile jusqu'ici.
-const root = ref<HTMLElement | null>(null)
-onMounted(() => { if (location.hash === '#diagram-styles') nextTick(() => root.value?.scrollIntoView({ block: 'start' })) })
 </script>
 
 <template>
-  <div id="diagram-styles" ref="root">
-    <SettingsSection :title="t('diagrams.settingsTitle')" :description="t('diagrams.settingsHint')">
+  <div>
+    <SettingsSection anchor="diagram-styles" :title="t('diagrams.settingsTitle')" :description="t('diagrams.settingsHint')">
       <SettingsRow :label="t('diagrams.defaultLabel')" :hint="t('diagrams.defaultHint')">
         <UiCombobox v-if="isAdmin" v-model="defaultId" :items="defaultItems" :width="220">
           <button class="ds-select set-select">{{ label(resolveStyle(null, settings)) }}</button>

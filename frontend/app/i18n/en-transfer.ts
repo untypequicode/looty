@@ -1,7 +1,7 @@
 export default {
   transfer: {
     importTitle: 'Import documents', importHere: 'Import here…', import: 'Import',
-    importHint: 'Exports from Notion (Markdown & CSV zip), Obsidian (zipped folder), Outline or Trello (board JSON), and Markdown or HTML files. Hierarchy, images and links are kept; what could not be imported is listed at the end.',
+    importHint: 'The tree, the images and the links are kept; what could not be carried over is listed at the end.',
     dropTitle: 'Drop a file or click to browse', dropHint: '.zip from Notion, Obsidian, Outline or Looty, Trello .json, .md, .html — several files allowed',
     found: '{docs} document(s), {cols} collection(s) / folder(s)', foundTrello: '{lists} list(s), {cards} card(s)',
     importedBoard: 'Board created with {n} task(s)', reportTitle: '{count} item(s) could not be imported as they were',

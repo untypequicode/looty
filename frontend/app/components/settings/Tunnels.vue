@@ -32,7 +32,7 @@ async function revoke(x: Tunnel) {
 </script>
 
 <template>
-  <SettingsSection :description="t('tunnel.settingsDescription')">
+  <SettingsSection anchor="tunnels" :title="t('tunnel.nav')" :description="t('tunnel.settingsDescription')">
     <p v-if="data && !data.enabled" class="empty" data-testid="tunnels-off">{{ t('tunnel.disabled') }}</p>
     <p v-else-if="!data?.tunnels.length" class="empty" data-testid="tunnels-empty"><Laptop :size="16" aria-hidden="true" /> {{ t('tunnel.none') }}</p>
     <SettingsRow v-for="x in data?.tunnels ?? []" :key="x.id" :label="x.name" :hint="hint(x)" data-testid="tunnel-row">

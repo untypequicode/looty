@@ -63,7 +63,7 @@ async function revoke(tk: Token) {
 </script>
 
 <template>
-  <SettingsSection :title="t('settings.feeds.title')" :description="t('settings.feeds.description')">
+  <SettingsSection anchor="calendar-feeds" :title="t('settings.feeds.title')" :description="t('settings.feeds.description')">
     <template #actions><UiButton size="sm" variant="primary" :icon="Plus" @click="openCreate">{{ t('settings.feeds.new') }}</UiButton></template>
     <SettingsRow
       v-for="tk in feeds"

@@ -14,7 +14,7 @@ Les pull requests ne sont pas importées.
 
 ## Configurer l’instance (administrateur)
 
-*Administration > GitHub* indique ce qu’il reste à faire.
+*Administration > Services et stockage > GitHub* indique ce qu’il reste à faire.
 
 1. **Créer l’application.** Looty la prépare et vous confirmez sur GitHub, pour votre compte ou une organisation. Rien à recopier.
 2. **L’installer** sur les dépôts que Looty pourra suivre. Pour une organisation, un propriétaire doit parfois accepter.
@@ -23,9 +23,9 @@ Les pull requests ne sont pas importées.
 
 Looty ne demande accès qu’aux issues, jamais au code.
 
-GitHub annonce les changements à `https://votre-adresse/api/hooks/github` (`/api/github/webhook` pour une application créée avant la 0.123.0). Si un proxy filtre l’accès à Looty, [laissez passer cette adresse](/fr/docs/host/install/#adresses-appelées-par-dautres-services). Sans elle, Looty relève les changements toutes les cinq minutes. *Administration > Diagnostic* signale un problème avec l’application ou avec ces messages.
+GitHub annonce les changements à `https://votre-adresse/api/hooks/github` (`/api/github/webhook` pour une application créée avant la 0.123.0). Si un proxy filtre l’accès à Looty, [laissez passer cette adresse](/fr/docs/host/install/#adresses-appelées-par-dautres-services). Sans elle, Looty relève les changements toutes les cinq minutes. *Administration > Santé et statistiques > Diagnostic* signale un problème avec l’application ou avec ces messages.
 
-Pour une application créée avant que Looty ne ramène les personnes après l’installation, ajoutez `https://votre-adresse/api/github/installed` comme *Setup URL* dans les réglages de l’application sur GitHub, et cochez *Redirect on update*. Il peut aussi manquer des événements à une application créée par une version précédente, comme *Sub issues* ou *Issue comment* : *Administration > GitHub* indique lesquels cocher et mène à la page. Sans eux, ces changements arrivent avec le relevé suivant, toutes les heures.
+Pour une application créée avant que Looty ne ramène les personnes après l’installation, ajoutez `https://votre-adresse/api/github/installed` comme *Setup URL* dans les réglages de l’application sur GitHub, et cochez *Redirect on update*. Il peut aussi manquer des événements à une application créée par une version précédente, comme *Sub issues* ou *Issue comment* : *Administration > Services et stockage > GitHub* indique lesquels cocher et mène à la page. Sans eux, ces changements arrivent avec le relevé suivant, toutes les heures.
 
 ## Créer ou relier un tableau (administrateur de l’espace)
 
@@ -42,7 +42,7 @@ Dans le choix du dépôt, prenez *Dépôt public* et collez son adresse. Il n’
 
 - Looty relève les changements toutes les cinq minutes environ.
 - Terminer, renommer, étiqueter ou assigner une tâche **reste dans Looty** : vous pouvez la passer en revue ou la terminer sans attendre. Quand l’issue est fermée ou rouverte sur GitHub, la tâche suit. L’encart de la tâche indique l’état de l’issue.
-- Pour **créer une issue ou répondre**, ajoutez un *jeton personnel* dans *Paramètres > Sécurité*. Créez sur GitHub un jeton classique avec le seul droit `public_repo`, depuis le compte connecté à Looty. Ce droit permet aussi de modifier le code de vos dépôts publics : GitHub n’en propose pas de plus étroit. Looty garde le jeton chiffré et ne s’en sert que pour ces deux actions.
+- Pour **créer une issue ou répondre**, ajoutez un *jeton personnel* dans *Paramètres > Connexions > Mail et GitHub*. Créez sur GitHub un jeton classique avec le seul droit `public_repo`, depuis le compte connecté à Looty. Ce droit permet aussi de modifier le code de vos dépôts publics : GitHub n’en propose pas de plus étroit. Looty garde le jeton chiffré et ne s’en sert que pour ces deux actions.
 
 Certaines organisations refusent les jetons classiques : Looty l’indique alors au moment de publier.
 
@@ -96,6 +96,6 @@ Après une mise à jour ou une nouvelle liaison, les anciens commentaires arrive
 
 ## Fermer et rouvrir des issues (tout le monde)
 
-Connectez votre compte GitHub une fois, depuis le bandeau du tableau ou depuis *Paramètres > Sécurité*. Si vous terminez une tâche avant cela, Looty propose de vous connecter, puis de reprendre l’action à votre retour.
+Connectez votre compte GitHub une fois, depuis le bandeau du tableau ou depuis *Paramètres > Connexions > Mail et GitHub*. Si vous terminez une tâche avant cela, Looty propose de vous connecter, puis de reprendre l’action à votre retour.
 
 Il faut aussi avoir le droit de fermer l’issue sur GitHub. Dans l’app de bureau, connectez-vous depuis votre navigateur : la connexion vaut ensuite partout.

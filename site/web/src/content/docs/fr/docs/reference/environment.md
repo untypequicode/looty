@@ -69,7 +69,7 @@ Cette page est générée à partir de `docs/env-vars.json` et vérifiée en CI 
 
 | Variable | Service | Rôle | Défaut | Obligatoire | Exemple | Depuis | Compose |
 |---|---|---|---|---|---|---|---|
-| `SMTP_HOST` | backend | Serveur d'envoi des e-mails. Repli : mieux vaut configurer Administration > E-mail. Sans SMTP_HOST et SMTP_FROM, l'envoi est désactivé. | – | non | `smtp.example.org` | 0.1.0 | oui |
+| `SMTP_HOST` | backend | Serveur d'envoi des e-mails. Repli : mieux vaut configurer Administration > Services et stockage > E-mail. Sans SMTP_HOST et SMTP_FROM, l'envoi est désactivé. | – | non | `smtp.example.org` | 0.1.0 | oui |
 | `SMTP_FROM` | backend | Adresse de l'expéditeur. | – | with SMTP_HOST | `looty@example.org` | 0.1.0 | oui |
 | `SMTP_FROM_NAME` | backend | Nom de l'expéditeur. | `Looty` | non | `Looty` | 0.1.0 | oui |
 | `SMTP_PORT` | backend | Port du serveur d'e-mails. | `587 (starttls), 465 (tls), 25 (none)` | non | `587` | 0.1.0 | oui |

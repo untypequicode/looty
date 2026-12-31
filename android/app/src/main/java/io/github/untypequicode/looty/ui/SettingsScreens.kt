@@ -302,23 +302,31 @@ private fun ThemePreview(id: String, accent: String, dark: Boolean, selected: Bo
     }
 }
 
-/** Thème et accent de cet espace pour la personne (écrits dans les préférences de l'espace, comme sur le site) et couleurs du téléphone. */
-@OptIn(ExperimentalLayoutApi::class)
+/** Thème et accent de la personne, pour tous ses espaces ou pour celui-ci seulement, et couleurs du téléphone. */
+@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
 @Composable
 private fun LookSettings(state: AppState) {
     val ctx = LocalContext.current
-    val member = AppTheme.member
+    // Un choix propre à l'espace existe : c'est lui qui s'affiche, donc lui qu'on ouvre.
+    var here by remember { mutableStateOf(AppTheme.member != Appearance.Level()) }
+    val chosen = if (here) AppTheme.member else AppTheme.account
+    val inherit = stringResource(if (!here) R.string.like_each_workspace else if (AppTheme.account != Appearance.Level()) R.string.like_account else R.string.like_workspace)
     val phoneAvailable = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
-    val chosenTheme = member.theme?.takeIf { Appearance.isTheme(it) }
-    val chosenAccent = member.accent?.takeIf { Appearance.isAccent(it) }
+    val chosenTheme = chosen.theme?.takeIf { Appearance.isTheme(it) }
+    val chosenAccent = chosen.accent?.takeIf { Appearance.isAccent(it) }
     val dark = when (AppTheme.effectiveMode()) { "light" -> false; "dark" -> true; else -> isSystemInDarkTheme() }
-    fun save(theme: String?, accent: String?) { state.launch { state.saveAppearance(theme, accent) } }
+    fun save(theme: String?, accent: String?) { state.launch { if (here) state.saveAppearance(theme, accent) else state.saveAccountAppearance(theme, accent) } }
     // Aperçus : l'accent déjà choisi s'y voit ; sans choix, le thème garde le sien.
     val previewAccent = chosenAccent ?: "theme"
     SectionHeader(stringResource(R.string.look_title))
     SettingsGroup {
+        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(12.dp)) {
+            listOf(false to R.string.look_everywhere, true to R.string.look_here).forEachIndexed { i, (h, label) ->
+                SegmentedButton(selected = here == h, onClick = { here = h }, shape = SegmentedButtonDefaults.itemShape(i, 2)) { Text(stringResource(label), maxLines = 1) }
+            }
+        }
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            LootyChip(stringResource(R.string.like_workspace), selected = chosenTheme == null, onClick = { save(null, chosenAccent) })
+            LootyChip(inherit, selected = chosenTheme == null, onClick = { save(null, chosenAccent) })
             FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp), maxItemsInEachRow = 3) {
                 Appearance.THEMES.forEach { id ->
                     ThemePreview(id, previewAccent, dark, chosenTheme == id, stringResource(LOOK_LABELS.getValue(id)), onClick = { save(id, chosenAccent) }, modifier = Modifier.weight(1f))
@@ -331,7 +339,7 @@ private fun LookSettings(state: AppState) {
     SectionHeader(stringResource(R.string.accent_title))
     SettingsGroup {
         FlowRow(Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            LootyChip(stringResource(R.string.like_workspace), selected = chosenAccent == null, onClick = { save(chosenTheme, null) })
+            LootyChip(inherit, selected = chosenAccent == null, onClick = { save(chosenTheme, null) })
             Appearance.ACCENTS.forEach { id ->
                 val swatch = accentSwatch(id, dark)
                 FilterChip(
@@ -342,7 +350,7 @@ private fun LookSettings(state: AppState) {
             }
         }
     }
-    GroupHint(stringResource(R.string.look_hint))
+    GroupHint(stringResource(if (here) R.string.look_hint else R.string.look_everywhere_hint))
     if (phoneAvailable) SettingsGroup {
         SwitchRow(stringResource(R.string.phone_colors), AppTheme.phoneColors, { AppTheme.setPhoneColors(ctx, it) }, supporting = stringResource(R.string.phone_colors_hint))
     }

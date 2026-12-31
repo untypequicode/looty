@@ -12,4 +12,4 @@ Un **modèle** est un tableau ou un document prêt à l’emploi pour démarrer.
 
 Un modèle de tableau garde les colonnes (avec leurs limites si l’extension Flux de travail est active), les étiquettes et les tâches ouvertes (titres, descriptions, priorités, étiquettes, sous-tâches), ainsi que les extensions actives sauf GitHub et le seuil des tâches dormantes. Les personnes, les dates et l’avancement ne sont pas repris. Un modèle de document garde le titre, l’icône et le contenu.
 
-Les éléments personnels ne deviennent jamais des modèles. Modifier ou supprimer un modèle ne change pas ce qui en a été créé. Gérez-les dans **Réglages > Modèles**.
+Les éléments personnels ne deviennent jamais des modèles. Modifier ou supprimer un modèle ne change pas ce qui en a été créé. Gérez-les dans **Paramètres > Modèles, import et export**.

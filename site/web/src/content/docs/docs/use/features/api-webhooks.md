@@ -8,7 +8,7 @@ Looty has a documented HTTP API for integrations. The **OpenAPI** specification 
 
 ## Personal access tokens
 
-Create one in **Settings > Security & access > API tokens**. Send it as `Authorization: Bearer looty_...`.
+Create one in **Settings > Profile & security > API tokens**. Send it as `Authorization: Bearer looty_...`.
 
 ```sh
 curl -H "Authorization: Bearer looty_..." https://looty.example.org/api/workspaces
@@ -28,7 +28,7 @@ The token is shown once, at creation: only a fingerprint is stored.
 
 These messages go from Looty to your tools. To create tasks from another tool, use an [incoming webhook](/docs/use/features/incoming-webhooks/).
 
-Workspace administrators add webhooks in **Settings > Webhooks**: an `https://` address and the events to send.
+Workspace administrators add webhooks in **Settings > Integrations & activity > Webhooks**: an `https://` address and the events to send.
 
 | Event | Sent when |
 | --- | --- |

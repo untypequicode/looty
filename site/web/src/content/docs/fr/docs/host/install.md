@@ -113,7 +113,7 @@ hooks.example.org {
 
 Réglez ensuite `INTEGRATIONS_BASE_URL=https://hooks.example.org` dans `.env` et redémarrez. Looty affiche cette adresse pour les nouveaux webhooks et pour MCP, et la donne à GitHub à la création de l'application. Les adresses déjà données à un outil ne changent pas toutes seules : mettez-les à jour chez lui. Pour une application GitHub existante, changez la *Webhook URL* dans ses réglages sur GitHub.
 
-*Administration > Diagnostic* vérifie que Looty répond à chacune de ces adresses, y compris celle que GitHub appelle vraiment. Le contrôle part du serveur : il ne prouve pas qu'elles sont ouvertes depuis Internet.
+*Administration > Santé et statistiques > Diagnostic* vérifie que Looty répond à chacune de ces adresses, y compris celle que GitHub appelle vraiment. Le contrôle part du serveur : il ne prouve pas qu'elles sont ouvertes depuis Internet.
 
 ### Délais et connexions longues
 

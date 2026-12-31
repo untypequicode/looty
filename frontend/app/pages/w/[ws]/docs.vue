@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { FileText, Plus, LayoutGrid, List, Search, Star, Upload, Download, LockKeyhole } from 'lucide-vue-next'
+import { FileText, Plus, LayoutGrid, List, Search, Star, Upload, Download, LockKeyhole, Settings } from 'lucide-vue-next'
 import { useLocalStorage } from '@vueuse/core'
 import { useAccess } from '~/composables/useAccess'
 import { useWorkspace, links } from '~/composables/useWorkspace'
@@ -49,6 +49,7 @@ useHead({ title: () => t('nav.allDocs') })
       <UiSegmented v-model="view" :options="[{ value: 'list', icon: List, title: t('docs.listView') }, { value: 'grid', icon: LayoutGrid, title: t('docs.gridView') }]" />
       <UiTooltip v-if="canWrite" :text="t('transfer.importTitle')"><UiButton size="sm" variant="ghost" :icon="Upload" :aria-label="t('transfer.importTitle')" @click="importOpen = true" /></UiTooltip>
       <UiTooltip :text="t('transfer.exportWorkspace')"><UiButton size="sm" variant="ghost" :icon="Download" :aria-label="t('transfer.exportWorkspace')" @click="exportOpen = true" /></UiTooltip>
+      <UiTooltip v-if="!isGuest" :text="t('settings.nav.spaceTools')"><UiButton size="sm" variant="ghost" :icon="Settings" :aria-label="t('settings.nav.spaceTools')" :to="links.settings(wsId, 'latex')" /></UiTooltip>
       <DocNewMenu v-if="canWrite || canPersonal" :personal-only="!canWrite"><UiButton size="sm" variant="primary" :icon="Plus">{{ t('docs.new') }}</UiButton></DocNewMenu>
     </AppPageHeader>
     <DocImportDialog v-model:open="importOpen" />
@@ -66,6 +67,7 @@ useHead({ title: () => t('nav.allDocs') })
   
       <UiEmpty v-if="!list.length && !pages.isLoading.value" :icon="FileText" :title="t('docs.empty')" :description="t('docs.emptyHint')">
         <DocNewMenu v-if="canWrite" placement="bottom"><UiButton variant="primary" :icon="Plus">{{ t('docs.new') }}</UiButton></DocNewMenu>
+        <AppCreateButton v-else action="doc" />
       </UiEmpty>
   
       <div v-else-if="view === 'grid'" class="d-grid">

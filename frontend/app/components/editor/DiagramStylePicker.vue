@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Palette, Settings2 } from 'lucide-vue-next'
 import type { MenuItem } from '~/components/ui/Menu.vue'
+import { links } from '~/composables/useWorkspace'
 import { useI18n } from '~/composables/useI18n'
 import { BUILTIN_STYLES, diagramStyleSettings, resolveStyle, type DiagramStyle } from '~/editor/diagramStyles'
 
@@ -22,7 +23,7 @@ const items = computed<MenuItem[]>(() => {
     { divider: true },
     ...BUILTIN_STYLES.map((s) => ({ label: label(s), checked: model.value === s.id, onSelect: () => { model.value = s.id } })),
     ...(custom.value.length ? [{ heading: t('diagrams.workspaceStyles') } as MenuItem, ...custom.value.map((s) => ({ label: s.name, checked: model.value === s.id, onSelect: () => { model.value = s.id } }))] : []),
-    ...(ws ? [{ divider: true } as MenuItem, { label: t('diagrams.manage'), icon: Settings2, onSelect: () => navigateTo(`/w/${ws}/settings/workspace#diagram-styles`) }] : []),
+    ...(ws ? [{ divider: true } as MenuItem, { label: t('diagrams.manage'), icon: Settings2, onSelect: () => navigateTo(links.settings(ws, 'diagram-styles')) }] : []),
   ]
 })
 </script>

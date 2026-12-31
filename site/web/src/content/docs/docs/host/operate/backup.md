@@ -7,7 +7,7 @@ description: "Back up and restore a Looty instance: automatic database backups w
 Three ways, which you can combine:
 
 - **Automatic with Compose**: tick *Automatic database backup* in the [configuration generator](/install/) (or `install.sh --backup`). A `db-backup` service dumps the database every 24 hours into `data/db-backups` and keeps the last 7. Uploaded files (`backend/uploads`), `.env` and `LOOTY_SECRET_KEY` are not in it: copy them, and the dumps, off the machine.
-- **From the app**: *Administration > Backups* makes full and scheduled backups.
+- **From the app**: *Administration > Services & storage > Backups* makes full and scheduled backups.
 - **With the scripts**, run from the folder of your compose file (where `.env` is):
 
 ```sh
