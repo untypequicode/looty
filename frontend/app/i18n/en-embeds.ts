@@ -2,11 +2,14 @@ export default {
   editor: {
     slash: {
       embeds: 'Embeds', pdf: 'PDF', pdfHint: 'Inline viewer', mermaid: 'Mermaid diagram', mermaidHint: 'Flowcharts, sequences, Gantt…',
+      d2: 'D2 diagram', d2Hint: 'Architecture: containers, services, databases…',
       excalidraw: 'Excalidraw drawing', excalidrawHint: 'Hand-drawn sketch', graph: 'Graph', graphHint: 'Nodes and edges with the mouse: flows, paths, trees…', embed: 'Embed a link',
     },
   },
   embeds: {
-    preview: 'Preview', split: 'Side by side', code: 'Code', mermaidEmpty: 'Type a Mermaid diagram', mermaidPlaceholder: 'graph TD\n  A[Start] --> B{Choice}',
+    preview: 'Preview', split: 'Side by side', code: 'Code', mermaidEmpty: 'Type a Mermaid diagram',
+    d2Placeholder: 'client -> server: request', d2Empty: 'Type a D2 diagram',
+    d2Sample: 'direction: right\nbrowser: Browser\nserver: Server {\n  api: API\n  db: Database { shape: cylinder }\n  api -> db: SQL\n}\nbrowser -> server.api: HTTPS', mermaidPlaceholder: 'graph TD\n  A[Start] --> B{Choice}',
     drawingEmpty: 'Empty drawing', editDrawing: 'Edit drawing', openDrawing: 'Open', closeDrawing: 'Save and close',
     link: 'Link', urlPlaceholder: 'https://www.youtube.com/watch?v=…', insert: 'Embed',
     supported: 'YouTube, Vimeo, Loom, Figma, CodePen, Google Docs/Sheets/Slides, Miro.',
@@ -14,7 +17,7 @@ export default {
   },
   viewer: { zoomIn: 'Zoom in', zoomOut: 'Zoom out', fitWidth: 'Fit to width', fullscreen: 'Full screen', pdfError: 'This PDF can’t be displayed.' },
   diagrams: {
-    diagram: 'Diagram', style: 'Block style', workspaceDefault: 'Workspace default ({name})', workspaceStyles: 'Workspace styles',
+    diagram: 'Diagram', engine: 'Diagram language', imageBlocked: 'An image from another site is not shown: add it to Looty and use its address (/uploads/…).', style: 'Block style', workspaceDefault: 'Workspace default ({name})', workspaceStyles: 'Workspace styles',
     manage: 'Manage styles…', fit: 'Fit to screen',
     builtin: { looty: 'Looty', sobre: 'Plain', contraste: 'High contrast', croquis: 'Sketch', colore: 'Colorful', impression: 'Print' },
     settingsTitle: 'Diagram styles',

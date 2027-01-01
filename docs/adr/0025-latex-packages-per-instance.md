@@ -12,6 +12,8 @@ Decision:
 
 **Explicit, one click per chain.** A failed compilation parses its log for missing files (`.sty`, `.cls`, `.ldf`, `.tfm`, TikZ libraries, `.bbx`, `.bst`) and returns each with its package. Someone who can edit the project sees "Install and compile again": it installs the first package, compiles, and goes on while another file is missing, ten packages at most. Only names of TeX Live packages are accepted, from the TeX Live repository. The administration can turn this off (`latex_install_enabled`) and remove a package. The demo refuses it like compilation.
 
+**Unused packages are removed by hand, in one click.** The TeX engine lists the files it read (`-recorder`), BibTeX names its style file, and the package database of the tree says which package each one belongs to: `latex_packages.last_used_at` keeps the date (to the day). The administration sees it with the size of each package and can remove those unused for 90 days. `tlmgr remove` runs with `--no-depends`: by default it also removes the packages that the removed one depends on, even when they were added for another project.
+
 **Not on PCs.** A project compiled through a PC tunnel or by the desktop app uses that computer's TeX: Looty shows the missing package and the `tlmgr install` command, and never installs anything there.
 
 Alternatives: `texlive-full` in the image (about 5 GB more for every instance, and still no answer for packages outside Debian); an official TeX Live in the image instead of Debian's (a full image rework for the same result); Tectonic, which downloads on demand (another engine, with known gaps around biber and some packages).

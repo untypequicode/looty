@@ -147,6 +147,7 @@ export default {
       google_drive: 'Google Drive',
       turn: 'Relais des appels (TURN)',
       latex: 'Paquets LaTeX',
+      typst: 'Paquets Typst',
       version: 'Version',
     },
     msg: {
@@ -197,6 +198,8 @@ export default {
       db_old: 'Cette version de PostgreSQL est ancienne : prévoyez une mise à niveau.',
       files_not_writable: 'Le dossier des fichiers n’est pas accessible en écriture.',
       latex_none: 'Pas de TeX Live sur ce serveur : les projets LaTeX ne compilent que sur un PC.',
+      typst_not_writable: 'Le dossier des paquets Typst ajoutés n’est pas accessible en écriture.',
+      typst_repo_unreachable: 'Le dépôt des paquets Typst ne répond pas depuis ce serveur : les documents compilent, mais un paquet manquant ne peut pas être ajouté (TYPST_PACKAGE_REPOSITORY en choisit un autre).',
       latex_not_writable: 'Le dossier des paquets LaTeX ajoutés n’est pas accessible en écriture.',
       latex_repo_unreachable: 'Le dépôt TeX Live ne répond pas depuis ce serveur : les paquets manquants ne peuvent pas être ajoutés (LATEX_TLMGR_REPOSITORY en choisit un autre).',
       disk_full: 'Le disque est presque plein.',

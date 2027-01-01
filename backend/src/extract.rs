@@ -75,7 +75,7 @@ enum Format {
 }
 
 const TEXT_EXT: &[&str] = &[
-    "txt", "text", "csv", "tsv", "log", "json", "jsonl", "yaml", "yml", "toml", "ini", "xml", "html", "htm", "tex", "bib", "rst", "srt", "rs", "py", "js", "mjs", "ts", "tsx", "jsx", "vue", "java", "kt", "c", "h", "cpp", "hpp", "cc", "cs", "go", "rb", "php",
+    "txt", "text", "csv", "tsv", "log", "json", "jsonl", "yaml", "yml", "toml", "ini", "xml", "html", "htm", "tex", "typ", "bib", "rst", "srt", "rs", "py", "js", "mjs", "ts", "tsx", "jsx", "vue", "java", "kt", "c", "h", "cpp", "hpp", "cc", "cs", "go", "rb", "php",
     "sh", "bash", "zsh", "sql", "css", "scss", "lua", "r", "swift", "scala", "hs", "ml", "pl", "dart", "m", "ipynb",
 ];
 

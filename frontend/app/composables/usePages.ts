@@ -1,5 +1,5 @@
 import { computed, type Component } from 'vue'
-import { FileText, PanelsTopLeft, Sigma, Code2, NotebookText, PenTool, Presentation } from 'lucide-vue-next'
+import { FileText, PanelsTopLeft, Sigma, Type, Code2, NotebookText, PenTool, Presentation } from 'lucide-vue-next'
 import { useQueryClient } from '@tanstack/vue-query'
 import type { Page } from '~/types'
 import { api } from './api'
@@ -59,7 +59,7 @@ export function pagePath(pages: Page[], id: string): Page[] {
 }
 
 /** Projet créé avec une page (elle s'ouvre alors sur ses fichiers et son aperçu). */
-export interface NewPageProject { kind: 'latex' | 'site' | 'notebook'; template?: string }
+export interface NewPageProject { kind: 'latex' | 'typst' | 'site' | 'notebook'; template?: string }
 
 export function usePages() {
   const qc = useQueryClient()
@@ -189,10 +189,10 @@ export function usePages() {
   return { tree, favorites, createPage, createAndOpen, updatePage, movePage, moveToRoot, deletePage, toggleFavorite, duplicatePage, patchLocal }
 }
 
-/** Icône d'une page sans emoji : celle de son projet (LaTeX, site, notebook) ou d'un document. */
+/** Icône d'une page sans emoji : celle de son projet (LaTeX, Typst, site, notebook) ou d'un document. */
 export function pageKindIcon(p: Pick<Page, 'project_kind' | 'default_view'>): Component {
   if (!p.project_kind && p.default_view === 'canvas') return PenTool
   if (!p.project_kind && p.default_view === 'slides') return Presentation
   if (p.default_view === 'portal') return PanelsTopLeft
-  return p.project_kind === 'latex' ? Sigma : p.project_kind === 'site' ? Code2 : p.project_kind === 'notebook' ? NotebookText : FileText
+  return p.project_kind === 'latex' ? Sigma : p.project_kind === 'typst' ? Type : p.project_kind === 'site' ? Code2 : p.project_kind === 'notebook' ? NotebookText : FileText
 }

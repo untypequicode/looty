@@ -97,6 +97,7 @@ This page is generated from `docs/env-vars.json` and checked in CI against the c
 | `SITES_SANDBOX` | backend | Serve project web sites in a sandbox. Set false to turn the sandbox off. | `true` | no | `false` | 0.10.0 | no |
 | `LATEX_BIN_DIR` | backend | Folder of the LaTeX compiler, when it is not in PATH. | `PATH` | no | `/usr/local/texlive/bin` | 0.10.0 | no |
 | `LATEX_TLMGR_REPOSITORY` | backend | TeX Live repository used to add missing LaTeX packages. | `frozen repository of the image's TeX Live year` | no | `https://mirror.ctan.org/systems/texlive/tlnet` | 0.100.0 | no |
+| `TYPST_PACKAGE_REPOSITORY` | backend | Repository used to add missing Typst packages: a server that answers /preview/<name>-<version>.tar.gz, such as an internal mirror of Typst Universe. | `https://packages.typst.org` | no | `https://typst.example.org` | 0.133.0 | no |
 | `BACKUP_DIR` | backend | Folder of the backups made from Administration. | `backups` | no | `/app/backups` | 0.7.0 | no |
 
 ## Public demo

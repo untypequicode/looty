@@ -238,7 +238,7 @@ pub async fn create_backup(pool: &sqlx::PgPool, kind: &str) -> ApiResult<String>
 }
 
 /// Liste récursive des fichiers d'un dossier.
-fn walkdir(root: &FsPath) -> std::io::Result<Vec<PathBuf>> {
+pub(crate) fn walkdir(root: &FsPath) -> std::io::Result<Vec<PathBuf>> {
     let mut out = Vec::new();
     let mut stack = vec![root.to_path_buf()];
     while let Some(d) = stack.pop() {

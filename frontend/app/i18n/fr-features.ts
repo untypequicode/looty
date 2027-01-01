@@ -1,6 +1,7 @@
 export default {
   releases: {
     whatsNew: 'Nouveautés', contributors: 'Contributeurs :', thanks: 'Merci pour l’idée ou le signalement :', allReleases: 'Toutes les versions', gotIt: 'Compris', all: 'Tout', current: 'Actuelle', updateShort: 'Mise à jour',
+    license: 'Looty est un logiciel libre, sous licence GPL 3.0.', source: 'Code source', noticesServer: 'Licences tierces du serveur', noticesWeb: 'Licences tierces de l’interface',
     platform: { web: 'Looty', desktop: 'Looty pour ordinateur', android: 'Looty pour Android' },
     webReady: 'Une nouvelle version de Looty est disponible.', reload: 'Recharger', download: 'Télécharger',
     appReady: '{app} {version} est disponible.', installed: 'installée : {v}', releasePage: 'Page de la version et instructions d’installation',

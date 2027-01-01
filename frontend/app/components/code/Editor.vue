@@ -7,11 +7,12 @@ import {
   rectangularSelection, crosshairCursor,
 } from '@codemirror/view'
 import { defaultKeymap, indentWithTab } from '@codemirror/commands'
-import { foldGutter, foldKeymap, indentOnInput, syntaxHighlighting, defaultHighlightStyle, bracketMatching } from '@codemirror/language'
+import { foldGutter, foldKeymap, indentOnInput, syntaxHighlighting, bracketMatching } from '@codemirror/language'
 import { closeBrackets, closeBracketsKeymap, completionKeymap } from '@codemirror/autocomplete'
 import { searchKeymap, highlightSelectionMatches } from '@codemirror/search'
 import { yCollab, yUndoManagerKeymap } from 'y-codemirror.next'
 import { languageFor, completionFor } from '~/editor/codeLang'
+import { codeHighlight } from '~/editor/codeHighlight'
 import { socketBase } from '~/composables/useRealtime'
 
 /**
@@ -24,6 +25,7 @@ const emit = defineEmits<{
   (e: 'status', s: 'connecting' | 'synced' | 'offline' | 'denied'): void
   (e: 'change', text: string): void
   (e: 'collaborators', users: { name: string; color: string }[]): void
+  (e: 'cursor', line: number): void
 }>()
 
 const host = ref<HTMLElement | null>(null)
@@ -36,6 +38,7 @@ provider.awareness?.setLocalStateField('user', { name: props.user.name, color: p
 const undoManager = new Y.UndoManager(ytext)
 const editable = new Compartment()
 let view: EditorView | null = null
+let caretLine = 0
 
 const theme = EditorView.theme({
   '&': { height: '100%', fontSize: 'var(--fs-md)', backgroundColor: 'var(--bg)', color: 'var(--text)' },
@@ -60,7 +63,7 @@ onMounted(() => {
       doc: ytext.toString(),
       extensions: [
         lineNumbers(), highlightActiveLineGutter(), highlightSpecialChars(), foldGutter(), drawSelection(), dropCursor(),
-        EditorState.allowMultipleSelections.of(true), indentOnInput(), syntaxHighlighting(defaultHighlightStyle, { fallback: true }),
+        EditorState.allowMultipleSelections.of(true), indentOnInput(), syntaxHighlighting(codeHighlight),
         bracketMatching(), closeBrackets(), rectangularSelection(), crosshairCursor(), highlightActiveLine(), highlightSelectionMatches(),
         EditorView.lineWrapping,
         keymap.of([...closeBracketsKeymap, ...defaultKeymap, ...searchKeymap, ...foldKeymap, ...completionKeymap, ...yUndoManagerKeymap, indentWithTab]),
@@ -69,7 +72,11 @@ onMounted(() => {
         yCollab(ytext, provider.awareness, { undoManager }),
         editable.of([EditorState.readOnly.of(!!props.readOnly), EditorView.editable.of(!props.readOnly)]),
         theme,
-        EditorView.updateListener.of((u) => { if (u.docChanged) emit('change', u.state.doc.toString()) }),
+        EditorView.updateListener.of((u) => {
+          if (u.docChanged) emit('change', u.state.doc.toString())
+          const line = u.state.doc.lineAt(u.state.selection.main.head).number
+          if (u.selectionSet && line !== caretLine) emit('cursor', caretLine = line)
+        }),
       ],
     }),
   })
@@ -92,7 +99,7 @@ onBeforeUnmount(() => {
   ydoc.destroy()
 })
 
-/** Va à une ligne (erreur LaTeX) et place le curseur au début. */
+/** Va à une ligne (erreur de compilation, texte du PDF) et place le curseur au début. */
 function goToLine(line: number) {
   if (!view) return
   const l = view.state.doc.line(Math.min(Math.max(1, line), view.state.doc.lines))

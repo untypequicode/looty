@@ -4,7 +4,7 @@ import { PluginKey } from '@tiptap/pm/state'
 import type { Component } from 'vue'
 import {
   Pilcrow, Heading1, Heading2, Heading3, List, ListOrdered, ListChecks, Quote, Code2, Sigma, Table, Image, Minus,
-  Info, AlertTriangle, CheckCircle2, Lightbulb, ChevronRightSquare, Paperclip, CalendarDays, FileText, Superscript, Workflow, Share2, PenTool, FileType2, Clapperboard, Kanban, Cloud,
+  Info, AlertTriangle, CheckCircle2, Lightbulb, ChevronRightSquare, Paperclip, CalendarDays, FileText, Superscript, Workflow, Share2, PenTool, FileType2, Clapperboard, Kanban, Cloud, Network,
 } from 'lucide-vue-next'
 import { suggestionRenderer } from './suggestion'
 import { GRAPH_SAMPLE } from './graphSource'
@@ -84,6 +84,7 @@ export function slashItems(ctx: SlashContext = {}): SlashItem[] {
       chain(e, r).run()
       pickFile('application/pdf', async (f) => { const u = await uploadFile(f); e.chain().focus().insertPdf(u.url, u.name).run() })
     } },
+    { id: 'd2', group: emb, label: t('editor.slash.d2'), hint: t('editor.slash.d2Hint'), icon: Network, keywords: 'd2 diagram diagramme architecture schema infrastructure conteneur uml sql', run: (e, r) => chain(e, r).insertMermaid(t('embeds.d2Sample'), 'd2').run() },
     { id: 'mermaid', group: emb, label: t('editor.slash.mermaid'), hint: t('editor.slash.mermaidHint'), icon: Workflow, keywords: 'mermaid diagram diagramme flowchart graph sequence gantt', run: (e, r) => chain(e, r).insertMermaid('graph TD\n  A[Idée] --> B{Validée ?}\n  B -- Oui --> C[Réalisation]\n  B -- Non --> A').run() },
     { id: 'graph', group: emb, label: t('editor.slash.graph'), hint: t('editor.slash.graphHint'), icon: Share2, keywords: 'graph graphe nœud noeud arc arête sommet flot flow réseau network dijkstra arbre tree automate optimisation', run: (e, r) => chain(e, r).insertGraph(GRAPH_SAMPLE).run() },
     { id: 'excalidraw', group: emb, label: t('editor.slash.excalidraw'), hint: t('editor.slash.excalidrawHint'), icon: PenTool, keywords: 'excalidraw drawing dessin schéma sketch whiteboard tableau blanc', run: (e, r) => chain(e, r).insertExcalidraw().run() },

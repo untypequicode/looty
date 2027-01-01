@@ -16,7 +16,7 @@ use axum::{
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
 use std::sync::{LazyLock, Mutex};
 use std::time::Duration;
@@ -29,6 +29,8 @@ use crate::state::AppState;
 
 const SEARCH_TIMEOUT: Duration = Duration::from_secs(90);
 const INSTALL_TIMEOUT: Duration = Duration::from_secs(600);
+/// Jours sans qu'aucune compilation ne lise un paquet, LaTeX ou Typst, avant que l'administration propose de le retirer.
+pub(crate) const UNUSED_DAYS: i32 = 90;
 
 /// Une seule commande `tlmgr` à la fois (elle réécrit la base de l'arborescence).
 static TLMGR: LazyLock<tokio::sync::Mutex<()>> = LazyLock::new(|| tokio::sync::Mutex::new(()));
@@ -344,6 +346,59 @@ pub async fn install(State(state): State<AppState>, user: AuthUser, Path(id): Pa
     Ok(Json(json!({ "package": name })))
 }
 
+struct TreePackage {
+    name: String,
+    /// Chemins depuis la racine de l'arborescence.
+    files: Vec<String>,
+    size: u64,
+}
+
+fn tree_db() -> PathBuf {
+    texmf_home().join("tlpkg").join("texlive.tlpdb")
+}
+
+/// ```text
+/// name moderncv
+/// runfiles size=106
+///  tex/latex/moderncv/moderncv.cls
+/// ```
+/// Les tailles sont en blocs de 4 Kio.
+fn parse_tree(db: &str) -> Vec<TreePackage> {
+    let mut out: Vec<TreePackage> = Vec::new();
+    for l in db.lines() {
+        if let Some(name) = l.strip_prefix("name ") {
+            out.push(TreePackage { name: name.trim().into(), files: Vec::new(), size: 0 });
+            continue;
+        }
+        let Some(p) = out.last_mut() else { continue };
+        if let Some(file) = l.strip_prefix(' ') {
+            p.files.extend(file.split_whitespace().next().map(String::from));
+        } else if let Some((_, rest)) = l.split_once("files ") {
+            p.size += rest.split_whitespace().find_map(|w| w.strip_prefix("size=")?.parse::<u64>().ok()).unwrap_or(0) * 4096;
+        }
+    }
+    out
+}
+
+/// Paquets de l'instance lus par une compilation : fichiers ouverts par le moteur (`.fls`, chemins complets) et style de
+/// bibliographie de BibTeX (`.blg`, nom seul).
+fn used(tree: &[TreePackage], home: &str, fls: &str, blg: &str) -> Vec<String> {
+    let home = format!("{}/", home.trim_end_matches('/'));
+    let read: HashSet<&str> = fls.lines().filter_map(|l| l.strip_prefix("INPUT ")?.strip_prefix(&home)).collect();
+    let styles: Vec<String> = blg.lines().filter_map(|l| l.strip_prefix("The style file: ")).map(|s| format!("/{}", s.trim())).collect();
+    let hit = |f: &String| read.contains(f.as_str()) || styles.iter().any(|s| f.ends_with(s));
+    tree.iter().filter(|p| p.files.iter().any(hit)).map(|p| p.name.clone()).collect()
+}
+
+pub(crate) async fn mark_used(state: &AppState, fls: &str, blg: &str) -> ApiResult<()> {
+    let Ok(db) = tokio::fs::read_to_string(tree_db()).await else { return Ok(()) };
+    let names = used(&parse_tree(&db), &texmf_home().to_string_lossy(), fls, blg);
+    if !names.is_empty() {
+        sqlx::query("UPDATE latex_packages SET last_used_at = NOW() WHERE name = ANY($1) AND last_used_at < NOW() - INTERVAL '1 day'").bind(names).execute(&state.pool).await?;
+    }
+    Ok(())
+}
+
 #[derive(Serialize, sqlx::FromRow)]
 pub struct InstalledPackage {
     name: String,
@@ -352,19 +407,29 @@ pub struct InstalledPackage {
     installed_by_name: Option<String>,
     project_id: Option<Uuid>,
     project_name: Option<String>,
+    last_used_at: DateTime<Utc>,
+    unused: bool,
+    #[sqlx(skip)]
+    size: u64,
 }
 
 /// `GET /api/admin/latex-packages` : paquets ajoutés à l'instance.
 pub async fn admin_list(State(state): State<AppState>, user: AuthUser) -> ApiResult<Json<Value>> {
     crate::admin::require_super_admin(&user)?;
-    let rows: Vec<InstalledPackage> = sqlx::query_as(
-        "SELECT l.name, l.installed_at, l.installed_by, u.name AS installed_by_name, l.project_id, p.name AS project_name
+    let mut rows: Vec<InstalledPackage> = sqlx::query_as(
+        "SELECT l.name, l.installed_at, l.installed_by, u.name AS installed_by_name, l.project_id, p.name AS project_name,
+                l.last_used_at, l.last_used_at < NOW() - make_interval(days => $1) AS unused
          FROM latex_packages l LEFT JOIN users u ON u.id = l.installed_by LEFT JOIN projects p ON p.id = l.project_id
          ORDER BY l.installed_at DESC",
     )
+    .bind(UNUSED_DAYS)
     .fetch_all(&state.pool)
     .await?;
-    Ok(Json(json!({ "available": available(), "packages": rows })))
+    let tree = parse_tree(&tokio::fs::read_to_string(tree_db()).await.unwrap_or_default());
+    for row in &mut rows {
+        row.size = tree.iter().find(|p| p.name == row.name).map_or(0, |p| p.size);
+    }
+    Ok(Json(json!({ "available": available(), "packages": rows, "unused_days": UNUSED_DAYS })))
 }
 
 /// `DELETE /api/admin/latex-packages/{name}` : retire un paquet de l'instance.
@@ -373,19 +438,37 @@ pub async fn admin_remove(State(state): State<AppState>, user: AuthUser, Path(na
     if !valid_package(&name) {
         return Err(ApiError::bad_request("invalid_value"));
     }
-    if available() && texmf_home().join("tlpkg").join("texlive.tlpdb").exists() {
+    remove(&state, &[name]).await?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+pub async fn admin_clean(State(state): State<AppState>, user: AuthUser) -> ApiResult<Json<Value>> {
+    crate::admin::require_super_admin(&user)?;
+    let unused: Vec<String> = sqlx::query_scalar("SELECT name FROM latex_packages WHERE last_used_at < NOW() - make_interval(days => $1)").bind(UNUSED_DAYS).fetch_all(&state.pool).await?;
+    remove(&state, &unused).await?;
+    Ok(Json(json!({ "removed": unused.len() })))
+}
+
+/// Un seul appel de tlmgr, quel que soit le nombre de paquets. L'arborescence dit ensuite lesquels sont vraiment partis : tlmgr
+/// signale une erreur dès que l'un d'eux était déjà absent.
+async fn remove(state: &AppState, names: &[String]) -> ApiResult<()> {
+    let mut left: Vec<String> = Vec::new();
+    if !names.is_empty() && available() && tree_db().exists() {
         let _guard = TLMGR.lock().await;
-        let (ok, out) = tlmgr(&["remove", &name], INSTALL_TIMEOUT).await?;
-        if !ok && !out.contains("not installed") {
-            tracing::warn!("tlmgr remove {name}: {out}");
-            return Err(ApiError::bad_request("latex_install_failed"));
+        // Sans `--no-depends`, tlmgr retire aussi les paquets dont celui-ci dépend, même ajoutés et utilisés par ailleurs.
+        let args: Vec<&str> = ["remove", "--no-depends"].into_iter().chain(names.iter().map(String::as_str).filter(|n| valid_package(n))).collect();
+        let (_, out) = tlmgr(&args, INSTALL_TIMEOUT).await?;
+        let db = tokio::fs::read_to_string(tree_db()).await.map_err(|e| ApiError::Internal(format!("tlmgr: {e}")))?;
+        left = parse_tree(&db).into_iter().map(|p| p.name).filter(|n| names.contains(n)).collect();
+        if !left.is_empty() {
+            tracing::warn!("tlmgr remove {}: {out}", left.join(" "));
         }
     }
-    sqlx::query("DELETE FROM latex_packages WHERE name = $1").bind(&name).execute(&state.pool).await?;
+    sqlx::query("DELETE FROM latex_packages WHERE name = ANY($1) AND name <> ALL($2)").bind(names).bind(&left).execute(&state.pool).await?;
     if let Ok(mut m) = RESOLVED.lock() {
         m.clear();
     }
-    Ok(StatusCode::NO_CONTENT)
+    if left.is_empty() { Ok(()) } else { Err(ApiError::bad_request("latex_remove_failed")) }
 }
 
 /// Dépôt TeX Live utilisé pour ce serveur (`looty doctor`).
@@ -443,6 +526,27 @@ mod tests {
         assert_eq!(parse_search(out, "nothing.sty"), None);
         let two = "babel-german:\n\ttexmf-dist/tex/generic/babel-german/ngerman.ldf\nother:\n\ttexmf-dist/doc/x/ngerman.ldf\n";
         assert_eq!(parse_search(two, "ngerman.ldf").as_deref(), Some("babel-german"));
+    }
+
+    #[test]
+    fn a_compilation_uses_the_packages_whose_files_it_read() {
+        let db = "name 00texlive.installation\ndepend setting_usertree:1\n\nname moderncv\ncategory Package\ndepend url\nrunfiles size=106\n tex/latex/moderncv/moderncv.cls\n tex/latex/moderncv/tweaklist.sty\n\n\
+            name natbib\nrunfiles size=20\n bibtex/bst/natbib/plainnat.bst\n tex/latex/natbib/natbib.sty\n\nname url\nrunfiles size=3\n tex/latex/url/url.sty\n";
+        let tree = parse_tree(db);
+        assert_eq!(tree.iter().map(|p| p.size).collect::<Vec<_>>(), vec![0, 106 * 4096, 20 * 4096, 3 * 4096]);
+        let fls = "PWD /tmp/x/src\nINPUT main.tex\nINPUT /app/uploads/latex/texmf/tex/latex/moderncv/moderncv.cls\nINPUT /usr/share/texlive/texmf-dist/tex/latex/url/url.sty\nOUTPUT main.pdf\n";
+        assert_eq!(used(&tree, "/app/uploads/latex/texmf", fls, ""), vec!["moderncv"]);
+        assert_eq!(used(&tree, "/app/uploads/latex/texmf", "", "The top-level auxiliary file: main.aux\nThe style file: plainnat.bst\n"), vec!["natbib"]);
+    }
+
+    #[sqlx::test]
+    async fn only_packages_unused_for_long_are_cleaned(pool: sqlx::PgPool) {
+        let id: Uuid = sqlx::query_scalar("INSERT INTO users (email, name) VALUES ('a@x.io', 'a') RETURNING id").fetch_one(&pool).await.unwrap();
+        sqlx::query("INSERT INTO latex_packages (name, last_used_at) VALUES ('recent', NOW() - INTERVAL '89 days'), ('ancien', NOW() - INTERVAL '91 days')").execute(&pool).await.unwrap();
+        let state = AppState::new(pool.clone(), "http://localhost".into());
+        assert!(admin_clean(State(state.clone()), AuthUser { id, is_super_admin: false }).await.is_err());
+        assert_eq!(admin_clean(State(state), AuthUser { id, is_super_admin: true }).await.unwrap().0["removed"], json!(1));
+        assert_eq!(sqlx::query_scalar::<_, String>("SELECT name FROM latex_packages").fetch_all(&pool).await.unwrap(), vec!["recent"]);
     }
 
     #[test]

@@ -1,6 +1,6 @@
 //! Projet porté par une page publiée (GLOSSARY : *Lien public*). Le visiteur sans compte lit le
 //! notebook tel qu'il est enregistré (le `.ipynb` en base, sans temps réel) et ses images, ou
-//! le dernier PDF compilé d'un projet LaTeX. Il ne voit jamais les autres fichiers du projet et
+//! le dernier PDF compilé d'un projet LaTeX ou Typst. Il ne voit jamais les autres fichiers du projet et
 //! ne déclenche jamais de compilation. Chaque route revérifie le jeton (`share_token` et
 //! `is_public`) : un lien retiré ne sert plus rien. Les projets « site » ne sont pas concernés.
 
@@ -27,7 +27,7 @@ pub struct PublicProject {
     pub main: Option<String>,
     /// Chemins des notebooks du projet (projet notebook).
     pub notebooks: Vec<String>,
-    /// Un PDF a déjà été compilé (projet LaTeX).
+    /// Un PDF a déjà été compilé (projet LaTeX ou Typst).
     pub has_pdf: bool,
 }
 
@@ -83,7 +83,7 @@ pub async fn summary(pool: &PgPool, token: Uuid) -> ApiResult<Option<PublicProje
                 has_pdf: false,
             }))
         }
-        "latex" => {
+        "latex" | "typst" => {
             let has_pdf = tokio::fs::try_exists(crate::latex::output_path(id))
                 .await
                 .unwrap_or(false);
@@ -217,9 +217,12 @@ pub async fn image(
         .into_response())
 }
 
-/// Dernier PDF compilé d'un projet LaTeX publié (jamais de compilation ici).
+/// Dernier PDF compilé d'un projet LaTeX ou Typst publié (jamais de compilation ici).
 pub async fn pdf(State(pool): State<PgPool>, Path(token): Path<Uuid>) -> ApiResult<Response> {
-    let project = shared_project_of(&pool, token, "latex").await?;
+    let (project, kind, _) = shared_project(&pool, token).await?;
+    if !matches!(kind.as_str(), "latex" | "typst") {
+        return Err(ApiError::NotFound);
+    }
     let Ok(file) = tokio::fs::File::open(crate::latex::output_path(project)).await else {
         return Ok((
             StatusCode::NOT_FOUND,
@@ -507,14 +510,20 @@ mod tests {
     }
 
     #[sqlx::test]
-    async fn a_latex_page_only_exposes_its_pdf(pool: PgPool) {
-        let f = fixture(&pool, "latex").await;
+    async fn a_latex_or_typst_page_only_exposes_its_pdf(pool: PgPool) {
+        for kind in ["latex", "typst"] {
+            only_exposes_its_pdf(&pool, kind).await;
+        }
+    }
+
+    async fn only_exposes_its_pdf(pool: &PgPool, kind: &str) {
+        let f = fixture(pool, kind).await;
         let t = f.token;
         let (_, body, _) = get(&f.app, &format!("/api/public/pages/{t}")).await;
         let v: Value = serde_json::from_str(&body).unwrap();
         assert_eq!(
             v["project"],
-            json!({ "kind": "latex", "main": null, "notebooks": [], "has_pdf": false })
+            json!({ "kind": kind, "main": null, "notebooks": [], "has_pdf": false })
         );
         let (status, body, _) = get(&f.app, &format!("/api/public/pages/{t}/output.pdf")).await;
         assert_eq!(

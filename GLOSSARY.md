@@ -149,11 +149,19 @@ Fichier Python du projet (hors notebook) qu'une cellule peut importer par son no
 _Avoid_: script, librairie locale
 
 **Paquet LaTeX de l'instance**:
-Paquet TeX Live ajouté à l'installation LaTeX d'une instance, en plus de ceux qu'elle a d'origine, parce qu'un projet en avait besoin. Il sert ensuite à tous les projets LaTeX compilés sur l'instance (pas à ceux compilés sur un PC par le tunnel). Il n'entre que par un geste explicite d'une personne qui peut modifier le projet (« Installer et recompiler »), l'administration peut couper la fonction et retirer un paquet. À ne pas confondre avec les dépendances du projet des notebooks, propres à un projet.
+Paquet TeX Live ajouté à l'installation LaTeX d'une instance, en plus de ceux qu'elle a d'origine, parce qu'un projet en avait besoin. Il sert ensuite à tous les projets LaTeX compilés sur l'instance (pas à ceux compilés sur un PC par le tunnel). Il n'entre que par un geste explicite d'une personne qui peut modifier le projet (« Installer et recompiler »), l'administration peut couper la fonction, retirer un paquet ou retirer d'un coup les paquets inutilisés (qu'aucune compilation n'a lus depuis 90 jours). À ne pas confondre avec les dépendances du projet des notebooks, propres à un projet.
 _Avoid_: dépendance LaTeX, extension, package
 
+**Paquet Typst de l'instance**:
+Version précise d'un paquet Typst (`@preview/nom:1.0.0`) ajoutée à une instance parce qu'un document l'importe. Même règle que le *paquet LaTeX de l'instance* : elle n'entre que par un geste explicite d'une personne qui peut modifier le projet, sert ensuite à tous les projets Typst, et l'administration peut couper la fonction ou la retirer. Voir ADR 0036.
+_Avoid_: dépendance Typst, extension, plugin
+
+**Aperçu synchronisé**:
+Lien entre le texte d'un projet Typst et son PDF : le PDF montre l'endroit où se trouve le curseur, et un double clic dans le PDF ramène à la ligne correspondante.
+_Avoid_: SyncTeX, défilement lié
+
 **Lien public**:
-Adresse secrète qui permet de lire une page sans compte, en lecture seule. Si la page porte un notebook, le visiteur le voit tel qu'il est enregistré (texte, code, sorties, images) sans pouvoir l'exécuter. Si elle porte un projet LaTeX, il voit le dernier PDF compilé. Il ne voit jamais les autres fichiers du projet.
+Adresse secrète qui permet de lire une page sans compte, en lecture seule. Si la page porte un notebook, le visiteur le voit tel qu'il est enregistré (texte, code, sorties, images) sans pouvoir l'exécuter. Si elle porte un projet LaTeX ou Typst, il voit le dernier PDF compilé. Il ne voit jamais les autres fichiers du projet.
 _Avoid_: lien de partage, page publiée, partage public
 
 **Document R Markdown**:
@@ -241,7 +249,7 @@ _Avoid_: prérequis, prédécesseur, tâche liée (réservé aux issues GitHub)
 ## Pages
 
 **Diagramme**:
-Bloc d'une page qui dessine un schéma à partir d'une description écrite (organigramme, séquence, gantt…), disposé automatiquement. Son style peut suivre le style par défaut de l'espace ou en être fixé un autre.
+Bloc d'une page qui dessine un schéma à partir d'une description écrite (organigramme, séquence, gantt, architecture…), disposé automatiquement. La description est écrite dans l'un des deux langages acceptés, Mermaid ou D2 (ADR 0037). Son style peut suivre le style par défaut de l'espace ou en être fixé un autre.
 _Avoid_: graphe (réservé au bloc graphe), schéma, Mermaid (nom de l'outil)
 
 **Bloc graphe**:

@@ -24,7 +24,7 @@ fn api_unavailable(method: &str, seg: &[&str]) -> bool {
         ["user", "caldav" | "push" | "notifications" | "github" | "external-storage", ..] => true,
         ["github", ..] | ["hooks", ..] | ["boards", _, "github" | "mail" | "hooks", ..] | ["workspaces", _, "github-boards"] => true,
         ["projects", _, "compile" | "output.pdf"] => true,
-        ["projects", _, "latex", "packages"] => true,
+        ["projects", _, "latex" | "typst", "packages"] => true,
         ["projects", _, "jupyter", ..] => true,
         ["calendars", _, "sync"] => true,
         // Créer un calendrier, c'est toujours s'abonner à un agenda externe (ICS ou CalDAV).

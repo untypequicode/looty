@@ -1,4 +1,4 @@
-//! Projets hébergés : mini-sites (HTML/CSS/JS) et projets LaTeX.
+//! Projets hébergés : mini-sites (HTML/CSS/JS), notebooks, projets LaTeX et Typst.
 //!
 //! - Un projet est une arborescence de fichiers. Les fichiers texte sont édités à
 //!   plusieurs en direct (document Yjs `file:<id>` du serveur de collaboration, qui tient
@@ -8,7 +8,7 @@
 //! - Mini-site : aperçu privé (lien à jeton, sans cookie) et publication à
 //!   `/pages/<adresse>/…`. Le code des sites est servi isolé (CSP `sandbox` sans
 //!   `allow-same-origin`) : il ne peut ni lire ni utiliser la session Looty.
-//! - LaTeX : compilation sur le serveur (voir `latex`), PDF et journal.
+//! - LaTeX et Typst : compilation sur le serveur (voir `latex` et `typst`), PDF et erreurs.
 
 use axum::{
     body::Body,
@@ -53,6 +53,7 @@ pub fn routes() -> Router<AppState> {
         .route("/{id}/compile", post(crate::latex::compile))
         .route("/{id}/output.pdf", get(crate::latex::output_pdf))
         .route("/{id}/latex/packages", post(crate::latex_packages::install))
+        .route("/{id}/typst/packages", post(crate::typst::install))
         .route("/files/{fid}/access", get(file_access))
 }
 
@@ -73,7 +74,7 @@ const MAX_TEXT: usize = 2 * 1024 * 1024;
 const MAX_FILES: i64 = 2000;
 
 pub(crate) const TEXT_EXT: &[&str] = &[
-    "html", "htm", "css", "js", "mjs", "json", "txt", "md", "svg", "xml", "csv", "tex", "bib", "sty", "cls", "bst", "bbx", "cbx", "ltx", "dtx", "ins", "cfg", "def",
+    "html", "htm", "css", "js", "mjs", "json", "txt", "md", "svg", "xml", "csv", "tex", "typ", "bib", "sty", "cls", "bst", "bbx", "cbx", "ltx", "dtx", "ins", "cfg", "def",
     "fd", "tikz", "py", "ipynb", "ts", "yaml", "yml", "toml", "ini", "webmanifest", "map", "gitignore", "htaccess", "lua",
 ];
 
@@ -299,7 +300,7 @@ pub(crate) async fn list_projects(State(state): State<AppState>, user: AuthUser,
 struct CreateProject {
     kind: String,
     name: String,
-    /// Modèle de départ (site : blank|starter ; latex : article|report|beamer|letter|blank ; notebook : starter|data|blank).
+    /// Modèle de départ (site : blank|starter ; latex : article|report|beamer|letter|blank ; typst : article|report|slides|letter|blank ; notebook : starter|data|blank).
     template: Option<String>,
     /// Projet personnel (visible de son auteur seulement).
     #[serde(default)]
@@ -391,6 +392,7 @@ fn template_files(kind: &str, template: &str, name: &str) -> Vec<(&'static str, 
             ),
             ("references.bib", "@book{knuth1984,\n  author    = {Donald E. Knuth},\n  title     = {The {\\TeX}book},\n  publisher = {Addison-Wesley},\n  year      = {1984}\n}\n".into()),
         ],
+        ("typst", _) => crate::typst::template(template, name),
         _ => Vec::new(),
     }
 }
@@ -406,7 +408,7 @@ async fn create_project(State(state): State<AppState>, user: AuthUser, Path(ws):
 
 /// Nouveau projet à partir d'un modèle (droits vérifiés par l'appelant).
 pub(crate) async fn insert_project(state: &AppState, ws: Uuid, user_id: Uuid, kind: &str, name: &str, template: Option<&str>) -> ApiResult<Project> {
-    if !matches!(kind, "site" | "latex" | "notebook") {
+    if !matches!(kind, "site" | "latex" | "typst" | "notebook") {
         return Err(ApiError::bad_request("invalid_value"));
     }
     let name = name.trim();
@@ -419,6 +421,7 @@ pub(crate) async fn insert_project(state: &AppState, ws: Uuid, user_id: Uuid, ki
     }
     let settings = match kind {
         "latex" => json!({ "main": "main.tex", "engine": "pdflatex" }),
+        "typst" => json!({ "main": crate::typst::MAIN }),
         "notebook" => json!({ "main": "notebook.ipynb" }),
         _ => json!({ "entry": "index.html" }),
     };
@@ -1000,6 +1003,9 @@ async fn download_zip(State(state): State<AppState>, user: AuthUser, Path(id): P
 async fn bundle(State(state): State<AppState>, user: AuthUser, Path(id): Path<Uuid>) -> ApiResult<Json<Value>> {
     use base64::Engine;
     let (p, _) = project_for(&state, &user, id, Need::Read).await?;
+    if p.kind == "typst" {
+        return Err(ApiError::bad_request("invalid_value"));
+    }
     let mut out = Vec::new();
     let mut total = 0usize;
     for f in all_files(&state, id).await? {

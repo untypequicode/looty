@@ -65,7 +65,7 @@ function menu(r: Row): MenuItem[] {
       ...(r.readable || states.value.get(r.id)?.title ? [{ label: t(doc ? 'portal.row.rename' : 'portal.row.renameSection'), icon: Pencil, onSelect: () => rename(r) }] : []),
       ...(r.kind === 'page' && !r.own && mine && (r.subpages || r.with_subpages) ? [{ label: t('portal.row.subpages'), icon: Layers, checked: r.with_subpages, onSelect: () => emit('update', r.id, { with_subpages: !r.with_subpages }) }] : []),
       ...(mine && r.type === 'notebook' ? [{ label: t('portal.row.runnable'), icon: Play, checked: r.runnable, onSelect: () => emit('update', r.id, { runnable: !r.runnable }) }] : []),
-      ...(mine && ['latex', 'notebook', 'site'].includes(r.type) ? [{ label: t('portal.row.sources'), icon: FileArchive, checked: r.offer_sources, onSelect: () => emit('update', r.id, { offer_sources: !r.offer_sources }) }] : []),
+      ...(mine && ['latex', 'typst', 'notebook', 'site'].includes(r.type) ? [{ label: t('portal.row.sources'), icon: FileArchive, checked: r.offer_sources, onSelect: () => emit('update', r.id, { offer_sources: !r.offer_sources }) }] : []),
       ...(props.tilesHome ? [{ label: t('portal.row.onHome'), icon: LayoutGrid, checked: r.on_home, onSelect: () => emit('update', r.id, { on_home: !r.on_home }) }] : []),
       { label: t(r.hidden ? 'portal.row.show' : 'portal.row.hide'), icon: r.hidden ? Eye : EyeOff, onSelect: () => emit('update', r.id, { hidden: !r.hidden }) },
       { divider: true },
@@ -123,7 +123,7 @@ function onDrop(e: DragEvent) {
       <span v-else class="st-name" :class="{ faint: !r.readable }">{{ name(r) }}</span>
       <span v-if="r.with_subpages && r.subpages" class="st-sub">{{ t('portal.row.withSubpages', { count: r.subpages }) }}</span>
       <span v-if="r.size !== undefined" class="st-sub">{{ fileSize(r.size) }}</span>
-      <span v-if="r.offer_sources && ['latex', 'notebook', 'site'].includes(r.type)" class="st-sub">{{ t('portal.row.withSources') }}</span>
+      <span v-if="r.offer_sources && ['latex', 'typst', 'notebook', 'site'].includes(r.type)" class="st-sub">{{ t('portal.row.withSources') }}</span>
       <span v-if="r.runnable && r.type === 'notebook'" class="st-sub">{{ t('portal.row.canRun') }}</span>
       <span v-if="tilesHome && !r.on_home" class="st-sub">{{ t('portal.row.offHome') }}</span>
       <UiTooltip v-if="(r.kind === 'page' || r.kind === 'study') && r.readable && !r.own" :text="r.workspace ? t('portal.fromSpace', { name: r.workspace.name }) : t('portal.row.linked')"><Link2 :size="13" class="st-kind" :aria-label="r.workspace ? t('portal.fromSpace', { name: r.workspace.name }) : t('portal.row.linked')" /></UiTooltip>

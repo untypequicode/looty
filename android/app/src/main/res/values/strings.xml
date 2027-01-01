@@ -662,6 +662,7 @@
     <string name="build_failed">Last build failed</string>
     <string name="kind_site">Website</string>
     <string name="kind_latex">LaTeX</string>
+    <string name="kind_typst">Typst</string>
     <string name="kind_notebook">Notebook</string>
     <string name="template">Template</string>
     <string name="tpl_starter">Starter</string>
@@ -669,6 +670,7 @@
     <string name="tpl_article">Article</string>
     <string name="tpl_report">Report</string>
     <string name="tpl_beamer">Slides (Beamer)</string>
+    <string name="tpl_slides">Slides</string>
     <string name="tpl_letter">Letter</string>
     <string name="tpl_data">Data analysis</string>
     <string name="new_file">New file</string>

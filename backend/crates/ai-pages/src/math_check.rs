@@ -54,7 +54,7 @@ fn formulas(blocks: &[Block], out: &mut Vec<String>) {
             }
             Block::Math(m) => out.push(m.clone()),
             Block::Table(rows) => rows.iter().flatten().for_each(|c| inline(c, out)),
-            Block::Code(..) | Block::Rule | Block::Mermaid(_) | Block::Graph(_) => {}
+            Block::Code(..) | Block::Rule | Block::Mermaid(_) | Block::D2(_) | Block::Graph(_) => {}
         }
     }
 }

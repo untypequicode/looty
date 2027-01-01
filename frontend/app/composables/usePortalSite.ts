@@ -46,15 +46,15 @@ export interface PortalSite {
 
 export interface PortalItem {
   key: string
-  type: 'page' | 'latex' | 'notebook' | 'site' | 'slides' | 'file' | 'study'
+  type: 'page' | 'latex' | 'typst' | 'notebook' | 'site' | 'slides' | 'file' | 'study'
   title: string
   icon: string | null
   html?: string
   /** Page ouverte en canevas : son aperçu est un fichier du contenu. */
   canvas?: boolean
-  /** Projet LaTeX ou notebook porté par la page. */
+  /** Projet LaTeX, Typst ou notebook porté par la page. */
   project?: {
-    kind: 'latex' | 'notebook' | 'site'; main: string | null; notebooks: string[]; images?: string[]; has_pdf: boolean; sources: boolean
+    kind: 'latex' | 'typst' | 'notebook' | 'site'; main: string | null; notebooks: string[]; images?: string[]; has_pdf: boolean; sources: boolean
     /** Notebook que le visiteur peut exécuter : fichiers que son code peut lire. */
     run?: { path: string; name: string; size: number; hash: string }[]
   }

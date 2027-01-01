@@ -42,6 +42,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends libssl3t64 ca-c
       xz-utils texlive-font-utils ghostscript; fi \
  && rm -rf /var/lib/apt/lists/*
 COPY --from=builder /app/target/release/backend /app/backend
+COPY THIRD_PARTY_NOTICES.txt ./
 # `docker compose exec backend looty doctor` : diagnostic de l'installation.
 RUN ln -s /app/backend /usr/local/bin/looty
 # Les outils TeX traitent des fichiers de membres : le serveur les lance sous cet utilisateur, sans accès à ses secrets (src/latex.rs).

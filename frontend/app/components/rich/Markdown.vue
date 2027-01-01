@@ -8,7 +8,7 @@ import { useI18n } from '~/composables/useI18n'
 import { toast } from '~/composables/useToast'
 
 /**
- * Markdown riche en lecture : formules LaTeX, diagrammes Mermaid, graphes `looty-graph`,
+ * Markdown riche en lecture : formules LaTeX, diagrammes Mermaid et D2, graphes `looty-graph`,
  * encadrés `:::info`, tâches, tableaux, code coloré. `inline` : sans bloc englobant (choix de
  * réponse) ; `auto` : en ligne tant que le texte tient sur une ligne (énoncé court).
  */

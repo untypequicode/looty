@@ -6,7 +6,18 @@ import type { PDFDocumentLoadingTask, PDFDocumentProxy, RenderTask } from 'pdfjs
  * Lecteur PDF intégré (pdf.js) : rendu paresseux des pages visibles,
  * zoom (ajusté à la largeur par défaut), navigation, plein écran, téléchargement.
  */
-const props = withDefaults(defineProps<{ src: string; name?: string; height?: string; /** Adresse de téléchargement, si elle diffère de `src`. */ download?: string }>(), { height: '560px' })
+const props = withDefaults(defineProps<{
+  src: string; name?: string; height?: string
+  /** Adresse de téléchargement, si elle diffère de `src`. */
+  download?: string
+  /** Aperçu recompilé sans cesse : une nouvelle version remplace la précédente sur place, sans revenir en haut. */
+  live?: boolean
+}>(), { height: '560px' })
+const emit = defineEmits<{
+  loaded: []
+  /** Double clic sur une page : hauteur en points depuis le haut. */
+  locate: [page: number, y: number]
+}>()
 
 const root = ref<HTMLElement | null>(null)
 const scroller = ref<HTMLElement | null>(null)
@@ -25,18 +36,26 @@ let loadingTask: PDFDocumentLoadingTask | null = null
 let observer: IntersectionObserver | null = null
 let baseWidth = 612
 const ratio = ref(1.294)
+let attempt = 0
 
 async function load() {
-  loading.value = true
+  const mine = ++attempt
+  const swap = props.live && !!doc.value
+  loading.value = !swap
   error.value = false
   try {
     const pdfjs = await import('pdfjs-dist')
     pdfjs.GlobalWorkerOptions.workerSrc = new URL('pdfjs-dist/build/pdf.worker.min.mjs', import.meta.url).toString()
     // Document précédent (changement de fichier) : libère le worker et la mémoire.
-    await release()
+    if (!swap) await release()
     // Pas de formulaires XFA (contenu dynamique).
-    loadingTask = pdfjs.getDocument({ url: props.src, enableXfa: false })
-    doc.value = await loadingTask.promise
+    const task = pdfjs.getDocument({ url: props.src, enableXfa: false })
+    if (!swap) loadingTask = task
+    const next = await task.promise
+    if (swap && mine === attempt) await release()
+    if (mine !== attempt) { await task.destroy(); return }
+    loadingTask = task
+    doc.value = next
     numPages.value = doc.value.numPages
     const first = await doc.value.getPage(1)
     const vp = first.getViewport({ scale: 1 })
@@ -45,11 +64,13 @@ async function load() {
     await nextTick()
     applyFit()
     setupPages()
+    emit('loaded')
   } catch (e) {
+    if (mine !== attempt) return
     console.error('PDF load failed', e)
-    error.value = true
+    error.value = !doc.value
   } finally {
-    loading.value = false
+    if (mine === attempt) loading.value = false
   }
 }
 
@@ -81,12 +102,19 @@ async function renderPage(n: number) {
   if (!canvas) return
   // Un même canvas ne peut pas servir à deux rendus simultanés (zoom pendant un rendu).
   tasks.get(n)?.cancel()
-  canvas.width = viewport.width
-  canvas.height = viewport.height
-  const task = page.render({ canvas, viewport })
+  // En direct, la page est dessinée à part puis copiée : l'ancienne reste visible jusque-là.
+  const target = props.live ? document.createElement('canvas') : canvas
+  target.width = viewport.width
+  target.height = viewport.height
+  const task = page.render({ canvas: target, viewport })
   tasks.set(n, task)
   try {
     await task.promise
+    if (target !== canvas) {
+      canvas.width = target.width
+      canvas.height = target.height
+      canvas.getContext('2d')?.drawImage(target, 0, 0)
+    }
   } catch (e) {
     if ((e as Error)?.name !== 'RenderingCancelledException') console.error('PDF render failed', e)
   } finally {
@@ -122,6 +150,26 @@ function goto(n: number) {
   const el = pagesEl.value?.querySelector(`[data-page="${Math.min(numPages.value, Math.max(1, n))}"]`)
   el?.scrollIntoView({ block: 'start', behavior: 'smooth' })
 }
+const pageEl = (n: number) => pagesEl.value?.querySelector<HTMLElement>(`[data-page="${n}"]`)
+/** Amène un endroit du PDF à l'écran, sans bouger s'il est déjà bien visible. */
+async function reveal(n: number, y: number) {
+  const el = pageEl(n)
+  const box = scroller.value
+  if (!doc.value || !el || !box) return
+  const page = await doc.value.getPage(n)
+  const top = el.offsetTop + (y / page.getViewport({ scale: 1 }).height) * el.offsetHeight - box.scrollTop
+  if (top > box.clientHeight * 0.08 && top < box.clientHeight * 0.85) return
+  const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  box.scrollTo({ top: box.scrollTop + top - box.clientHeight * 0.3, behavior: still ? 'auto' : 'smooth' })
+}
+async function onDoubleClick(e: MouseEvent, n: number) {
+  const el = pageEl(n)
+  if (!doc.value || !el) return
+  const r = el.getBoundingClientRect()
+  const page = await doc.value.getPage(n)
+  emit('locate', n, ((e.clientY - r.top) / r.height) * page.getViewport({ scale: 1 }).height)
+}
+defineExpose({ reveal })
 async function toggleFullscreen() {
   if (document.fullscreenElement) await document.exitFullscreen()
   else await root.value?.requestFullscreen()
@@ -136,6 +184,7 @@ onMounted(() => {
   if (scroller.value) ro.observe(scroller.value)
 })
 onBeforeUnmount(() => {
+  attempt++
   observer?.disconnect()
   ro?.disconnect()
   document.removeEventListener('fullscreenchange', onFs)
@@ -167,7 +216,7 @@ watch(() => props.src, load)
       <div v-if="loading" class="pdf-state"><UiSpinner /></div>
       <div v-else-if="error" class="pdf-state"><FileWarning :size="22" /> <span>{{ $t('viewer.pdfError') }}</span> <a :href="src" target="_blank" rel="noopener">{{ $t('common.open') }}</a></div>
       <div ref="pagesEl" class="pdf-pages">
-        <div v-for="n in numPages" :key="n" class="pdf-page" :data-page="n" :style="pageStyle"><canvas /></div>
+        <div v-for="n in numPages" :key="n" class="pdf-page" :data-page="n" :style="pageStyle" @dblclick="onDoubleClick($event, n)"><canvas /></div>
       </div>
     </div>
   </div>

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { Editor as TEditor } from '@tiptap/core'
-import { FileText, Star, Share2, MoreHorizontal, Link2, Copy, Download, FileArchive, Upload, Trash2, Search, Maximize2, Minimize2, Plus, Smile, Lock, CloudOff, Check, Loader2, FileQuestion, MessageSquare, History, X, BookOpenText, Printer, Sigma, Globe, NotebookText, FolderCode, NotebookPen, PenTool, FolderInput, LockKeyhole, Users, LayoutTemplate, PanelTop } from 'lucide-vue-next'
+import { FileText, Star, Share2, MoreHorizontal, Link2, Copy, Download, FileArchive, Upload, Trash2, Search, Maximize2, Minimize2, Plus, Smile, Lock, CloudOff, Check, Loader2, FileQuestion, MessageSquare, History, X, BookOpenText, Printer, Sigma, Type, Globe, NotebookText, FolderCode, NotebookPen, PenTool, FolderInput, LockKeyhole, Users, LayoutTemplate, PanelTop } from 'lucide-vue-next'
 import { useUserPrefs } from '~/composables/usePrefs'
 import { toolbarVisible } from '~/editor/toolbarModel'
 import { saveAsTemplate } from '~/composables/useTemplates'
@@ -249,6 +249,7 @@ const viewOptions = computed(() => [
 ])
 const projectKinds = computed(() => [
   { kind: 'latex', label: t('projects.pageKinds.latex'), icon: Sigma, template: 'article' },
+  { kind: 'typst', label: t('projects.pageKinds.typst'), icon: Type, template: 'article' },
   { kind: 'site', label: t('projects.pageKinds.site'), icon: Globe, template: 'starter' },
   { kind: 'notebook', label: t('projects.pageKinds.notebook'), icon: NotebookText, template: 'starter' },
 ] as const)

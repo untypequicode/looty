@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { FileText, CheckSquare, Kanban, CalendarDays, FolderCode, PenTool, Search, Sigma, Globe, NotebookText } from 'lucide-vue-next'
+import { FileText, CheckSquare, Kanban, CalendarDays, FolderCode, PenTool, Search, Sigma, Type, Globe, NotebookText } from 'lucide-vue-next'
 import type { Component } from 'vue'
 import { useQuery } from '@tanstack/vue-query'
 import { refDebounced } from '@vueuse/core'
@@ -70,8 +70,8 @@ const rows = computed<Row[]>(() => {
       }))
     case 'project':
       return (projects.data.value ?? []).filter((p) => match(p.name)).map((p) => ({
-        ref: { kind: 'project', ws, id: p.id }, title: p.name, hint: p.kind === 'site' ? t('projects.site') : p.kind === 'notebook' ? 'Notebook' : 'LaTeX',
-        icon: p.kind === 'site' ? Globe : p.kind === 'notebook' ? NotebookText : Sigma,
+        ref: { kind: 'project', ws, id: p.id }, title: p.name, hint: p.kind === 'site' ? t('projects.site') : p.kind === 'notebook' ? 'Notebook' : p.kind === 'typst' ? 'Typst' : 'LaTeX',
+        icon: p.kind === 'site' ? Globe : p.kind === 'notebook' ? NotebookText : p.kind === 'typst' ? Type : Sigma,
       }))
   }
   return []

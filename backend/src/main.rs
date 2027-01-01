@@ -52,6 +52,7 @@ mod tunnel_latex;
 mod latex;
 mod latex_plan;
 mod latex_packages;
+mod typst;
 mod drive;
 mod extract;
 mod trash;
@@ -130,6 +131,12 @@ async fn health_handler() -> Json<serde_json::Value> {
 
 #[tokio::main]
 async fn main() {
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    // `backend typst-compile …` : compilation d'un projet Typst dans un processus à part (typst.rs). Avant le journal, qui
+    // écrirait sur la sortie standard où passe le résultat.
+    if args.first().map(String::as_str) == Some(looty_typst::COMMAND) {
+        std::process::exit(looty_typst::cli(&args[1..]));
+    }
     tracing_subscriber::fmt()
         .with_env_filter(
             tracing_subscriber::EnvFilter::try_from_default_env().unwrap_or_else(|_| "info,sqlx=warn".into()),
@@ -137,7 +144,6 @@ async fn main() {
         .init();
 
     // `backend seed-demo [fr] [en]` : génère l'espace « Looty Démo » (GLOSSARY : Démo) et s'arrête.
-    let args: Vec<String> = std::env::args().skip(1).collect();
     // `backend doctor [--json]` (alias `looty doctor`) : diagnostic de l'installation (issue 164).
     if args.first().map(String::as_str) == Some("doctor") {
         std::process::exit(doctor::cli(&args[1..]).await);

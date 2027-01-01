@@ -23,10 +23,10 @@ One self-hosted workspace that joins work tools (boards, collaborative documents
 ## Operating Context
 
 - Boards: kanban, list, timeline, calendar views; assignees, labels, priorities, due dates, sub-tasks, per-person validation.
-- Documents: live collaborative editing with cursors, LaTeX formulas, diagrams (Mermaid), tables, code, embeds; sharing by link or with chosen people; guests.
+- Documents: live collaborative editing with cursors, LaTeX formulas, diagrams (Mermaid, D2), tables, code, embeds; sharing by link or with chosen people; guests.
 - Calendar: events, recurrence, a calendar per board, CalDAV subscriptions and server.
 - Mail beside the work; a message becomes a task.
-- Projects: small websites, LaTeX documents, Jupyter notebooks (Pyodide or own server).
+- Projects: small websites, LaTeX and Typst documents, Jupyter notebooks (Pyodide or own server).
 - School: Moodle deadlines, courses, messages.
 - Teams: roles, read-only members, guests, OIDC single sign-on, activity feed, notifications.
 - Android: widget, share target, UnifiedPush, in-app updates; F-Droid distribution.

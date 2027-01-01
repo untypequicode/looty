@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { FileText, Sigma, Globe, NotebookText, PenTool, LockKeyhole, BookCheck, LayoutTemplate, PanelsTopLeft, Presentation } from 'lucide-vue-next'
+import { FileText, Sigma, Type, Globe, NotebookText, PenTool, LockKeyhole, BookCheck, LayoutTemplate, PanelsTopLeft, Presentation } from 'lucide-vue-next'
 import { useTemplates } from '~/composables/useTemplates'
 import type { Placement } from '@floating-ui/vue'
 import type { MenuItem } from '~/components/ui/Menu.vue'
@@ -72,6 +72,7 @@ const items = computed<MenuItem[]>(() => props.personalOnly
   { divider: true },
   { heading: t('projects.pageKinds.projects') },
   { label: t('projects.pageKinds.latex'), icon: Sigma, onSelect: () => create({ kind: 'latex', template: 'article' }) },
+  { label: t('projects.pageKinds.typst'), icon: Type, onSelect: () => create({ kind: 'typst', template: 'article' }) },
   { label: t('projects.pageKinds.site'), icon: Globe, onSelect: () => create({ kind: 'site', template: 'starter' }) },
   { label: t('projects.pageKinds.notebook'), icon: NotebookText, onSelect: () => create({ kind: 'notebook', template: 'starter' }) },
 ])

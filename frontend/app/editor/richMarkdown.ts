@@ -1,11 +1,11 @@
-import { renderMermaid } from './mermaid'
+import { renderDiagram } from './diagrams'
 import { sanitizeSvg } from './sanitizeSvg'
 import { renderGraphImage, MAX_GRAPH_SOURCE } from './graphCore'
 import type { DiagramStyle } from './diagramStyles'
 
 /**
  * Passe « riche » appliquée au HTML déjà nettoyé de `renderChatMarkdown`, une fois posé dans le
- * DOM : coloration du code, diagrammes Mermaid, graphes. Tout est chargé à la demande ; un
+ * DOM : coloration du code, diagrammes Mermaid et D2, graphes. Tout est chargé à la demande ; un
  * résultat déjà calculé est remis aussitôt (le HTML est reconstruit à chaque morceau du flux).
  * Un diagramme invalide garde sa source avec une petite note d'erreur.
  */
@@ -60,13 +60,13 @@ function show(box: HTMLElement, d: Done, o: EnhanceOptions) {
 function diagram(box: HTMLElement, o: EnhanceOptions) {
   const kind = box.getAttribute('data-kind')
   const source = box.querySelector('code')?.textContent ?? ''
-  if (!source.trim() || (kind !== 'mermaid' && kind !== 'graph')) return
+  if (!source.trim() || (kind !== 'mermaid' && kind !== 'd2' && kind !== 'graph')) return
   const key = `${kind}|${o.dark ? 'd' : 'l'}|${o.style.id}|${source}`
   const hit = done.get(key)
   if (hit) return show(box, hit, o)
   if (source.length > MAX_GRAPH_SOURCE) return showError(box, '', kind === 'graph' && o.tooLargeLabel ? o.tooLargeLabel : o.errorLabel)
-  const job: Promise<Done> = kind === 'mermaid'
-    ? renderMermaid(`rich-${Math.random().toString(36).slice(2)}`, source, o.dark, o.style).then((r) => ({ kind: 'svg' as const, svg: sanitizeSvg(r.svg) }))
+  const job: Promise<Done> = kind !== 'graph'
+    ? renderDiagram(kind, `rich-${Math.random().toString(36).slice(2)}`, source, o.dark, o.style).then((r) => ({ kind: 'svg' as const, svg: kind === 'd2' ? r.svg : sanitizeSvg(r.svg) }))
     : renderGraphImage(source, o.dark, o.style).then((src) => ({ kind: 'img' as const, src }))
   job.then(
     (d) => { remember(key, d); show(box, d, o) },

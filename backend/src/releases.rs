@@ -96,8 +96,11 @@ fn latest(platform: &str) -> Option<&'static Release> {
     file().releases.iter().filter(|r| r.platform == platform).max_by_key(|r| semver(&r.version))
 }
 
+/// Licences et mentions des composants tiers, dans le programme lui-même : elles l'accompagnent partout où il est distribué.
+const THIRD_PARTY_NOTICES: &str = include_str!("../THIRD_PARTY_NOTICES.txt");
+
 pub fn routes() -> Router<AppState> {
-    Router::new().route("/", get(list))
+    Router::new().route("/", get(list)).route("/third-party-notices", get(|| async { THIRD_PARTY_NOTICES }))
 }
 
 pub fn user_routes() -> Router<AppState> {
@@ -180,6 +183,16 @@ async fn mark_seen(State(state): State<AppState>, user: AuthUser, Json(p): Json<
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Après une mise à jour de Typst : node scripts/third-party-notices.mjs
+    #[test]
+    fn third_party_notices_are_those_of_this_typst() {
+        for name in ["typst", "typst-assets"] {
+            let lock = include_str!("../Cargo.lock").replace('\r', "");
+            let version = lock.split_once(&format!("name = \"{name}\"\nversion = \"")).and_then(|(_, r)| r.split('"').next()).unwrap();
+            assert!(THIRD_PARTY_NOTICES.contains(&format!("\n{name} {version} | ")), "{name} {version}");
+        }
+    }
 
     #[test]
     fn notes_match_the_server_version() {

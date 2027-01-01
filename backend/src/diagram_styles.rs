@@ -1,5 +1,5 @@
 //! Styles de diagramme d'un espace : le style par défaut que suivent les diagrammes
-//! (Mermaid) et les blocs graphe de ses pages, et les styles personnalisés créés par
+//! (Mermaid et D2) et les blocs graphe de ses pages, et les styles personnalisés créés par
 //! ses administrateurs. Les styles fournis par Looty vivent dans l'interface.
 //!
 //! Les couleurs finissent dans le CSS des diagrammes : elles sont validées strictement

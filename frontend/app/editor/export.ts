@@ -1,4 +1,5 @@
 import TurndownService from 'turndown'
+import { diagramEngine } from './diagrams'
 
 /** HTML de l'éditeur -> Markdown (formules, cases à cocher, encadrés, toggles). */
 export function htmlToMarkdown(html: string): string {
@@ -39,7 +40,7 @@ export function htmlToMarkdown(html: string): string {
   })
   td.addRule('mermaid', {
     filter: (n) => n.nodeName === 'DIV' && (n as HTMLElement).dataset.type === 'mermaid',
-    replacement: (_c, n) => `\n\n\`\`\`mermaid\n${(n as HTMLElement).textContent ?? ''}\n\`\`\`\n\n`,
+    replacement: (_c, n) => `\n\n\`\`\`${diagramEngine((n as HTMLElement).dataset.engine)}\n${(n as HTMLElement).textContent ?? ''}\n\`\`\`\n\n`,
   })
   td.addRule('graph', {
     filter: (n) => n.nodeName === 'DIV' && (n as HTMLElement).dataset.type === 'graph',

@@ -1,7 +1,7 @@
 /**
  * Menu d'un portail vu par le visiteur (GLOSSARY : *Portail*) : calculs purs sur l'arbre renvoyé par le serveur.
  */
-export type PortalType = 'section' | 'page' | 'slides' | 'latex' | 'notebook' | 'site' | 'study' | 'file'
+export type PortalType = 'section' | 'page' | 'slides' | 'latex' | 'typst' | 'notebook' | 'site' | 'study' | 'file'
 
 export interface PortalEntry {
   key: string

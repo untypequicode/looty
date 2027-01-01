@@ -1,8 +1,10 @@
 import { computed, type Ref } from 'vue'
 import { useQuery, useQueryClient } from '@tanstack/vue-query'
 import { api } from './api'
+import type { TypstPosition } from '~/utils/typstSync'
 
-export type ProjectKind = 'site' | 'latex' | 'notebook'
+export type ProjectKind = 'site' | 'latex' | 'typst' | 'notebook'
+export const isPdfKind = (kind: string | null | undefined): kind is 'latex' | 'typst' => kind === 'latex' || kind === 'typst'
 export interface ProjectSummary {
   id: string
   kind: ProjectKind
@@ -60,6 +62,7 @@ export interface CompileResult {
   ok: boolean; pdf: boolean; engine: string; duration_ms: number; issues: LatexIssue[]; log: string; local?: boolean; via?: string
   /** Fichiers manquants (paquets LaTeX de l'instance, ADR 0025) et droit d'installer leur paquet sur le serveur. */
   missing?: LatexMissing[]; can_install?: boolean
+  positions?: TypstPosition[]
 }
 
 export const projectKeys = {

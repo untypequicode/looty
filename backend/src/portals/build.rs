@@ -67,6 +67,7 @@ impl PageMeta {
         match (self.default_view.as_str(), self.project_kind.as_deref()) {
             ("portal", _) => None,
             (_, Some("latex")) => Some("latex"),
+            (_, Some("typst")) => Some("typst"),
             (_, Some("notebook")) => Some("notebook"),
             (_, Some("site")) => Some("site"),
             ("slides", None) => Some("slides"),
@@ -857,7 +858,7 @@ async fn freeze_page(from: &Sources<'_>, e: &Entry, page: &PageMeta) -> ApiResul
         assets.push(Asset::bytes("canvas.svg", "image/svg+xml", svg.into_bytes()));
         body["canvas"] = json!(true);
     }
-    if let (Some(project), "latex" | "notebook" | "site") = (page.project_id, e.view.as_str()) {
+    if let (Some(project), "latex" | "typst" | "notebook" | "site") = (page.project_id, e.view.as_str()) {
         body["project"] = freeze_project(from.pool, project, e, &mut assets, &mut text, &mut notes).await?;
     }
     Ok((Content { body, text, assets, seed: None }, notes))
@@ -876,7 +877,7 @@ async fn freeze_project(pool: &PgPool, project: Uuid, e: &Entry, assets: &mut Ve
         Some(b) => Asset::file(&name, mime, on_disk(b)).await,
         None => Some(Asset::bytes(&name, mime, f.content.clone().unwrap_or_default().into_bytes())),
     };
-    if e.view == "latex" {
+    if matches!(e.view.as_str(), "latex" | "typst") {
         match Asset::file("output.pdf", "application/pdf", crate::latex::output_path(project)).await {
             Some(a) => {
                 has_pdf = true;

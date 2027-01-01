@@ -3,7 +3,7 @@ import { CloudOff, Download, ExternalLink, FileArchive } from 'lucide-vue-next'
 import type { PortalItem } from '~/composables/usePortalSite'
 import { isEmptyPage, type ReaderProject } from '~/composables/useProjectReader'
 import { IMAGE_EXT } from '~/editor/notebookMarkdown'
-import { fileSize } from '~/composables/useProjects'
+import { fileSize, isPdfKind } from '~/composables/useProjects'
 import { useI18n } from '~/composables/useI18n'
 
 /** Contenu d'un document du portail, selon son type : texte, canevas, projet, présentation ou fichier. */
@@ -20,7 +20,7 @@ const project = computed<ReaderProject | null>(() => {
     kind: p.kind,
     main: p.main,
     notebooks: p.notebooks,
-    pdf: p.kind === 'latex' && p.has_pdf ? `${f}output.pdf` : null,
+    pdf: isPdfKind(p.kind) && p.has_pdf ? `${f}output.pdf` : null,
     notebook: async (path) => {
       const r = await fetch(`${f}nb/${enc(path)}`, { credentials: 'same-origin' })
       if (!r.ok) throw new Error(String(r.status))

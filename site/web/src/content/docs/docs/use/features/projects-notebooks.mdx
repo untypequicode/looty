@@ -1,12 +1,12 @@
 ---
 title: "Projects and notebooks"
 seoTitle: "Looty projects and notebooks: LaTeX, Python and R"
-description: "Use Looty projects for small web sites, LaTeX documents and Jupyter notebooks that run in the browser, with the execution engine and project Jupyter server."
+description: "Use Looty projects for small web sites, LaTeX and Typst documents and Jupyter notebooks that run in the browser, with the execution engine and project Jupyter server."
 ---
 
 import Clip from '../../../../../components/Clip.astro'
 
-A **project** is a page that holds files: a small web site, a LaTeX document or Jupyter notebooks.
+A **project** is a page that holds files: a small web site, a LaTeX or Typst document, or Jupyter notebooks.
 
 <Clip name="notebook" lang="en" caption="A Python notebook running in the browser (Pyodide), with its chart" />
 
@@ -33,13 +33,24 @@ A **project** is a page that holds files: a small web site, a LaTeX document or 
 - **Rendering**: the HTML and PDF exports honour `echo=FALSE`, `include=FALSE`, `results="hide"` and the Quarto `#| echo: false` lines, and leave out the YAML header.
 - **R panels**: on an R notebook run in the browser (WebR) or by a Jupyter server, the panel button of the toolbar opens four tabs. *Environment* lists the session's variables (name, type, size; click a data frame to preview its first rows) and refreshes after each calculation. *Plots* keeps the plots of the cells and of the console in order, with PNG and SVG export (SVG when the kernel sends one). *Help* shows the documentation of a function (`mean`, `stats::lm`, or `?mean` in the console). *Console* runs R on the same kernel as the cells. These requests are silent: they never create a cell or an execution number. Ctrl+Shift+Enter runs the chunk, Ctrl+Alt+Enter sends the current line or selection to the console. Running a request needs the right to edit and a connected kernel; a long calculation delays the answer.
 
+## Typst documents
+
+[Typst](https://typst.app/docs) is a typesetting language with a lighter syntax than LaTeX. A **Typst project** starts from a template (article, report, slides, letter or blank), is edited by several people at once and compiles to PDF on the Looty server. There is nothing to install.
+
+- **Preview as you type**: the PDF is compiled again after each pause, a longer one if the document takes long to compile (turn off *Auto* to compile only with Ctrl+S). It stays where you are reading.
+- **Synchronised preview**: the PDF follows the cursor (the target button turns this off), and a **double-click in the PDF** goes back to the matching line.
+- **Errors** are listed under the toolbar; click one to go to its line. The last good PDF stays visible.
+- **Fonts**: the server uses the fonts shipped with Typst (Libertinus Serif, New Computer Modern, DejaVu Sans Mono) and those of the project. To use another font, drop its `.ttf` or `.otf` file in the project, then `#set text(font: "Its name")`.
+- **Packages**: when a document imports a [Typst Universe](https://typst.app/universe) package that the instance does not have (`#import "@preview/cetz:0.3.4"`), the panel shows it and someone who can edit the project adds it with **Install and compile again**. It then serves every Typst project of the instance. The administrator can turn this off and remove packages in *Administration > Instance > Typst packages*, where each package shows its size and when it was last used.
+- **Sharing**: a page's public link, the reading view and portals show the last compiled PDF, never the sources (unless a portal offers them).
+
 ## Missing LaTeX packages
 
 The server has a large selection of TeX Live, not all of it. When a document needs a file the server does not have (`File 'moderncv.cls' not found`, a babel language, a TikZ library, a font), the compile panel says which file is missing and which TeX Live package holds it.
 
 - If you can edit the project, **Install and compile again** downloads that package from TeX Live, adds it to the instance and compiles again; if another file is then missing, it goes on by itself (ten packages at most per click).
 - A package is added **for the whole instance**: every LaTeX project compiled on the server can use it afterwards. It is kept with the instance files, so it survives updates.
-- The administrator can turn this off and remove packages in *Administration > Instance > LaTeX packages*. It is unavailable in the demo.
+- The administrator can turn this off and remove packages in *Administration > Instance > LaTeX packages*. Each package shows its size and when it was last used, and **Remove unused packages** removes those that no compilation has read for 90 days. It is unavailable in the demo.
 - EPS images (`\includegraphics{logo.eps}`) are converted to PDF by Looty before compiling, since the server never lets LaTeX run external programs.
 - A file that is in no TeX Live package (often a file of your own project, misspelled or not uploaded) shows *not found in TeX Live*: fix its name or add it to the project.
 - A project compiled on **your PC** (tunnel) or by the desktop app uses the TeX of that computer: Looty shows the package and the command to run there (`tlmgr install …`, the MiKTeX console, or the `texlive-*` packages on Debian and Ubuntu) and never installs anything on your computer.

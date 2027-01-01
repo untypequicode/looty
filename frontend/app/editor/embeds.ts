@@ -3,6 +3,7 @@ import { Plugin, PluginKey } from '@tiptap/pm/state'
 import { Fragment } from '@tiptap/pm/model'
 import { VueNodeViewRenderer } from '@tiptap/vue-3'
 import { nodeSource, sourceJSON, sourceNodeView, sourceSpec, sourceText } from './source'
+import { diagramEngine, type DiagramEngine } from './diagrams'
 import MermaidView from '~/components/editor/MermaidView.vue'
 import GraphView from '~/components/editor/GraphView.vue'
 import ExcalidrawView from '~/components/editor/ExcalidrawView.vue'
@@ -13,7 +14,7 @@ declare module '@tiptap/core' {
   interface Commands<ReturnType> {
     embeds: {
       insertEmbed: (src: string) => ReturnType
-      insertMermaid: (code?: string) => ReturnType
+      insertMermaid: (code?: string, engine?: DiagramEngine) => ReturnType
       insertGraph: (source?: string) => ReturnType
       insertExcalidraw: () => ReturnType
       insertPdf: (src: string, name?: string) => ReturnType
@@ -72,7 +73,7 @@ export const Embed = Node.create({
   addCommands() {
     return {
       insertEmbed: (src) => ({ commands }) => (resolveEmbed(src) ? commands.insertContent({ type: this.name, attrs: { src } }) : false),
-      insertMermaid: (code = '') => ({ commands }) => commands.insertContent({ type: 'mermaid', content: sourceJSON(code) }),
+      insertMermaid: (code = '', engine = 'mermaid') => ({ commands }) => commands.insertContent({ type: 'mermaid', attrs: { engine: engine === 'mermaid' ? null : engine }, content: sourceJSON(code) }),
       insertGraph: (source = '') => ({ commands }) => commands.insertContent({ type: 'graph', content: sourceJSON(source) }),
       insertExcalidraw: () => ({ commands }) => commands.insertContent({ type: 'excalidraw', attrs: { scene: '' } }),
       insertPdf: (src, name) => ({ commands }) => commands.insertContent({ type: 'pdfEmbed', attrs: { src, name: name ?? '' } }),
@@ -89,6 +90,10 @@ const diagramStyleAttr = {
   },
 }
 
+/**
+ * Bloc Diagramme, en Mermaid ou en D2. Il garde son nom `mermaid` : un type inconnu d'une ancienne version de
+ * l'application serait supprimé du document partagé, un attribut inconnu y est seulement ignoré (ADR 0037).
+ */
 export const Mermaid = Node.create({
   name: 'mermaid',
   group: 'block',
@@ -97,7 +102,15 @@ export const Mermaid = Node.create({
   draggable: true,
   addAttributes() {
     // Ancien attribut (documents pas encore convertis) : lu, jamais écrit dans le HTML.
-    return { code: { default: '', parseHTML: () => '', rendered: false }, ...diagramStyleAttr }
+    return {
+      code: { default: '', parseHTML: () => '', rendered: false },
+      engine: {
+        default: null as DiagramEngine | null,
+        parseHTML: (el: HTMLElement) => (diagramEngine(el.getAttribute('data-engine')) === 'd2' ? 'd2' : null),
+        renderHTML: (a: Record<string, any>) => (a.engine === 'd2' ? { 'data-engine': 'd2' } : {}),
+      },
+      ...diagramStyleAttr,
+    }
   },
   parseHTML() {
     return [{ tag: 'div[data-type="mermaid"]', getContent: (el, schema) => Fragment.from(sourceText(schema, typeof el === 'string' ? '' : el.textContent ?? '')) }]

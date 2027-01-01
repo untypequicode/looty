@@ -61,6 +61,8 @@ pub enum Block {
     Rule,
     Math(String),
     Mermaid(String),
+    /// Nœud `mermaid` dont l'attribut `engine` vaut `d2` (ADR 0037).
+    D2(String),
     Graph(String),
     /// Première ligne = en-tête.
     Table(Vec<Vec<Vec<Inline>>>),
@@ -212,6 +214,7 @@ fn parse_blocks(lines: &[&str], depth: usize) -> Vec<Block> {
             let lang = info.split_whitespace().next().unwrap_or("").to_lowercase();
             out.push(match lang.as_str() {
                 "mermaid" => Block::Mermaid(text),
+                "d2" => Block::D2(text),
                 "looty-graph" | "graph" => Block::Graph(text),
                 "math" => Block::Math(text),
                 "" => Block::Code(None, text),
@@ -577,11 +580,12 @@ fn write_inlines<P: XmlFragment>(txn: &mut yrs::TransactionMut, parent: &P, inli
     }
 }
 
-fn source_node<P: XmlFragment>(txn: &mut yrs::TransactionMut, parent: &P, at: u32, tag: &str, src: &str) {
+fn source_node<P: XmlFragment>(txn: &mut yrs::TransactionMut, parent: &P, at: u32, tag: &str, src: &str) -> yrs::XmlElementRef {
     let el = parent.insert(txn, at, XmlElementPrelim::empty(tag));
     if !src.is_empty() {
         el.push_back(txn, XmlTextPrelim::new(src));
     }
+    el
 }
 
 fn write_blocks<P: XmlFragment>(txn: &mut yrs::TransactionMut, parent: &P, blocks: &[Block]) {
@@ -649,9 +653,18 @@ fn write_blocks_at<P: XmlFragment>(txn: &mut yrs::TransactionMut, parent: &P, at
             Block::Rule => {
                 parent.insert(txn, at, XmlElementPrelim::empty("horizontalRule"));
             }
-            Block::Math(s) => source_node(txn, parent, at, "mathBlock", s),
-            Block::Mermaid(s) => source_node(txn, parent, at, "mermaid", s),
-            Block::Graph(s) => source_node(txn, parent, at, "graph", s),
+            Block::Math(s) => {
+                source_node(txn, parent, at, "mathBlock", s);
+            }
+            Block::Mermaid(s) => {
+                source_node(txn, parent, at, "mermaid", s);
+            }
+            Block::D2(s) => {
+                source_node(txn, parent, at, "mermaid", s).insert_attribute(txn, "engine", "d2");
+            }
+            Block::Graph(s) => {
+                source_node(txn, parent, at, "graph", s);
+            }
             Block::Table(rows) => {
                 let table = parent.insert(txn, at, XmlElementPrelim::empty("table"));
                 for (r, row) in rows.iter().enumerate() {
@@ -883,7 +896,7 @@ fn render_block<T: ReadTxn>(txn: &T, e: &yrs::XmlElementRef) -> String {
         "codeBlock" => format!("```{}\n{}\n```", attr_str(txn, e, "language").unwrap_or_default(), plain(txn, e)),
         "horizontalRule" => "---".to_string(),
         "mathBlock" => format!("$$\n{}\n$$", plain(txn, e)),
-        "mermaid" => format!("```mermaid\n{}\n```", plain(txn, e)),
+        "mermaid" => format!("```{}\n{}\n```", if attr_str(txn, e, "engine").as_deref() == Some("d2") { "d2" } else { "mermaid" }, plain(txn, e)),
         "graph" => format!("```looty-graph\n{}\n```", plain(txn, e)),
         "table" => {
             let mut rows = vec![];
@@ -1123,7 +1136,7 @@ pub fn diff_lines(before: &str, after: &str) -> Vec<(char, String)> {
 
 /// Résumé de `SYNTAX_GUIDE` pour la description des outils MCP qui écrivent une page : tous les clients ne
 /// montrent pas les instructions du serveur au modèle.
-pub const SYNTAX_SUMMARY: &str = "Markdown: headings, lists, task lists, GitHub tables, fenced code, callouts (`:::info` ... `:::`), folded blocks (`:::details Title` ... `:::`), LaTeX (`$x^2$` inline, `$$` on its own lines for blocks), ```mermaid diagrams, ```looty-graph graphs. No images, embeds or HTML.";
+pub const SYNTAX_SUMMARY: &str = "Markdown: headings, lists, task lists, GitHub tables, fenced code, callouts (`:::info` ... `:::`), folded blocks (`:::details Title` ... `:::`), LaTeX (`$x^2$` inline, `$$` on its own lines for blocks), ```mermaid and ```d2 diagrams, ```looty-graph graphs. No images, embeds or HTML.";
 
 /// Images d'une page dans l'ordre de lecture : (adresse, texte de remplacement).
 pub fn images(state: &[u8]) -> Result<Vec<(String, String)>, String> {
@@ -1243,7 +1256,7 @@ Page content is Markdown. Supported syntax (anything else is plain text):
 - Links to another page: `[title](/w/<workspace id>/doc/<page id>)`. In a published portal such a link leads to the page if it is in the portal too, otherwise only its text stays.
 - A formula cannot be part of a link's text (only the text around it is clickable): put it after the link.
 - Maths in LaTeX: inline `$x^2$` (no space after the opening or before the closing `$`), block `$$` on its own lines, or a ```math fence. Never put maths in code spans.
-- Diagrams: a ```mermaid fence (flowcharts, sequence, Gantt...) or a ```looty-graph fence for weighted/undirected graphs, one line per node or edge: `s : Source`, `s -> t : 3/5`, `a -- b : 2`, a trailing `*` highlights; positions are optional (`s : Source @ 0 100`).
+- Diagrams: a ```mermaid fence (flowcharts, sequence, Gantt...), a ```d2 fence (architecture: nested containers, services, databases; colours come from the workspace style, images of other sites are not shown) or a ```looty-graph fence for weighted/undirected graphs, one line per node or edge: `s : Source`, `s -> t : 3/5`, `a -- b : 2`, a trailing `*` highlights; positions are optional (`s : Source @ 0 100`).
 - Not supported in the text: images (an MCP client has add_image_to_page), embeds, boards, comments. Existing ones appear as `[bloc non textuel : ...]` when reading: never rewrite them, prefer `append`.";
 
 /// Document avec un bloc que le module ne sait pas écrire en HTML (ici un dessin Excalidraw).
@@ -1296,8 +1309,17 @@ mod tests {
 
     #[test]
     fn maths_diagrams_and_callouts_roundtrip() {
-        let md = "Soit $x^2$ ici.\n\n$$\n\\int_0^1 x\\,dx\n$$\n\n```mermaid\ngraph TD\nA-->B\n```\n\n```looty-graph\ns -> t : 3/5\n```\n\n:::warning\nattention\n:::";
+        let md = "Soit $x^2$ ici.\n\n$$\n\\int_0^1 x\\,dx\n$$\n\n```mermaid\ngraph TD\nA-->B\n```\n\n```d2\nweb -> srv.api: HTTPS\n```\n\n```looty-graph\ns -> t : 3/5\n```\n\n:::warning\nattention\n:::";
         assert_eq!(roundtrip(md), md);
+    }
+
+    #[test]
+    fn a_d2_diagram_is_a_diagram_block_with_its_language() {
+        let state = apply_markdown(&[], Op::Replace, "```d2\na -> b\n```").unwrap();
+        let html = state_to_html(&state).unwrap();
+        assert_eq!(html, "<div data-type=\"mermaid\" data-engine=\"d2\"><pre>a -&gt; b</pre></div>");
+        assert_eq!(state_to_markdown(&blocks_to_state(&html_to_blocks(&html).unwrap())).unwrap(), "```d2\na -> b\n```");
+        assert_eq!(readable(&html).0, "```d2\na -> b\n```");
     }
 
     #[test]

@@ -127,7 +127,7 @@ impl Reader {
         let kind = attr(attrs, "data-type").unwrap_or("");
         match (name, kind) {
             (_, "math-block") => format!("$$\n{}\n$$", attr(attrs, "latex").map(str::to_string).unwrap_or_else(|| raw(children))),
-            (_, "mermaid") => format!("```mermaid\n{}\n```", raw(children)),
+            (_, "mermaid") => format!("```{}\n{}\n```", if attr(attrs, "data-engine") == Some("d2") { "d2" } else { "mermaid" }, raw(children)),
             (_, "graph") => format!("```looty-graph\n{}\n```", raw(children)),
             (_, "pdf") => self.unreadable(&format!("pdf {}", attr(attrs, "data-name").unwrap_or("")).trim().to_string()),
             (_, "excalidraw" | "board-block" | "agenda-block") => self.unreadable(kind),

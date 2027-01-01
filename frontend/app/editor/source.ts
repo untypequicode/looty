@@ -5,7 +5,7 @@ import { useSourceCursors } from './sourceCursors'
 import { computed, nextTick, ref, toRaw, watch, type Component, type Ref } from 'vue'
 
 /**
- * Nœuds dont la source (LaTeX, Mermaid) est leur propre texte, et non un attribut : en
+ * Nœuds dont la source (LaTeX, Mermaid, D2) est leur propre texte, et non un attribut : en
  * collaboration, Yjs fusionne les frappes caractère par caractère au lieu de garder la
  * dernière version enregistrée, et annuler / rétablir passe par l'historique commun.
  * Valeur : ancien attribut qui contenait la source (documents pas encore convertis).

@@ -147,6 +147,7 @@ export default {
       google_drive: 'Google Drive',
       turn: 'Call relay (TURN)',
       latex: 'LaTeX packages',
+      typst: 'Typst packages',
       version: 'Version',
     },
     msg: {
@@ -197,6 +198,8 @@ export default {
       db_old: 'This PostgreSQL version is old: plan an upgrade.',
       files_not_writable: 'The uploads folder is not writable.',
       latex_none: 'No TeX Live on this server: LaTeX projects compile only on a PC.',
+      typst_not_writable: 'The folder of added Typst packages is not writable.',
+      typst_repo_unreachable: 'The Typst package repository does not answer from this server: documents compile, but a missing package cannot be added (TYPST_PACKAGE_REPOSITORY picks another one).',
       latex_not_writable: 'The folder of added LaTeX packages is not writable.',
       latex_repo_unreachable: 'The TeX Live repository does not answer from this server: missing packages cannot be added (LATEX_TLMGR_REPOSITORY picks another one).',
       disk_full: 'The disk is almost full.',

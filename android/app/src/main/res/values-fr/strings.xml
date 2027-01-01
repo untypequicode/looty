@@ -663,6 +663,7 @@
     <string name="build_failed">Dernière compilation échouée</string>
     <string name="kind_site">Site web</string>
     <string name="kind_latex">LaTeX</string>
+    <string name="kind_typst">Typst</string>
     <string name="kind_notebook">Notebook</string>
     <string name="template">Modèle</string>
     <string name="tpl_starter">De départ</string>
@@ -670,6 +671,7 @@
     <string name="tpl_article">Article</string>
     <string name="tpl_report">Rapport</string>
     <string name="tpl_beamer">Diapositives (Beamer)</string>
+    <string name="tpl_slides">Diapositives</string>
     <string name="tpl_letter">Lettre</string>
     <string name="tpl_data">Analyse de données</string>
     <string name="new_file">Nouveau fichier</string>

@@ -2,11 +2,14 @@ export default {
   editor: {
     slash: {
       embeds: 'Intégrations', pdf: 'PDF', pdfHint: 'Lecteur intégré', mermaid: 'Diagramme Mermaid', mermaidHint: 'Flux, séquences, Gantt…',
+      d2: 'Diagramme D2', d2Hint: 'Architecture : conteneurs, services, bases de données…',
       excalidraw: 'Dessin Excalidraw', excalidrawHint: 'Schéma à main levée', graph: 'Graphe', graphHint: 'Nœuds et arcs à la souris : flots, chemins, arbres…', embed: 'Intégrer un lien',
     },
   },
   embeds: {
     preview: 'Aperçu', split: 'Côte à côte', code: 'Code', mermaidPlaceholder: 'graph TD\n  A[Début] --> B{Choix}', mermaidEmpty: 'Saisissez un diagramme Mermaid',
+    d2Placeholder: 'client -> serveur: requête', d2Empty: 'Saisissez un diagramme D2',
+    d2Sample: 'direction: right\nnavigateur: Navigateur\nserveur: Serveur {\n  api: API\n  base: Base de données { shape: cylinder }\n  api -> base: SQL\n}\nnavigateur -> serveur.api: HTTPS',
     drawingEmpty: 'Dessin vide', editDrawing: 'Modifier le dessin', openDrawing: 'Ouvrir', closeDrawing: 'Enregistrer et fermer',
     link: 'Lien', urlPlaceholder: 'https://www.youtube.com/watch?v=…', insert: 'Intégrer',
     supported: 'YouTube, Vimeo, Loom, Figma, CodePen, Google Docs/Sheets/Slides, Miro.',
@@ -14,7 +17,7 @@ export default {
   },
   viewer: { zoomIn: 'Zoom avant', zoomOut: 'Zoom arrière', fitWidth: 'Ajuster à la largeur', fullscreen: 'Plein écran', pdfError: 'Impossible d’afficher ce PDF.' },
   diagrams: {
-    diagram: 'Diagramme', style: 'Style du bloc', workspaceDefault: 'Défaut de l’espace ({name})', workspaceStyles: 'Styles de l’espace',
+    diagram: 'Diagramme', engine: 'Langage du diagramme', imageBlocked: 'Une image d’un autre site n’est pas affichée : ajoutez-la à Looty et utilisez son adresse (/uploads/…).', style: 'Style du bloc', workspaceDefault: 'Défaut de l’espace ({name})', workspaceStyles: 'Styles de l’espace',
     manage: 'Gérer les styles…', fit: 'Ajuster à l’écran',
     builtin: { looty: 'Looty', sobre: 'Sobre', contraste: 'Contraste', croquis: 'Croquis', colore: 'Coloré', impression: 'Impression' },
     settingsTitle: 'Styles de diagramme',

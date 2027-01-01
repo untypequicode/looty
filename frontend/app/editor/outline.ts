@@ -81,7 +81,7 @@ export function toOutline(node: PM, url: UrlMap = (u) => u): PM {
     case 'taskList': return { type: 'checkbox_list', content: kids() }
     case 'taskItem': return { type: 'checkbox_item', attrs: { checked: !!a.checked }, content: kids() }
     case 'codeBlock': return { type: 'code_block', attrs: { language: a.language || 'none' }, content: textOf(node) ? [text(textOf(node))] : [] }
-    case 'mermaid': { const code = textOf(node) || a.code; return { type: 'code_block', attrs: { language: 'mermaidjs' }, content: code ? [text(code)] : [] } }
+    case 'mermaid': { const code = textOf(node) || a.code; return { type: 'code_block', attrs: { language: a.engine === 'd2' ? 'd2' : 'mermaidjs' }, content: code ? [text(code)] : [] } }
     case 'graph': return { type: 'code_block', attrs: { language: GRAPH_LANG }, content: textOf(node) ? [text(textOf(node))] : [] }
     case 'excalidraw': return { type: 'code_block', attrs: { language: 'excalidraw' }, content: a.scene ? [text(a.scene)] : [] }
     case 'horizontalRule': return { type: 'horizontal_rule' }
@@ -126,6 +126,7 @@ export function fromOutline(node: PM, url: UrlMap = (u) => u): PM[] {
       const lang = String(a.language ?? '').toLowerCase()
       const code = textOf(node)
       if (MERMAID.includes(lang)) return [{ type: 'mermaid', content: sourceJSON(code) }]
+      if (lang === 'd2') return [{ type: 'mermaid', attrs: { engine: 'd2' }, content: sourceJSON(code) }]
       if (lang === GRAPH_LANG) return [{ type: 'graph', content: sourceJSON(code) }]
       if (lang === 'excalidraw') return [{ type: 'excalidraw', attrs: { scene: code } }]
       if (lang === 'math' || lang === 'latex') return [{ type: 'mathBlock', content: sourceJSON(code) }]
@@ -394,6 +395,7 @@ marked.use({
     code({ text: code, lang }) {
       const l = (lang ?? '').trim().toLowerCase()
       if (MERMAID.includes(l)) return `<div data-type="mermaid"><pre>${escapeAttr(code)}</pre></div>`
+      if (l === 'd2') return `<div data-type="mermaid" data-engine="d2"><pre>${escapeAttr(code)}</pre></div>`
       if (l === 'math' || l === 'latex') return `<div data-type="math-block" latex="${escapeAttr(code)}"></div>`
       if (l === GRAPH_LANG) return `<div data-type="graph"><pre>${escapeAttr(code)}</pre></div>`
       if (l === 'excalidraw') return `<div data-type="excalidraw" data-scene="${escapeAttr(code)}"></div>`

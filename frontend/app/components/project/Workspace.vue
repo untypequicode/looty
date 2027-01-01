@@ -2,7 +2,7 @@
 import {
   FolderCode, FilePlus, FolderPlus, Upload, Download, Globe, RefreshCw, ExternalLink, Play, Settings2, Monitor, Tablet, Smartphone,
   PanelLeftClose, PanelLeftOpen, PanelRightClose, PanelRightOpen, AlertCircle, AlertTriangle, CheckCircle2, Pencil, Trash2, Star,
-  FileText, History, Laptop, Server, ScrollText, Copy, Lock, Users, Sigma, NotebookText, BookOpen, Package,
+  FileText, History, Laptop, Server, ScrollText, Copy, Lock, Users, Sigma, NotebookText, BookOpen, Package, Type, LocateFixed,
 } from 'lucide-vue-next'
 import { useLocalStorage } from '@vueuse/core'
 import AppPageHeader from '~/components/app/PageHeader.vue'
@@ -21,12 +21,13 @@ import { isNotebookDrop } from '~/editor/notebookFiles'
 import { rmdToNotebook } from '~/editor/rmarkdown'
 import { notebookToIpynb } from '~/editor/notebookExport'
 import {
-  useProject, useProjectActions, buildFileTree, parseLatexLog, missingFromLog, fileSize,
+  useProject, useProjectActions, buildFileTree, isPdfKind, parseLatexLog, missingFromLog, fileSize,
   type TreeNode, type CompileResult, type LatexIssue,
 } from '~/composables/useProjects'
+import { lineAtPlace, placeOfLine, type TypstPosition } from '~/utils/typstSync'
 
 /**
- * Projet (mini-site ou LaTeX) : fichiers à gauche, éditeur partagé au centre, aperçu du
+ * Projet (mini-site, LaTeX ou Typst) : fichiers à gauche, éditeur partagé au centre, aperçu du
  * site ou PDF compilé à droite.
  */
 const { t, relativeTime } = useI18n()
@@ -48,6 +49,9 @@ const tree = computed(() => buildFileTree(files.value))
 const canWrite = computed(() => !!data.value?.can_write)
 const isSite = computed(() => project.value?.kind === 'site')
 const isNotebook = computed(() => project.value?.kind === 'notebook')
+const isTypst = computed(() => project.value?.kind === 'typst')
+const kindView = computed(() => (isSite.value ? { icon: Globe, label: t('projects.site') } : isNotebook.value ? { icon: NotebookText, label: 'Notebook' } : isTypst.value ? { icon: Type, label: 'Typst' } : { icon: Sigma, label: 'LaTeX' }))
+const mainFile = computed(() => project.value?.settings.main ?? (isTypst.value ? 'main.typ' : 'main.tex'))
 const collapsed = ref<string[]>([])
 
 // --- Fichier ouvert ---
@@ -56,9 +60,9 @@ const current = computed(() => files.value.find((f) => f.id === fileId.value && 
 const tabs = ref<string[]>([])
 watch(data, (d) => {
   if (!d) return
-  // Premier affichage : fichier principal (LaTeX) ou page d'entrée (site).
+  // Premier affichage : fichier principal (LaTeX, Typst) ou page d'entrée (site).
   if (!fileId.value) {
-    const want = d.project.kind === 'latex' ? d.project.settings.main ?? 'main.tex' : d.project.kind === 'notebook' ? d.project.settings.main ?? 'notebook.ipynb' : d.project.settings.entry ?? 'index.html'
+    const want = isPdfKind(d.project.kind) ? mainFile.value : d.project.kind === 'notebook' ? d.project.settings.main ?? 'notebook.ipynb' : d.project.settings.entry ?? 'index.html'
     const f = d.files.find((x) => x.path === want) ?? d.files.find((x) => !x.is_dir && x.text)
     if (f) open(f.id, true)
   }
@@ -113,7 +117,7 @@ async function convertToNotebook(f: { id: string; path: string }) {
 // --- Actions sur les fichiers ---
 const folderOf = (n: TreeNode | null) => (!n ? '' : n.dir ? n.path : n.path.includes('/') ? n.path.slice(0, n.path.lastIndexOf('/')) : '')
 async function newFile(folder = '') {
-  const name = await promptDialog({ title: t('projects.newFile'), placeholder: isSite.value ? 'page.html' : 'chapitre.tex', confirmLabel: t('common.create') })
+  const name = await promptDialog({ title: t('projects.newFile'), placeholder: isSite.value ? 'page.html' : isTypst.value ? 'chapitre.typ' : 'chapitre.tex', confirmLabel: t('common.create') })
   if (!name) return
   try { const r = await actions.createFile(folder ? `${folder}/${name}` : name); open(r.id) } catch { /* toast par api() */ }
 }
@@ -160,7 +164,7 @@ function nodeMenu(n: TreeNode): MenuItem[] {
     items.push({ label: t('projects.newFile'), icon: FilePlus, onSelect: () => newFile(n.path) }, { label: t('projects.newFolder'), icon: FolderPlus, onSelect: () => newFolder(n.path) }, { label: t('projects.upload'), icon: Upload, onSelect: () => pickUpload(n.path) }, { divider: true })
   }
   if (!n.dir && n.file) {
-    if (canWrite.value && !isNotebook.value && (isSite.value ? /\.html?$/i.test(n.path) : /\.tex$/i.test(n.path))) items.push({ label: isSite.value ? t('projects.setEntry') : t('projects.setMain'), icon: Star, onSelect: () => setMain(n) })
+    if (canWrite.value && !isNotebook.value && (isSite.value ? /\.html?$/i : isTypst.value ? /\.typ$/i : /\.tex$/i).test(n.path)) items.push({ label: isSite.value ? t('projects.setEntry') : t('projects.setMain'), icon: Star, onSelect: () => setMain(n) })
     items.push({ label: t('projects.download'), icon: Download, onSelect: () => window.open(`/api/projects/${id.value}/files/${n.file!.id}/raw`, '_blank') })
     if (canWrite.value && isRmd(n.path)) items.push({ label: t('projects.convertToNotebook'), icon: BookOpen, onSelect: () => convertToNotebook(n.file!) })
   }
@@ -188,10 +192,17 @@ function onEdit(text: string) {
     clearTimeout(reloadTimer)
     reloadTimer = setTimeout(() => previewNonce.value++, 2600)
   }
-  if (!isSite.value && !isNotebook.value && autoCompile.value) {
-    clearTimeout(reloadTimer)
-    reloadTimer = setTimeout(() => compile(), 2500)
-  }
+  if (!isSite.value && !isNotebook.value) scheduleCompile()
+}
+let lastTook = 0
+/**
+ * Compilation automatique après une pause de frappe. Typst suit de près ; un long document attend une pause aussi longue
+ * que sa compilation (5 s au plus), pour ne pas occuper le serveur sans arrêt.
+ */
+function scheduleCompile(delay = isTypst.value ? Math.min(5000, Math.max(600, lastTook)) : 2500) {
+  if (!auto.value) return
+  clearTimeout(reloadTimer)
+  reloadTimer = setTimeout(() => compile(true), delay)
 }
 const lastText = ref('')
 function openUrl(u: string) { if (u) window.open(u, '_blank', 'noopener') }
@@ -227,32 +238,58 @@ async function downloadZip() {
   } catch { /* toast par api() */ }
 }
 
-// --- LaTeX ---
+// --- LaTeX et Typst ---
 const compiling = ref(false)
 const result = ref<CompileResult | null>(null)
 const pdfSrc = ref('')
 const autoCompile = useLocalStorage('looty.latex.auto', false)
+const autoTypst = useLocalStorage('looty.typst.auto', true)
+const auto = computed({
+  // Sans droit de modifier, le PDF de l'équipe suffit : rien à recompiler.
+  get: () => (isTypst.value ? autoTypst.value && canWrite.value : autoCompile.value),
+  set: (v) => { if (isTypst.value) autoTypst.value = v; else autoCompile.value = v },
+})
 const where = useLocalStorage<'server' | 'local'>('looty.latex.where', 'server')
 const showLog = ref(false)
 const errors = computed(() => (result.value?.issues ?? []).filter((i) => i.level === 'error'))
 const warnings = computed(() => (result.value?.issues ?? []).filter((i) => i.level === 'warning'))
-watch(project, (p) => { if (p?.kind === 'latex' && p.last_build_at && !pdfSrc.value) pdfSrc.value = `/api/projects/${p.id}/output.pdf?v=${new Date(p.last_build_at).getTime()}` }, { immediate: true })
-async function compile() {
-  if (!project.value || isSite.value || isNotebook.value || compiling.value || isDemo.value) return
+watch(project, (p) => { if (isPdfKind(p?.kind) && p?.last_build_at && !pdfSrc.value) pdfSrc.value = `/api/projects/${p.id}/output.pdf?v=${new Date(p.last_build_at).getTime()}` }, { immediate: true })
+let running: Promise<void> | null = null
+let again = false
+/** Une demande pendant une compilation en lance une autre à la suite : la dernière frappe est toujours compilée. */
+function compile(quiet = false): Promise<void> {
+  if (!isPdfKind(project.value?.kind) || isDemo.value) return Promise.resolve()
+  if (running) { again = true; return running }
   compiling.value = true
+  running = (async () => {
+    do { again = false; await compileOnce(quiet) } while (again)
+  })().finally(() => { running = null; compiling.value = false })
+  return running
+}
+let lastFailure = ''
+async function compileOnce(quiet: boolean) {
+  const started = Date.now()
   try {
     const overrides: Record<string, string> = {}
     if (current.value?.text && editorRef.value) overrides[current.value.id] = editorRef.value.getText()
-    if (isDesktop && where.value === 'local') {
+    if (!isTypst.value && isDesktop && where.value === 'local') {
       result.value = await compileLocal(overrides)
     } else {
       result.value = await api<CompileResult>(`/api/projects/${id.value}/compile`, { method: 'POST', body: { overrides }, silent: true })
-      if (result.value.pdf) pdfSrc.value = `/api/projects/${id.value}/output.pdf?v=${Date.now()}`
+      if (result.value.pdf) {
+        pdfSrc.value = `/api/projects/${id.value}/output.pdf?v=${Date.now()}`
+        positions.value = result.value.positions ?? []
+      }
     }
-    if (!result.value.pdf) showLog.value = !result.value.issues.length
+    if (!result.value.pdf && !isTypst.value) showLog.value = !result.value.issues.length
+    lastFailure = ''
   } catch (e) {
-    toast.error(errorMessage(e))
-  } finally { compiling.value = false }
+    const message = errorMessage(e)
+    // En automatique, la même erreur ne revient pas à chaque pause de frappe.
+    if (!quiet || message !== lastFailure) toast.error(message)
+    lastFailure = message
+  }
+  lastTook = Date.now() - started
 }
 /** Compilation sur l'ordinateur (application de bureau) : TeX installé localement. */
 async function compileLocal(overrides: Record<string, string>): Promise<CompileResult> {
@@ -287,7 +324,7 @@ async function installMissing() {
       const next = result.value.missing?.find((m) => m.package && !done.includes(m.package))?.package
       if (!next) break
       installing.value = next
-      await api(`/api/projects/${id.value}/latex/packages`, { method: 'POST', body: { package: next }, silent: true })
+      await api(`/api/projects/${id.value}/${isTypst.value ? 'typst' : 'latex'}/packages`, { method: 'POST', body: { package: next }, silent: true })
       done.push(next)
       installing.value = null
       await compile()
@@ -300,17 +337,47 @@ async function installMissing() {
 function pcCommand(m: { file: string; package: string | null }) { return `tlmgr install ${m.package ?? m.file.replace(/\.[^.]+$/, '')}` }
 function goToIssue(i: LatexIssue) {
   if (!i.line) return
-  const path = i.file ?? project.value?.settings.main ?? 'main.tex'
+  goToSource(i.file ?? mainFile.value, i.line)
+}
+function goToSource(path: string, line: number) {
   const f = files.value.find((x) => x.path === path)
   if (!f) return
-  if (f.id !== fileId.value) open(f.id)
-  setTimeout(() => editorRef.value?.goToLine(i.line!), f.id === fileId.value ? 0 : 900)
+  const opened = f.id === fileId.value
+  if (!opened) open(f.id)
+  else if (isMobile.value) mobilePane.value = 'code'
+  setTimeout(() => editorRef.value?.goToLine(line), opened ? 0 : 900)
 }
+/** Police absente : elle se dépose dans le projet, le serveur n'utilise pas les siennes. */
+const missingFont = computed(() => isTypst.value && warnings.value.some((w) => w.message.startsWith('unknown font family')))
+
+// Aperçu synchronisé (Typst) : le PDF suit le curseur, un double clic dans le PDF ramène à la source.
+const pdfRef = ref<{ reveal: (page: number, y: number) => Promise<void> } | null>(null)
+const followCaret = useLocalStorage('looty.typst.follow', true)
+const caret = ref<{ path: string; line: number } | null>(null)
+/** Celles du PDF affiché : après une erreur, le dernier PDF reste, et ses positions avec lui. */
+const positions = shallowRef<TypstPosition[]>([])
+function onCaret(line: number) {
+  if (!current.value) return
+  caret.value = { path: current.value.path, line }
+  follow()
+}
+function follow() {
+  if (!followCaret.value || !caret.value) return
+  const p = placeOfLine(positions.value, caret.value.path, caret.value.line)
+  if (p) pdfRef.value?.reveal(p.page, p.y)
+}
+function onLocate(page: number, y: number) {
+  const p = lineAtPlace(positions.value, page, y)
+  if (p) goToSource(p.file, p.line)
+}
+watch(followCaret, follow)
+// Image ou police ajoutée, fichier renommé : le document peut changer sans une frappe.
+watch(() => files.value.map((f) => f.path).join('\n'), (_, before) => { if (isTypst.value && before) scheduleCompile() })
 const engineItems = [{ value: 'pdflatex', label: 'pdfLaTeX' }, { value: 'xelatex', label: 'XeLaTeX' }, { value: 'lualatex', label: 'LuaLaTeX' }]
 const engineOpen = ref(false)
 async function setEngine(engine: 'pdflatex' | 'xelatex' | 'lualatex') { await actions.update({ settings: { engine } }) }
 
-// Raccourcis : Ctrl+S / Ctrl+Entrée compilent (LaTeX) ou rechargent l'aperçu (site).
+// Raccourcis : Ctrl+S / Ctrl+Entrée compilent (LaTeX, Typst) ou rechargent l'aperçu (site).
 function onKey(e: KeyboardEvent) {
   if ((e.ctrlKey || e.metaKey) && (e.key === 's' || e.key === 'Enter')) {
     e.preventDefault()
@@ -362,7 +429,7 @@ if (!props.embedded) useHead({ title: () => project.value?.name ?? t('projects.t
 <template>
   <div class="pj" @dragover.prevent="onDragOver" @dragleave.self="dropActive = false" @drop.prevent="onDrop">
     <component :is="embedded ? 'div' : AppPageHeader" v-bind="embedded ? { class: 'pj-bar' } : { crumbs: [{ label: t('projects.title'), icon: FolderCode, to: `/w/${wsId}/projects` }, { label: project?.name ?? '…' }] }">
-      <span v-if="embedded && project" class="pj-bar-kind"><component :is="isSite ? Globe : isNotebook ? NotebookText : Sigma" :size="13" /> {{ isSite ? t('projects.site') : isNotebook ? 'Notebook' : 'LaTeX' }}</span>
+      <span v-if="embedded && project" class="pj-bar-kind"><component :is="kindView.icon" :size="13" /> {{ kindView.label }}</span>
       <span v-if="embedded" class="pj-bar-space" />
       <template v-if="project">
         <AppKeywords v-if="!embedded" kind="project" :id="project.id" class="pj-kw" />
@@ -376,7 +443,7 @@ if (!props.embedded) useHead({ title: () => project.value?.name ?? t('projects.t
           <UiButton v-if="data?.can_publish" size="sm" :variant="project.published ? 'secondary' : 'primary'" :icon="Globe" @click="publishOpen = true">{{ project.published ? t('projects.published') : t('projects.publish') }}</UiButton>
         </template>
         <template v-else-if="!isNotebook">
-          <UiButton size="sm" variant="primary" :icon="Play" :loading="compiling" :disabled="isDemo" :title="isDemo ? unavailableLabel() : undefined" class="pj-compile" @click="compile">{{ t('projects.compile') }} <UiKbd :keys="['mod', 'S']" /></UiButton>
+          <UiButton size="sm" variant="primary" :icon="Play" :loading="compiling" :disabled="isDemo" :title="isDemo ? unavailableLabel() : undefined" class="pj-compile" @click="compile()">{{ t('projects.compile') }} <UiKbd :keys="['mod', 'S']" /></UiButton>
         </template>
         <UiMenu v-model:open="moreOpen" :items="moreItems" placement="bottom-end">
           <UiButton size="sm" variant="ghost" :icon="Settings2" :aria-label="t('common.more')" />
@@ -438,7 +505,7 @@ if (!props.embedded) useHead({ title: () => project.value?.name ?? t('projects.t
             />
             <CodeEditor
               v-else-if="current?.text" ref="editorRef" :key="current.id" :file-id="current.id" :path="current.path" :read-only="!canWrite" :user="cursorUser"
-              @status="(s) => (status = s)" @change="onEdit" @collaborators="(c) => (collaborators = c)"
+              @status="(s) => (status = s)" @change="onEdit" @collaborators="(c) => (collaborators = c)" @cursor="onCaret"
             />
             <div v-else-if="imagePreview" class="pj-binary"><img :src="imagePreview" :alt="current?.path" /></div>
             <div v-else-if="current" class="pj-binary">
@@ -465,12 +532,15 @@ if (!props.embedded) useHead({ title: () => project.value?.name ?? t('projects.t
           </template>
           <template v-else>
             <div class="pv-bar">
-              <UiCombobox :model-value="project?.settings.engine ?? 'pdflatex'" v-model:open="engineOpen" :items="engineItems" :width="160" @update:model-value="(v) => setEngine(v as 'pdflatex')">
-                <button class="pv-sel" :disabled="!canWrite">{{ engineItems.find((e) => e.value === (project?.settings.engine ?? 'pdflatex'))?.label }}</button>
-              </UiCombobox>
-              <UiTooltip :text="t('projects.compilePcTitle')"><UiButton size="xs" variant="ghost" :icon="Laptop" :class="{ on: viaPc }" :disabled="isDemo" data-testid="latex-pc" @click="pcOpen = true">{{ t('projects.compilePc') }}</UiButton></UiTooltip>
-              <UiSegmented v-if="isDesktop" v-model="where" :options="[{ value: 'server', icon: Server, title: t('projects.compileServer') }, { value: 'local', icon: Laptop, title: t('projects.compileLocal') }]" />
-              <label class="pv-auto"><UiSwitch v-model="autoCompile" /> {{ t('projects.autoCompile') }}</label>
+              <template v-if="!isTypst">
+                <UiCombobox :model-value="project?.settings.engine ?? 'pdflatex'" v-model:open="engineOpen" :items="engineItems" :width="160" @update:model-value="(v) => setEngine(v as 'pdflatex')">
+                  <button class="pv-sel" :disabled="!canWrite">{{ engineItems.find((e) => e.value === (project?.settings.engine ?? 'pdflatex'))?.label }}</button>
+                </UiCombobox>
+                <UiTooltip :text="t('projects.compilePcTitle')"><UiButton size="xs" variant="ghost" :icon="Laptop" :class="{ on: viaPc }" :disabled="isDemo" data-testid="latex-pc" @click="pcOpen = true">{{ t('projects.compilePc') }}</UiButton></UiTooltip>
+                <UiSegmented v-if="isDesktop" v-model="where" :options="[{ value: 'server', icon: Server, title: t('projects.compileServer') }, { value: 'local', icon: Laptop, title: t('projects.compileLocal') }]" />
+              </template>
+              <label v-if="!isTypst || canWrite" class="pv-auto"><UiSwitch v-model="auto" /> {{ t('projects.autoCompile') }}</label>
+              <UiTooltip v-if="isTypst" :text="t('projects.typst.follow')"><UiButton size="xs" variant="ghost" :icon="LocateFixed" :class="{ on: followCaret }" :aria-label="t('projects.typst.follow')" :aria-pressed="followCaret" data-testid="typst-follow" @click="followCaret = !followCaret" /></UiTooltip>
               <span class="pv-spacer" />
               <span v-if="result" class="pv-result" :class="{ ok: result.ok, bad: !result.pdf }">
                 <component :is="result.ok ? CheckCircle2 : result.pdf ? AlertTriangle : AlertCircle" :size="13" />
@@ -478,22 +548,23 @@ if (!props.embedded) useHead({ title: () => project.value?.name ?? t('projects.t
                 <template v-if="result.local"> · {{ t('projects.local') }}</template>
                 <template v-if="result.via === 'tunnel'"> · {{ t('projects.viaPc') }}</template>
               </span>
-              <UiTooltip :text="t('projects.log')"><UiButton size="xs" variant="ghost" :icon="ScrollText" :aria-label="t('projects.log')" :class="{ on: showLog }" @click="showLog = !showLog" /></UiTooltip>
+              <UiTooltip v-if="!isTypst" :text="t('projects.log')"><UiButton size="xs" variant="ghost" :icon="ScrollText" :aria-label="t('projects.log')" :class="{ on: showLog }" @click="showLog = !showLog" /></UiTooltip>
               <UiTooltip v-if="pdfSrc" :text="t('projects.downloadPdf')"><UiButton size="xs" variant="ghost" :icon="Download" :aria-label="t('projects.downloadPdf')" @click="openUrl(pdfSrc)" /></UiTooltip>
             </div>
             <div v-if="missingList.length" class="pv-missing" data-testid="latex-missing">
               <Package :size="14" class="pv-missing-icon" />
               <div class="pv-missing-body">
-                <div class="pv-missing-title">{{ t('projects.missing.title', { count: missingList.length }) }}</div>
+                <div class="pv-missing-title">{{ t(isTypst ? 'projects.typst.missingTitle' : 'projects.missing.title', { count: missingList.length }) }}</div>
                 <ul class="pv-missing-list">
                   <li v-for="m in missingList" :key="m.file">
                     <code>{{ m.file }}</code>
-                    <template v-if="m.package"> · {{ t('projects.missing.inPackage') }} <strong>{{ m.package }}</strong></template>
+                    <template v-if="isTypst" />
+                    <template v-else-if="m.package"> · {{ t('projects.missing.inPackage') }} <strong>{{ m.package }}</strong></template>
                     <template v-else-if="onServer"> · {{ t('projects.missing.notInTexLive') }}</template>
                     <code v-if="!onServer && (m.package || /\.(sty|cls)$/.test(m.file))" class="pv-missing-cmd">{{ pcCommand(m) }}</code>
                   </li>
                 </ul>
-                <p class="pv-missing-hint">{{ !onServer ? (result?.local ? t('projects.missing.hintLocal') : t('projects.missing.hintPc')) : installable ? t('projects.missing.hintInstall') : missingList.some((m) => m.package) ? t('projects.missing.hintNoRight') : t('projects.missing.hintNotFound') }}</p>
+                <p class="pv-missing-hint">{{ isTypst ? t(installable ? 'projects.typst.hintInstall' : missingList.some((m) => m.package) ? 'projects.missing.hintNoRight' : 'projects.typst.hintUnknown') : !onServer ? (result?.local ? t('projects.missing.hintLocal') : t('projects.missing.hintPc')) : installable ? t('projects.missing.hintInstall') : missingList.some((m) => m.package) ? t('projects.missing.hintNoRight') : t('projects.missing.hintNotFound') }}</p>
               </div>
               <UiButton v-if="installable" size="xs" variant="primary" :icon="Package" :loading="!!installing || compiling" :disabled="isDemo" data-testid="latex-install" @click="installMissing">
                 {{ installing ? t('projects.missing.installing', { name: installing }) : t('projects.missing.install') }}
@@ -502,13 +573,14 @@ if (!props.embedded) useHead({ title: () => project.value?.name ?? t('projects.t
             <div v-if="result && (errors.length || warnings.length)" class="pv-issues">
               <button v-for="(i, k) in [...errors, ...warnings].slice(0, 30)" :key="k" class="pv-issue" :class="i.level" @click="goToIssue(i)">
                 <component :is="i.level === 'error' ? AlertCircle : AlertTriangle" :size="12" />
-                <span v-if="i.line" class="pv-loc">{{ i.file ?? project?.settings.main }}:{{ i.line }}</span>
+                <span v-if="i.line" class="pv-loc">{{ i.file ?? mainFile }}:{{ i.line }}</span>
                 <span class="truncate">{{ i.message }}</span>
               </button>
             </div>
-            <pre v-if="showLog && result" class="pv-log">{{ result.log }}</pre>
+            <p v-if="missingFont" class="pv-hint">{{ t('projects.typst.fontHint') }}</p>
+            <pre v-if="showLog && result && !isTypst" class="pv-log">{{ result.log }}</pre>
             <div v-else class="pv-pdf">
-              <ViewerPdf v-if="pdfSrc" :key="pdfSrc" :src="pdfSrc" :name="`${project?.name}.pdf`" height="100%" />
+              <ViewerPdf v-if="pdfSrc" ref="pdfRef" live :src="pdfSrc" :name="`${project?.name}.pdf`" height="100%" @loaded="follow" @locate="onLocate" />
               <div v-else class="pj-binary muted"><Play :size="22" /><span>{{ t('projects.compileHint') }}</span></div>
             </div>
           </template>
@@ -586,7 +658,7 @@ if (!props.embedded) useHead({ title: () => project.value?.name ?? t('projects.t
 .pv-result { display: inline-flex; align-items: center; gap: 4px; font-family: var(--font-mono); font-size: var(--fs-xs); color: var(--orange); white-space: nowrap; }
 .pv-result.ok { color: var(--green); }
 .pv-result.bad { color: var(--red); }
-.pv-bar :deep(.on) { background: var(--bg-active); }
+.pv-bar :deep(.btn.on) { background: var(--bg-active); }
 .pv-frame { flex: 1; min-height: 0; display: flex; justify-content: center; background: var(--bg-hover); padding: 0; }
 .pv-frame iframe { width: 100%; height: 100%; border: 0; background: var(--bg-card); }
 .pv-frame.tablet iframe { width: 768px; max-width: 100%; margin: 12px 0; border-radius: var(--r-md); box-shadow: var(--shadow-card); height: calc(100% - 24px); }
@@ -600,6 +672,7 @@ if (!props.embedded) useHead({ title: () => project.value?.name ?? t('projects.t
 .pv-missing-list strong { color: var(--text); font-weight: 600; }
 .pv-missing-cmd { display: inline-block; margin-left: 6px; padding: 1px 6px; border-radius: var(--r-sm); background: var(--bg-code); user-select: all; }
 .pv-missing-hint { margin: 0; font-size: var(--fs-xs); color: var(--text-2); }
+.pv-hint { margin: 0; padding: 8px 16px; border-bottom: 1px solid var(--border); font-size: var(--fs-xs); color: var(--text-2); }
 .pv-issues { max-height: 150px; overflow-y: auto; border-bottom: 1px solid var(--border); }
 .pv-issue { width: 100%; display: flex; align-items: center; gap: 6px; padding: 10px 16px; border-top: 1px solid var(--border); border-radius: var(--r-sm); font-size: var(--fs-xs); text-align: left; }
 .pv-issue:hover { background: var(--bg-hover); }

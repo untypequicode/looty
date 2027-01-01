@@ -13,6 +13,7 @@ import { lua } from '@codemirror/legacy-modes/mode/lua'
 import { xml } from '@codemirror/legacy-modes/mode/xml'
 import { autocompletion, snippetCompletion, type Completion, type CompletionContext } from '@codemirror/autocomplete'
 import { COMMANDS } from './latexInput'
+import { isTypstPath, typstAutocomplete, typstLanguage } from './typstLang'
 
 /** Coloration selon l'extension du fichier. */
 export function languageFor(path: string): Extension[] {
@@ -27,6 +28,7 @@ export function languageFor(path: string): Extension[] {
     case 'r': return [StreamLanguage.define(r)]
     case 'tex': case 'sty': case 'cls': case 'ltx': case 'dtx': case 'bib': case 'bbx': case 'cbx': case 'tikz': case 'def':
       return [StreamLanguage.define(stex)]
+    case 'typ': return [typstLanguage]
     case 'yaml': case 'yml': return [StreamLanguage.define(yaml)]
     case 'py': return [StreamLanguage.define(python)]
     case 'lua': return [StreamLanguage.define(lua)]
@@ -68,5 +70,5 @@ const latexAutocomplete = autocompletion({ override: [latexSource], activateOnTy
 
 export const isTexPath = (path: string) => /\.(tex|sty|cls|ltx|dtx|bib|bbx|cbx|tikz|def)$/i.test(path)
 
-/** Complétion : commandes et environnements LaTeX, sinon celle du langage. */
-export const completionFor = (path: string): Extension => (isTexPath(path) ? latexAutocomplete : autocompletion())
+/** Complétion : commandes et environnements LaTeX, fonctions Typst, sinon celle du langage. */
+export const completionFor = (path: string): Extension => (isTexPath(path) ? latexAutocomplete : isTypstPath(path) ? typstAutocomplete : autocompletion())

@@ -1,5 +1,5 @@
 // node --test frontend/tests/codeContrast.test.ts
-// Syntax-highlight colours (--code-* tokens, deletions included) must reach 4.5:1 on --bg-code, in all ten themes, light and dark.
+// Syntax-highlight colours (--code-* tokens, deletions included) must reach 4.5:1 on --bg-code (pages) and --bg (project files), in all ten themes, light and dark.
 // Resolution order per theme and mode: base tokens (tokens.css) then the theme block.
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -55,7 +55,7 @@ function ratio(a: string, b: string): number {
 
 for (const id of THEMES) {
   for (const mode of ['dark', 'light'] as const) {
-    test(`${id} ${mode}: code colours reach 4.5:1 on the code background`, () => {
+    test(`${id} ${mode}: code colours reach 4.5:1 on the code backgrounds`, () => {
       const t = tokens(id, mode)
       const bg = resolve(t, '--bg-code')
       const row: string[] = []

@@ -49,6 +49,12 @@ useHead({ title: () => t('releases.whatsNew') })
           <AppReleaseCredits :release="r" />
           <a v-if="r.platform !== 'web' && data" :href="`${data.repository}/releases/tag/${r.platform}-v${r.version}`" target="_blank" rel="noopener" class="wr-link"><ExternalLink :size="12" /> {{ t('releases.releasePage') }}</a>
         </article>
+        <footer class="wp-legal">
+          <p>{{ t('releases.license') }}</p>
+          <a v-if="data" :href="data.repository" target="_blank" rel="noopener">{{ t('releases.source') }}</a>
+          <a href="/api/releases/third-party-notices" target="_blank" rel="noopener">{{ t('releases.noticesServer') }}</a>
+          <a href="/third-party-notices.txt" target="_blank" rel="noopener">{{ t('releases.noticesWeb') }}</a>
+        </footer>
       </div>
     </div>
   </div>
@@ -75,4 +81,8 @@ ul { margin: 10px 0 0; padding-left: 22px; display: flex; flex-direction: column
 :deep(code) { font-size: 12px; padding: 1px 5px; border-radius: 4px; background: var(--bg-hover); }
 .wr-link { display: inline-flex; align-items: center; gap: 4px; margin-top: 8px; font-size: var(--fs-sm); color: var(--text-2); }
 .wr-link:hover { color: var(--accent); }
+.wp-legal { display: flex; flex-wrap: wrap; gap: 6px 16px; padding: 4px 16px 16px; font-size: var(--fs-sm); color: var(--text-2); }
+.wp-legal p { margin: 0; flex-basis: 100%; }
+.wp-legal a { color: var(--text-2); text-decoration: underline; text-decoration-color: var(--border-strong); text-underline-offset: 2px; }
+.wp-legal a:hover { color: var(--text); text-decoration-color: currentColor; }
 </style>

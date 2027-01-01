@@ -667,7 +667,7 @@ fn study_specs() -> Vec<ToolSpec> {
         "properties": {
             "id": { "type": "string", "description": "Only when updating an existing item (keeps its history)" },
             "type": { "type": "string", "enum": ["single", "multi", "text", "flashcard"] },
-            "prompt": { "type": "string", "description": "Markdown: LaTeX with $...$, code, tables, mermaid and looty-graph blocks" },
+            "prompt": { "type": "string", "description": "Markdown: LaTeX with $...$, code, tables, mermaid, d2 and looty-graph blocks" },
             "choices": { "type": "array", "items": { "type": "object", "properties": { "id": { "type": "string" }, "text": { "type": "string" } }, "required": ["id", "text"] } },
             "answer": { "type": "object" },
             "explanation": { "type": "string", "description": "Markdown, same syntax as the prompt" }
@@ -677,7 +677,7 @@ fn study_specs() -> Vec<ToolSpec> {
     vec![
         ToolSpec {
             name: "create_study_set",
-            description: "Create a PERSONAL entrainement (study set: qcm, questionnaire, flashcards or summary) visible to the user only. Only works in a workspace (or the personal space) for which the user granted 'create study sets' in this conversation. Items are validated strictly; fix and retry on error. Item text (prompt, choices, explanation, flashcard back) supports Markdown: LaTeX ($x^2$), tables, code, callouts, ```mermaid and ```looty-graph blocks.",
+            description: "Create a PERSONAL entrainement (study set: qcm, questionnaire, flashcards or summary) visible to the user only. Only works in a workspace (or the personal space) for which the user granted 'create study sets' in this conversation. Items are validated strictly; fix and retry on error. Item text (prompt, choices, explanation, flashcard back) supports Markdown: LaTeX ($x^2$), tables, code, callouts, ```mermaid, ```d2 and ```looty-graph blocks.",
             parameters: json!({
                 "type": "object",
                 "properties": {

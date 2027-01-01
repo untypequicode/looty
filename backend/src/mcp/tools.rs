@@ -237,7 +237,7 @@ pub static TOOLS: &[Tool] = &[
     Tool {
         name: "page_writing_guide",
         title: "How to write a page",
-        description: "The exact syntax pages accept: Markdown, tables, callouts, LaTeX formulas, Mermaid diagrams and Looty graphs. Read it before create_page or append_to_page when the text has more than headings, lists and links.",
+        description: "The exact syntax pages accept: Markdown, tables, callouts, LaTeX formulas, Mermaid and D2 diagrams, and Looty graphs. Read it before create_page or append_to_page when the text has more than headings, lists and links.",
         level: Level::Read,
         writes_page: false,
         schema: || object(json!({}), &[]),
@@ -321,7 +321,7 @@ pub static TOOLS: &[Tool] = &[
     Tool {
         name: "list_projects",
         title: "List projects",
-        description: "List the projects of a workspace (LaTeX documents, notebooks, small websites).",
+        description: "List the projects of a workspace (LaTeX and Typst documents, notebooks, small websites).",
         level: Level::Read,
         writes_page: false,
         schema: || object(json!({ "workspace_id": id("Workspace") }), &["workspace_id"]),
@@ -453,10 +453,10 @@ pub static TOOLS: &[Tool] = &[
     Tool {
         name: "create_project",
         title: "Create a project",
-        description: "Create a page that carries a project: a Python notebook, a LaTeX document or a small website. It starts almost empty; then use write_notebook for a notebook, or write_project_file for the others (main.tex, index.html). Under a portal, it becomes one of the portal's own pages.",
+        description: "Create a page that carries a project: a Python notebook, a LaTeX document, a Typst document or a small website. It starts almost empty; then use write_notebook for a notebook, or write_project_file for the others (main.tex, main.typ, index.html). Under a portal, it becomes one of the portal's own pages.",
         level: Level::Write,
         writes_page: false,
-        schema: || object(json!({ "workspace_id": id("Workspace"), "kind": { "type": "string", "enum": ["notebook", "latex", "website"] }, "title": text("Title"), "inside_item_id": id("Put it at the end of this item of a portal, a section for example; it becomes one of the portal's own pages. Instead of parent_page_id"), "parent_page_id": id("Create it under this page") }), &["workspace_id", "kind", "title"]),
+        schema: || object(json!({ "workspace_id": id("Workspace"), "kind": { "type": "string", "enum": ["notebook", "latex", "typst", "website"] }, "title": text("Title"), "inside_item_id": id("Put it at the end of this item of a portal, a section for example; it becomes one of the portal's own pages. Instead of parent_page_id"), "parent_page_id": id("Create it under this page") }), &["workspace_id", "kind", "title"]),
         refs: &[need("workspace_id", Kind::Workspace), maybe("parent_page_id", Kind::Page), maybe("inside_item_id", Kind::PortalItem)],
         allowed: Some(f!(can_create_page)),
         publishes: None,
@@ -465,7 +465,7 @@ pub static TOOLS: &[Tool] = &[
     Tool {
         name: "write_project_file",
         title: "Write a project file",
-        description: "Create a text file in a project, or replace it entirely (LaTeX, HTML, CSS, JavaScript, Python, CSV…). Missing folders are created. The file it replaces is kept for 30 days. For a notebook use write_notebook. Refused when the project is visible outside Looty (published website, page with a public link).",
+        description: "Create a text file in a project, or replace it entirely (LaTeX, Typst, HTML, CSS, JavaScript, Python, CSV…). Missing folders are created. The file it replaces is kept for 30 days. For a notebook use write_notebook. Refused when the project is visible outside Looty (published website, page with a public link).",
         level: Level::Write,
         writes_page: false,
         schema: || object(json!({ "project_id": id("Project"), "path": text("Path in the project, like chapters/intro.tex"), "content": text("Whole content of the file") }), &["project_id", "path", "content"]),
@@ -520,11 +520,11 @@ pub static TOOLS: &[Tool] = &[
     },
     Tool {
         name: "compile_latex",
-        title: "Compile a LaTeX project",
-        description: "Compile a LaTeX project and refresh its PDF, the one a portal shows. Returns the errors if it fails.",
+        title: "Compile a LaTeX or Typst project",
+        description: "Compile a LaTeX or Typst project and refresh its PDF, the one a portal shows. Returns the errors if it fails.",
         level: Level::Write,
         writes_page: false,
-        schema: || object(json!({ "project_id": id("LaTeX project") }), &["project_id"]),
+        schema: || object(json!({ "project_id": id("LaTeX or Typst project") }), &["project_id"]),
         refs: &[need("project_id", Kind::Project)],
         allowed: Some(f!(can_write_project)),
         publishes: None,
@@ -668,7 +668,7 @@ pub static TOOLS: &[Tool] = &[
     Tool {
         name: "link_page_to_portal",
         title: "Link a page to a portal",
-        description: "Show an existing page of the portal's own workspace in it (only the person can link one from another workspace, in Looty): a text page, a presentation, or the page of a LaTeX project or notebook. The page stays where it is, and the person must be able to edit it. Nothing changes online.",
+        description: "Show an existing page of the portal's own workspace in it (only the person can link one from another workspace, in Looty): a text page, a presentation, or the page of a LaTeX or Typst project, or of a notebook. The page stays where it is, and the person must be able to edit it. Nothing changes online.",
         level: Level::Write,
         writes_page: false,
         schema: || {
@@ -1645,7 +1645,7 @@ fn description_html(md: &str) -> ApiResult<Option<String>> {
                 Block::Tasks(i) => vec![Block::Tasks(i.into_iter().map(|(d, b)| (d, simple(b))).collect())],
                 Block::Quote(b) | Block::Notice(_, b) => vec![Block::Quote(simple(b))],
                 Block::Toggle(_, title, b) => std::iter::once(Block::Para(plain(title))).chain(simple(b)).collect(),
-                Block::Math(s) | Block::Mermaid(s) | Block::Graph(s) => vec![Block::Code(None, s)],
+                Block::Math(s) | Block::Mermaid(s) | Block::D2(s) | Block::Graph(s) => vec![Block::Code(None, s)],
                 Block::Table(rows) => rows
                     .into_iter()
                     .map(|r| {

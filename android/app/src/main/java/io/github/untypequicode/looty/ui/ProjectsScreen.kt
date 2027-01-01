@@ -47,19 +47,23 @@ import kotlinx.serialization.json.put
 
 private fun kindIcon(kind: String) = when (kind) {
     "latex" -> Icons.Outlined.Functions
+    "typst" -> Icons.Outlined.TextFields
     "notebook" -> Icons.Outlined.Terminal
     else -> Icons.Outlined.Language
 }
 
-private fun kindLabel(kind: String) = when (kind) { "latex" -> R.string.kind_latex; "notebook" -> R.string.kind_notebook; else -> R.string.kind_site }
+private fun kindLabel(kind: String) = when (kind) { "latex" -> R.string.kind_latex; "typst" -> R.string.kind_typst; "notebook" -> R.string.kind_notebook; else -> R.string.kind_site }
+
+private fun isPdfKind(kind: String) = kind == "latex" || kind == "typst"
 
 private val TEMPLATES = mapOf(
     "site" to listOf("starter" to R.string.tpl_starter, "blank" to R.string.tpl_blank),
     "latex" to listOf("article" to R.string.tpl_article, "report" to R.string.tpl_report, "beamer" to R.string.tpl_beamer, "letter" to R.string.tpl_letter, "blank" to R.string.tpl_blank),
+    "typst" to listOf("article" to R.string.tpl_article, "report" to R.string.tpl_report, "slides" to R.string.tpl_slides, "letter" to R.string.tpl_letter, "blank" to R.string.tpl_blank),
     "notebook" to listOf("starter" to R.string.tpl_starter, "data" to R.string.tpl_data, "blank" to R.string.tpl_blank),
 )
 
-/** Projets de l'espace : mini-sites, LaTeX, notebooks. */
+/** Projets de l'espace : mini-sites, LaTeX, Typst, notebooks. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ProjectsScreen(state: AppState, onBack: () -> Unit, onOpen: (String) -> Unit) {
@@ -88,7 +92,7 @@ fun ProjectsScreen(state: AppState, onBack: () -> Unit, onOpen: (String) -> Unit
                                 stringResource(kindLabel(p.kind)),
                                 pluralStringResource(R.plurals.n_files, p.files.toInt(), p.files.toInt()),
                                 if (p.kind == "site" && p.published) stringResource(R.string.published) else null,
-                                when (p.last_build_ok) { true -> stringResource(R.string.build_ok); false -> stringResource(R.string.build_failed); null -> null }.takeIf { p.kind == "latex" },
+                                when (p.last_build_ok) { true -> stringResource(R.string.build_ok); false -> stringResource(R.string.build_failed); null -> null }.takeIf { isPdfKind(p.kind) },
                             ).joinToString(" · "),
                             leading = { Icon(kindIcon(p.kind), null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant) },
                             trailing = { Icon(Icons.Outlined.ChevronRight, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant) },
@@ -116,7 +120,7 @@ private fun NewProjectDialog(onDismiss: () -> Unit, onCreate: (String, String, S
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 OutlinedTextField(name, { name = it }, singleLine = true, label = { Text(stringResource(R.string.label_name)) }, modifier = Modifier.fillMaxWidth())
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf("site", "latex", "notebook").forEach { k ->
+                    listOf("site", "latex", "typst", "notebook").forEach { k ->
                         FilterChip(kind == k, { kind = k; tpl = TEMPLATES[k]!!.first().first }, label = { Text(stringResource(kindLabel(k))) }, leadingIcon = { Icon(kindIcon(k), null, Modifier.size(18.dp)) })
                     }
                 }
@@ -202,8 +206,8 @@ fun ProjectScreen(state: AppState, id: String, onBack: () -> Unit, onFile: (Stri
         LazyColumn(Modifier.padding(padding).fillMaxSize(), contentPadding = PaddingValues(bottom = 48.dp)) {
             if (busy != null) item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
             item { PageHeading(p.name) }
-            // LaTeX : compilation et PDF
-            if (p.kind == "latex") item {
+            // LaTeX et Typst : compilation et PDF
+            if (isPdfKind(p.kind)) item {
                 LootySurface(Modifier.fillMaxWidth().padding(16.dp)) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -221,7 +225,8 @@ fun ProjectScreen(state: AppState, id: String, onBack: () -> Unit, onFile: (Stri
                                 Text(listOfNotNull(i.file?.let { f -> i.line?.let { "$f:$it" } ?: f }, i.message).joinToString(" — "), style = MaterialTheme.typography.bodySmall,
                                     color = if (i.level == "error") MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
                             }
-                            TextButton(onClick = { showLog = !showLog }, contentPadding = PaddingValues(0.dp)) { Text(stringResource(R.string.show_log)) }
+                            // Typst n'a pas de journal : ses messages sont déjà au-dessus.
+                            if (b.log.isNotBlank()) TextButton(onClick = { showLog = !showLog }, contentPadding = PaddingValues(0.dp)) { Text(stringResource(R.string.show_log)) }
                             if (showLog) Text(b.log.takeLast(6000), style = monoStyle(MaterialTheme.typography.bodySmall), modifier = Modifier.horizontalScroll(rememberScrollState()))
                         }
                     }

@@ -1,4 +1,4 @@
-//! Projets (notebook, LaTeX, site) vus par un client MCP : créer, lire, écrire (ADR 0027).
+//! Projets (notebook, LaTeX, Typst, site) vus par un client MCP : créer, lire, écrire (ADR 0027).
 //!
 //! Un projet lu en direct hors de Looty (site publié, page avec un lien public) ne s'écrit pas d'ici : chaque
 //! enregistrement serait une publication. Avant tout remplacement ou suppression, le fichier d'avant est gardé
@@ -74,8 +74,8 @@ pub(super) async fn create(c: &Call<'_>) -> ApiResult<Value> {
     let ws = c.workspace()?;
     let kind = match c.need_str("kind")? {
         "website" => "site",
-        k @ ("notebook" | "latex") => k,
-        _ => return Err(ApiError::bad_request("kind must be notebook, latex or website")),
+        k @ ("notebook" | "latex" | "typst") => k,
+        _ => return Err(ApiError::bad_request("kind must be notebook, latex, typst or website")),
     };
     let page: crate::page::CreatePage = serde_json::from_value(json!({ "title": c.need_str("title")?, "parent_id": super::tools::parent_of(c).await?, "project": { "kind": kind, "template": "blank" } })).map_err(|e| ApiError::Internal(e.to_string()))?;
     let (_, Json(page)) = crate::page::create_page(State(c.state.clone()), c.client.user, Path(ws), Json(page)).await?;
@@ -280,7 +280,7 @@ pub(super) async fn remove(c: &Call<'_>) -> ApiResult<Value> {
     Ok(json!({ "path": path, "removed": true, "note": "It is kept for 30 days; the person can restore it in the project." }))
 }
 
-/// Compile un projet LaTeX : son PDF, celui que montre un portail, est refait.
+/// Compile un projet LaTeX ou Typst : son PDF, celui que montre un portail, est refait.
 pub(super) async fn compile(c: &Call<'_>) -> ApiResult<Value> {
     let Json(r) = crate::latex::compile(State(c.state.clone()), c.client.user, Path(c.need_id("project_id")?), None).await?;
     let log = r["log"].as_str().unwrap_or("");

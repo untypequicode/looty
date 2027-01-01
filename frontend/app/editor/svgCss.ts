@@ -16,3 +16,14 @@ export function stripCssUrls(css: string): string {
     .replace(/url\s*\(\s*(?!['"]?\s*#)[^)]*\)?/gi, 'none')
     .replace(/(?:expression|image-set|-webkit-image-set|image)\s*\(/gi, 'none(')
 }
+
+const EMBEDDED_FONT = /url\(\s*(['"]?)(data:font\/(?:woff2?|ttf|otf);base64,[A-Za-z0-9+/=]+)\1\s*\)/gi
+
+/** Même filtre pour un SVG de D2, dont les polices sont écrites dans le CSS : elles seules sont gardées. */
+export function stripCssUrlsKeepFonts(css: string): string {
+  return css.split(/(@font-face\s*\{[^{}]*\})/i).map((part) => {
+    const family = /^@font-face/i.test(part) && /font-family\s*:\s*([\w-]+)/i.exec(part)?.[1]
+    const src = family && [...part.matchAll(EMBEDDED_FONT)][0]?.[2]
+    return src ? `@font-face{font-family:${family};src:url(${src})}` : stripCssUrls(part)
+  }).join('')
+}

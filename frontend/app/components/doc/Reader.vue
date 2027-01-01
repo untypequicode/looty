@@ -6,6 +6,7 @@ import { useI18n } from '~/composables/useI18n'
 import { useShortcuts } from '~/composables/useShortcuts'
 import { isNativeApp, nativeBack } from '~/composables/useNative'
 import { isEmptyPage, type ReaderProject } from '~/composables/useProjectReader'
+import { isPdfKind } from '~/composables/useProjects'
 
 /**
  * Vue de lecture : interface réduite au texte, réglages de lecture (taille, police, largeur,
@@ -106,7 +107,7 @@ const native = isNativeApp
 
 // --- Onglets « Page » / « Notebook » (ou « PDF ») : projet ouvert par défaut, choix dans l'adresse ---
 const router = useRouter()
-const projectTab = computed(() => (props.project?.kind === 'latex' ? 'pdf' : 'notebook'))
+const projectTab = computed(() => (isPdfKind(props.project?.kind) ? 'pdf' : 'notebook'))
 /** Texte de la page vide : le projet seul, sans barre d'onglets. */
 const showTabs = computed(() => !!props.project && !isEmptyPage(props.page?.content))
 const tab = computed<'page' | 'project'>(() => (!props.project ? 'page' : showTabs.value && route.hash === '#page' ? 'page' : 'project'))
@@ -196,7 +197,7 @@ watch(tab, () => nextTick(() => { collect(); onScroll() }))
         <slot name="before" />
         <div v-if="showTabs" class="rd-tabs" role="tablist" data-testid="rd-tabs">
           <button role="tab" :aria-selected="tab === 'page'" :class="{ on: tab === 'page' }" @click="setTab('page')">{{ t('reader.tabPage') }}</button>
-          <button role="tab" :aria-selected="tab === 'project'" :class="{ on: tab === 'project' }" @click="setTab('project')">{{ project?.kind === 'latex' ? 'PDF' : t('reader.tabNotebook') }}</button>
+          <button role="tab" :aria-selected="tab === 'project'" :class="{ on: tab === 'project' }" @click="setTab('project')">{{ isPdfKind(project?.kind) ? 'PDF' : t('reader.tabNotebook') }}</button>
         </div>
         <DocProjectView v-if="project && tab === 'project'" :project="project" :name="page.title" class="rd-project" />
         <DocViewer v-else :html="page.content" class="rd-content" />

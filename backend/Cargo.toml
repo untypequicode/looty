@@ -39,6 +39,7 @@ yrs = "0.28"
 looty-ai-pages = { path = "crates/ai-pages" }
 looty-core = { path = "crates/core" }
 looty-tunnel-relay = { path = "crates/tunnel-relay" }
+looty-typst = { path = "crates/typst" }
 libc = "0.2"
 axum = { workspace = true, features = ["ws", "multipart"] }
 tower-http = { version = "0.7", features = ["fs", "cors", "set-header", "compression-gzip", "compression-br"] }

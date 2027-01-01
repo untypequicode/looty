@@ -6,12 +6,12 @@ import { extractMath, injectMath, type MathPart } from './chatMathParse.ts'
 /**
  * Markdown riche partagé (chat de l'assistant, entraînements, aperçus) : Markdown GFM, formules
  * KaTeX, encadrés `:::info`, listes de tâches en lecture seule, tableaux, blocs de code. Les
- * blocs `mermaid` et `looty-graph` fermés sortent en emplacements `.rich-diagram` que le
+ * blocs `mermaid`, `d2` et `looty-graph` fermés sortent en emplacements `.rich-diagram` que le
  * composant `RichMarkdown` dessine ensuite, à la demande (voir `richMarkdown.ts`).
  */
 
 export const CALLOUTS = ['info', 'success', 'warning', 'tip'] as const
-export const DIAGRAM_LANGS = { mermaid: 'mermaid', 'looty-graph': 'graph' } as const
+export const DIAGRAM_LANGS = { mermaid: 'mermaid', d2: 'd2', 'looty-graph': 'graph' } as const
 export interface RichOptions {
   /** Pas de bloc englobant (`<p>`) : choix de réponse, énoncé court. */
   inline?: boolean

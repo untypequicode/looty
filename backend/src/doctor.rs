@@ -75,6 +75,7 @@ pub async fn run(pool: Option<&PgPool>, base_url: &str, local_accounts: bool, he
     out.push(check_secret_key());
     out.push(check_turn().await);
     out.push(check_latex().await);
+    out.push(check_typst().await);
     out.push(check_version(pool).await);
     out
 }
@@ -301,6 +302,22 @@ async fn check_latex() -> Check {
         Ok(r) if r.status().is_success() => check("latex", Status::Ok, "", format!("{repo} · {}", dir.display())),
         Ok(r) => check("latex", Status::Warn, "latex_repo_unreachable", format!("{repo}: HTTP {}", r.status())),
         Err(e) => check("latex", Status::Warn, "latex_repo_unreachable", format!("{repo}: {}", chain(&e))),
+    }
+}
+
+/// Paquets Typst de l'instance (ADR 0036). Dépôt injoignable : simple avertissement, les documents compilent quand même.
+async fn check_typst() -> Check {
+    let (dir, repo) = (crate::typst::packages_dir(), crate::typst::repository());
+    let probe = dir.join(".doctor-probe");
+    if std::fs::create_dir_all(&dir).and_then(|_| std::fs::write(&probe, b"ok")).is_err() {
+        return check("typst", Status::Error, "typst_not_writable", dir.display().to_string());
+    }
+    let _ = std::fs::remove_file(&probe);
+    let Some(http) = client(true) else { return check("typst", Status::Error, "client", "") };
+    match http.head(format!("{repo}/preview/index.json")).send().await {
+        Ok(r) if r.status().is_success() => check("typst", Status::Ok, "", format!("{repo} · {}", dir.display())),
+        Ok(r) => check("typst", Status::Warn, "typst_repo_unreachable", format!("{repo}: HTTP {}", r.status())),
+        Err(e) => check("typst", Status::Warn, "typst_repo_unreachable", format!("{repo}: {}", chain(&e))),
     }
 }
 

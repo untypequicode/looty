@@ -27,6 +27,12 @@ description: "Secure a self-hosted Looty instance: strong secrets, never enablin
 
 A LaTeX document is a program. On the server, Looty runs the TeX engine directly (never `latexmk`, so a `latexmkrc` in a project is ignored), with shell escape off, without the settings and secrets of the server in its environment and, in the Docker image, as a user without rights (`LATEX_UID`). For this, the first compilation closes `backend/uploads` and `backend/backups` to the other users of the machine: a backup script that copies them must run as root. If your team does not use LaTeX, an image built without it (`--build-arg WITH_LATEX=0`) removes the question.
 
+## Typst projects
+
+A Typst document is a program too. The server compiles it in a separate process, without network access, without its settings and secrets, with 4 GiB of memory and 30 seconds at most, and in the Docker image as the same user without rights as LaTeX (`LATEX_UID`). WebAssembly plugins that come with some packages run in Typst's interpreter, inside these limits, without access to the system.
+
+Packages come only from Typst Universe (`packages.typst.org`), when someone who can edit a project asks for one. Set `TYPST_PACKAGE_REPOSITORY` to use an internal mirror, or turn the feature off in *Administration > Instance*. Without internet access, documents that import no package compile normally, and you can put packages by hand in `backend/uploads/typst/packages/preview/<name>/<version>` (or `local/<name>/<version>`, imported as `@local/<name>:<version>`).
+
 ## Uploaded files
 
 Since 0.67.0 the files under `/uploads/` (images and attachments of pages, tasks, avatars) are **not public any more**.

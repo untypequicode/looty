@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { FolderCode, Plus, Globe, Sigma, CheckCircle2, AlertCircle, NotebookText, Search, FileText, FilePlus2, MoreHorizontal, ExternalLink, Presentation, Mail, BookOpen, BarChart3, LayoutTemplate, LockKeyhole } from 'lucide-vue-next'
+import { FolderCode, Plus, Globe, Sigma, CheckCircle2, AlertCircle, NotebookText, Search, FileText, FilePlus2, MoreHorizontal, ExternalLink, Presentation, Mail, BookOpen, BarChart3, LayoutTemplate, LockKeyhole, Type } from 'lucide-vue-next'
 import type { Component } from 'vue'
 import { useQueryClient } from '@tanstack/vue-query'
 import type { MenuItem } from '~/components/ui/Menu.vue'
@@ -9,12 +9,12 @@ import { useWorkspace, links, wsKeys } from '~/composables/useWorkspace'
 import { useAccess } from '~/composables/useAccess'
 import { usePages } from '~/composables/usePages'
 import { fold } from '~/utils/fold'
-import { useProjectList, projectKeys, type ProjectKind, type Project, type ProjectSummary } from '~/composables/useProjects'
+import { useProjectList, projectKeys, isPdfKind, type ProjectKind, type Project, type ProjectSummary } from '~/composables/useProjects'
 
 definePageMeta({ layout: 'workspace' })
 
 /**
- * Projets de l'espace (LaTeX, sites, notebooks). Un projet vit de préférence dans les
+ * Projets de l'espace (LaTeX, Typst, sites, notebooks). Un projet vit de préférence dans les
  * documents : sa page s'ouvre sur ses fichiers et son aperçu, avec les droits de la page.
  */
 const { t, relativeTime } = useI18n()
@@ -33,6 +33,7 @@ const canCreate = computed(() => allows('docs', 'edit'))
 
 const KIND: Record<ProjectKind, { icon: Component; label: () => string }> = {
   latex: { icon: Sigma, label: () => 'LaTeX' },
+  typst: { icon: Type, label: () => 'Typst' },
   site: { icon: Globe, label: () => t('projects.site') },
   notebook: { icon: NotebookText, label: () => 'Notebook' },
 }
@@ -43,6 +44,8 @@ const gallery = computed(() => [
   { kind: 'latex' as const, template: 'report', icon: BookOpen, label: t('projects.templates.report'), hint: t('projects.templates.reportHint') },
   { kind: 'latex' as const, template: 'beamer', icon: Presentation, label: t('projects.templates.beamer'), hint: t('projects.templates.beamerHint') },
   { kind: 'latex' as const, template: 'letter', icon: Mail, label: t('projects.templates.letter'), hint: t('projects.templates.letterHint') },
+  { kind: 'typst' as const, template: 'article', icon: FileText, label: t('projects.templates.typstArticle'), hint: t('projects.templates.typstArticleHint') },
+  { kind: 'typst' as const, template: 'slides', icon: Presentation, label: t('projects.templates.typstSlides'), hint: t('projects.templates.typstSlidesHint') },
   { kind: 'site' as const, template: 'starter', icon: LayoutTemplate, label: t('projects.templates.siteStarter'), hint: t('projects.templates.siteStarterHint') },
   { kind: 'notebook' as const, template: 'data', icon: BarChart3, label: t('projects.templates.nbData'), hint: t('projects.templates.nbDataHint') },
 ])
@@ -58,6 +61,14 @@ const templates = computed(() => form.kind === 'notebook'
     ]
   : form.kind === 'site'
   ? [{ value: 'starter', label: t('projects.templates.siteStarter'), hint: t('projects.templates.siteStarterHint') }, { value: 'blank', label: t('projects.templates.blank'), hint: t('projects.templates.siteBlankHint') }]
+  : form.kind === 'typst'
+  ? [
+      { value: 'article', label: t('projects.templates.article'), hint: t('projects.templates.articleHint') },
+      { value: 'report', label: t('projects.templates.report'), hint: t('projects.templates.reportHint') },
+      { value: 'slides', label: t('projects.templates.slides'), hint: t('projects.templates.beamerHint') },
+      { value: 'letter', label: t('projects.templates.letter'), hint: t('projects.templates.letterHint') },
+      { value: 'blank', label: t('projects.templates.blank'), hint: t('projects.templates.typstBlankHint') },
+    ]
   : [
       { value: 'article', label: t('projects.templates.article'), hint: t('projects.templates.articleHint') },
       { value: 'report', label: t('projects.templates.report'), hint: t('projects.templates.reportHint') },
@@ -69,7 +80,7 @@ watch(() => form.kind, () => { if (!templates.value.some((x) => x.value === form
 function startCreate(kind: ProjectKind = filter.value === 'all' ? 'latex' : filter.value, template?: string) {
   form.kind = kind
   form.name = ''
-  form.template = template ?? (kind === 'latex' ? 'article' : 'starter')
+  form.template = template ?? (isPdfKind(kind) ? 'article' : 'starter')
   createOpen.value = true
 }
 const creating = ref(false)
@@ -125,7 +136,7 @@ useHead({ title: () => t('projects.title') })
     <div class="page-body page-list">
       <div class="page-bar">
         <UiInput v-model="search" :icon="Search" size="sm" class="page-search" :placeholder="t('projects.search')" :aria-label="t('projects.search')" />
-        <UiSegmented v-model="filter" :options="[{ value: 'all', label: t('projects.all') }, { value: 'latex', label: 'LaTeX', icon: Sigma }, { value: 'site', label: t('projects.sites'), icon: Globe }, { value: 'notebook', label: 'Notebooks', icon: NotebookText }]" />
+        <UiSegmented v-model="filter" :options="[{ value: 'all', label: t('projects.all') }, { value: 'latex', label: 'LaTeX', icon: Sigma }, { value: 'typst', label: 'Typst', icon: Type }, { value: 'site', label: t('projects.sites'), icon: Globe }, { value: 'notebook', label: 'Notebooks', icon: NotebookText }]" />
       </div>
       <!-- Galerie de modèles -->
       <section v-if="canCreate && !search" class="pl-gallery">
@@ -162,7 +173,7 @@ useHead({ title: () => t('projects.title') })
             <div class="pl-badges">
               <span v-if="p.page_id" class="pl-badge doc"><FileText :size="11" /> {{ t('projects.inDocs') }}</span>
               <span v-if="p.kind === 'site' && p.published" class="pl-badge live"><Globe :size="11" /> /pages/{{ p.slug }}</span>
-              <span v-if="p.kind === 'latex' && p.last_build_ok != null" class="pl-badge" :class="p.last_build_ok ? 'ok' : 'bad'">
+              <span v-if="isPdfKind(p.kind) && p.last_build_ok != null" class="pl-badge" :class="p.last_build_ok ? 'ok' : 'bad'">
                 <component :is="p.last_build_ok ? CheckCircle2 : AlertCircle" :size="11" /> {{ p.last_build_ok ? t('projects.buildOk') : t('projects.buildFailed') }}
               </span>
             </div>
@@ -173,7 +184,7 @@ useHead({ title: () => t('projects.title') })
 
     <UiDialog v-model:open="createOpen" :title="t('projects.new')" :width="500">
       <form class="pc" @submit.prevent="create">
-        <UiSegmented v-model="form.kind" size="md" :options="[{ value: 'latex', label: 'LaTeX', icon: Sigma }, { value: 'site', label: t('projects.site'), icon: Globe }, { value: 'notebook', label: 'Notebook', icon: NotebookText }]" />
+        <UiSegmented v-model="form.kind" size="md" :options="[{ value: 'latex', label: 'LaTeX', icon: Sigma }, { value: 'typst', label: 'Typst', icon: Type }, { value: 'site', label: t('projects.site'), icon: Globe }, { value: 'notebook', label: 'Notebook', icon: NotebookText }]" />
         <UiInput v-model="form.name" :placeholder="form.kind === 'site' ? t('projects.siteNamePlaceholder') : form.kind === 'notebook' ? t('projects.notebookNamePlaceholder') : t('projects.latexNamePlaceholder')" autofocus maxlength="120" />
         <div class="pc-label">{{ t('projects.template') }}</div>
         <label v-for="tp in templates" :key="tp.value" class="pc-tpl" :class="{ on: form.template === tp.value }">
@@ -207,6 +218,7 @@ useHead({ title: () => t('projects.title') })
 .pl-tpl:hover { background: var(--bg-hover); }
 .pl-tpl:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .pl-tpl.latex { --c: var(--green); }
+.pl-tpl.typst { --c: var(--purple); }
 .pl-tpl.site { --c: var(--blue); }
 .pl-tpl.notebook { --c: var(--orange); }
 .pl-tpl-art { flex: none; width: 32px; height: 32px; border-radius: var(--r-sm); display: grid; place-items: center; color: var(--c); background: color-mix(in srgb, var(--c) 13%, transparent); }
@@ -220,6 +232,7 @@ useHead({ title: () => t('projects.title') })
 .pl-card:hover { border-color: var(--text-3); }
 .pl-card:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
 .pl-card.latex { --c: var(--green); }
+.pl-card.typst { --c: var(--purple); }
 .pl-card.site { --c: var(--blue); }
 .pl-card.notebook { --c: var(--orange); }
 .pl-card-link { position: absolute; inset: 0; z-index: 1; }

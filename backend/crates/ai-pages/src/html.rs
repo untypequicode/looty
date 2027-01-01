@@ -116,7 +116,10 @@ fn html_block<T: ReadTxn>(txn: &T, e: &yrs::XmlElementRef) -> String {
         }
         "horizontalRule" => "<hr>".to_string(),
         "mathBlock" => format!("<div data-type=\"math-block\" latex=\"{}\"></div>", esc(&plain(txn, e))),
-        "mermaid" => format!("<div data-type=\"mermaid\"><pre>{}</pre></div>", esc(&plain(txn, e))),
+        "mermaid" => {
+            let engine = if attr_str(txn, e, "engine").as_deref() == Some("d2") { " data-engine=\"d2\"" } else { "" };
+            format!("<div data-type=\"mermaid\"{engine}><pre>{}</pre></div>", esc(&plain(txn, e)))
+        }
         "graph" => format!("<div data-type=\"graph\"><pre>{}</pre></div>", esc(&plain(txn, e))),
         "table" => {
             let rows: String = e
@@ -520,9 +523,14 @@ impl HtmlParser {
                     out.push(Block::Math(latex));
                 }
                 "div" if kind == "mermaid" || kind == "graph" => {
+                    let d2 = attr(&attrs, "data-engine") == Some("d2");
                     self.pos += 1;
                     let src = self.raw_text("div")?;
-                    out.push(if kind == "mermaid" { Block::Mermaid(src) } else { Block::Graph(src) });
+                    out.push(match kind.as_str() {
+                        "graph" => Block::Graph(src),
+                        _ if d2 => Block::D2(src),
+                        _ => Block::Mermaid(src),
+                    });
                 }
                 other => return Err(other.to_string()),
             }

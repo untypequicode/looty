@@ -53,8 +53,8 @@ async function drawBlocks(html: string): Promise<string> {
     const style = resolveStyle(el.dataset.style)
     try {
       if (el.dataset.type === 'mermaid') {
-        const { renderMermaid } = await import('./mermaid')
-        el.innerHTML = (await renderMermaid(`zip-mermaid-${++n}`, el.textContent ?? '', false, style)).svg
+        const { diagramEngine, renderDiagram } = await import('./diagrams')
+        el.innerHTML = (await renderDiagram(diagramEngine(el.dataset.engine), `zip-mermaid-${++n}`, el.textContent ?? '', false, style)).svg
       } else if (el.dataset.type === 'graph') {
         const { renderGraphImage } = await import('./graphCore')
         const img = doc.createElement('img')

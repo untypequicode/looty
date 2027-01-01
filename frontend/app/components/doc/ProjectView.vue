@@ -6,7 +6,7 @@ import { useI18n } from '~/composables/useI18n'
 
 /**
  * Projet d'une page en lecture : notebook enregistré (sélecteur s'il y en a plusieurs,
- * téléchargement du .ipynb) ou dernier PDF d'un projet LaTeX. Commun au lien public et au
+ * téléchargement du .ipynb) ou dernier PDF d'un projet LaTeX ou Typst. Commun au lien public et au
  * mode lecture des membres.
  */
 const props = defineProps<{ project: ReaderProject; name?: string }>()

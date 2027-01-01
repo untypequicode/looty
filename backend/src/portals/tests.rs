@@ -607,7 +607,11 @@ async fn projects_show_their_result_and_their_sources_only_on_request(pool: PgPo
     let (tex, project) = w.project("Rapport", "latex", &[("main.tex", "\\documentclass{article}"), ("secret.txt", "chut")]).await;
     let nb = r#"{"cells":[{"cell_type":"markdown","source":["Intégrale"]}]}"#;
     let (note, _) = w.project("TP 1", "notebook", &[("notebook.ipynb", nb), ("images/a.png", "PNG"), ("data.csv", "a,b")]).await;
-    for t in [tex, note] {
+    let (typ, typst) = w.project("Notice", "typst", &[("main.typ", "= Notice")]).await;
+    let typst_out = crate::latex::output_path(typst);
+    tokio::fs::create_dir_all(typst_out.parent().unwrap()).await.unwrap();
+    tokio::fs::write(&typst_out, b"%PDF-typst").await.unwrap();
+    for t in [tex, note, typ] {
         assert_eq!(w.link(w.ana, json!({ "kind": "page", "target_id": t })).await.status, 201);
     }
     assert_eq!(entry(&w.preview(w.ana, &[]).await, "Rapport")["notes"]["no_pdf"], true);
@@ -618,6 +622,11 @@ async fn projects_show_their_result_and_their_sources_only_on_request(pool: PgPo
     let (kt, kn) = (w.key("Rapport").await, w.key("TP 1").await);
     let body = w.visit(None, &format!("/items/{kt}")).await.body;
     assert_eq!((body["type"].clone(), body["project"]["has_pdf"].clone(), body["project"]["sources"].clone()), (json!("latex"), json!(true), json!(false)));
+    let ky = w.key("Notice").await;
+    assert_eq!(w.visit(None, &format!("/items/{ky}")).await.body["type"], json!("typst"));
+    assert_eq!(w.visit(None, &format!("/items/{ky}/files/output.pdf")).await.raw, b"%PDF-typst");
+    assert_eq!(w.visit(None, &format!("/items/{ky}/files/main.typ")).await.status, 404);
+    let _ = tokio::fs::remove_dir_all(typst_out.parent().unwrap()).await;
     let body = w.visit(None, &format!("/items/{kn}")).await.body;
     assert_eq!((body["project"]["main"].clone(), body["project"]["notebooks"].clone()), (json!("notebook.ipynb"), json!(["notebook.ipynb"])));
     assert_eq!(w.visit(None, &format!("/items/{kn}/files/nb/notebook.ipynb")).await.raw, nb.as_bytes());
