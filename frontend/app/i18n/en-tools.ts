@@ -1,4 +1,5 @@
 export default {
+  vim: { label: 'Vim keys', hint: 'In the editors of project files (code, LaTeX, Markdown…) and notebooks. Pages keep their own editor.' },
   spell: {
     title: 'Writing', check: 'Spell checker', checkHint: 'Underlines misspelled words in documents, descriptions and comments.',
     lang: 'Spelling language', langHint: 'In a browser, the dictionaries are your browser’s (Chrome: Settings → Languages → Spell check; Firefox: right-click → Languages). The desktop app always checks French and English.', auto: 'Interface language',

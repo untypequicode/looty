@@ -1,0 +1,45 @@
+[package]
+name = "looty-cli"
+version = "0.1.0"
+edition = "2021"
+description = "Command line client for a Looty server: tasks, agenda and Markdown pages"
+license = "GPL-3.0-only"
+repository = "https://github.com/untypequicode/looty"
+publish = false
+
+[[bin]]
+name = "looty"
+path = "src/main.rs"
+
+[dependencies]
+chrono = { version = "0.4", default-features = false, features = ["clock", "serde"] }
+clap = { version = "4", features = ["derive", "env"] }
+clap_complete = "4"
+rpassword = "8"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+unicode-width = "0.2"
+# ring rather than aws-lc: no C toolchain beyond a compiler, on every target (as in bridge/).
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+ureq = { version = "3", default-features = false, features = ["rustls-no-provider", "platform-verifier", "json"] }
+uuid = { version = "1", features = ["v4"] }
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = true
+panic = "abort"
+
+[package.metadata.deb]
+name = "looty-cli"
+maintainer = "Looty contributors <noreply@github.com>"
+section = "utils"
+# /usr/bin/looty belongs to the desktop application's package.
+assets = [
+  ["target/release/looty", "usr/bin/looty-cli", "755"],
+  ["README.md", "usr/share/doc/looty-cli/README.md", "644"],
+]

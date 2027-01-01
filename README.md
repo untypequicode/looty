@@ -84,6 +84,7 @@ The compose files are rendered from `deploy/templates/` by `deploy/render.sh`: e
 
 ```
 backend/         Rust API (axum, PostgreSQL); release notes in releases.json
+cli/             looty, the command line client (Rust)
 frontend/        Nuxt 3 single-page app
 collaboration/   Hocuspocus server for real-time documents
 desktop/         Tauri v2 app (Linux, Windows) and Debian packaging

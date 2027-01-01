@@ -130,6 +130,8 @@ export default {
     general: 'General', navigation: 'Navigation', board: 'Board', editor: 'Editor', commandPalette: 'Command palette',
     nextTask: 'Next task', prevTask: 'Previous task', nextColumn: 'Next column', prevColumn: 'Previous column',
     openTask: 'Open task', toggleDone: 'Complete / reopen', assign: 'Assign', priority: 'Priority', filter: 'Filter',
+    lists: 'Lists (My tasks, Inbox, Documents)', nextRow: 'Next row', prevRow: 'Previous row', listToggle: 'My tasks: complete. Inbox: read / unread', listAllRead: 'Inbox: mark all as read',
+    listFilter: 'Documents: filter', listFavorite: 'Documents: favorite', shiftColumn: 'Move to the previous / next column',
     blockMenu: 'Block menu', findInPage: 'Find in page', moveBlockUp: 'Move block',
     slides: 'Presentations', slidesCopy: 'Copy the selection (or the slide)', slidesCut: 'Cut', slidesPaste: 'Paste (also from another presentation)',
     slidesSelectAll: 'Select all elements', slidesNext: 'Select the next element', slidesPrev: 'Select the previous element',

@@ -70,8 +70,7 @@ const completing = ref<Set<string>>(new Set())
 /** Tâche individuelle d'un autre : je ne peux pas valider à sa place. */
 const canCheck = (tk: MyTask) => tk.assigned_to_me || !tk.is_per_person
 const isDone = (tk: MyTask) => completing.value.has(tk.id) !== tk.done_by_me
-async function complete(tk: MyTask, e: MouseEvent) {
-  const button = e.currentTarget as Element
+async function complete(tk: MyTask, button: Element) {
   if (tk.is_blocked && !tk.done_by_me && !(await confirmBlockedTask(tk.id))) return
   completing.value = new Set([...completing.value, tk.id])
   motion.pulse(button)
@@ -96,6 +95,16 @@ watch([panelOpen, root], ([open, el], old) => {
   const margin = parseFloat(getComputedStyle(el).paddingLeft)
   motion.reserve(el, open ? Math.min(PANEL_WIDTH, (area?.clientWidth ?? 0) - PANEL_MARGIN) : margin, was !== null)
 }, { flush: 'post', immediate: true })
+
+useListNav(root, {
+  enabled: () => !panelOpen.value,
+  actions: {
+    x: (id, row) => {
+      const tk = tasks.value?.find((x) => x.id === id)
+      if (tk && canCheck(tk) && !completing.value.has(id)) complete(tk, row.querySelector('.mt-check') ?? row)
+    },
+  },
+})
 
 watch([groups, root], () => nextTick(() => root.value && motion.stagger(root.value.querySelectorAll('.mt-row'), { y: 4, each: 0.012 })), { once: true })
 useHead({ title: () => t('nav.myTasks') })
@@ -123,8 +132,8 @@ useHead({ title: () => t('nav.myTasks') })
         </div>
         <section v-for="g in groups" :key="g.key" class="mt-group">
           <h2 class="mt-group-title" :class="g.tone">{{ g.label }} <span class="faint tabular">{{ g.items.length }}</span></h2>
-          <NuxtLink v-for="tk in g.items" :key="tk.id" :to="openTaskQuery(tk.id)" :data-task-id="tk.id" class="mt-row" :class="{ done: isDone(tk), open: tk.id === taskId }">
-            <button v-if="canCheck(tk)" class="mt-check" :aria-label="tk.done_by_me ? t('task.reopen') : t('task.markDone')" @click.prevent.stop="complete(tk, $event)">
+          <NuxtLink v-for="tk in g.items" :key="tk.id" :to="openTaskQuery(tk.id)" :data-task-id="tk.id" :data-nav-id="tk.id" class="mt-row" :class="{ done: isDone(tk), open: tk.id === taskId }">
+            <button v-if="canCheck(tk)" class="mt-check" :aria-label="tk.done_by_me ? t('task.reopen') : t('task.markDone')" @click.prevent.stop="complete(tk, $event.currentTarget as Element)">
               <CheckCircle2 v-if="isDone(tk)" :size="16" class="ok" />
               <Circle v-else :size="16" />
             </button>
@@ -173,6 +182,7 @@ useHead({ title: () => t('nav.myTasks') })
   border-bottom: 1px solid var(--border); transition: background var(--dur-fast), opacity var(--dur-slow);
 }
 .mt-row:hover { background: var(--bg-hover); }
+.mt-row:focus-visible { outline-offset: -2px; }
 .mt-row.done { opacity: 0.45; }
 .mt-mine { font-size: var(--fs-sm); color: var(--accent-text, var(--accent)); flex: none; order: 4; }
 .mt-people { display: flex; flex: none; width: 54px; order: 6; }

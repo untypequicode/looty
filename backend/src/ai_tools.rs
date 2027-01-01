@@ -476,6 +476,14 @@ pub async fn change_for_client(pool: &PgPool, user: &AuthUser, page_id: Uuid, ch
     write_locked(pool, user, page_id, change, None, public_ok).await
 }
 
+/// Comme `change_for_client`, sur une page publique comprise. Avec `expected`, refusé si le texte n'est plus celui-là.
+pub async fn change_if_unchanged(pool: &PgPool, user: &AuthUser, page_id: Uuid, change: Change<'_>, expected: Option<&str>) -> ApiResult<Option<Uuid>> {
+    write_locked(pool, user, page_id, change, expected, true).await.map_err(|e| match e {
+        ApiError::Conflict(m) if m.starts_with("suggestion_stale") => ApiError::Conflict("page_changed_meanwhile: read the page again and retry".into()),
+        e => e,
+    })
+}
+
 /// Le changement tel qu'il s'appliquerait, sans rien écrire : un refus se dit avant de demander un accord.
 pub async fn check_change(pool: &PgPool, page_id: Uuid, change: Change<'_>) -> ApiResult<()> {
     let (state, content): (Option<Vec<u8>>, Option<String>) = sqlx::query_as("SELECT yjs_state, content FROM pages WHERE id = $1").bind(page_id).fetch_one(pool).await?;

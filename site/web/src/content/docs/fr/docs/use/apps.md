@@ -28,6 +28,10 @@ Windows 10 et 11. L’installateur est réservé à votre utilisateur. Windows p
 
 Il n’y a pas d’app sur l’App Store. Ouvrez votre instance dans Safari, puis *Partager > Sur l’écran d’accueil* : Looty s’ouvre en plein écran et peut envoyer des notifications.
 
+## Terminal
+
+Sous Linux et macOS, `curl -fsSL https://looty.untypequicode.fr/cli.sh | sh` ; sous Windows, dans PowerShell, `irm https://looty.untypequicode.fr/cli.ps1 | iex`. Voir [ligne de commande](/fr/docs/use/features/command-line/).
+
 ## Hors ligne
 
 Les apps Android et bureau gardent vos données sur l’appareil. Vous pouvez lire et modifier sans connexion ; les documents fusionnent à la reconnexion. Les fichiers Moodle peuvent aussi être conservés hors ligne (voir [Moodle](/fr/docs/use/features/moodle/)).

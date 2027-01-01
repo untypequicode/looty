@@ -13,6 +13,8 @@ import { searchKeymap, highlightSelectionMatches } from '@codemirror/search'
 import { yCollab, yUndoManagerKeymap } from 'y-codemirror.next'
 import { languageFor, completionFor } from '~/editor/codeLang'
 import { socketBase } from '~/composables/useRealtime'
+import { useUserPrefs } from '~/composables/usePrefs'
+import { vimExtension } from '~/editor/vim'
 
 /**
  * Éditeur de code partagé : fichier texte d'un projet, édité à plusieurs en direct
@@ -35,6 +37,8 @@ const provider = new HocuspocusProvider({ url: collabUrl, name: `file:${props.fi
 provider.awareness?.setLocalStateField('user', { name: props.user.name, color: props.user.color, colorLight: `${props.user.color}33` })
 const undoManager = new Y.UndoManager(ytext)
 const editable = new Compartment()
+const vimKeys = new Compartment()
+const { prefs } = useUserPrefs()
 let view: EditorView | null = null
 
 const theme = EditorView.theme({
@@ -59,6 +63,7 @@ onMounted(() => {
     state: EditorState.create({
       doc: ytext.toString(),
       extensions: [
+        vimKeys.of([]),
         lineNumbers(), highlightActiveLineGutter(), highlightSpecialChars(), foldGutter(), drawSelection(), dropCursor(),
         EditorState.allowMultipleSelections.of(true), indentOnInput(), syntaxHighlighting(defaultHighlightStyle, { fallback: true }),
         bracketMatching(), closeBrackets(), rectangularSelection(), crosshairCursor(), highlightActiveLine(), highlightSelectionMatches(),
@@ -73,6 +78,11 @@ onMounted(() => {
       ],
     }),
   })
+  watch(() => !!prefs.value.vim, async (on) => {
+    const extension = await vimExtension(on)
+    // Réglage changé, ou éditeur fermé, pendant le chargement.
+    if (on === !!prefs.value.vim) view?.dispatch({ effects: vimKeys.reconfigure(extension) })
+  }, { immediate: true })
 })
 
 provider.on('synced', () => { emit('status', 'synced'); emit('change', ytext.toString()) })
@@ -88,6 +98,7 @@ watch(() => props.readOnly, (ro) => view?.dispatch({ effects: editable.reconfigu
 onBeforeUnmount(() => {
   recovery.stop()
   view?.destroy()
+  view = null
   provider.destroy()
   ydoc.destroy()
 })

@@ -28,6 +28,10 @@ Windows 10 and 11. The installer is for your user only. Windows may warn about a
 
 There is no App Store app. Open your instance in Safari, then *Share > Add to Home Screen*: Looty opens full screen and can send notifications.
 
+## Terminal
+
+On Linux and macOS, `curl -fsSL https://looty.untypequicode.fr/cli.sh | sh`; on Windows, in PowerShell, `irm https://looty.untypequicode.fr/cli.ps1 | iex`. See [command line](/docs/use/features/command-line/).
+
 ## Offline
 
 The Android and desktop apps keep your data on the device. You can read and edit while disconnected; documents merge when you reconnect. Moodle files can also be kept for offline use (see [Moodle](/docs/use/features/moodle/)).

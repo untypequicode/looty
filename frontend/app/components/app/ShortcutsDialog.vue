@@ -30,7 +30,22 @@ const sections = computed(() => [
       { keys: ['G', 'I'], label: t('nav.inbox') },
       { keys: ['G', 'M'], label: t('nav.myTasks') },
       { keys: ['G', 'D'], label: t('nav.allDocs') },
+      { keys: ['G', 'C'], label: t('calendar.title') },
+      { keys: ['G', 'E'], label: t('nav.mail') },
+      { keys: ['G', 'P'], label: t('projects.title') },
       { keys: ['G', 'S'], label: t('nav.settings') },
+    ],
+  },
+  {
+    title: t('shortcuts.lists'),
+    items: [
+      { keys: ['J'], label: t('shortcuts.nextRow') },
+      { keys: ['K'], label: t('shortcuts.prevRow') },
+      { keys: ['enter'], label: t('common.open') },
+      { keys: ['X'], label: t('shortcuts.listToggle') },
+      { keys: ['shift', 'X'], label: t('shortcuts.listAllRead') },
+      { keys: ['F'], label: t('shortcuts.listFilter') },
+      { keys: ['S'], label: t('shortcuts.listFavorite') },
     ],
   },
   {
@@ -44,6 +59,10 @@ const sections = computed(() => [
       { keys: ['X'], label: t('shortcuts.toggleDone') },
       { keys: ['A'], label: t('shortcuts.assign') },
       { keys: ['P'], label: t('shortcuts.priority') },
+      { keys: ['S'], label: t('task.changeStatus') },
+      { keys: ['D'], label: t('task.dueDate') },
+      { keys: ['shift', 'L'], label: t('task.addLabels') },
+      { keys: ['shift', '←', '→'], label: t('shortcuts.shiftColumn') },
       { keys: ['F'], label: t('shortcuts.filter') },
       { keys: ['B'], label: t('github.copyBranchHint') },
     ],
@@ -110,5 +129,5 @@ const sections = computed(() => [
 <style scoped>
 .sc-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 20px 28px; }
 .sc-title { margin: 0 0 4px; font-family: var(--font-display); font-size: var(--fs-lg, 15px); color: var(--text); font-weight: 600; }
-.sc-row { display: flex; align-items: center; justify-content: space-between; height: 36px; font-size: var(--fs-md); border-bottom: 1px solid var(--border); }
+.sc-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 36px; padding: 4px 0; line-height: 1.3; font-size: var(--fs-md); border-bottom: 1px solid var(--border); }
 </style>

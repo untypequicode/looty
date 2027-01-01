@@ -288,6 +288,9 @@ useShortcuts([
   { keys: 'g i', handler: () => navigateTo(links.inbox(wsId.value)) },
   { keys: 'g m', handler: () => navigateTo(links.myTasks(wsId.value)) },
   { keys: 'g d', handler: () => navigateTo(links.docs(wsId.value)) },
+  { keys: 'g c', handler: () => (isGuest.value ? false : navigateTo(links.calendar(wsId.value))) },
+  { keys: 'g e', handler: () => (isGuest.value ? false : navigateTo(links.mail(wsId.value))) },
+  { keys: 'g p', handler: () => (isGuest.value ? false : navigateTo(`/w/${wsId.value}/projects`)) },
   { keys: 'g s', handler: () => navigateTo(links.settings(wsId.value)) },
 ])
 

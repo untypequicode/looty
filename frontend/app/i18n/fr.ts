@@ -130,6 +130,8 @@ export default {
     general: 'Général', navigation: 'Navigation', board: 'Tableau', editor: 'Éditeur', commandPalette: 'Palette de commandes',
     nextTask: 'Tâche suivante', prevTask: 'Tâche précédente', nextColumn: 'Colonne suivante', prevColumn: 'Colonne précédente',
     openTask: 'Ouvrir la tâche', toggleDone: 'Terminer / rouvrir', assign: 'Assigner', priority: 'Priorité', filter: 'Filtrer',
+    lists: 'Listes (Mes tâches, Boîte de réception, Documents)', nextRow: 'Ligne suivante', prevRow: 'Ligne précédente', listToggle: 'Mes tâches : terminer. Boîte de réception : lu / non lu', listAllRead: 'Boîte de réception : tout marquer comme lu',
+    listFilter: 'Documents : filtrer', listFavorite: 'Documents : favori', shiftColumn: 'Déplacer vers la colonne précédente / suivante',
     blockMenu: 'Menu des blocs', findInPage: 'Rechercher dans la page', moveBlockUp: 'Déplacer le bloc',
     slides: 'Présentations', slidesCopy: 'Copier la sélection (ou la diapositive)', slidesCut: 'Couper', slidesPaste: 'Coller (aussi depuis une autre présentation)',
     slidesSelectAll: 'Sélectionner tous les éléments', slidesNext: 'Sélectionner l’élément suivant', slidesPrev: 'Sélectionner l’élément précédent',

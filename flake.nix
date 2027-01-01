@@ -36,6 +36,8 @@
         looty-desktop = pkgs.callPackage ./desktop/package.nix { };
         # Agent of the PC tunnel: nix run github:untypequicode/looty#bridge -- --instance ...
         bridge = pkgs.callPackage ./bridge/package.nix { };
+        # Command line: nix run github:untypequicode/looty#cli -- task list
+        cli = pkgs.callPackage ./cli/package.nix { };
         default = looty-desktop;
       });
 
@@ -43,6 +45,10 @@
         bridge = {
           type = "app";
           program = "${self.packages.${pkgs.system}.bridge}/bin/looty-bridge";
+        };
+        cli = {
+          type = "app";
+          program = "${self.packages.${pkgs.system}.cli}/bin/looty-cli";
         };
         default = {
           type = "app";

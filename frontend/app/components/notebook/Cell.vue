@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import * as Y from 'yjs'
 import { Play, Loader2, ArrowUp, ArrowDown, Trash2, Eraser, Type, Code2, Plus, Copy, GripVertical, ChevronDown, ChevronRight, MoreHorizontal, Download, Bold, Italic, Link2, ImagePlus, Sigma, List } from 'lucide-vue-next'
-import { EditorState, Prec } from '@codemirror/state'
+import { Compartment, EditorState, Prec } from '@codemirror/state'
 import { EditorView, keymap, drawSelection, highlightSpecialChars } from '@codemirror/view'
 import { defaultKeymap, indentWithTab } from '@codemirror/commands'
 import { syntaxHighlighting, defaultHighlightStyle, bracketMatching, indentOnInput } from '@codemirror/language'
@@ -19,6 +19,8 @@ import { formatDuration } from '~/editor/notebookCells'
 import { markdownEdit, type MdAction } from '~/editor/notebookToolbar'
 import type { CompletionOut } from '~/editor/notebookComplete'
 import { lineOrSelection } from '~/editor/rPanels'
+import { vimExtension, vimHandlesEscape } from '~/editor/vim'
+import { useUserPrefs } from '~/composables/usePrefs'
 
 /**
  * Une cellule de notebook : le texte est un Y.Text partagé (édition à plusieurs, curseurs),
@@ -84,6 +86,15 @@ const onText = () => { src.value = props.ytext.toString() }
 props.ytext.observe(onText)
 let view: EditorView | null = null
 let undo: Y.UndoManager | null = null
+const vimKeys = new Compartment()
+const { prefs } = useUserPrefs()
+async function applyVim() {
+  const [target, on] = [view, !!prefs.value.vim]
+  const extension = await vimExtension(on)
+  // Cellule refermée, ou réglage changé, pendant le chargement.
+  if (target && target === view && on === !!prefs.value.vim) target.dispatch({ effects: vimKeys.reconfigure(extension) })
+}
+watch(() => !!prefs.value.vim, applyVim)
 
 const theme = EditorView.theme({
   '&': { fontSize: '13px', backgroundColor: 'transparent', color: 'var(--text)' },
@@ -122,8 +133,9 @@ function mount() {
           { key: 'Shift-Enter', run: run('next') }, { key: 'Mod-Enter', run: run('stay') }, { key: 'Alt-Enter', run: run('below') },
           { key: 'Mod-Shift-Enter', run: run('stay') },
           { key: 'Mod-Alt-Enter', run: (v) => { if (props.type !== 'code') return false; const s = v.state.selection.main; emit('runLine', lineOrSelection(v.state.doc.toString(), s.from, s.to)); return true } },
-          { key: 'Escape', run: (v) => { v.contentDOM.blur(); if (props.type === 'markdown' && src.value.trim()) editing.value = false; emit('escape'); return true } },
+          { key: 'Escape', run: (v) => { if (vimHandlesEscape(v)) return false; v.contentDOM.blur(); if (props.type === 'markdown' && src.value.trim()) editing.value = false; emit('escape'); return true } },
         ])),
+        vimKeys.of([]),
         keymap.of([...closeBracketsKeymap, ...defaultKeymap, ...completionKeymap, indentWithTab]),
         ...(props.type === 'code' && props.complete ? [autocompletion({ override: [completeCode], icons: true })] : []),
         ...(props.type === 'code' ? [props.language === 'r' ? StreamLanguage.define(rMode) : python()] : props.type === 'markdown' ? [markdown()] : []),
@@ -143,6 +155,7 @@ function mount() {
       ],
     }),
   })
+  applyVim()
 }
 /** Barre d'outils Markdown : applique l'action à la sélection de l'éditeur. */
 function mdAction(action: MdAction) {

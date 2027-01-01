@@ -24,6 +24,17 @@ A token can never create or revoke tokens, manage [incoming webhooks](/docs/use/
 
 The token is shown once, at creation: only a fingerprint is stored.
 
+The [command line](/docs/use/features/command-line/) is a ready-made client that uses such a token.
+
+## Text of a page in Markdown
+
+| Route | Does |
+| --- | --- |
+| `GET /api/pages/{page}/markdown` | returns `title`, `markdown`, `can_edit` and `omitted` (what Markdown cannot carry: images, embeds…) |
+| `PUT /api/pages/{page}/markdown` | body `{ "markdown": "…", "mode": "append" }` or `"replace"`; the previous version stays in the history |
+
+Replacing answers `409 page_has_more_than_text` when it would lose an image, an embed or a comment.
+
 ## Webhooks
 
 These messages go from Looty to your tools. To create tasks from another tool, use an [incoming webhook](/docs/use/features/incoming-webhooks/).

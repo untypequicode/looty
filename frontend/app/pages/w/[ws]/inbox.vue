@@ -74,6 +74,13 @@ async function enableDesktop() {
 const root = ref<HTMLElement | null>(null)
 watch([list, root], () => nextTick(() => root.value && motion.stagger(root.value.querySelectorAll('.n-row'), { y: 4, each: 0.015 })), { once: true })
 
+useListNav(root, {
+  actions: {
+    x: (id) => { const n = list.value.find((x) => x.id === id); if (n) markRead(n, !n.read_at) },
+    'shift+x': () => { if (unread.value) markAllRead() },
+  },
+})
+
 useHead({ title: () => t('nav.inbox') })
 </script>
 
@@ -99,7 +106,7 @@ useHead({ title: () => t('nav.inbox') })
       <UiEmpty v-else-if="!list.length && !pending?.length" :icon="Bell" :title="filter === 'unread' ? t('inbox.allCaughtUp') : t('inbox.empty')" :description="t('inbox.emptyHint')" />
       <div v-else-if="list.length" class="list spanel">
         <div v-for="n in list" :key="n.id" class="n-wrap">
-        <button class="n-row" :class="{ unread: !n.read_at }" @click="open(n)">
+        <button class="n-row" :data-nav-id="n.id" :class="{ unread: !n.read_at }" @click="open(n)">
           <span class="n-avatar">
             <UiAvatar :name="n.actor_name" :src="member(n.actor_id)?.avatar_url" :size="28" />
             <span class="n-kind"><component :is="icons[n.kind] ?? Bell" :size="10" /></span>
@@ -142,6 +149,7 @@ useHead({ title: () => t('nav.inbox') })
 }
 .n-actions { display: flex; gap: 8px; padding: 0 16px 10px 56px; }
 .n-row:hover { background: var(--bg-hover); }
+.n-row:focus-visible { outline-offset: -2px; }
 .n-avatar { position: relative; flex: none; }
 .n-kind {
   position: absolute; right: -3px; bottom: -3px; width: 16px; height: 16px; border-radius: 50%;

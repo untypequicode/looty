@@ -39,6 +39,7 @@ const en = {
         ['monitor', 'Windows 10 and 11', 'Installer for the current user', '/download/windows'],
         ['globe', 'iPhone and iPad', 'Web app to add to the home screen', '/docs/use/apps/#iphone-and-ipad'],
       ] as [string, string, string, string][],
+      cli: { h: 'In a terminal', p: 'Tasks, agenda and Markdown pages from the command line. One line to install or update.', unix: 'Linux and macOS', windows: 'Windows, in PowerShell', guide: 'Read the guide' },
     },
     themes: { h: ['Ten themes, ', 'one Looty', '.'], p: 'Each workspace picks its theme and each person can pick their own. All of them come in light and dark.', cta: 'Discover the themes' },
     host: {
@@ -133,6 +134,7 @@ const fr: typeof en = {
         ['monitor', 'Windows 10 et 11', 'Installateur pour l’utilisateur courant', '/download/windows'],
         ['globe', 'iPhone et iPad', 'App web à ajouter à l’écran d’accueil', '/fr/docs/use/apps/#iphone-et-ipad'],
       ],
+      cli: { h: 'Dans un terminal', p: 'Tâches, agenda et pages Markdown en ligne de commande. Une ligne pour installer ou mettre à jour.', unix: 'Linux et macOS', windows: 'Windows, dans PowerShell', guide: 'Lire le guide' },
     },
     themes: { h: ['Dix thèmes, ', 'un seul Looty', '.'], p: 'Chaque espace choisit son thème, chaque personne peut choisir le sien. Tous existent en clair et en sombre.', cta: 'Découvrir les thèmes' },
     host: {

@@ -15,6 +15,8 @@ const { lang } = Astro.props
 const l = t[lang]
 const h = pg[lang].home
 const base = l.homeHref
+// The address the scripts themselves give, so that a copied line always works.
+const SITE = 'https://looty.untypequicode.fr'
 ---
 <Base lang={lang} home>
   <main id="main" class="hm">
@@ -84,6 +86,14 @@ const base = l.homeHref
               <li><a href={href} data-umami-event="download" data-umami-event-platform={icon}><b><Icon name={icon as 'phone'} size={18} />{name}</b><span>{text}</span></a></li>
             ))}
           </ul>
+          <div class="hm-cli" id="cli">
+            <h3><Icon name="terminal" size={18} />{h.devices.cli.h}</h3>
+            <p>{h.devices.cli.p} <a href={`${base}docs/use/features/command-line/`}>{h.devices.cli.guide}</a></p>
+            <p class="hm-cli-os">{h.devices.cli.unix}</p>
+            <pre data-copy><code>{`curl -fsSL ${SITE}/cli.sh | sh`}</code></pre>
+            <p class="hm-cli-os">{h.devices.cli.windows}</p>
+            <pre data-copy><code>{`irm ${SITE}/cli.ps1 | iex`}</code></pre>
+          </div>
         </div>
       </div>
     </section>

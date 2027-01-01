@@ -79,6 +79,7 @@ mod push;
 mod recurrence;
 mod reminders;
 mod page;
+mod page_markdown;
 mod personal;
 mod prefs;
 mod comments;
@@ -280,7 +281,7 @@ fn app(state: state::AppState) -> Router {
         .nest("/invites", workspace::invite_routes())
         .nest("/calls", calls::routes())
         .nest("/tunnels", tunnel::routes())
-        .nest("/pages", page::access_routes().merge(revisions::routes()))
+        .nest("/pages", page::access_routes().merge(revisions::routes()).merge(page_markdown::routes()))
         .nest("/ai", ai::routes())
         .nest("/comments", comments::routes())
         .nest("/workspaces", workspace::routes())

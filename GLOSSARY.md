@@ -357,6 +357,10 @@ Liste, affichée à la fin d'un import depuis Notion, Obsidian, Trello ou Outlin
 Clé personnelle (`looty_…`) qui permet à un script, n8n ou un bot d'agir au nom d'une personne par l'API, sans jamais avoir plus de droits qu'elle. Elle peut être en lecture seule, limitée à certains espaces, et expirer. Distinct du mot de passe d'application (CalDAV) et du lien d'abonnement à un calendrier.
 _Avoid_: clé d'API, token (seul)
 
+**CLI**:
+Programme `looty` (dossier `cli/`, ADR 0038) qui capture, liste et termine des tâches, montre l'agenda et lit ou écrit des pages en Markdown depuis un terminal, avec un *Jeton d'accès*. À ne pas confondre avec l'application de bureau, dont la commande porte le même nom sous Linux : le paquet Debian de la CLI s'installe donc sous le nom `looty-cli`.
+_Avoid_: client terminal, TUI
+
 **Client MCP**:
 Outil d'IA extérieur à Looty (Claude, un éditeur de code…) qu'une personne relie à une instance pour qu'il lise ses espaces et y agisse en son nom. À ne pas confondre avec l'*Assistant*, qui vit dans Looty, ni avec une *Connexion IA*, par laquelle Looty appelle un modèle.
 _Avoid_: agent (réservé au tunnel PC), connecteur, intégration IA

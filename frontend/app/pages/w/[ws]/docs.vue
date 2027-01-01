@@ -40,6 +40,9 @@ const parentTitle = (id?: string | null) => (id ? pages.data.value?.find((p) => 
 
 const root = ref<HTMLElement | null>(null)
 watch([view, root], () => nextTick(() => root.value && motion.stagger(root.value.querySelectorAll('.d-item'), { y: 6, each: 0.015 })), { immediate: true })
+const filterInput = ref<{ focus: () => void } | null>(null)
+useShortcuts([{ keys: 'f', handler: () => filterInput.value?.focus() }])
+useListNav(root, { actions: { s: (id) => { const p = list.value.find((x) => x.id === id); if (p) toggleFavorite(p) } } })
 useHead({ title: () => t('nav.allDocs') })
 </script>
 
@@ -56,7 +59,7 @@ useHead({ title: () => t('nav.allDocs') })
   
     <div ref="root" class="page-body page-list">
       <div class="page-bar">
-        <UiInput v-model="q" :icon="Search" size="sm" :placeholder="t('docs.filter')" :aria-label="t('docs.filter')" class="page-search" />
+        <UiInput ref="filterInput" v-model="q" :icon="Search" size="sm" :placeholder="t('docs.filter')" :aria-label="t('docs.filter')" class="page-search" />
         <UiButton v-if="canPersonal" size="sm" variant="ghost" :icon="LockKeyhole" :class="{ 'docs-personal-on': onlyPersonal }" :aria-pressed="onlyPersonal" :title="t('personalItem.filterHint')" @click="onlyPersonal = !onlyPersonal">{{ t('personalItem.filter') }}</UiButton>
         <UiSegmented
           v-model="sort"
@@ -69,7 +72,7 @@ useHead({ title: () => t('nav.allDocs') })
       </UiEmpty>
   
       <div v-else-if="view === 'grid'" class="d-grid">
-        <NuxtLink v-for="p in list" :key="p.id" :to="links.doc(wsId, p.id)" class="d-item d-card">
+        <NuxtLink v-for="p in list" :key="p.id" :to="links.doc(wsId, p.id)" :data-nav-id="p.id" class="d-item d-card">
           <SlidesPreview v-if="p.default_view === 'slides'" :ws-id="wsId" :page-id="p.id" :version="p.slides_preview_at ?? p.updated_at" class="d-card-thumb" />
           <div class="d-card-icon">{{ p.icon || '📄' }}</div>
           <div class="d-card-title">{{ p.title || t('docs.untitled') }}</div>
@@ -82,7 +85,7 @@ useHead({ title: () => t('nav.allDocs') })
       </div>
   
       <div v-else class="d-list spanel">
-        <NuxtLink v-for="p in list" :key="p.id" :to="links.doc(wsId, p.id)" class="d-item d-row">
+        <NuxtLink v-for="p in list" :key="p.id" :to="links.doc(wsId, p.id)" :data-nav-id="p.id" class="d-item d-row">
           <SlidesPreview v-if="p.default_view === 'slides'" :ws-id="wsId" :page-id="p.id" :version="p.slides_preview_at ?? p.updated_at" class="d-row-thumb" :margin="120" />
           <span v-if="p.default_view !== 'slides'" class="d-row-icon">{{ p.icon }}<FileText v-if="!p.icon" :size="15" /></span>
           <span class="d-row-title truncate">{{ p.title || t('docs.untitled') }}</span>
@@ -116,6 +119,7 @@ useHead({ title: () => t('nav.allDocs') })
 .d-row { display: flex; align-items: center; gap: 10px; min-height: 42px; padding: 0 16px; }
 .d-row + .d-row { border-top: 1px solid var(--border); }
 .d-row:hover { background: var(--bg-hover); }
+.d-row:focus-visible { outline-offset: -2px; }
 .d-row-thumb { width: 48px; flex: none; }
 .d-row-icon { width: 18px; display: grid; place-items: center; color: var(--text-2); flex: none; }
 .d-row-title { font-weight: 500; flex: 1; min-width: 0; }
@@ -123,7 +127,7 @@ useHead({ title: () => t('nav.allDocs') })
 .d-row-meta { display: flex; align-items: center; gap: 6px; color: var(--text-2); font-size: var(--fs-sm); flex: none; width: 176px; justify-content: flex-end; white-space: nowrap; }
 .d-fav { color: var(--text-4); width: 24px; height: 24px; display: grid; place-items: center; border-radius: var(--r-xs); opacity: 0; }
 .d-fav.on { color: var(--yellow); opacity: 1; }
-.d-row:hover .d-fav { opacity: 1; }
+.d-row:hover .d-fav, .d-row:focus-visible .d-fav, .d-fav:focus-visible { opacity: 1; }
 @media (max-width: 639px) {
   .d-row { padding: 0 12px; }
   .d-row-parent { display: none; }

@@ -15,6 +15,8 @@ export interface UserPrefs {
   spellcheck?: boolean
   /** Langue de vérification : '' = langue de l'interface. */
   spellLang?: string
+  /** Raccourcis Vim dans les éditeurs de fichiers et de notebooks. */
+  vim?: boolean
   /** Vérification de lisibilité et suggestions des diapositives (false = désactivé). */
   slidesCheck?: boolean
   slidesSuggest?: boolean

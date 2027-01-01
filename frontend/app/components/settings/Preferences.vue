@@ -21,6 +21,8 @@ const toolbarOpen = ref(false)
 const spellOn = computed({ get: () => prefs.value.spellcheck !== false, set: (v: boolean) => updatePrefs({ spellcheck: v }) })
 const spellLang = computed({ get: () => prefs.value.spellLang ?? '', set: (v: string) => updatePrefs({ spellLang: v || null }) })
 
+const vimOn = computed({ get: () => !!prefs.value.vim, set: (v: boolean) => updatePrefs({ vim: v || null }) })
+
 const { mode, setTheme } = useTheme()
 const { locale, setLocale, t } = useI18n()
 const { sidebarCollapsed } = useUi()
@@ -120,6 +122,9 @@ const themes = computed(() => [
   <SettingsSection :title="t('spell.title')">
     <SettingsRow :label="t('spell.check')" :hint="t('spell.checkHint')">
       <UiSwitch v-model="spellOn" />
+    </SettingsRow>
+    <SettingsRow :label="t('vim.label')" :hint="t('vim.hint')">
+      <UiSwitch v-model="vimOn" :aria-label="t('vim.label')" />
     </SettingsRow>
     <SettingsRow v-if="spellOn" :label="t('spell.lang')" :hint="t('spell.langHint')">
       <UiSegmented v-model="spellLang" size="md" :options="[{ value: '', label: t('spell.auto') }, { value: 'fr', label: 'Français' }, { value: 'en', label: 'English' }]" />

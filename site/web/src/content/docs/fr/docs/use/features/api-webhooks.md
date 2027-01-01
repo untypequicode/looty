@@ -24,6 +24,17 @@ Un jeton ne peut jamais créer ni révoquer de jetons, ni gérer les [webhooks e
 
 Le jeton n’est affiché qu’une fois, à la création : seule son empreinte est conservée.
 
+La [ligne de commande](/fr/docs/use/features/command-line/) est un client tout prêt qui utilise un tel jeton.
+
+## Le texte d’une page en Markdown
+
+| Route | Effet |
+| --- | --- |
+| `GET /api/pages/{page}/markdown` | renvoie `title`, `markdown`, `can_edit` et `omitted` (ce que Markdown ne peut pas porter : images, contenus intégrés…) |
+| `PUT /api/pages/{page}/markdown` | corps `{ "markdown": "…", "mode": "append" }` ou `"replace"` ; la version précédente reste dans l’historique |
+
+Un remplacement répond `409 page_has_more_than_text` s’il devait perdre une image, un contenu intégré ou un commentaire.
+
 ## Webhooks
 
 Ces messages vont de Looty vers vos outils. Pour créer des tâches depuis un autre outil, utilisez un [webhook entrant](/fr/docs/use/features/incoming-webhooks/).

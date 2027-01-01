@@ -11,9 +11,9 @@ name: Nix cache
 on:
   push:
     branches: [main]
-    paths: ['desktop/**', 'bridge/**', 'flake.nix', 'flake.lock', 'shell.nix', '.github/workflows/nix-cache.yml', '.github/workflows/nix-verify.yml']
+    paths: ['desktop/**', 'bridge/**', 'cli/**', 'flake.nix', 'flake.lock', 'shell.nix', '.github/workflows/nix-cache.yml', '.github/workflows/nix-verify.yml']
   pull_request:
-    paths: ['desktop/**', 'bridge/**', 'flake.nix', 'flake.lock', 'shell.nix', '.github/workflows/nix-cache.yml', '.github/workflows/nix-verify.yml']
+    paths: ['desktop/**', 'bridge/**', 'cli/**', 'flake.nix', 'flake.lock', 'shell.nix', '.github/workflows/nix-cache.yml', '.github/workflows/nix-verify.yml']
   workflow_dispatch:
 
 permissions:
@@ -91,5 +91,6 @@ jobs:
           }
           pin main "$(readlink -f result)"
           pin main-bridge "$(nix build ".#packages.$SYSTEM.bridge" --no-link --print-out-paths --accept-flake-config)"
+          pin main-cli "$(nix build ".#packages.$SYSTEM.cli" --no-link --print-out-paths --accept-flake-config)"
           pin main-shell-desktop "$(nix build ".#devShells.$SYSTEM.desktop" --no-link --print-out-paths --accept-flake-config)"
           pin main-shell-default "$(nix build ".#devShells.$SYSTEM.default" --no-link --print-out-paths --accept-flake-config)"

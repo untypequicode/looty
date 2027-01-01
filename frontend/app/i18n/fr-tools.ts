@@ -1,4 +1,5 @@
 export default {
+  vim: { label: 'Raccourcis Vim', hint: 'Dans les éditeurs de fichiers des projets (code, LaTeX, Markdown…) et les notebooks. Les pages gardent leur éditeur.' },
   spell: {
     title: 'Écriture', check: 'Correcteur orthographique', checkHint: 'Souligne les fautes dans les documents, les descriptions et les commentaires.',
     lang: 'Langue de vérification', langHint: 'Dans un navigateur, les dictionnaires sont ceux du navigateur (Chrome : Paramètres → Langues → Correcteur orthographique ; Firefox : clic droit → Langues). L’application de bureau vérifie toujours le français et l’anglais.', auto: 'Langue de l’interface',
